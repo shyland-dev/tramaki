@@ -39,22 +39,13 @@ import {
   type ShyOverlayRef,
 } from '@shyland-dev/ui';
 import {
-  diffMarkdown,
-  type DiffLine,
-  type DocumentJson,
   type PageNode,
-  type RevisionDiff,
   type RevisionSummary,
-  type CollabSession,
   type SessionMessage,
   type Space,
+  type StagingDraft,
 } from '@tramaki/shared';
-import {
-  EMPTY_DOCUMENT,
-  createEditorExtensions,
-  editorExtensions,
-  toMarkdown,
-} from '@tramaki/shared/editor';
+import { EMPTY_DOCUMENT, createEditorExtensions, editorExtensions } from '@tramaki/shared/editor';
 import type { SuggestionProps } from '@tiptap/suggestion';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { ActivityFeed } from '../activity/activity-feed';
@@ -141,20 +132,8 @@ const BLOCKS: ToolbarAction[] = [
   },
 ];
 
-/** Revisões salvas por outras pessoas depois da que está aberta no editor. */
-interface RemoteChange {
-  /** Mais novas primeiro. */
-  revisions: RevisionSummary[];
-  /** Da revisão aberta até a mais recente: o que os outros mudaram. */
-  diff: RevisionDiff;
-  /** Versão nova × texto no editor, calculado quando a pessoa pede. */
-  mine: DiffLine[] | null;
-  /** true quando veio da tentativa de salvar (409); false quando a checagem periódica achou. */
-  onSave: boolean;
-}
-
-/** Intervalo da checagem de revisões novas enquanto a página está aberta e visível. */
-const REMOTE_CHECK_MS = 30_000;
+/** Fora da sessão: intervalo para conferir se abriu uma sessão ou saiu revisão nova. */
+const REFRESH_MS = 30_000;
 
 /** Ações do menu "Tabela". `inTable`: só valem com o cursor dentro de uma tabela (inserir, só fora). */
 interface TableAction {
@@ -231,7 +210,7 @@ interface LinkSuggestion {
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
-// Editor do Staging de uma página (/w/:slug/p/:pageId). Salvar gera uma revisão imutável (origin=manual).
+// Editor do Staging de uma página (/w/:slug/p/:pageId). Quem edita entra na sessão ao vivo (ADR 0008).
 @Component({
   selector: 'app-page-editor',
   imports: [
@@ -283,25 +262,21 @@ export class PageEditor {
   protected readonly editor = signal<Editor | null>(null);
   protected readonly page = signal<PageNode | null>(null);
   protected readonly head = signal<RevisionSummary | null>(null);
-  protected readonly dirty = signal(false);
-  protected readonly saving = signal(false);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly remote = signal<RemoteChange | null>(null);
   protected readonly canWrite = computed(() => this.current.can('staging:write'));
-  /** Sessão ao vivo em que o editor está conectado (null = modo de salvamento manual). */
+  /** Sessão ao vivo em que o editor está conectado (null = só leitura). */
   protected readonly live = signal<LiveSession | null>(null);
-  /** Alguém abriu uma sessão enquanto havia texto não salvo aqui. */
-  protected readonly sessionNotice = signal<CollabSession | null>(null);
-  protected readonly startingLive = signal(false);
-  protected readonly finalizing = signal(false);
+  /** Rascunho do Staging (conteúdo da sessão mais recente): o que quem só lê vê fora da sessão. */
+  protected readonly draft = signal<StagingDraft | null>(null);
   protected readonly status = computed(() => {
-    const live = this.live();
-    if (live) {
-      const by = live.session.startedBy;
-      return by ? `Sessão ao vivo aberta por ${this.personName(by)}` : 'Sessão ao vivo';
+    const draft = this.draft();
+    if (draft) {
+      const by = draft.editors.at(-1);
+      const when = dateFormat.format(new Date(draft.updatedAt));
+      return by ? `Rascunho salvo · ${this.personName(by)} · ${when}` : `Rascunho salvo · ${when}`;
     }
     const head = this.head();
-    if (!head) return 'Nenhuma revisão salva ainda';
+    if (!head) return 'Página nova';
     return `Revisão #${head.number} · ${this.authorName(head)} · ${this.when(head)}`;
   });
   private readonly auth = inject(AuthService);
@@ -329,9 +304,9 @@ export class PageEditor {
       const pageId = this.pageId();
       if (workspaceId) void this.load(workspaceId, pageId);
     });
-    // Checa revisões novas de tempos em tempos e ao voltar para a aba.
-    const timer = setInterval(() => void this.checkRemote(), REMOTE_CHECK_MS);
-    const onVisible = () => void this.checkRemote();
+    // Fora da sessão: confere de tempos em tempos e ao voltar para a aba.
+    const timer = setInterval(() => void this.refresh(), REFRESH_MS);
+    const onVisible = () => void this.refresh();
     document.addEventListener('visibilitychange', onVisible);
     inject(DestroyRef).onDestroy(() => {
       clearInterval(timer);
@@ -422,164 +397,15 @@ export class PageEditor {
     this.linkRef?.close();
   }
 
-  /** Salva uma revisão manual. Devolve true se salvou. */
-  protected async save(): Promise<boolean> {
-    const editor = this.editor();
-    const workspaceId = this.workspaceId();
-    if (!editor || !workspaceId || this.saving() || !this.canWrite()) return false;
-    if (this.live()) {
-      this.snackbar.show('Na sessão ao vivo tudo é salvo sozinho. Finalize para gerar a revisão.', {
-        intent: 'info',
-      });
-      return false;
-    }
-    this.saving.set(true);
-    const result = await this.wiki.saveRevision(workspaceId, this.pageId(), {
-      content: editor.getJSON() as DocumentJson,
-      baseRevisionId: this.head()?.id ?? null,
-    });
-    this.saving.set(false);
-    if (result.error !== undefined) {
-      // 409: outra pessoa salvou antes, ou abriu uma sessão ao vivo. O texto fica no editor.
-      if (result.status === 409) {
-        const open = (await this.wiki.currentSession(workspaceId, this.pageId())).data?.session;
-        if (open) this.sessionNotice.set(open);
-        else await this.showRemote(workspaceId, true);
-      } else this.snackbar.show(result.error, { intent: 'danger' });
-      return false;
-    }
-    this.head.set(result.data);
-    this.dirty.set(false);
-    this.remote.set(null);
-    this.snackbar.show(`Revisão #${result.data.number} salva`, { intent: 'success' });
-    return true;
-  }
-
-  /**
-   * "Editar ao vivo": abre (ou entra na) sessão colaborativa. Texto não salvo vira revisão antes,
-   * para a sessão partir dele e nada se perder.
-   */
-  protected async startLive(): Promise<void> {
-    const workspaceId = this.workspaceId();
-    if (!workspaceId || this.startingLive()) return;
-    this.startingLive.set(true);
-    try {
-      if (this.dirty() && !(await this.save())) return;
-      const result = await this.wiki.startSession(workspaceId, this.pageId());
-      if (result.error !== undefined) {
-        this.snackbar.show(result.error, { intent: 'danger' });
-        return;
-      }
-      await this.load(workspaceId, this.pageId());
-    } finally {
-      this.startingLive.set(false);
-    }
-  }
-
-  /** Entra na sessão aberta por outra pessoa, descartando o texto não salvo daqui. */
-  protected async joinNoticedSession(): Promise<void> {
-    const workspaceId = this.workspaceId();
-    if (!workspaceId) return;
-    const confirmed = await this.dialogs.confirm({
-      title: 'Entrar na sessão ao vivo?',
-      message:
-        'O texto que você não salvou será descartado. Copie antes o que quiser levar para a sessão.',
-      confirmLabel: 'Entrar na sessão',
-      cancelLabel: 'Voltar',
-      intent: 'danger',
-    });
-    if (confirmed) await this.load(workspaceId, this.pageId());
-  }
-
-  /** Fecha a sessão para todos e gera a revisão com o texto que está na tela. */
-  protected async finalizeLive(): Promise<void> {
-    const live = this.live();
-    const workspaceId = this.workspaceId();
-    if (!live || !workspaceId || this.finalizing()) return;
-    const others = live.peers().filter((peer) => !peer.self).length;
-    const confirmed = await this.dialogs.confirm({
-      title: 'Finalizar a sessão ao vivo?',
-      message:
-        others > 0
-          ? `O texto atual vira uma revisão nova e a sessão fecha para as ${others + 1} pessoas conectadas.`
-          : 'O texto atual vira uma revisão nova e a sessão fecha.',
-      confirmLabel: 'Finalizar e gerar revisão',
-      cancelLabel: 'Continuar editando',
-    });
-    if (!confirmed) return;
-    this.finalizing.set(true);
-    try {
-      if (!(await live.flush())) {
-        this.snackbar.show('Sem conexão com a sessão. Tente de novo quando a conexão voltar.', {
-          intent: 'danger',
-        });
-        return;
-      }
-      const result = await this.wiki.finalizeSession(workspaceId, live.session.id, live.snapshot());
-      if (result.error !== undefined) {
-        this.snackbar.show(result.error, { intent: 'danger' });
-        return;
-      }
-      const revisionNumber = result.data.revision?.number ?? null;
-      live.announce({ type: 'finalized', by: this.auth.user()?.name ?? '', revisionNumber });
-      this.snackbar.show(
-        revisionNumber
-          ? `Sessão finalizada: revisão #${revisionNumber} criada`
-          : 'Sessão finalizada sem mudanças: nenhuma revisão nova',
-        { intent: 'success' },
-      );
-      await this.load(workspaceId, this.pageId());
-    } finally {
-      this.finalizing.set(false);
-    }
-  }
-
-  /** Mostra o texto do editor comparado com a versão nova. */
-  protected async compareMine(): Promise<void> {
-    const remote = this.remote();
-    const editor = this.editor();
-    const workspaceId = this.workspaceId();
-    if (!remote || !editor || !workspaceId) return;
-    const latest = await this.wiki.revision(workspaceId, this.pageId(), remote.diff.to.id);
-    if (latest.error !== undefined) {
-      this.snackbar.show(latest.error, { intent: 'danger' });
-      return;
-    }
-    const mine = diffMarkdown(latest.data.contentMd, toMarkdown(editor.getJSON()));
-    this.remote.set({ ...remote, mine });
-  }
-
-  /** Salva o texto do editor como revisão nova, por cima da mais recente (que fica no histórico). */
-  protected async keepMine(): Promise<void> {
-    const remote = this.remote();
-    if (!remote) return;
-    this.head.set(remote.diff.to);
-    await this.save();
-  }
-
-  /** Descarta o texto do editor e carrega a versão mais recente. */
-  protected async takeLatest(): Promise<void> {
-    const confirmed = await this.dialogs.confirm({
-      title: 'Usar a versão nova?',
-      message: 'O que você escreveu desde a última revisão salva será descartado.',
-      confirmLabel: 'Descartar o meu texto',
-      cancelLabel: 'Voltar',
-      intent: 'danger',
-    });
-    const workspaceId = this.workspaceId();
-    if (confirmed && workspaceId) await this.load(workspaceId, this.pageId());
-  }
-
-  /** Usado pelo canDeactivate da rota: confirma antes de sair com alterações não salvas. */
+  /** Usado pelo canDeactivate da rota: só pergunta se alguma edição ainda não chegou ao servidor. */
   async confirmLeave(): Promise<boolean> {
-    // Na sessão ao vivo só há risco se alguma edição ainda não chegou ao collab.
-    if (this.live() && (await this.live()!.flush(2000))) return true;
-    if (!this.live() && !this.dirty()) return true;
+    const live = this.live();
+    if (!live || (await live.flush(2000))) return true;
     return this.dialogs.confirm({
-      title: 'Sair sem salvar?',
-      message: 'As alterações desde a última revisão serão perdidas.',
-      confirmLabel: 'Sair sem salvar',
-      cancelLabel: 'Continuar editando',
+      title: 'Sair agora?',
+      message: 'Algumas edições ainda não chegaram ao servidor e podem se perder.',
+      confirmLabel: 'Sair mesmo assim',
+      cancelLabel: 'Esperar',
       intent: 'danger',
     });
   }
@@ -587,22 +413,33 @@ export class PageEditor {
   protected onKeydown(event: KeyboardEvent): void {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
       event.preventDefault();
-      void this.save();
+      // Força de hábito: na sessão ao vivo tudo é salvo sozinho.
+      if (this.live())
+        this.snackbar.show('Tudo é salvo automaticamente enquanto você edita.', { intent: 'info' });
     }
   }
 
   protected onBeforeUnload(event: BeforeUnloadEvent): void {
-    if (this.dirty() || (this.live()?.pending() ?? 0) > 0) event.preventDefault();
+    if ((this.live()?.pending() ?? 0) > 0) event.preventDefault();
   }
 
-  /** `joinLive=false`: abre no modo manual mesmo com sessão aberta (o collab recusou a conexão). */
+  /**
+   * Carrega a página. Quem pode editar entra direto na sessão ao vivo (criada na hora se não houver,
+   * ADR 0008); quem só lê acompanha a sessão aberta, ou vê a revisão mais recente.
+   * `joinLive=false`: não conecta (o collab acabou de recusar; a checagem periódica tenta de novo).
+   */
   private async load(workspaceId: string, pageId: string, joinLive = true): Promise<void> {
+    const writer = this.canWrite();
     const [result, pages, spaces, backlinks, session] = await Promise.all([
       this.wiki.staging(workspaceId, pageId),
       this.wiki.listAllPages(workspaceId),
       this.wiki.listSpaces(workspaceId),
       this.wiki.backlinks(workspaceId, pageId),
-      this.wiki.currentSession(workspaceId, pageId),
+      !joinLive
+        ? Promise.resolve(null)
+        : writer
+          ? this.wiki.startSession(workspaceId, pageId).then((r) => r.data ?? null)
+          : this.wiki.currentSession(workspaceId, pageId).then((r) => r.data?.session ?? null),
     ]);
     if (result.error !== undefined) {
       this.loadError.set(result.error);
@@ -612,24 +449,24 @@ export class PageEditor {
     this.allPages.set(pages.data ?? []);
     this.spaces.set(spaces.data ?? []);
     this.backlinks.set(backlinks.data ?? []);
-    const { page, revision } = result.data;
+    const { page, revision, draft } = result.data;
     this.loadError.set(null);
-    this.remote.set(null);
     this.page.set(page);
     this.head.set(revision);
-    this.dirty.set(false);
-    this.sessionNotice.set(null);
+    this.draft.set(draft);
+    if (writer && joinLive && !session)
+      this.snackbar.show('Não deu para abrir a edição ao vivo. A página fica só para leitura.', {
+        intent: 'danger',
+      });
 
-    // Sessão aberta: todo mundo que abre a página entra nela e edita junto.
     this.editor()?.destroy();
     this.live()?.destroy();
-    const open = joinLive ? (session.data?.session ?? null) : null;
     const me = this.auth.user();
     const live =
-      open && me
-        ? new LiveSession(open, me, {
-            onFinalized: (message) => void this.onSessionFinalized(message),
-            onRejected: () => void this.onSessionFinalized(null),
+      session && me
+        ? new LiveSession(session, me, !writer, {
+            onClosed: (message) => void this.onSessionClosed(message),
+            onRejected: () => void this.onSessionClosed(null),
           })
         : null;
     this.live.set(live);
@@ -643,34 +480,42 @@ export class PageEditor {
         }),
       ],
       // Ao vivo, o conteúdo vem do Yjs (do collab); passar `content` duplicaria o texto.
-      content: live ? undefined : ((revision?.content ?? EMPTY_DOCUMENT) as JSONContent),
-      editable: this.canWrite(),
+      content: live
+        ? undefined
+        : ((draft?.content ?? revision?.content ?? EMPTY_DOCUMENT) as JSONContent),
+      editable: writer && !!live,
       editorProps: {
         attributes: { class: 'tramaki-document', 'aria-label': `Conteúdo de ${page.title}` },
       },
     });
     editor.on('transaction', () => this.version.update((v) => v + 1));
-    if (!live) editor.on('update', () => this.dirty.set(true));
     this.editor.set(editor);
   }
 
-  /** A sessão fechou (outra pessoa finalizou, ou o collab recusou): volta ao modo normal. */
-  private async onSessionFinalized(message: SessionMessage | null): Promise<void> {
+  /**
+   * A sessão fechou com a página aberta aqui (todos tinham saído e esta aba voltou bem na hora),
+   * ou o collab recusou a conexão. Recarrega: quem edita entra numa sessão nova.
+   */
+  private async onSessionClosed(message: SessionMessage | null): Promise<void> {
     const workspaceId = this.workspaceId();
-    if (!workspaceId || this.finalizing() || !this.live()) return;
+    if (!workspaceId || !this.live()) return;
     this.live()?.destroy();
     this.live.set(null);
     if (!message) {
-      // Recusado pelo collab: segue no modo normal; a checagem periódica tenta entrar de novo.
-      this.snackbar.show('Não deu para entrar na sessão ao vivo agora.', { intent: 'danger' });
+      this.snackbar.show(
+        'Não deu para entrar na sessão ao vivo agora. Tentando de novo em instantes.',
+        {
+          intent: 'danger',
+        },
+      );
       await this.load(workspaceId, this.pageId(), false);
       return;
     }
     this.snackbar.show(
-      message.revisionNumber
-        ? `${message.by} finalizou a sessão: revisão #${message.revisionNumber}`
-        : `${message.by} finalizou a sessão sem mudanças`,
-      { intent: 'info' },
+      'A sessão anterior foi encerrada e o rascunho salvo. Abrindo uma sessão nova.',
+      {
+        intent: 'info',
+      },
     );
     await this.load(workspaceId, this.pageId());
   }
@@ -744,55 +589,23 @@ export class PageEditor {
   }
 
   /**
-   * Alguém salvou outra revisão? Sem alterações locais, a página só carrega a versão nova e avisa;
-   * com alterações, mostra quem salvou e o que mudou (nada é descartado sem a pessoa decidir).
+   * Fora da sessão (quem só lê, ou quem edita depois de uma recusa do collab): confere de tempos em
+   * tempos se abriu uma sessão ou saiu revisão nova, e recarrega.
    */
-  private async checkRemote(): Promise<void> {
+  private async refresh(): Promise<void> {
     const workspaceId = this.workspaceId();
-    if (!workspaceId || !this.editor() || this.saving() || this.remote()) return;
-    if (this.live() || this.sessionNotice() || document.visibilityState !== 'visible') return;
-    // Alguém abriu uma sessão ao vivo: sem texto não salvo, entra nela; com texto, avisa.
-    const open = (await this.wiki.currentSession(workspaceId, this.pageId())).data?.session;
-    if (open) {
-      if (this.dirty()) this.sessionNotice.set(open);
-      else {
-        await this.load(workspaceId, this.pageId());
-        const by = open.startedBy ? this.personName(open.startedBy) : 'Alguém';
-        this.snackbar.show(`${by} abriu uma sessão ao vivo: você está editando junto`, {
-          intent: 'info',
-        });
-      }
+    if (!workspaceId || !this.editor() || this.live()) return;
+    if (document.visibilityState !== 'visible') return;
+    if (this.canWrite()) {
+      await this.load(workspaceId, this.pageId());
       return;
     }
-    const result = await this.wiki.listRevisions(workspaceId, this.pageId());
-    const latest = result.data?.[0];
-    if (!latest || latest.id === this.head()?.id) return;
-    if (this.dirty()) {
-      await this.showRemote(workspaceId, false);
-      return;
-    }
-    await this.load(workspaceId, this.pageId());
-    this.snackbar.show(
-      `Página atualizada: revisão #${latest.number} de ${this.authorName(latest)}`,
-      {
-        intent: 'info',
-      },
-    );
-  }
-
-  private async showRemote(workspaceId: string, onSave: boolean): Promise<void> {
-    const pageId = this.pageId();
-    const base = this.head();
-    const [list, diff] = await Promise.all([
-      this.wiki.listRevisions(workspaceId, pageId),
-      this.wiki.diff(workspaceId, pageId, base?.id ?? null, null),
-    ]);
-    if (list.error !== undefined || diff.error !== undefined) {
-      this.snackbar.show(list.error ?? diff.error ?? '', { intent: 'danger' });
-      return;
-    }
-    const revisions = list.data.filter((revision) => revision.number > (base?.number ?? 0));
-    this.remote.set({ revisions, diff: diff.data, mine: null, onSave });
+    // Quem só lê: abriu uma sessão (acompanha ao vivo) ou o rascunho mudou desde que carregou.
+    const result = await this.wiki.staging(workspaceId, this.pageId());
+    const session = await this.wiki.currentSession(workspaceId, this.pageId());
+    const changed = result.data?.draft?.updatedAt !== this.draft()?.updatedAt;
+    if (session.data?.session || (result.data && changed))
+      await this.load(workspaceId, this.pageId());
   }
 }
 

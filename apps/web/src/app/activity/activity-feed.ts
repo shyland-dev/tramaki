@@ -38,6 +38,7 @@ const ICONS: Record<string, string> = {
   space: 'folder-plus',
   page: 'journal-text',
   revision: 'floppy',
+  session: 'broadcast',
 };
 
 interface DayGroup {
@@ -45,7 +46,7 @@ interface DayGroup {
   events: AuditEvent[];
 }
 
-// Atividade do workspace (ou de uma página): quem fez o quê e quando, com o diff de cada revisão.
+// Atividade do workspace (ou de uma página): quem fez o quê e quando, com o diff de cada revisão e de cada sessão ao vivo.
 @Component({
   selector: 'app-activity-feed',
   imports: [
@@ -115,7 +116,11 @@ export class ActivityFeed {
   }
 
   protected lines(event: AuditEvent): { added: number; removed: number } | null {
-    if (event.action !== 'revision.created') return null;
+    if (
+      event.action !== 'revision.created' &&
+      !(event.action === 'session.finalized' && event.data['changed'])
+    )
+      return null;
     return { added: Number(event.data['added'] ?? 0), removed: Number(event.data['removed'] ?? 0) };
   }
 
@@ -137,12 +142,15 @@ export class ActivityFeed {
       return;
     }
     this.diffs.set({ ...open, [event.id]: 'loading' });
-    const result = await this.wiki.diff(
-      this.workspaceId(),
-      event.pageId ?? '',
-      (event.data['previousRevisionId'] as string | null) ?? null,
-      (event.data['revisionId'] as string | undefined) ?? null,
-    );
+    const result =
+      event.action === 'session.finalized'
+        ? await this.wiki.sessionDiff(this.workspaceId(), String(event.data['sessionId']))
+        : await this.wiki.diff(
+            this.workspaceId(),
+            event.pageId ?? '',
+            (event.data['previousRevisionId'] as string | null) ?? null,
+            (event.data['revisionId'] as string | undefined) ?? null,
+          );
     if (result.error !== undefined) {
       this.diffs.set(without(this.diffs(), event.id));
       this.snackbar.show(result.error, { intent: 'danger' });

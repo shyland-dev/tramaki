@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { ButtonComponent, IconComponent, TooltipDirective } from '@shyland-dev/ui';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { TooltipDirective } from '@shyland-dev/ui';
 import type { LiveSession } from './live-session';
 
-/** Faixa da sessão ao vivo: quem está editando, estado da conexão e o botão de finalizar. */
+/** Faixa da sessão ao vivo: quem está aqui e o estado da conexão. */
 @Component({
   selector: 'app-live-bar',
-  imports: [ButtonComponent, IconComponent, TooltipDirective],
+  imports: [TooltipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="badge" [class.offline]="live().status() !== 'live'">
@@ -25,20 +25,6 @@ import type { LiveSession } from './live-session';
       }
     </ul>
     <p class="hint shy-small">{{ hint() }}</p>
-    @if (canFinalize()) {
-      <button
-        shyButton
-        type="button"
-        size="sm"
-        class="tramaki-compact finalize"
-        title="Finalizar a sessão e gerar a revisão"
-        [loading]="finalizing()"
-        (click)="finalize.emit()"
-      >
-        <shy-icon slot="start" name="check-lg" />
-        <span class="tramaki-wide-label">Finalizar sessão</span>
-      </button>
-    }
   `,
   styles: `
     :host {
@@ -120,9 +106,6 @@ import type { LiveSession } from './live-session';
 })
 export class LiveBar {
   readonly live = input.required<LiveSession>();
-  readonly canFinalize = input(false);
-  readonly finalizing = input(false);
-  readonly finalize = output();
 
   protected readonly statusLabel = computed(() => {
     const status = this.live().status();
@@ -140,7 +123,8 @@ export class LiveBar {
     if (live.status() === 'offline')
       return 'Suas edições ficam guardadas neste aparelho e entram quando a conexão voltar.';
     if (live.pending() > 0) return 'Enviando edições…';
-    return 'Tudo o que vocês escrevem se junta na hora e fica salvo. Finalize para gerar a revisão.';
+    if (live.readOnly) return 'Você acompanha as edições ao vivo.';
+    return 'Tudo o que vocês escrevem se junta na hora e fica salvo como rascunho.';
   });
 
   protected initial(name: string): string {
