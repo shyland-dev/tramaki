@@ -1,0 +1,43 @@
+# Roadmap — Tramaki
+
+Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por item. Branch `feature/<issue>`.
+
+## Fase 0 — Fundação
+- [ ] Monorepo pnpm (`apps/web`, `apps/server`, `apps/collab`, `packages/shared`, `packages/db`)
+- [ ] TypeScript strict, ESLint, Prettier e scripts raiz (`dev`, `build`, `test`, `lint`)
+- [ ] Docker Compose de dev (Postgres) e Dockerfiles multi-arch
+- [ ] CI no GitHub Actions: lint, test e build em PR para `dev`
+- [ ] LICENSE (AGPL-3.0), CLA, README, CONTRIBUTING, `.env.example`
+- [ ] Branches `prod`/`staging`/`dev` com rulesets
+
+## Fase 1 — MVP
+- [ ] Auth: Better Auth (email/senha, GitHub, Google, Microsoft), telas de login e cadastro
+- [ ] Workspaces, membros, convites e papéis
+- [ ] Spaces e páginas (árvore, slug, soft delete)
+- [ ] Editor Tiptap em Staging (salvamento manual que gera Revision)
+- [ ] Sessões colaborativas: collab Hocuspocus, presença/cursores, finalizar que gera Revision
+- [ ] Promoção Staging → Produção com diff e aprovação
+- [ ] Leitura da Produção (rotas públicas internas do workspace) e histórico de revisões
+- [ ] PWA: instalável, app shell offline
+- [ ] Testes de domínio (promoção, permissões, escopo de workspace) e E2E dos fluxos principais
+
+## Fase 2 — IA e busca
+- [ ] Busca full-text
+- [ ] Plugin `mcp()` do Better Auth (OAuth 2.1 + CIMD) e endpoint `/mcp`
+- [ ] Tools e resources MCP, escopos e auditoria
+- [ ] Guia de conexão: Claude Code, ChatGPT, Cursor, Kiro
+- [ ] Produção offline na PWA (IndexedDB)
+
+## Fase 3 — Cloud (SaaS) no Raspberry Pi
+- [ ] `DEPLOY_MODE=cloud`: onboarding, limites por plano
+- [ ] Deploy no Pi: Caddy, Postgres existente, runner self-hosted (portas e DNS definidos com o Eduardo)
+- [ ] Backups, monitoramento e rate limit
+- [ ] Billing (gateway via ADR)
+- [ ] Import/export Markdown (vault estilo Obsidian) e import do Notion
+
+## Fase 4 — Escala e sync
+- [ ] Sync self-host ↔ cloud (relay pago)
+- [ ] Edição offline de Staging (y-indexeddb)
+- [ ] Permissões por space, SSO (OIDC/SAML) como feature paga
+- [ ] Busca semântica (pgvector)
+- [ ] Migração da cloud para AWS/Cloudflare

@@ -1,0 +1,106 @@
+# Arquitetura — Tramaki
+
+Data de referência: 11/12/2026. Versões citadas foram verificadas nessa data e precisam ser reconfirmadas no scaffold.
+
+## 1. Visão geral
+
+```
+            ┌──────────────────────────┐
+  Browser ──┤ apps/web (Angular PWA)   │
+            └──────┬─────────────┬─────┘
+          REST/JSON│             │WebSocket (Yjs)
+            ┌──────▼──────┐ ┌────▼────────────┐
+ Agentes ──►│ apps/server │ │ apps/collab     │
+ (MCP HTTP) │ NestJS      │ │ Hocuspocus      │
+            │ Better Auth │ │ auth via server │
+            └──────┬──────┘ └────┬────────────┘
+                   └──────┬──────┘
+                    ┌─────▼─────┐
+                    │ PostgreSQL│
+                    └───────────┘
+```
+
+- **server:** fonte da verdade das regras (permissões, promoção, revisões, busca, MCP, billing).
+- **collab:** só sincroniza documentos Yjs das sessões ativas. Valida o token de sessão chamando o server (ou verificando o JWT pelo JWKS do Better Auth) em `onAuthenticate`. Persiste o estado Yjs (binário) no Postgres em `onStoreDocument`, com debounce.
+- Os dois processos são separados para escalar e reiniciar de forma independente. O Hocuspocus v4 também roda em Bun, Deno e Cloudflare Workers, o que facilita uma migração futura.
+
+## 2. Modelo de domínio
+
+```
+Workspace ─┬─ Member (user, role)
+           ├─ Space (agrupa páginas; permissões por space numa fase futura)
+           │    └─ Page (slug, título, árvore via parent_id)
+           │         ├─ StagingHead → Revision (último rascunho)
+           │         ├─ ProductionHead → Revision (versão oficial)
+           │         └─ Revision[] (imutáveis: content_json, content_md, author, origin)
+           ├─ Session (Yjs doc vivo, ligado a uma Page, status open|finalized|abandoned)
+           ├─ PromotionRequest (page, revision, status open|approved|rejected, reviewer)
+           └─ AgentToken / OAuth client (escopos MCP)
+```
+
+- **Revision.origin:** `session` | `manual` | `mcp` | `import`. Serve para auditoria e para mostrar o que veio de IA.
+- **Conteúdo:** ProseMirror JSON (`content_json`) como formato canônico. `content_md` é gerado na gravação, para busca, export e consumo pelos agentes.
+- **Diff:** calculado entre revisões (Markdown ou JSON) e exibido na tela de promoção.
+
+### Papéis
+
+| Papel | Ler Prod | Ler/editar Staging | Abrir sessão | Aprovar promoção | Gerenciar |
+|---|---|---|---|---|---|
+| viewer | ✓ | ler | – | – | – |
+| editor | ✓ | ✓ | ✓ | – | – |
+| reviewer | ✓ | ✓ | ✓ | ✓ | – |
+| admin/owner | ✓ | ✓ | ✓ | ✓ | ✓ |
+| agente (MCP) | ✓ | ✓ (escopo) | – | **nunca** | – |
+
+## 3. Fluxos principais
+
+1. **Sessão → Staging:** o usuário abre uma sessão numa página de Staging e o collab carrega o Yjs a partir do StagingHead. Várias pessoas editam ao vivo. Em "Finalizar", o server converte Yjs → ProseMirror JSON/Markdown, cria a Revision, move o StagingHead e marca a sessão como `finalized`.
+2. **Staging → Produção:** um editor abre a PromotionRequest e um reviewer vê o diff e aprova. Na aprovação, o ProductionHead aponta para a revisão aprovada, numa transação única.
+3. **Leitura da Produção:** é servida pela API com cache (ETag) e pode ficar offline na PWA (IndexedDB). Por isso a sincronização da wiki é "lenta" (pull e cache), sem WebSocket.
+4. **Agente:** o agente autentica via OAuth (MCP), lê páginas, cria ou atualiza rascunhos em Staging (gera Revision com `origin=mcp`) e pode abrir uma PromotionRequest.
+
+## 4. Auth
+
+- **Better Auth** com email/senha e social providers: GitHub, Google e Microsoft.
+- **Plugin `mcp()`** (junto do plugin JWT): transforma o server em OAuth 2.1 authorization server e protected resource para clientes MCP. Ele suporta o perfil da spec 2026-07-28 quando combinado com Client ID Metadata Documents (`@better-auth/cimd`). Não registrar também `oauthProvider()` no mesmo app.
+- Integração NestJS: `@thallesp/nestjs-better-auth`, que funciona só com Express (não usar Fastify).
+- No self-host, os providers sociais são opcionais e ativados por variável de ambiente. Sem configuração, só email/senha.
+
+## 5. MCP
+
+- Endpoint único `POST /mcp` (Streamable HTTP), stateless: sem sessão de protocolo, headers `Mcp-Method`/`Mcp-Name` obrigatórios. Validar o header `Origin`.
+- **Tools iniciais:** `search_pages`, `read_page` (stage: production|staging), `list_spaces`, `list_pages`, `create_draft`, `update_draft`, `open_promotion_request`.
+- **Resources:** `tramaki://{workspace}/{space}/{slug}?stage=production`.
+- Escopos OAuth: `wiki:read`, `wiki:draft`, `promotion:request`. Não existe escopo para aprovar promoção.
+- Rate limit por token, com auditoria de toda escrita.
+
+## 6. Busca
+
+- MVP: Postgres full-text (`tsvector` gerado de `content_md`, índice GIN), com o idioma configurável por workspace.
+- Futuro: busca semântica (pgvector) para os agentes, como fase separada.
+
+## 7. PWA e offline
+
+- `@angular/service-worker` para o app shell.
+- Produção disponível offline (IndexedDB) nos spaces marcados.
+- Sessões exigem conexão no MVP. Edição offline de Staging com `y-indexeddb` fica para fase futura.
+
+## 8. Self-host vs Cloud
+
+- O código é o mesmo. `DEPLOY_MODE=selfhost|cloud` controla billing, limites e onboarding.
+- Self-host: um `docker-compose.yml` com `web` (nginx servindo o build), `server`, `collab` e `postgres`. Precisa rodar sem internet, exceto pelos OAuth providers opcionais.
+- Cloud: multi-tenant (um workspace por cliente, isolado por `workspace_id`), billing numa fase posterior (gateway a definir via ADR).
+- Imagens multi-arch (`linux/amd64` e `linux/arm64`), porque a cloud começa num Raspberry Pi 5.
+
+## 9. Licença
+
+- AGPL-3.0 no repositório inteiro. Quem oferecer o Tramaki modificado como serviço precisa publicar o código.
+- CLA (ex.: CLA Assistant no GitHub) para manter a opção de licenciamento comercial ou dual license.
+- Validar com advogado antes do lançamento público.
+
+## 10. Riscos conhecidos
+
+- **Conversão Yjs ↔ ProseMirror** na finalização: usar `@hocuspocus/transformer` ou `y-prosemirror` e testar bem com schemas de extensões customizadas.
+- **Recursos do Pi** na fase cloud: limitar conexões por workspace no collab e monitorar memória.
+- **Extensões Tiptap pagas:** checar a licença de cada extensão antes de adicionar.
+- **Nome "Tramaki"** (trama + wiki): em 12/12/2026 estavam livres tramaki.com, tramaki.net e tramaki.dev na Cloudflare, sem pacote no npm, sem repositório no GitHub e sem app encontrado em busca. Ainda falta consultar marca no INPI e no USPTO antes de investir em branding.
