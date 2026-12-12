@@ -8,6 +8,8 @@ import { AuthConfigController } from './auth/auth-config.controller.js';
 import { MeController } from './auth/me.controller.js';
 import { DB } from './db/db.token.js';
 import { HealthController } from './health/health.controller.js';
+import { WikiController } from './pages/wiki.controller.js';
+import { WikiService } from './pages/wiki.service.js';
 import { WorkspaceAccess } from './workspaces/workspace-access.service.js';
 import { WorkspacesController } from './workspaces/workspaces.controller.js';
 
@@ -24,11 +26,18 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [AuthModule.forRoot({ auth })],
-      controllers: [HealthController, MeController, AuthConfigController, WorkspacesController],
+      controllers: [
+        HealthController,
+        MeController,
+        AuthConfigController,
+        WorkspacesController,
+        WikiController,
+      ],
       providers: [
         { provide: AUTH_CONFIG, useValue: authConfig },
         { provide: DB, useValue: db },
         WorkspaceAccess,
+        WikiService,
       ],
     };
   }

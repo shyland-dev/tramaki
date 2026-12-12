@@ -1,0 +1,224 @@
+import { randomUUID } from 'node:crypto';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { and, asc, eq, isNull, schema, sql, type Db } from '@tramaki/db';
+import {
+  slugOr,
+  type PageCreate,
+  type PageNode,
+  type PageUpdate,
+  type Space,
+  type SpaceCreate,
+  type SpaceUpdate,
+} from '@tramaki/shared';
+import { rethrowUniqueViolation } from '../common/validation.js';
+import { DB } from '../db/db.token.js';
+
+const { space, page } = schema;
+
+const spaceColumns = {
+  id: space.id,
+  workspaceId: space.workspaceId,
+  name: space.name,
+  slug: space.slug,
+  description: space.description,
+};
+const pageColumns = {
+  id: page.id,
+  spaceId: page.spaceId,
+  parentId: page.parentId,
+  title: page.title,
+  slug: page.slug,
+  position: page.position,
+};
+
+/**
+ * Spaces e páginas. Toda query filtra por workspace_id e ignora o que foi excluído (soft delete).
+ * A permissão já foi conferida no controller (WorkspaceAccess).
+ */
+@Injectable()
+export class WikiService {
+  constructor(@Inject(DB) private readonly db: Db) {}
+
+  listSpaces(workspaceId: string): Promise<Space[]> {
+    return this.db
+      .select(spaceColumns)
+      .from(space)
+      .where(and(eq(space.workspaceId, workspaceId), isNull(space.deletedAt)))
+      .orderBy(asc(space.name));
+  }
+
+  async getSpace(workspaceId: string, spaceId: string): Promise<Space> {
+    const [row] = await this.db
+      .select(spaceColumns)
+      .from(space)
+      .where(
+        and(eq(space.workspaceId, workspaceId), eq(space.id, spaceId), isNull(space.deletedAt)),
+      )
+      .limit(1);
+    if (!row) throw new NotFoundException('Space não encontrado');
+    return row;
+  }
+
+  async createSpace(workspaceId: string, input: SpaceCreate): Promise<Space> {
+    try {
+      const [row] = await this.db
+        .insert(space)
+        .values({
+          id: randomUUID(),
+          workspaceId,
+          name: input.name,
+          slug: slugOr(input.slug, input.name),
+          description: input.description ?? null,
+        })
+        .returning(spaceColumns);
+      return row!;
+    } catch (error) {
+      rethrowUniqueViolation(error, 'Já existe um space com esse slug.');
+    }
+  }
+
+  async updateSpace(workspaceId: string, spaceId: string, input: SpaceUpdate): Promise<Space> {
+    await this.getSpace(workspaceId, spaceId);
+    if (Object.keys(input).length === 0) return this.getSpace(workspaceId, spaceId);
+    try {
+      const [row] = await this.db
+        .update(space)
+        .set(input)
+        .where(and(eq(space.workspaceId, workspaceId), eq(space.id, spaceId)))
+        .returning(spaceColumns);
+      return row!;
+    } catch (error) {
+      rethrowUniqueViolation(error, 'Já existe um space com esse slug.');
+    }
+  }
+
+  /** Soft delete do space e das páginas dele. */
+  async deleteSpace(workspaceId: string, spaceId: string): Promise<void> {
+    await this.getSpace(workspaceId, spaceId);
+    const now = new Date();
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(page)
+        .set({ deletedAt: now })
+        .where(and(eq(page.spaceId, spaceId), isNull(page.deletedAt)));
+      await tx.update(space).set({ deletedAt: now }).where(eq(space.id, spaceId));
+    });
+  }
+
+  async listPages(workspaceId: string, spaceId: string): Promise<PageNode[]> {
+    await this.getSpace(workspaceId, spaceId);
+    return this.db
+      .select(pageColumns)
+      .from(page)
+      .where(
+        and(eq(page.workspaceId, workspaceId), eq(page.spaceId, spaceId), isNull(page.deletedAt)),
+      )
+      .orderBy(asc(page.position), asc(page.title));
+  }
+
+  async getPage(workspaceId: string, pageId: string): Promise<PageNode> {
+    const [row] = await this.db
+      .select(pageColumns)
+      .from(page)
+      .where(and(eq(page.workspaceId, workspaceId), eq(page.id, pageId), isNull(page.deletedAt)))
+      .limit(1);
+    if (!row) throw new NotFoundException('Página não encontrada');
+    return row;
+  }
+
+  async createPage(
+    workspaceId: string,
+    spaceId: string,
+    userId: string,
+    input: PageCreate,
+  ): Promise<PageNode> {
+    await this.getSpace(workspaceId, spaceId);
+    const parentId = input.parentId ?? null;
+    if (parentId) await this.requireParent(workspaceId, spaceId, parentId);
+    // Nova página entra no fim da lista de irmãs.
+    const [{ next } = { next: 0 }] = await this.db
+      .select({ next: sql<number>`coalesce(max(${page.position}) + 1, 0)::int` })
+      .from(page)
+      .where(
+        and(
+          eq(page.spaceId, spaceId),
+          parentId ? eq(page.parentId, parentId) : isNull(page.parentId),
+          isNull(page.deletedAt),
+        ),
+      );
+    try {
+      const [row] = await this.db
+        .insert(page)
+        .values({
+          id: randomUUID(),
+          workspaceId,
+          spaceId,
+          parentId,
+          title: input.title,
+          slug: slugOr(input.slug, input.title),
+          position: next,
+          createdBy: userId,
+        })
+        .returning(pageColumns);
+      return row!;
+    } catch (error) {
+      rethrowUniqueViolation(error, 'Já existe uma página com esse slug neste space.');
+    }
+  }
+
+  async updatePage(workspaceId: string, pageId: string, input: PageUpdate): Promise<PageNode> {
+    const current = await this.getPage(workspaceId, pageId);
+    if (input.parentId) {
+      await this.requireParent(workspaceId, current.spaceId, input.parentId);
+      if (await this.isSelfOrDescendant(pageId, input.parentId)) {
+        throw new BadRequestException('A página não pode ficar dentro dela mesma.');
+      }
+    }
+    if (Object.keys(input).length === 0) return current;
+    try {
+      const [row] = await this.db
+        .update(page)
+        .set(input)
+        .where(and(eq(page.workspaceId, workspaceId), eq(page.id, pageId)))
+        .returning(pageColumns);
+      return row!;
+    } catch (error) {
+      rethrowUniqueViolation(error, 'Já existe uma página com esse slug neste space.');
+    }
+  }
+
+  /** Soft delete da página e de todas as descendentes. */
+  async deletePage(workspaceId: string, pageId: string): Promise<void> {
+    await this.getPage(workspaceId, pageId);
+    await this.db.execute(sql`
+      with recursive subtree as (
+        select id from ${page} where id = ${pageId}
+        union all
+        select child.id from ${page} child join subtree on child.parent_id = subtree.id
+        where child.deleted_at is null
+      )
+      update ${page} set deleted_at = now(), updated_at = now()
+      where workspace_id = ${workspaceId} and id in (select id from subtree)
+    `);
+  }
+
+  private async requireParent(workspaceId: string, spaceId: string, parentId: string) {
+    const parent = await this.getPage(workspaceId, parentId).catch(() => null);
+    if (!parent || parent.spaceId !== spaceId) {
+      throw new BadRequestException('Página pai inválida.');
+    }
+  }
+
+  // true se `candidateId` é a própria página ou está abaixo dela (mover criaria um ciclo).
+  private async isSelfOrDescendant(pageId: string, candidateId: string): Promise<boolean> {
+    const result = await this.db.execute<{ found: boolean }>(sql`
+      with recursive subtree as (
+        select id from ${page} where id = ${pageId}
+        union all
+        select child.id from ${page} child join subtree on child.parent_id = subtree.id
+      )
+      select exists (select 1 from subtree where id = ${candidateId}) as found
+    `);
+    return Boolean(result.rows[0]?.found);
+  }
+}
