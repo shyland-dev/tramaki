@@ -31,11 +31,11 @@ pnpm dev        # web :4200, server :3000, collab :1234
 
 ### Rulesets das branches `prod`, `staging` e `dev`
 
-| Ruleset                        | Origem      | Regra                                                                                                      |
-| ------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------- |
-| Protect branches               | organização | Mudança só por PR, com 1 aprovação                                                                         |
-| Protect branches from deletion | organização | Sem apagar a branch e sem force push                                                                       |
-| Tramaki CI checks              | repositório | Os 4 checks do CI passam antes do merge: `Lint, test e build` e `Imagem server/collab/web (amd64 + arm64)` |
+| Ruleset                        | Origem      | Regra                                                                                                                              |
+| ------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Protect branches               | organização | Mudança só por PR, com 1 aprovação                                                                                                 |
+| Protect branches from deletion | organização | Sem apagar a branch e sem force push                                                                                               |
+| Tramaki CI checks              | repositório | Os 5 checks do CI passam antes do merge: `Lint, test e build`, `Lighthouse (landing)` e `Imagem server/collab/web (amd64 + arm64)` |
 
 Admins da organização podem passar por cima dos dois primeiros e do terceiro (bypass). Se mudar o nome de um job do CI, atualize o ruleset "Tramaki CI checks" no mesmo PR.
 
