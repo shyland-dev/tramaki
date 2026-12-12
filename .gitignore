@@ -19,3 +19,6 @@ coverage/
 !.vscode/extensions.json
 .DS_Store
 *.log
+
+# relatórios do Lighthouse CI
+.lighthouseci/
