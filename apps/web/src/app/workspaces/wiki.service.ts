@@ -1,5 +1,13 @@
 import { Injectable } from '@angular/core';
-import type { PageCreate, PageNode, Space, SpaceCreate } from '@tramaki/shared';
+import type {
+  PageCreate,
+  PageNode,
+  Revision,
+  RevisionCreate,
+  RevisionSummary,
+  Space,
+  SpaceCreate,
+} from '@tramaki/shared';
 import { GENERIC_ERROR } from '../auth/auth-errors';
 import type { Result } from './workspace.service';
 
@@ -25,6 +33,31 @@ export class WikiService {
   deletePage(workspaceId: string, pageId: string): Promise<Result<null>> {
     return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}`, 'DELETE');
   }
+
+  /** Página com a revisão mais recente do Staging (null se ainda não houver). */
+  staging(
+    workspaceId: string,
+    pageId: string,
+  ): Promise<Result<{ page: PageNode; revision: Revision | null }>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/staging`);
+  }
+
+  listRevisions(workspaceId: string, pageId: string): Promise<Result<RevisionSummary[]>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/revisions`);
+  }
+
+  /** Salvamento manual: gera uma revisão imutável. 409 se outra pessoa salvou antes. */
+  saveRevision(
+    workspaceId: string,
+    pageId: string,
+    input: RevisionCreate,
+  ): Promise<Result<Revision>> {
+    return call(
+      `${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/revisions`,
+      'POST',
+      input,
+    );
+  }
 }
 
 const base = (workspaceId: string) => `/api/workspaces/${encodeURIComponent(workspaceId)}`;
@@ -40,7 +73,7 @@ async function call<T>(url: string, method = 'GET', body?: unknown): Promise<Res
     if (response.status === 204) return { data: null as T };
     const payload = (await response.json().catch(() => null)) as unknown;
     if (response.ok) return { data: payload as T };
-    return { error: serverMessage(response.status, payload) };
+    return { error: serverMessage(response.status, payload), status: response.status };
   } catch {
     return { error: GENERIC_ERROR };
   }

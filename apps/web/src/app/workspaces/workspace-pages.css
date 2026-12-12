@@ -116,7 +116,20 @@
 }
 
 .title {
+  color: var(--shy-color-text);
   font-weight: 500;
+  text-decoration-line: none;
+}
+
+.title:hover {
+  color: var(--shy-color-primary-text);
+  text-decoration-line: underline;
+}
+
+.title:focus-visible {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
 }
 
 .actions {

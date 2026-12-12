@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   AlertComponent,
   ButtonComponent,
@@ -28,6 +29,7 @@ import { WikiService } from './wiki.service';
   imports: [
     FormsModule,
     NgTemplateOutlet,
+    RouterLink,
     AlertComponent,
     ButtonComponent,
     EmptyStateComponent,
@@ -46,7 +48,10 @@ export class WorkspacePages {
   protected readonly current = inject(CurrentWorkspace);
 
   protected readonly spaces = signal<Space[] | null>(null);
-  protected readonly selectedId = signal<string | null>(null);
+  // Volta do editor com ?space= mantém o space que estava aberto.
+  protected readonly selectedId = signal<string | null>(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('space'),
+  );
   protected readonly pages = signal<PageNode[] | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly tree = computed(() => buildPageTree(this.pages() ?? []));

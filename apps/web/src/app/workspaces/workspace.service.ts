@@ -38,8 +38,9 @@ export interface InvitationDetail {
   inviterEmail: string;
 }
 
-/** Resultado padrão: `error` em pt-BR quando falha. */
-export type Result<T> = { data: T; error?: undefined } | { data?: undefined; error: string };
+/** Resultado padrão: `error` em pt-BR quando falha (`status` HTTP quando o server respondeu). */
+export type Result<T> =
+  { data: T; error?: undefined } | { data?: undefined; error: string; status?: number };
 
 const MESSAGES: Record<string, string> = {
   ORGANIZATION_ALREADY_EXISTS: 'Já existe um workspace com esse endereço.',
