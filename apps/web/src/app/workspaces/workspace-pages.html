@@ -129,6 +129,16 @@
           page.title
         }}</a>
         <span class="slug shy-small">/{{ page.slug }}</span>
+        @if (published().get(page.id); as number) {
+          <a
+            class="published shy-small"
+            [routerLink]="['/w', current.detail()?.slug, 'p', page.id, 'prod']"
+            [attr.title]="'Na Produção: revisão #' + number"
+          >
+            <shy-icon name="globe2" />
+            <span class="tramaki-wide-label">Na Produção</span>
+          </a>
+        }
         @if (canWrite()) {
           <span class="actions">
             <button

@@ -1,0 +1,74 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import { Editor, type JSONContent } from '@tiptap/core';
+import type { DocumentJson, PageNode } from '@tramaki/shared';
+import { editorExtensions } from '@tramaki/shared/editor';
+import { TiptapEditorDirective } from 'ngx-tiptap';
+import { pageLinkExtension } from '../workspaces/page-links';
+
+// Documento só para leitura (Produção e versões antigas): o mesmo schema e a mesma tipografia do
+// editor, sem toolbar e sem edição. Links entre páginas abrem a página no clique.
+@Component({
+  selector: 'app-document-view',
+  imports: [TiptapEditorDirective],
+  template: `
+    @if (editor(); as instance) {
+      <tiptap-editor [editor]="instance" />
+    }
+  `,
+  styles: `
+    :host {
+      display: block;
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class DocumentView {
+  private readonly router = inject(Router);
+
+  readonly content = input.required<DocumentJson>();
+  /** Páginas do workspace: título atual dos links (e links quebrados). */
+  readonly pages = input<PageNode[]>([]);
+  readonly workspaceSlug = input.required<string>();
+  readonly label = input('Conteúdo da página');
+
+  protected readonly editor = signal<Editor | null>(null);
+
+  constructor() {
+    effect(() => {
+      const byId = new Map(this.pages().map((page) => [page.id, page]));
+      const slug = this.workspaceSlug();
+      const link = (id: string) => ['/w', slug, 'p', id, 'prod'];
+      // untracked: ler o editor anterior aqui faria o effect rodar de novo a cada set (loop).
+      untracked(() => this.editor())?.destroy();
+      this.editor.set(
+        new Editor({
+          extensions: editorExtensions.map((extension) =>
+            extension.name === 'pageLink'
+              ? pageLinkExtension({
+                  page: (id) => byId.get(id),
+                  href: (id) => this.router.serializeUrl(this.router.createUrlTree(link(id))),
+                  open: (id) => void this.router.navigate(link(id)),
+                })
+              : extension,
+          ),
+          content: this.content() as JSONContent,
+          editable: false,
+          editorProps: {
+            attributes: { class: 'tramaki-document tramaki-sheet', 'aria-label': this.label() },
+          },
+        }),
+      );
+    });
+    inject(DestroyRef).onDestroy(() => this.editor()?.destroy());
+  }
+}

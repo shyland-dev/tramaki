@@ -142,3 +142,12 @@
   margin-block-start: var(--shy-space-2);
   padding-inline-start: var(--shy-space-5);
 }
+
+/* Selo "Na Produção" na árvore: leva direto à versão oficial. */
+.published {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--shy-space-1);
+  color: var(--shy-color-success-text);
+  text-decoration-line: none;
+}

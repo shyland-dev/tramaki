@@ -33,7 +33,9 @@
           </a>
         } @else if (production(); as published) {
           <shy-icon name="globe2" />
-          <span>Na Produção: revisão #{{ published.number }}</span>
+          <a [routerLink]="['/w', current.detail()?.slug, 'p', pg.id, 'prod']">
+            Na Produção: revisão #{{ published.number }}
+          </a>
         } @else {
           <shy-icon name="globe2" />
           <span>Ainda não publicada na Produção</span>
@@ -67,6 +69,12 @@
     @if (!canWrite()) {
       <span class="read-only shy-small"><shy-icon name="eye" /> Somente leitura</span>
     }
+    <app-page-views
+      class="views"
+      [workspaceSlug]="current.detail()?.slug ?? ''"
+      [pageId]="pg.id"
+      active="staging"
+    />
   </header>
 
   @if (live(); as session) {

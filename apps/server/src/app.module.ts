@@ -12,6 +12,7 @@ import { DB } from './db/db.token.js';
 import { HealthController } from './health/health.controller.js';
 import { WikiController } from './pages/wiki.controller.js';
 import { WikiService } from './pages/wiki.service.js';
+import { ProductionController } from './promotions/production.controller.js';
 import { PromotionsController } from './promotions/promotions.controller.js';
 import { PromotionsService } from './promotions/promotions.service.js';
 import { RevisionsController } from './revisions/revisions.controller.js';
@@ -49,6 +50,7 @@ export class AppModule {
         ActivityController,
         SessionsController,
         PromotionsController,
+        ProductionController,
       ],
       providers: [
         { provide: AUTH_CONFIG, useValue: authConfig },

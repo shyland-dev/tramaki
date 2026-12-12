@@ -4,6 +4,13 @@ import { z } from 'zod';
 export const REVISION_ORIGINS = ['session', 'manual', 'mcp', 'import'] as const;
 export type RevisionOrigin = (typeof REVISION_ORIGINS)[number];
 
+export const REVISION_ORIGIN_LABELS: Record<RevisionOrigin, string> = {
+  session: 'Sessão ao vivo',
+  manual: 'Salva à mão',
+  mcp: 'Agente de IA',
+  import: 'Importada',
+};
+
 /** Tamanho máximo do documento (JSON) de uma revisão. */
 export const MAX_DOCUMENT_BYTES = 1024 * 1024;
 

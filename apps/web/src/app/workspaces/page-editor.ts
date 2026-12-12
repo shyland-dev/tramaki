@@ -52,6 +52,7 @@ import { TiptapEditorDirective } from 'ngx-tiptap';
 import { ActivityFeed } from '../activity/activity-feed';
 import { AuthService } from '../auth/auth.service';
 import { CurrentWorkspace } from './current-workspace';
+import { PageViews } from '../production/page-views';
 import { LiveBar } from './live-bar';
 import { LiveSession } from './live-session';
 import { PageBacklinks } from './page-backlinks';
@@ -223,6 +224,7 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSt
     PageBacklinks,
     PageLinkMenu,
     LiveBar,
+    PageViews,
     DrawerComponent,
     AlertComponent,
     ButtonComponent,

@@ -5,7 +5,8 @@
  */
 import { z } from 'zod';
 import type { DiffLine } from './diff.ts';
-import type { RevisionSummary } from './revision.ts';
+import type { Revision, RevisionSummary } from './revision.ts';
+import type { PageNode } from './wiki.ts';
 import { can } from './roles.ts';
 
 export const PROMOTION_STATUSES = ['open', 'approved', 'rejected', 'cancelled'] as const;
@@ -66,6 +67,23 @@ export interface PromotionDetail extends PromotionRequest {
   removed: number;
   /** A Produção já tem esta revisão ou uma mais nova: aprovar voltaria a página no tempo. */
   outdated: boolean;
+}
+
+/** O que está publicado de uma página: a versão oficial, quem aprovou e quando. */
+export interface ProductionView {
+  page: PageNode;
+  /** null = a página ainda não foi publicada. */
+  revision: Revision | null;
+  publishedAt: string | null;
+  approvedBy: { id: string | null; name: string } | null;
+  promotionId: string | null;
+}
+
+/** Páginas publicadas do workspace (para marcar na árvore). */
+export interface PublishedPage {
+  pageId: string;
+  revisionNumber: number;
+  publishedAt: string;
 }
 
 export type PromotionErrorCode =

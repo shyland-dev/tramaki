@@ -9,8 +9,8 @@ export interface PageLinkHooks {
   page: (id: string) => PageNode | undefined;
   href: (id: string) => string;
   open: (id: string) => void;
-  /** Sugestões ao digitar `[[` (itens, comando e render vêm do componente). */
-  suggestion: Omit<SuggestionOptions<PageNode, PageNode>, 'editor'>;
+  /** Sugestões ao digitar `[[` (itens, comando e render vêm do componente). Sem isso, só leitura. */
+  suggestion?: Omit<SuggestionOptions<PageNode, PageNode>, 'editor'>;
 }
 
 /**
@@ -55,6 +55,7 @@ export function pageLinkExtension(hooks: PageLinkHooks) {
     },
 
     addProseMirrorPlugins() {
+      if (!hooks.suggestion) return [];
       return [
         Suggestion<PageNode, PageNode>({
           editor: this.editor,
