@@ -1,0 +1,131 @@
+@if (error(); as message) {
+  <shy-alert intent="warning" heading="Não foi possível abrir">{{ message }}</shy-alert>
+} @else if (detail(); as item) {
+  <header class="header">
+    <a
+      shyButton
+      size="sm"
+      variant="ghost"
+      intent="neutral"
+      class="tramaki-compact back"
+      title="Voltar para as publicações"
+      [routerLink]="['/w', current.detail()?.slug, 'publish']"
+    >
+      <shy-icon slot="start" name="arrow-left" />
+      <span class="tramaki-wide-label">Voltar para as publicações</span>
+    </a>
+    <div class="heading">
+      <h2 class="shy-h4 title">{{ item.pageTitle }}</h2>
+      <p class="meta shy-small">
+        Revisão #{{ item.revision.number }} · pedido por {{ item.requestedBy.name }}
+        @if (item.requestedBy.type === 'agent') {
+          (agente de IA)
+        }
+        · {{ date(item.createdAt) }}
+      </p>
+    </div>
+    <shy-badge [intent]="intents[item.status]">{{ labels[item.status] }}</shy-badge>
+  </header>
+
+  @if (item.message) {
+    <section class="block" aria-label="Mensagem do pedido">
+      <h3 class="block-title shy-small">O que mudou, segundo quem pediu</h3>
+      <p class="message">{{ item.message }}</p>
+    </section>
+  }
+
+  @if (item.outdated) {
+    <shy-alert intent="warning" heading="Pedido desatualizado">
+      A Produção já tem esta versão ou uma mais nova. Recuse ou cancele, e peça de novo pela página.
+    </shy-alert>
+  }
+
+  @if (item.decidedBy && item.decidedAt) {
+    <shy-alert [intent]="item.status === 'approved' ? 'success' : 'info'">
+      {{ labels[item.status] }} por {{ item.decidedBy.name }} em {{ date(item.decidedAt) }}.
+      @if (item.decisionComment) {
+        <span class="comment">“{{ item.decisionComment }}”</span>
+      }
+    </shy-alert>
+  }
+
+  <section class="block" aria-label="O que muda na Produção">
+    <h3 class="block-title shy-small">
+      @if (item.status === 'open') {
+        @if (item.production; as production) {
+          O que muda em relação à Produção (revisão #{{ production.number }})
+        } @else {
+          Conteúdo da primeira publicação desta página
+        }
+      } @else {
+        O que este pedido mudava
+      }
+    </h3>
+    <app-revision-diff [lines]="item.lines" label="Diferenças em relação à Produção" />
+  </section>
+
+  @if (canDecide() || canCancel()) {
+    <section class="block decision" aria-label="Decisão">
+      @if (canDecide()) {
+        <label class="shy-small" for="decision-comment">Comentário (opcional)</label>
+        <textarea
+          shyInput
+          id="decision-comment"
+          name="comment"
+          rows="3"
+          maxlength="2000"
+          placeholder="Ex.: revisei os passos e está tudo certo"
+          [(ngModel)]="comment"
+        ></textarea>
+      }
+      <div class="actions">
+        @if (canDecide()) {
+          <button
+            shyButton
+            type="button"
+            intent="success"
+            [disabled]="!!busy() || item.outdated"
+            (click)="decide('approve')"
+          >
+            <shy-icon slot="start" name="check2-circle" />
+            {{ busy() === 'approve' ? 'Publicando…' : 'Aprovar e publicar' }}
+          </button>
+          <button
+            shyButton
+            type="button"
+            variant="outline"
+            intent="danger"
+            [disabled]="!!busy()"
+            (click)="decide('reject')"
+          >
+            <shy-icon slot="start" name="x-circle" />
+            Recusar
+          </button>
+        }
+        @if (canCancel()) {
+          <button
+            shyButton
+            type="button"
+            variant="ghost"
+            intent="neutral"
+            [disabled]="!!busy()"
+            (click)="decide('cancel')"
+          >
+            <shy-icon slot="start" name="slash-circle" />
+            Cancelar pedido
+          </button>
+        }
+      </div>
+      @if (!current.can('promotion:approve')) {
+        <p class="shy-small hint">Só revisores, admins e donos aprovam publicações.</p>
+      }
+    </section>
+  }
+
+  <a class="open-page" [routerLink]="['/w', current.detail()?.slug, 'p', item.pageId]">
+    <shy-icon name="journal-text" /> Abrir a página no Staging
+  </a>
+} @else {
+  <shy-skeleton variant="text" />
+  <shy-skeleton variant="text" />
+}

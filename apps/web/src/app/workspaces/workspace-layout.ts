@@ -44,13 +44,26 @@ import { CurrentWorkspace } from './current-workspace';
             [routerLink]="['/w', workspace.slug]"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
-            ><shy-icon name="journal-text" /> Páginas</a
+            title="Páginas"
+            ><shy-icon name="journal-text" /> <span class="tramaki-wide-label">Páginas</span></a
           >
-          <a [routerLink]="['/w', workspace.slug, 'activity']" routerLinkActive="active"
-            ><shy-icon name="clock-history" /> Atividade</a
+          <a
+            [routerLink]="['/w', workspace.slug, 'activity']"
+            routerLinkActive="active"
+            title="Atividade"
+            ><shy-icon name="clock-history" /> <span class="tramaki-wide-label">Atividade</span></a
           >
-          <a [routerLink]="['/w', workspace.slug, 'members']" routerLinkActive="active"
-            ><shy-icon name="people" /> Membros</a
+          <a
+            [routerLink]="['/w', workspace.slug, 'publish']"
+            routerLinkActive="active"
+            title="Publicações"
+            ><shy-icon name="send-check" /> <span class="tramaki-wide-label">Publicações</span></a
+          >
+          <a
+            [routerLink]="['/w', workspace.slug, 'members']"
+            routerLinkActive="active"
+            title="Membros"
+            ><shy-icon name="people" /> <span class="tramaki-wide-label">Membros</span></a
           >
         </nav>
         <router-outlet />

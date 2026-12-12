@@ -32,6 +32,7 @@ app-page-editor .page-title {
 }
 
 app-page-editor .status,
+app-page-editor .publication,
 app-page-editor .read-only {
   display: flex;
   align-items: baseline;
@@ -41,7 +42,16 @@ app-page-editor .read-only {
   color: var(--shy-color-text-muted);
 }
 
-app-page-editor .status shy-icon {
+app-page-editor .publication {
+  margin-block-start: var(--shy-space-1);
+}
+
+app-page-editor .publication a {
+  color: var(--shy-color-primary-text);
+}
+
+app-page-editor .status shy-icon,
+app-page-editor .publication shy-icon {
   flex-shrink: 0;
   align-self: center;
 }
@@ -140,6 +150,12 @@ app-page-editor .tiptap p.is-editor-empty:first-child::before {
   display: flex;
   flex-direction: column;
   row-gap: var(--shy-space-2);
+}
+
+.publish-help {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
 }
 
 /* Celular em retrato: folha sem moldura larga, para ganhar espaço de texto. */

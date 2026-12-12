@@ -25,6 +25,20 @@
           {{ status() }}
         </span>
       </p>
+      <p class="publication shy-small" aria-live="polite">
+        @if (promotion(); as request) {
+          <shy-icon name="hourglass-split" />
+          <a [routerLink]="['/w', current.detail()?.slug, 'publish', request.id]">
+            Revisão #{{ request.revision.number }} aguardando aprovação para a Produção
+          </a>
+        } @else if (production(); as published) {
+          <shy-icon name="globe2" />
+          <span>Na Produção: revisão #{{ published.number }}</span>
+        } @else {
+          <shy-icon name="globe2" />
+          <span>Ainda não publicada na Produção</span>
+        }
+      </p>
     </div>
     <button
       shyButton
@@ -38,6 +52,18 @@
       <shy-icon slot="start" name="clock-history" />
       <span class="tramaki-wide-label">Atividade</span>
     </button>
+    @if (canRequest()) {
+      <button
+        shyButton
+        type="button"
+        class="tramaki-compact"
+        title="Enviar para produção"
+        (click)="openPublish()"
+      >
+        <shy-icon slot="start" name="send-check" />
+        <span class="tramaki-wide-label">Enviar para produção</span>
+      </button>
+    }
     @if (!canWrite()) {
       <span class="read-only shy-small"><shy-icon name="eye" /> Somente leitura</span>
     }
@@ -196,6 +222,39 @@
     </form>
     <div slot="footer">
       <button shyButton type="submit" form="link-form">Aplicar</button>
+    </div>
+  </shy-dialog>
+</ng-template>
+
+<ng-template #publishDialog>
+  <shy-dialog heading="Enviar para produção" size="sm" closeLabel="Fechar">
+    <form id="publish-form" class="page-editor-link-form" (ngSubmit)="requestPromotion()">
+      <p class="shy-small publish-help">
+        O rascunho atual vira uma revisão e fica aguardando um revisor ler e aprovar. A Produção só
+        muda depois da aprovação.
+      </p>
+      @if (promotion(); as request) {
+        <shy-alert intent="info">
+          Já existe um pedido aberto (revisão #{{ request.revision.number }}). Se o texto mudou
+          desde então, este pedido substitui o anterior.
+        </shy-alert>
+      }
+      <label class="shy-small" for="publish-message">O que mudou? (opcional)</label>
+      <textarea
+        shyInput
+        id="publish-message"
+        name="message"
+        rows="4"
+        maxlength="2000"
+        placeholder="Ex.: atualizei os passos de instalação"
+        [(ngModel)]="promotionMessage"
+      ></textarea>
+    </form>
+    <div slot="footer">
+      <button shyButton type="submit" form="publish-form" [disabled]="requesting()">
+        <shy-icon slot="start" name="send-check" />
+        {{ requesting() ? 'Enviando…' : 'Pedir aprovação' }}
+      </button>
     </div>
   </shy-dialog>
 </ng-template>

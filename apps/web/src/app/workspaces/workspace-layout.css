@@ -129,7 +129,18 @@
     font-size: var(--shy-text-2xl);
   }
 
+  /* Abas só com ícone (o nome fica no title e para leitor de tela), espalhadas na largura. */
   .tabs {
-    column-gap: var(--shy-space-4);
+    justify-content: space-around;
+    column-gap: var(--shy-space-2);
+  }
+
+  .tabs a {
+    padding-inline-start: var(--shy-space-3);
+    padding-inline-end: var(--shy-space-3);
+  }
+
+  .tabs shy-icon {
+    --shy-icon-size: var(--shy-size-icon-lg);
   }
 }

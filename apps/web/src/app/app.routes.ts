@@ -55,6 +55,17 @@ export const routes: Routes = [
             title: 'Atividade · Tramaki',
           },
           {
+            path: 'publish',
+            loadComponent: () => import('./promotions/promotion-list').then((m) => m.PromotionList),
+            title: 'Publicações · Tramaki',
+          },
+          {
+            path: 'publish/:promotionId',
+            loadComponent: () =>
+              import('./promotions/promotion-detail').then((m) => m.PromotionDetail),
+            title: 'Pedido de publicação · Tramaki',
+          },
+          {
             path: 'members',
             loadComponent: () => import('./workspaces/members').then((m) => m.Members),
             title: 'Membros · Tramaki',
