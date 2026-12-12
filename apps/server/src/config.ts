@@ -1,0 +1,48 @@
+import { z } from 'zod';
+
+// Variáveis vazias no .env contam como não definidas.
+const optional = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => value || undefined);
+
+const envSchema = z.object({
+  SERVER_PORT: z.coerce.number().int().positive().default(3000),
+  DATABASE_URL: z.url(),
+  // URL pública do app (web e API no mesmo domínio). Base dos links de auth e origem confiável.
+  PUBLIC_URL: z.url().default('http://localhost:4200'),
+  BETTER_AUTH_SECRET: z.string().min(32, 'BETTER_AUTH_SECRET precisa de ao menos 32 caracteres'),
+
+  GITHUB_CLIENT_ID: optional,
+  GITHUB_CLIENT_SECRET: optional,
+  GOOGLE_CLIENT_ID: optional,
+  GOOGLE_CLIENT_SECRET: optional,
+  MICROSOFT_CLIENT_ID: optional,
+  MICROSOFT_CLIENT_SECRET: optional,
+  MICROSOFT_TENANT_ID: optional,
+
+  SMTP_HOST: optional,
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_SECURE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  SMTP_USER: optional,
+  SMTP_PASSWORD: optional,
+  SMTP_FROM: optional,
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+// Lê e valida o ambiente. Em erro, lista só os nomes das variáveis (nunca os valores).
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const result = envSchema.safeParse(source);
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `- ${issue.path.join('.')}: ${issue.message}`,
+    );
+    throw new Error(`Configuração inválida:\n${issues.join('\n')}`);
+  }
+  return result.data;
+}
