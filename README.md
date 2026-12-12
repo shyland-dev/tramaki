@@ -28,6 +28,7 @@ apps/
   web/        Angular PWA
   server/     NestJS: API, auth, MCP
   collab/     Hocuspocus: sessões Yjs
+  landing/    landing page pública (Angular SSG, pt-BR e inglês)
 packages/
   shared/     tipos, schemas Zod, constantes
   db/         schema Drizzle, migrations
@@ -43,7 +44,7 @@ Requisitos: Node 26 (`.nvmrc`), pnpm 12 e Docker com Compose.
 pnpm install
 cp .env.example .env
 pnpm db:up      # Postgres de dev em 127.0.0.1:5433
-pnpm dev        # web, server e collab em modo watch
+pnpm dev        # web, server, collab e landing em modo watch
 ```
 
 | Serviço | URL                          |
@@ -51,6 +52,7 @@ pnpm dev        # web, server e collab em modo watch
 | web     | http://localhost:4200        |
 | server  | http://localhost:3000/health |
 | collab  | ws://localhost:1234          |
+| landing | http://localhost:4300        |
 
 Scripts da raiz:
 
@@ -62,6 +64,15 @@ Scripts da raiz:
 | `pnpm lint`              | ESLint                                        |
 | `pnpm format`            | Prettier (`format:check` só verifica)         |
 | `pnpm db:up` / `db:down` | Sobe ou derruba o Postgres de dev             |
+
+### Landing page
+
+O build gera HTML estático já renderizado (SSG) em `apps/landing/dist/landing/browser`, com `sitemap.xml` e `robots.txt`. A URL pública vem de `SITE_URL` (padrão `https://tramaki.com`).
+
+```zsh
+pnpm --filter @tramaki/landing build
+pnpm --filter @tramaki/landing lighthouse   # precisa de Chrome; exige nota mínima de 95
+```
 
 ## Self-host
 
