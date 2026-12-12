@@ -1,0 +1,65 @@
+# Self-host: sobe web, server, collab e postgres com `docker compose up`.
+# As variáveis vêm do .env na raiz (ver .env.example).
+name: tramaki
+
+services:
+  postgres:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tramaki}
+      POSTGRES_DB: ${POSTGRES_DB:-tramaki}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  server:
+    build:
+      context: .
+      dockerfile: docker/node.Dockerfile
+      args:
+        APP: server
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 3000
+      DATABASE_URL: postgres://${POSTGRES_USER:-tramaki}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tramaki}
+    ports:
+      - ${SERVER_PORT:-3000}:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  collab:
+    build:
+      context: .
+      dockerfile: docker/node.Dockerfile
+      args:
+        APP: collab
+    restart: unless-stopped
+    environment:
+      COLLAB_PORT: 1234
+      DATABASE_URL: postgres://${POSTGRES_USER:-tramaki}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tramaki}
+    ports:
+      - ${COLLAB_PORT:-1234}:1234
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    restart: unless-stopped
+    ports:
+      - ${WEB_PORT:-8080}:80
+    depends_on:
+      - server
+      - collab
+
+volumes:
+  pgdata:
