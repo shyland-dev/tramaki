@@ -49,6 +49,17 @@ Workspace ─┬─ Member (user, role)
   - O editor confere revisões novas a cada 30 s: sem alterações locais, carrega a nova sozinho e avisa; com alterações, mostra o mesmo painel.
   - Na sessão colaborativa não há conflito: o Yjs junta as edições em tempo real.
 
+### Auditoria
+
+- A tabela `audit_event` é append-only (trigger `append_only`). Cada evento guarda: ator (usuário, agente ou sistema, com o nome no momento), ação (ex.: `page.created`, `revision.created`, `member.role_changed`), alvo, página relacionada, detalhes (antes e depois, número da revisão, linhas adicionadas e removidas) e data.
+- Onde é gravado:
+  - spaces e páginas: no controller, depois da escrita;
+  - revisões: na mesma transação da revisão;
+  - workspace, convites e membros: nos `organizationHooks` do Better Auth (o ator vem de `tryGetCurrentAuthEndpointContext`).
+- Leitura em `GET /api/workspaces/:id/activity` (`?pageId=`, `category`, `before`, `limit`), com permissão `staging:read`. Eventos de membros e convites (emails e papéis) só para quem tem `members:manage`.
+- A frase de cada evento (`describeAudit`) fica em `packages/shared`, para web e agentes descreverem igual.
+- Tela "Atividade" do workspace e painel lateral "Atividade da página" no editor, com o diff de cada revisão.
+
 ### Papéis
 
 | Papel        | Ler Prod | Ler/editar Staging | Abrir sessão | Aprovar promoção | Gerenciar |
