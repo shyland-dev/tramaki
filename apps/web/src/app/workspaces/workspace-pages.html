@@ -31,7 +31,6 @@
               placeholder="Nome do space"
               aria-label="Nome do space"
               maxlength="80"
-              required
             />
             <button shyButton type="submit" size="sm" [loading]="busy()">Criar</button>
             <button
@@ -74,7 +73,6 @@
               placeholder="Título da nova página"
               aria-label="Título da nova página"
               maxlength="160"
-              required
             />
             <button shyButton type="submit" size="sm" [loading]="busy()">Nova página</button>
           </form>
@@ -154,7 +152,6 @@
             placeholder="Título da subpágina"
             [attr.aria-label]="'Título da subpágina de ' + page.title"
             maxlength="160"
-            required
           />
           <button shyButton type="submit" size="sm" [loading]="busy()">Criar</button>
         </form>

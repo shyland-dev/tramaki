@@ -7,6 +7,7 @@ import {
   CardComponent,
   EmptyStateComponent,
   FormFieldComponent,
+  IconComponent,
   InputComponent,
   SkeletonComponent,
 } from '@shyland-dev/ui';
@@ -25,6 +26,7 @@ import { WorkspaceService, type WorkspaceSummary } from '../workspaces/workspace
     CardComponent,
     EmptyStateComponent,
     FormFieldComponent,
+    IconComponent,
     InputComponent,
     SkeletonComponent,
   ],
@@ -63,6 +65,11 @@ export class Home {
     this.form.controls.name.valueChanges.subscribe((name) => {
       if (!this.slugEdited) this.form.controls.slug.setValue(slugify(name));
     });
+  }
+
+  /** Primeira letra do nome, para o monograma do card. */
+  protected initial(name: string): string {
+    return name.trim().charAt(0).toUpperCase() || 'W';
   }
 
   protected onSlugInput(): void {

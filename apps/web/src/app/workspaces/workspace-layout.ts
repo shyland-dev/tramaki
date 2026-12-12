@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { AlertComponent, ButtonComponent, SkeletonComponent } from '@shyland-dev/ui';
+import { AlertComponent, ButtonComponent, IconComponent, SkeletonComponent } from '@shyland-dev/ui';
 import { ROLE_LABELS, type Role } from '@tramaki/shared';
 import { CurrentWorkspace } from './current-workspace';
 
@@ -13,6 +13,7 @@ import { CurrentWorkspace } from './current-workspace';
     RouterOutlet,
     AlertComponent,
     ButtonComponent,
+    IconComponent,
     SkeletonComponent,
   ],
   providers: [CurrentWorkspace],
@@ -26,8 +27,14 @@ import { CurrentWorkspace } from './current-workspace';
           >
         </shy-alert>
       } @else if (current.detail(); as workspace) {
-        <header class="heading">
-          <h1 class="shy-h2">{{ workspace.name }}</h1>
+        <header class="banner tramaki-hero">
+          <span class="monogram" aria-hidden="true">{{
+            workspace.name.charAt(0).toUpperCase()
+          }}</span>
+          <div class="title">
+            <h1 class="shy-h2">{{ workspace.name }}</h1>
+            <span class="slug shy-small">/w/{{ workspace.slug }}</span>
+          </div>
           @if (current.role(); as role) {
             <span class="role shy-small">Seu papel: {{ roleLabel(role) }}</span>
           }
@@ -37,9 +44,11 @@ import { CurrentWorkspace } from './current-workspace';
             [routerLink]="['/w', workspace.slug]"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
-            >Páginas</a
+            ><shy-icon name="journal-text" /> Páginas</a
           >
-          <a [routerLink]="['/w', workspace.slug, 'members']" routerLinkActive="active">Membros</a>
+          <a [routerLink]="['/w', workspace.slug, 'members']" routerLinkActive="active"
+            ><shy-icon name="people" /> Membros</a
+          >
         </nav>
         <router-outlet />
       } @else {
