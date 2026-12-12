@@ -43,27 +43,28 @@ Requisitos: Node 26 (`.nvmrc`), pnpm 12 e Docker com Compose.
 ```zsh
 pnpm install
 cp .env.example .env
+# Defina BETTER_AUTH_SECRET no .env (openssl rand -hex 32)
 pnpm db:up      # Postgres de dev em 127.0.0.1:5433
 pnpm dev        # web, server, collab e landing em modo watch
 ```
 
-| Serviço | URL                          |
-| ------- | ---------------------------- |
-| web     | http://localhost:4200        |
-| server  | http://localhost:3000/health |
-| collab  | ws://localhost:1234          |
-| landing | http://localhost:4300        |
+| Serviço | URL                              |
+| ------- | -------------------------------- |
+| web     | http://localhost:4200            |
+| server  | http://localhost:3000/api/health |
+| collab  | ws://localhost:1234              |
+| landing | http://localhost:4300            |
 
 Scripts da raiz:
 
-| Script                   | O que faz                                     |
-| ------------------------ | --------------------------------------------- |
-| `pnpm dev`               | Carrega o `.env` e sobe os apps em modo watch |
-| `pnpm build`             | Build de todos os pacotes                     |
-| `pnpm test`              | Testes (Vitest)                               |
-| `pnpm lint`              | ESLint                                        |
-| `pnpm format`            | Prettier (`format:check` só verifica)         |
-| `pnpm db:up` / `db:down` | Sobe ou derruba o Postgres de dev             |
+| Script                   | O que faz                                                                                                        |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`               | Carrega o `.env` e sobe os apps em modo watch                                                                    |
+| `pnpm build`             | Build de todos os pacotes                                                                                        |
+| `pnpm test`              | Testes (Vitest). Os de integração rodam com `DATABASE_URL` definida (ex.: `set -a; . ./.env; set +a; pnpm test`) |
+| `pnpm lint`              | ESLint                                                                                                           |
+| `pnpm format`            | Prettier (`format:check` só verifica)                                                                            |
+| `pnpm db:up` / `db:down` | Sobe ou derruba o Postgres de dev                                                                                |
 
 ### Landing page
 
@@ -78,11 +79,14 @@ pnpm --filter @tramaki/landing lighthouse   # precisa de Chrome; exige nota mín
 
 ```zsh
 cp .env.example .env
-# Defina POSTGRES_PASSWORD no .env (ex.: openssl rand -hex 24)
+# Defina no .env: POSTGRES_PASSWORD (openssl rand -hex 24), BETTER_AUTH_SECRET (openssl rand -hex 32)
+# e PUBLIC_URL (endereço pelo qual o Tramaki é acessado)
 docker compose up -d --build
 ```
 
 O web usa a porta de `WEB_PORT` (8080 se a variável não existir; o `.env.example` traz 4200, a mesma do dev). Imagens para `linux/amd64` e `linux/arm64`.
+
+O server aplica as migrations do banco ao subir. Login social e email (SMTP) são opcionais: veja o `.env.example`.
 
 ## Documentação
 

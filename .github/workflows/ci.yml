@@ -17,6 +17,23 @@ jobs:
   quality:
     name: Lint, test e build
     runs-on: ubuntu-latest
+    # Postgres para os testes de integração (server, regras de domínio).
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_USER: tramaki
+          POSTGRES_PASSWORD: tramaki
+          POSTGRES_DB: tramaki
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tramaki -d tramaki"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://tramaki:tramaki@localhost:5432/tramaki
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
