@@ -134,3 +134,35 @@
       0 0;
   }
 }
+
+/*
+ * Telas compactas (celular em pé, proporção até 3:5): botões só com ícone.
+ * O texto continua no DOM (só para leitor de tela), então segue sendo o nome acessível do botão.
+ * Tablet, notebook e desktop mostram o texto. Sem px: a consulta usa só a proporção da tela.
+ */
+@media (max-aspect-ratio: 3/5) {
+  .tramaki-wide-label {
+    position: absolute;
+    inline-size: calc(var(--shy-responsive-unit) * 0.5);
+    block-size: calc(var(--shy-responsive-unit) * 0.5);
+    margin-block-start: calc(var(--shy-responsive-unit) * -0.5);
+    margin-block-end: calc(var(--shy-responsive-unit) * -0.5);
+    margin-inline-start: calc(var(--shy-responsive-unit) * -0.5);
+    margin-inline-end: calc(var(--shy-responsive-unit) * -0.5);
+    padding-block-start: 0;
+    padding-block-end: 0;
+    padding-inline-start: 0;
+    padding-inline-end: 0;
+    overflow-x: hidden;
+    overflow-y: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  /* Botão com ícone e .tramaki-wide-label: vira quadrado no modo compacto. */
+  .tramaki-compact {
+    --shy-button-pad-x: var(--shy-space-3);
+    --shy-button-gap: 0;
+  }
+}
