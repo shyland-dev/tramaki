@@ -452,6 +452,9 @@ importers:
       '@tiptap/starter-kit':
         specifier: 3.35.2
         version: 3.35.2
+      diff:
+        specifier: 9.0.0
+        version: 9.0.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -3237,6 +3240,10 @@ packages:
 
   devtools-protocol@0.0.1766765:
     resolution: {integrity: sha512-WSFivu4hU2A9JoLVD3xjGxP/uEqvj4LPx8bRworwGs+ciVcpHibtTAZ8kEigvxWvJ5Uc8uRIW7pKqUZGXNO8wQ==}
+
+  diff@9.0.0:
+    resolution: {integrity: sha512-svtcdpS8CgJyqAjEQIXdb3OjhFVVYjzGAPO8WGCmRbrml64SPw/jJD4GoE98aR7r25A0XcgrK3F02yw9R/vhQw==}
+    engines: {node: '>=0.3.1'}
 
   dom-serializer@3.2.0:
     resolution: {integrity: sha512-qSwy2wBIDAEcElArdIvo2TIarfWJuyKrtmNFPQ43l3ADeEdvXxTcmjFKb+Xw+1ryolATMQLCsecVnypTnFeHKg==}
@@ -7708,6 +7715,8 @@ snapshots:
   devtools-protocol@0.0.1734725: {}
 
   devtools-protocol@0.0.1766765: {}
+
+  diff@9.0.0: {}
 
   dom-serializer@3.2.0:
     dependencies:
