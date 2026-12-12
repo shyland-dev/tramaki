@@ -3,7 +3,7 @@
   flex-grow: 1;
   align-items: center;
   justify-content: space-between;
-  column-gap: var(--shy-space-4);
+  column-gap: var(--shy-space-6);
 }
 
 .brand {
@@ -21,7 +21,7 @@
 .header-actions {
   display: flex;
   align-items: center;
-  column-gap: var(--shy-space-3);
+  column-gap: var(--shy-space-5);
 }
 
 .user {
@@ -30,9 +30,21 @@
   column-gap: var(--shy-space-2);
 }
 
-/* Em telas estreitas fica só o avatar. */
-@media (orientation: portrait) {
-  .user-name {
+.menu-button {
+  display: none;
+}
+
+/* Compacto (celular em pé): conta e sair vão para o painel do hambúrguer; o tema fica só com ícones. */
+@media (max-aspect-ratio: 3/5) {
+  .header-actions {
+    column-gap: var(--shy-space-2);
+  }
+
+  .wide {
     display: none;
+  }
+
+  .menu-button {
+    display: inline-flex;
   }
 }

@@ -81,6 +81,7 @@
 }
 
 .panel {
+  position: relative;
   display: grid;
   align-items: center;
   justify-items: center;
@@ -88,6 +89,12 @@
   padding-block-end: var(--shy-space-10);
   padding-inline-start: var(--shy-space-6);
   padding-inline-end: var(--shy-space-6);
+}
+
+.theme {
+  position: absolute;
+  inset-block-start: var(--shy-space-6);
+  inset-inline-end: var(--shy-space-6);
 }
 
 .content {
@@ -117,6 +124,11 @@
 
   .tagline {
     margin-block-end: 0;
+  }
+
+  .theme {
+    inset-block-start: var(--shy-space-4);
+    inset-inline-end: var(--shy-space-4);
   }
 
   .features {
@@ -150,11 +162,11 @@
     }
   }
 
-  /* O painel do form sobe sobre a marca, como uma folha. */
+  /* O painel do form sobe sobre a marca, como uma folha; o tema fica no canto dela. */
   .panel {
     align-items: start;
     margin-block-start: calc(var(--shy-space-8) * -1);
-    padding-block-start: var(--shy-space-8);
+    padding-block-start: var(--shy-space-20);
     border-start-start-radius: var(--shy-radius-2xl);
     border-start-end-radius: var(--shy-radius-2xl);
     background-color: var(--shy-color-bg);

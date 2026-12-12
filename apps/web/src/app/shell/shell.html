@@ -1,19 +1,16 @@
-<shy-app-shell
-  skipLabel="Pular para o conteúdo"
-  menuLabel="Abrir navegação"
-  sidebarLabel="Navegação"
->
+<shy-app-shell skipLabel="Pular para o conteúdo">
   <div slot="header" class="header">
     <a class="brand" routerLink="/" aria-label="Tramaki, início"><app-logo /></a>
     <div class="header-actions">
-      <shy-theme-toggle [labels]="themeLabels" />
+      <app-theme-switch />
       @if (auth.user(); as user) {
-        <span class="user">
+        <span class="user wide">
           <shy-avatar [name]="user.name" [src]="user.image ?? undefined" size="sm" />
           <span class="user-name shy-small">{{ user.name }}</span>
         </span>
       }
       <button
+        class="wide"
         shyButton
         type="button"
         variant="ghost"
@@ -22,7 +19,17 @@
         (click)="signOut()"
       >
         <shy-icon slot="start" name="box-arrow-right" />
-        Sair
+        Sair da conta
+      </button>
+      <button
+        class="menu-button"
+        shyIconButton
+        type="button"
+        label="Abrir menu"
+        aria-haspopup="dialog"
+        (click)="openMenu()"
+      >
+        <shy-icon name="list" />
       </button>
     </div>
   </div>
