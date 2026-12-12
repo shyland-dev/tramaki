@@ -3,7 +3,12 @@
 
 <header class="site-header">
   <div class="shy-container header-inner">
-    <a class="brand" [attr.href]="c.path" aria-label="Tramaki">Tramaki</a>
+    <a class="brand" [attr.href]="c.path" aria-label="Tramaki"
+      ><img class="brand-mark" src="/brand/mark.svg" alt="" width="64" height="64" /><span
+        class="brand-word"
+        ><span class="tra">tra</span>maki</span
+      ></a
+    >
     <nav class="nav" [attr.aria-label]="c.nav.label">
       <a href="#how-it-works">{{ c.nav.how }}</a>
       <a href="#features">{{ c.nav.features }}</a>
