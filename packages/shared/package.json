@@ -11,6 +11,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./editor": {
+      "types": "./dist/editor/index.d.ts",
+      "default": "./dist/editor/index.js"
     }
   },
   "scripts": {
@@ -19,6 +23,9 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@tiptap/core": "3.35.2",
+    "@tiptap/pm": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2",
     "zod": "^4.6.7"
   }
 }

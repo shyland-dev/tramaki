@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { EMPTY_DOCUMENT, parseDocument, toMarkdown } from './index.ts';
+
+const text = (value: string, marks?: { type: string; attrs?: Record<string, unknown> }[]) => ({
+  type: 'text',
+  text: value,
+  ...(marks && { marks }),
+});
+const p = (...content: object[]) => ({ type: 'paragraph', content });
+const doc = (...content: object[]) => ({ type: 'doc', content });
+
+describe('parseDocument', () => {
+  it('aceita um documento válido e normaliza', () => {
+    expect(parseDocument(EMPTY_DOCUMENT).type).toBe('doc');
+    const parsed = parseDocument(doc(p(text('Olá'))));
+    expect(parsed.content?.[0]?.content?.[0]?.text).toBe('Olá');
+  });
+
+  it('recusa nó desconhecido, mark desconhecido e estrutura inválida', () => {
+    expect(() => parseDocument(doc({ type: 'iframe' }))).toThrow();
+    expect(() => parseDocument(doc(p(text('x', [{ type: 'underline' }]))))).toThrow();
+    expect(() => parseDocument(doc(text('solto')))).toThrow();
+    expect(() => parseDocument({ type: 'paragraph' })).toThrow();
+  });
+});
+
+describe('toMarkdown', () => {
+  it('converte blocos e marks', () => {
+    const md = toMarkdown(
+      doc(
+        { type: 'heading', attrs: { level: 2 }, content: [text('Instalação')] },
+        p(
+          text('Use '),
+          text('docker', [{ type: 'code' }]),
+          text(' e '),
+          text('leia', [{ type: 'bold' }]),
+          text(' o '),
+          text('guia', [{ type: 'link', attrs: { href: 'https://tramaki.com/docs' } }]),
+          text('. '),
+          text('velho', [{ type: 'strike' }]),
+          text(' '),
+          text('novo', [{ type: 'italic' }]),
+        ),
+        { type: 'horizontalRule' },
+        { type: 'codeBlock', attrs: { language: 'zsh' }, content: [text('pnpm dev')] },
+      ),
+    );
+    expect(md).toBe(
+      '## Instalação\n\nUse `docker` e **leia** o [guia](https://tramaki.com/docs). ~~velho~~ *novo*\n\n---\n\n```zsh\npnpm dev\n```\n',
+    );
+  });
+
+  it('converte listas aninhadas e citações', () => {
+    const item = (...content: object[]) => ({ type: 'listItem', content });
+    const md = toMarkdown(
+      doc(
+        {
+          type: 'bulletList',
+          content: [
+            item(p(text('Um'))),
+            item(p(text('Dois')), {
+              type: 'orderedList',
+              attrs: { start: 3 },
+              content: [item(p(text('Três'))), item(p(text('Quatro')))],
+            }),
+          ],
+        },
+        { type: 'blockquote', content: [p(text('Citação')), p(text('Segunda'))] },
+      ),
+    );
+    expect(md).toBe('- Um\n- Dois\n  3. Três\n  4. Quatro\n\n> Citação\n>\n> Segunda\n');
+  });
+
+  it('escapa texto que viraria formatação', () => {
+    expect(toMarkdown(doc(p(text('# não é título *nem* negrito_'))))).toBe(
+      '\\# não é título \\*nem\\* negrito\\_\n',
+    );
+    expect(toMarkdown(EMPTY_DOCUMENT)).toBe('\n');
+  });
+
+  it('quebra de linha vira barra invertida', () => {
+    expect(toMarkdown(doc(p(text('a'), { type: 'hardBreak' }, text('b'))))).toBe('a\\\nb\n');
+  });
+});
