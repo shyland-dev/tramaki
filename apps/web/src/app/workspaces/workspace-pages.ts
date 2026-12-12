@@ -1,15 +1,170 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { EmptyStateComponent } from '@shyland-dev/ui';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import {
+  AlertComponent,
+  ButtonComponent,
+  DialogService,
+  EmptyStateComponent,
+  InputComponent,
+  SkeletonComponent,
+  SnackbarService,
+} from '@shyland-dev/ui';
+import { buildPageTree, type PageNode, type PageTreeNode, type Space } from '@tramaki/shared';
+import { CurrentWorkspace } from './current-workspace';
+import { WikiService } from './wiki.service';
 
-// Aba "Páginas": spaces e páginas chegam na #21.
+// Aba "Páginas": spaces do workspace e a árvore de páginas (Staging) do space escolhido.
 @Component({
   selector: 'app-workspace-pages',
-  imports: [EmptyStateComponent],
-  template: `
-    <shy-empty-state icon="journal-text" heading="Nenhuma página ainda">
-      Spaces e páginas chegam em breve.
-    </shy-empty-state>
-  `,
+  imports: [
+    FormsModule,
+    NgTemplateOutlet,
+    AlertComponent,
+    ButtonComponent,
+    EmptyStateComponent,
+    InputComponent,
+    SkeletonComponent,
+  ],
+  templateUrl: './workspace-pages.html',
+  styleUrl: './workspace-pages.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class WorkspacePages {}
+export class WorkspacePages {
+  private readonly wiki = inject(WikiService);
+  private readonly dialogs = inject(DialogService);
+  private readonly snackbar = inject(SnackbarService);
+  protected readonly current = inject(CurrentWorkspace);
+
+  protected readonly spaces = signal<Space[] | null>(null);
+  protected readonly selectedId = signal<string | null>(null);
+  protected readonly pages = signal<PageNode[] | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly tree = computed(() => buildPageTree(this.pages() ?? []));
+  protected readonly selected = computed(
+    () => this.spaces()?.find((space) => space.id === this.selectedId()) ?? null,
+  );
+  protected readonly canWrite = computed(() => this.current.can('staging:write'));
+
+  // Formulários inline: novo space, página na raiz e subpágina (id do pai em `addingUnder`).
+  protected readonly creatingSpace = signal(false);
+  protected spaceName = '';
+  protected rootTitle = '';
+  protected readonly addingUnder = signal<string | null>(null);
+  protected childTitle = '';
+  protected readonly busy = signal(false);
+
+  private readonly workspaceId = computed(() => this.current.detail()?.id ?? null);
+
+  constructor() {
+    effect(() => {
+      const id = this.workspaceId();
+      if (id) void this.loadSpaces(id);
+    });
+    effect(() => {
+      const id = this.workspaceId();
+      const spaceId = this.selectedId();
+      if (id && spaceId) void this.loadPages(id, spaceId);
+    });
+  }
+
+  protected select(space: Space): void {
+    this.addingUnder.set(null);
+    this.selectedId.set(space.id);
+  }
+
+  protected async createSpace(): Promise<void> {
+    const id = this.workspaceId();
+    const name = this.spaceName.trim();
+    if (!id || !name) return;
+    await this.run(async () => {
+      const result = await this.wiki.createSpace(id, { name });
+      if (result.error !== undefined) return result.error;
+      this.spaceName = '';
+      this.creatingSpace.set(false);
+      await this.loadSpaces(id);
+      this.selectedId.set(result.data.id);
+      return null;
+    });
+  }
+
+  protected async createPage(parentId: string | null): Promise<void> {
+    const id = this.workspaceId();
+    const spaceId = this.selectedId();
+    const title = (parentId ? this.childTitle : this.rootTitle).trim();
+    if (!id || !spaceId || !title) return;
+    await this.run(async () => {
+      const result = await this.wiki.createPage(id, spaceId, { title, parentId });
+      if (result.error !== undefined) return result.error;
+      if (parentId) {
+        this.childTitle = '';
+        this.addingUnder.set(null);
+      } else {
+        this.rootTitle = '';
+      }
+      await this.loadPages(id, spaceId);
+      return null;
+    });
+  }
+
+  protected startChild(page: PageTreeNode): void {
+    this.childTitle = '';
+    this.addingUnder.set(this.addingUnder() === page.id ? null : page.id);
+  }
+
+  protected async remove(page: PageTreeNode): Promise<void> {
+    const id = this.workspaceId();
+    const spaceId = this.selectedId();
+    if (!id || !spaceId) return;
+    const confirmed = await this.dialogs.confirm({
+      title: `Excluir "${page.title}"?`,
+      message: page.children.length
+        ? 'A página e todas as subpáginas saem da árvore.'
+        : 'A página sai da árvore.',
+      confirmLabel: 'Excluir',
+      cancelLabel: 'Cancelar',
+      intent: 'danger',
+    });
+    if (!confirmed) return;
+    await this.run(async () => {
+      const result = await this.wiki.deletePage(id, page.id);
+      if (result.error !== undefined) return result.error;
+      this.snackbar.show('Página excluída', { intent: 'success' });
+      await this.loadPages(id, spaceId);
+      return null;
+    });
+  }
+
+  // Executa uma ação de escrita; a mensagem devolvida vira snackbar de erro.
+  private async run(action: () => Promise<string | null>): Promise<void> {
+    this.busy.set(true);
+    const message = await action();
+    this.busy.set(false);
+    if (message) this.snackbar.show(message, { intent: 'danger' });
+  }
+
+  private async loadSpaces(workspaceId: string): Promise<void> {
+    const result = await this.wiki.listSpaces(workspaceId);
+    if (result.error !== undefined) {
+      this.error.set(result.error);
+      return;
+    }
+    this.error.set(null);
+    this.spaces.set(result.data);
+    const stillThere = result.data.some((space) => space.id === this.selectedId());
+    if (!stillThere) this.selectedId.set(result.data[0]?.id ?? null);
+  }
+
+  private async loadPages(workspaceId: string, spaceId: string): Promise<void> {
+    const result = await this.wiki.listPages(workspaceId, spaceId);
+    if (result.error !== undefined) this.error.set(result.error);
+    else this.pages.set(result.data);
+  }
+}
