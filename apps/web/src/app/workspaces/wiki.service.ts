@@ -10,11 +10,13 @@ import type {
   RevisionCreate,
   RevisionDiff,
   SessionDiff,
+  ProductionView,
   PromotionCreate,
   PromotionDecision,
   PromotionDetail,
   PromotionRequest,
   PromotionStatus,
+  PublishedPage,
   RevisionSummary,
   Space,
   SpaceCreate,
@@ -120,6 +122,16 @@ export class WikiService {
       'POST',
       input,
     );
+  }
+
+  /** Versão oficial da página (o navegador revalida com ETag; 304 vira a resposta guardada). */
+  production(workspaceId: string, pageId: string): Promise<Result<ProductionView>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/production`);
+  }
+
+  /** Páginas publicadas na Produção (para marcar na árvore). */
+  publishedPages(workspaceId: string): Promise<Result<PublishedPage[]>> {
+    return call(`${base(workspaceId)}/production`);
   }
 
   listRevisions(workspaceId: string, pageId: string): Promise<Result<RevisionSummary[]>> {

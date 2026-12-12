@@ -53,6 +53,8 @@ export class WorkspacePages {
     inject(ActivatedRoute).snapshot.queryParamMap.get('space'),
   );
   protected readonly pages = signal<PageNode[] | null>(null);
+  /** Páginas publicadas na Produção (id → número da revisão), para o selo na árvore. */
+  protected readonly published = signal<Map<string, number>>(new Map());
   protected readonly error = signal<string | null>(null);
   protected readonly tree = computed(() => buildPageTree(this.pages() ?? []));
   protected readonly selected = computed(
@@ -170,7 +172,14 @@ export class WorkspacePages {
   }
 
   private async loadPages(workspaceId: string, spaceId: string): Promise<void> {
-    const result = await this.wiki.listPages(workspaceId, spaceId);
+    const [result, published] = await Promise.all([
+      this.wiki.listPages(workspaceId, spaceId),
+      this.wiki.publishedPages(workspaceId),
+    ]);
+    // Sem a lista de publicadas a árvore funciona igual, só sem o selo.
+    this.published.set(
+      new Map((published.data ?? []).map((item) => [item.pageId, item.revisionNumber])),
+    );
     if (result.error !== undefined) this.error.set(result.error);
     else this.pages.set(result.data);
   }

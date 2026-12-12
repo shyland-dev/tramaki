@@ -18,6 +18,11 @@ app-page-editor .back {
   justify-content: flex-start;
 }
 
+/* Staging · Produção · Histórico: linha própria abaixo do título. */
+app-page-editor .views {
+  flex-basis: 100%;
+}
+
 app-page-editor .heading {
   flex-grow: 1;
   flex-shrink: 1;
