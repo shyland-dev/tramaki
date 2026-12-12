@@ -24,6 +24,28 @@ export const routes: Routes = [
         loadComponent: () => import('./home/home').then((m) => m.Home),
         title: 'Tramaki',
       },
+      {
+        path: 'invite/:id',
+        loadComponent: () => import('./workspaces/invite').then((m) => m.Invite),
+        title: 'Convite · Tramaki',
+      },
+      {
+        path: 'w/:slug',
+        loadComponent: () => import('./workspaces/workspace-layout').then((m) => m.WorkspaceLayout),
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('./workspaces/workspace-pages').then((m) => m.WorkspacePages),
+            title: 'Workspace · Tramaki',
+          },
+          {
+            path: 'members',
+            loadComponent: () => import('./workspaces/members').then((m) => m.Members),
+            title: 'Membros · Tramaki',
+          },
+        ],
+      },
     ],
   },
   { path: '**', redirectTo: '' },
