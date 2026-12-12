@@ -1,1 +1,87 @@
-# tramaki
+# Tramaki
+
+Wiki colaborativa open source da SHYLAND DEV: edição em tempo real, Staging e Produção e integração com agentes de IA via MCP.
+
+> **Status:** em desenvolvimento (Fase 0: fundação). Ainda não há versão utilizável.
+
+## O que é
+
+- **Sessões colaborativas:** várias pessoas editam a mesma página ao vivo.
+- **Duas camadas:** Staging (rascunho) e Produção (revisada e oficial). A Produção só muda por promoção aprovada.
+- **Agentes de IA:** servidor MCP para Claude Code, ChatGPT, Cursor, Kiro e outros. Agentes leem tudo, mas só escrevem em Staging.
+- **Self-host grátis** (AGPL-3.0) e **cloud paga** hospedada pela SHYLAND DEV.
+
+## Stack
+
+| Parte    | Tecnologia                                |
+| -------- | ----------------------------------------- |
+| Front    | Angular 22 (PWA), Tiptap via `ngx-tiptap` |
+| Back     | NestJS 12 (Express), Better Auth          |
+| Realtime | Yjs + Hocuspocus 4                        |
+| Banco    | PostgreSQL 19 + Drizzle ORM               |
+| Monorepo | pnpm workspaces, TypeScript 6 strict      |
+
+## Estrutura
+
+```
+apps/
+  web/        Angular PWA
+  server/     NestJS: API, auth, MCP
+  collab/     Hocuspocus: sessões Yjs
+packages/
+  shared/     tipos, schemas Zod, constantes
+  db/         schema Drizzle, migrations
+docker/       Dockerfiles e config do nginx
+docs/         arquitetura, roadmap e ADRs
+```
+
+## Desenvolvimento
+
+Requisitos: Node 26 (`.nvmrc`), pnpm 12 e Docker com Compose.
+
+```zsh
+pnpm install
+cp .env.example .env
+pnpm db:up      # Postgres de dev em 127.0.0.1:5433
+pnpm dev        # web, server e collab em modo watch
+```
+
+| Serviço | URL                          |
+| ------- | ---------------------------- |
+| web     | http://localhost:4200        |
+| server  | http://localhost:3000/health |
+| collab  | ws://localhost:1234          |
+
+Scripts da raiz:
+
+| Script                   | O que faz                                     |
+| ------------------------ | --------------------------------------------- |
+| `pnpm dev`               | Carrega o `.env` e sobe os apps em modo watch |
+| `pnpm build`             | Build de todos os pacotes                     |
+| `pnpm test`              | Testes (Vitest)                               |
+| `pnpm lint`              | ESLint                                        |
+| `pnpm format`            | Prettier (`format:check` só verifica)         |
+| `pnpm db:up` / `db:down` | Sobe ou derruba o Postgres de dev             |
+
+## Self-host
+
+```zsh
+cp .env.example .env
+# Defina POSTGRES_PASSWORD no .env (ex.: openssl rand -hex 24)
+docker compose up -d --build
+```
+
+O web usa a porta de `WEB_PORT` (8080 se a variável não existir; o `.env.example` traz 4200, a mesma do dev). Imagens para `linux/amd64` e `linux/arm64`.
+
+## Documentação
+
+- [Arquitetura](docs/ARCHITECTURE.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Decisões (ADRs)](docs/adr/)
+- [Como contribuir](CONTRIBUTING.md)
+
+## Licença
+
+[AGPL-3.0](LICENSE). Quem oferecer o Tramaki modificado como serviço precisa publicar o código. Contribuições externas exigem o [CLA](CLA.md).
+
+© 2026 SHYLAND DEV LTDA
