@@ -1,6 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { eq, schema } from '@tramaki/db';
-import type { AuditEvent, PromotionDetail, PromotionRequest } from '@tramaki/shared';
+import type {
+  AuditEvent,
+  ProductionView,
+  PromotionDetail,
+  PromotionRequest,
+  PublishedPage,
+} from '@tramaki/shared';
 import { toMarkdown } from '@tramaki/shared/editor';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -249,5 +255,43 @@ describe.skipIf(!hasDatabase)('promoção Staging → Produção (integração)'
     );
     expect(foreign.status).toBe(404);
     expect((await staging(pageId)).production).toBeNull();
+  });
+  it('lê a Produção com ETag: 304 até outra revisão ser publicada', async () => {
+    const pageId = await newPage('Versão 1');
+    const read = (etag?: string) =>
+      fetch(`${t.url}${base}/pages/${pageId}/production`, {
+        headers: { cookie: viewer.cookie, ...(etag && { 'If-None-Match': etag }) },
+      });
+    const empty = await read();
+    expect((await json<ProductionView>(empty)).revision).toBeNull();
+
+    const first = await json<PromotionRequest>(await post(`/pages/${pageId}/promotions`, editor));
+    await post(`/promotions/${first.id}/approve`, reviewer);
+    const published = await read();
+    const etag = published.headers.get('etag')!;
+    expect(etag).toBeTruthy();
+    expect(etag).not.toBe(empty.headers.get('etag'));
+    expect(await json<ProductionView>(published)).toMatchObject({
+      revision: { number: 1, contentMd: 'Versão 1\n' },
+      approvedBy: { name: 'Rita' },
+      promotionId: first.id,
+    });
+    expect((await read(etag)).status).toBe(304);
+
+    // Editar o Staging não muda a Produção.
+    await post(`/pages/${pageId}/revisions`, editor, {
+      content: doc('Versão 2'),
+      baseRevisionId: first.revision.id,
+    });
+    expect((await read(etag)).status).toBe(304);
+
+    const second = await json<PromotionRequest>(await post(`/pages/${pageId}/promotions`, editor));
+    await post(`/promotions/${second.id}/approve`, owner);
+    const updated = await read(etag);
+    expect(updated.status).toBe(200);
+    expect((await json<ProductionView>(updated)).revision?.number).toBe(2);
+
+    const pages = await json<PublishedPage[]>(await get('/production', viewer));
+    expect(pages.find((item) => item.pageId === pageId)?.revisionNumber).toBe(2);
   });
 });

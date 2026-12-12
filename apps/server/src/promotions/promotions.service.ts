@@ -6,7 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, inArray, schema, sql, type Db } from '@tramaki/db';
+import { and, desc, eq, inArray, isNull, schema, sql, type Db } from '@tramaki/db';
 import {
   diffMarkdown,
   isPromotionOutdated,
@@ -15,6 +15,8 @@ import {
   type PromotionListQuery,
   type PromotionRequest,
   type PromotionStatus,
+  type ProductionView,
+  type PublishedPage,
   type RevisionOrigin,
   type RevisionSummary,
 } from '@tramaki/shared';
@@ -56,6 +58,53 @@ export class PromotionsService {
       .limit(1);
     if (!head) return null;
     return (await this.summaries([head.revisionId])).get(head.revisionId) ?? null;
+  }
+
+  /** Versão publicada da página com quem aprovou (leitura da Produção). */
+  async published(workspaceId: string, pageId: string): Promise<ProductionView> {
+    const current = await this.wiki.getPage(workspaceId, pageId);
+    const [head] = await this.db
+      .select({
+        revisionId: productionHead.revisionId,
+        promotionId: productionHead.promotionId,
+        publishedAt: productionHead.updatedAt,
+        approvedById: promotionRequest.decidedBy,
+        approvedByName: promotionRequest.decidedByName,
+      })
+      .from(productionHead)
+      .innerJoin(promotionRequest, eq(promotionRequest.id, productionHead.promotionId))
+      .where(and(eq(productionHead.workspaceId, workspaceId), eq(productionHead.pageId, pageId)))
+      .limit(1);
+    if (!head)
+      return {
+        page: current,
+        revision: null,
+        publishedAt: null,
+        approvedBy: null,
+        promotionId: null,
+      };
+    return {
+      page: current,
+      revision: await this.revisions.get(workspaceId, pageId, head.revisionId),
+      publishedAt: head.publishedAt.toISOString(),
+      approvedBy: head.approvedByName ? { id: head.approvedById, name: head.approvedByName } : null,
+      promotionId: head.promotionId,
+    };
+  }
+
+  /** Páginas publicadas do workspace (não excluídas). */
+  async publishedPages(workspaceId: string): Promise<PublishedPage[]> {
+    const rows = await this.db
+      .select({
+        pageId: productionHead.pageId,
+        revisionNumber: revision.number,
+        publishedAt: productionHead.updatedAt,
+      })
+      .from(productionHead)
+      .innerJoin(revision, eq(revision.id, productionHead.revisionId))
+      .innerJoin(page, eq(page.id, productionHead.pageId))
+      .where(and(eq(productionHead.workspaceId, workspaceId), isNull(page.deletedAt)));
+    return rows.map((row) => ({ ...row, publishedAt: row.publishedAt.toISOString() }));
   }
 
   async list(workspaceId: string, query: PromotionListQuery): Promise<PromotionRequest[]> {
