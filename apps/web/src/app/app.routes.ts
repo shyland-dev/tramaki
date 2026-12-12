@@ -40,6 +40,15 @@ export const routes: Routes = [
             title: 'Workspace · Tramaki',
           },
           {
+            path: 'p/:pageId',
+            loadComponent: () => import('./workspaces/page-editor').then((m) => m.PageEditor),
+            canDeactivate: [
+              (component: import('./workspaces/page-editor').PageEditor) =>
+                component.confirmLeave(),
+            ],
+            title: 'Página · Tramaki',
+          },
+          {
             path: 'members',
             loadComponent: () => import('./workspaces/members').then((m) => m.Members),
             title: 'Membros · Tramaki',

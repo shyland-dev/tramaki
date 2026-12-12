@@ -37,4 +37,23 @@ describe('WikiService', () => {
     respond(204);
     expect(await TestBed.inject(WikiService).deletePage('w1', 'p1')).toEqual({ data: null });
   });
+
+  it('salva revisão com a base e devolve o status 409 no conflito', async () => {
+    const service = TestBed.inject(WikiService);
+    const content = { type: 'doc' as const, content: [{ type: 'paragraph' }] };
+    respond(201, { id: 'r2', number: 2 });
+    expect(
+      (await service.saveRevision('w1', 'p1', { content, baseRevisionId: 'r1' })).data,
+    ).toEqual({ id: 'r2', number: 2 });
+    const [url, init] = vi.mocked(fetch).mock.calls[0]!;
+    expect(url).toBe('/api/workspaces/w1/pages/p1/revisions');
+    expect(JSON.parse(String(init?.body))).toEqual({ content, baseRevisionId: 'r1' });
+
+    respond(409, { message: 'Outra pessoa salvou esta página enquanto você editava.' });
+    const conflict = await service.saveRevision('w1', 'p1', { content, baseRevisionId: 'r1' });
+    expect(conflict).toEqual({
+      error: 'Outra pessoa salvou esta página enquanto você editava.',
+      status: 409,
+    });
+  });
 });

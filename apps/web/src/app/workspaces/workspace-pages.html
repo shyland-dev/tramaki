@@ -125,7 +125,9 @@
   @for (page of list; track page.id) {
     <li class="node">
       <div class="row">
-        <span class="title">{{ page.title }}</span>
+        <a class="title" [routerLink]="['/w', current.detail()?.slug, 'p', page.id]">{{
+          page.title
+        }}</a>
         <span class="slug shy-small">/{{ page.slug }}</span>
         @if (canWrite()) {
           <span class="actions">

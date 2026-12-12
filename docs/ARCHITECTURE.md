@@ -41,6 +41,9 @@ Workspace ─┬─ Member (user, role)
 - **Revision.origin:** `session` | `manual` | `mcp` | `import`. Serve para auditoria e para mostrar o que veio de IA.
 - **Conteúdo:** ProseMirror JSON (`content_json`) como formato canônico. `content_md` é gerado na gravação, para busca, export e consumo pelos agentes.
 - **Diff:** calculado entre revisões (Markdown ou JSON) e exibido na tela de promoção.
+- **StagingHead:** é a revisão de maior `number` da página (sem coluna própria). Cada página numera as revisões em sequência (1, 2, 3...).
+- **Imutabilidade:** um trigger no banco recusa `UPDATE` e `DELETE` em `revision`. Só o cascade da exclusão física da página (que hoje não acontece: excluir é soft delete) passa.
+- **Concorrência no salvamento manual:** o cliente envia `baseRevisionId` (a revisão que ele carregou). O server trava a página (`SELECT ... FOR UPDATE`) e responde 409 se a base não for mais a mais recente; ninguém sobrescreve o trabalho de outra pessoa sem ver.
 
 ### Papéis
 
