@@ -21,6 +21,8 @@ import { COLLAB_SECRET } from './sessions/collab-secret.js';
 import { SessionsController } from './sessions/sessions.controller.js';
 import { SessionsService } from './sessions/sessions.service.js';
 import { WorkspaceAccess } from './workspaces/workspace-access.service.js';
+import { WorkspaceIndexController } from './workspace-index/workspace-index.controller.js';
+import { WorkspaceIndexService } from './workspace-index/workspace-index.service.js';
 import { WorkspacesController } from './workspaces/workspaces.controller.js';
 
 export interface AppDeps {
@@ -51,6 +53,7 @@ export class AppModule {
         SessionsController,
         PromotionsController,
         ProductionController,
+        WorkspaceIndexController,
       ],
       providers: [
         { provide: AUTH_CONFIG, useValue: authConfig },
@@ -62,6 +65,7 @@ export class AppModule {
         AuditService,
         SessionsService,
         PromotionsService,
+        WorkspaceIndexService,
       ],
     };
   }
