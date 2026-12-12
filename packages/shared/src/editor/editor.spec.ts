@@ -81,4 +81,37 @@ describe('toMarkdown', () => {
   it('quebra de linha vira barra invertida', () => {
     expect(toMarkdown(doc(p(text('a'), { type: 'hardBreak' }, text('b'))))).toBe('a\\\nb\n');
   });
+
+  it('converte tabelas em GFM com cabeçalho, | escapado e quebras como <br>', () => {
+    const text = (value: string) => ({ type: 'text', text: value });
+    const cell = (type: string, ...content: object[]) => ({
+      type,
+      content: [{ type: 'paragraph', content }],
+    });
+    const doc = {
+      type: 'doc',
+      content: [
+        {
+          type: 'table',
+          content: [
+            {
+              type: 'tableRow',
+              content: [cell('tableHeader', text('Nome')), cell('tableHeader', text('Uso'))],
+            },
+            {
+              type: 'tableRow',
+              content: [
+                cell('tableCell', text('a|b')),
+                cell('tableCell', text('linha 1'), { type: 'hardBreak' }, text('linha 2')),
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const parsed = parseDocument(doc);
+    expect(toMarkdown(parsed)).toBe(
+      '| Nome | Uso |\n| --- | --- |\n| a\\|b | linha 1<br>linha 2 |\n',
+    );
+  });
 });

@@ -41,9 +41,31 @@ function block(node: JSONContent): string | null {
     }
     case 'horizontalRule':
       return '---';
+    case 'table':
+      return table(node);
     default:
       return null;
   }
+}
+
+/**
+ * Tabela GFM. A primeira linha vira o cabeçalho (GFM exige um). Quebras dentro da célula viram
+ * `<br>` e `|` é escapado, para a célula continuar numa linha só.
+ */
+function table(node: JSONContent): string {
+  const rows = (node.content ?? []).map((row) =>
+    (row.content ?? []).map((cell) =>
+      blocks(cell.content ?? [], '\n')
+        .replace(/\|/g, '\\|')
+        // Quebra de linha forçada (`\` + fim de linha) e parágrafos viram <br>.
+        .replace(/\\?\n+/g, '<br>'),
+    ),
+  );
+  const columns = Math.max(1, ...rows.map((cells) => cells.length));
+  const line = (cells: string[]) =>
+    `| ${Array.from({ length: columns }, (_, index) => cells[index] ?? '').join(' | ')} |`;
+  const [header = [], ...body] = rows;
+  return [line(header), line(Array<string>(columns).fill('---')), ...body.map(line)].join('\n');
 }
 
 function listItem(item: JSONContent, marker: string): string {
