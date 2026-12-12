@@ -43,7 +43,11 @@ Workspace ─┬─ Member (user, role)
 - **Diff:** calculado entre revisões (Markdown ou JSON) e exibido na tela de promoção.
 - **StagingHead:** é a revisão de maior `number` da página (sem coluna própria). Cada página numera as revisões em sequência (1, 2, 3...).
 - **Imutabilidade:** um trigger no banco recusa `UPDATE` e `DELETE` em `revision`. Só o cascade da exclusão física da página (que hoje não acontece: excluir é soft delete) passa.
-- **Concorrência no salvamento manual:** o cliente envia `baseRevisionId` (a revisão que ele carregou). O server trava a página (`SELECT ... FOR UPDATE`) e responde 409 se a base não for mais a mais recente; ninguém sobrescreve o trabalho de outra pessoa sem ver.
+- **Concorrência no salvamento manual (fora de sessão):**
+  - O cliente envia `baseRevisionId`, a revisão que ele carregou. O server trava a página (`SELECT ... FOR UPDATE`) e responde 409 (`code: stale_revision`, com a revisão mais recente e o autor) se a base estiver velha.
+  - A tela mostra quem salvou, o diff do que mudou (`GET .../pages/:pageId/diff`) e a comparação com o texto local. A pessoa escolhe salvar o dela como revisão nova (a outra fica no histórico) ou usar a versão nova. Nada é descartado sem decisão.
+  - O editor confere revisões novas a cada 30 s: sem alterações locais, carrega a nova sozinho e avisa; com alterações, mostra o mesmo painel.
+  - Na sessão colaborativa não há conflito: o Yjs junta as edições em tempo real.
 
 ### Papéis
 
