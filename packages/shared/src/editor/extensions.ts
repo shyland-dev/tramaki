@@ -1,6 +1,7 @@
 import type { AnyExtension } from '@tiptap/core';
 import { TableKit } from '@tiptap/extension-table';
 import StarterKit from '@tiptap/starter-kit';
+import { PageLink } from './page-link.ts';
 
 /**
  * Extensões que definem o schema do documento (ADR 0006). Mesma lista no web (editor), no server
@@ -14,4 +15,5 @@ export const editorExtensions: AnyExtension[] = [
   }),
   // Tabelas sem redimensionar colunas: larguras fixas não fazem sentido no Markdown nem no celular.
   TableKit.configure({ table: { resizable: false } }),
+  PageLink,
 ];
