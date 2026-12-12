@@ -1,0 +1,56 @@
+// Sessões colaborativas (issue #23). Uma sessão aberta por página; o estado Yjs fica em `ydoc`,
+// gravado pelo collab. Finalizar gera uma revisão `origin=session` e fecha a sessão.
+import { sql } from 'drizzle-orm';
+import {
+  customType,
+  index,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+import { user } from './auth.ts';
+import { revision } from './revision.ts';
+import { page } from './wiki.ts';
+import { workspace } from './workspace.ts';
+
+const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
+  dataType: () => 'bytea',
+  toDriver: (value) => Buffer.from(value),
+  fromDriver: (value) => new Uint8Array(value),
+});
+
+export const sessionStatus = pgEnum('collab_session_status', ['open', 'finalized', 'abandoned']);
+
+export const collabSession = pgTable(
+  'collab_session',
+  {
+    id: text('id').primaryKey(),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    pageId: text('page_id')
+      .notNull()
+      .references(() => page.id, { onDelete: 'cascade' }),
+    status: sessionStatus('status').notNull().default('open'),
+    baseRevisionId: text('base_revision_id').references(() => revision.id, {
+      onDelete: 'set null',
+    }),
+    /** Estado Yjs completo (`Y.encodeStateAsUpdate`); null até a primeira gravação do collab. */
+    ydoc: bytea('ydoc'),
+    revisionId: text('revision_id').references(() => revision.id, { onDelete: 'set null' }),
+    startedBy: text('started_by').references(() => user.id, { onDelete: 'set null' }),
+    finalizedBy: text('finalized_by').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    finalizedAt: timestamp('finalized_at', { withTimezone: true }),
+  },
+  (table) => [
+    // No máximo uma sessão aberta por página.
+    uniqueIndex('collab_session_open_page_idx')
+      .on(table.pageId)
+      .where(sql`${table.status} = 'open'`),
+    index('collab_session_workspace_id_idx').on(table.workspaceId),
+  ],
+);

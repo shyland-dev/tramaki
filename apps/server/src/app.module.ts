@@ -14,6 +14,8 @@ import { WikiController } from './pages/wiki.controller.js';
 import { WikiService } from './pages/wiki.service.js';
 import { RevisionsController } from './revisions/revisions.controller.js';
 import { RevisionsService } from './revisions/revisions.service.js';
+import { SessionsController } from './sessions/sessions.controller.js';
+import { SessionsService } from './sessions/sessions.service.js';
 import { WorkspaceAccess } from './workspaces/workspace-access.service.js';
 import { WorkspacesController } from './workspaces/workspaces.controller.js';
 
@@ -29,8 +31,9 @@ export class AppModule {
   static forRoot({ auth, authConfig, db }: AppDeps): DynamicModule {
     return {
       module: AppModule,
-      // Documentos de revisão chegam a 1 MB (MAX_DOCUMENT_BYTES); o padrão do Express é 100 kB.
-      imports: [AuthModule.forRoot({ auth, bodyParser: { json: { limit: '2mb' } } })],
+      // Documentos de revisão chegam a 1 MB e o Yjs ao finalizar sessão a 4 MB em base64
+      // (MAX_DOCUMENT_BYTES, MAX_SESSION_UPDATE_CHARS); o padrão do Express é 100 kB.
+      imports: [AuthModule.forRoot({ auth, bodyParser: { json: { limit: '5mb' } } })],
       controllers: [
         HealthController,
         MeController,
@@ -39,6 +42,7 @@ export class AppModule {
         WikiController,
         RevisionsController,
         ActivityController,
+        SessionsController,
       ],
       providers: [
         { provide: AUTH_CONFIG, useValue: authConfig },
@@ -47,6 +51,7 @@ export class AppModule {
         WikiService,
         RevisionsService,
         AuditService,
+        SessionsService,
       ],
     };
   }
