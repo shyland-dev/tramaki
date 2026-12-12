@@ -60,6 +60,21 @@ Workspace ─┬─ Member (user, role)
 - A frase de cada evento (`describeAudit`) fica em `packages/shared`, para web e agentes descreverem igual.
 - Tela "Atividade" do workspace e painel lateral "Atividade da página" no editor, com o diff de cada revisão.
 
+### Sessões colaborativas
+
+- Tabela `collab_session` (`open | finalized | abandoned`), no máximo uma aberta por página (índice único parcial). O estado Yjs completo fica em `ydoc` (bytea).
+- **Abrir:** `POST /api/workspaces/:id/pages/:pageId/session` (`staging:write`). O server grava o Yjs inicial a partir da revisão mais recente (`documentToYUpdate`). Quem chega depois recebe a mesma sessão. Quem abre a página com sessão aberta entra nela sozinho.
+- **Collab (Hocuspocus):** documento `session:<id>`, WebSocket em `/collab`, no mesmo domínio para o cookie de login ir junto.
+  - No `onAuthenticate`, o collab repassa o cookie ao server (`GET /api/collab/sessions/:id/access`), que decide quem entra. Quem só tem leitura entra como `readOnly`.
+  - Grava o Yjs com debounce (2 s; no máximo 10 s), só enquanto a sessão está aberta.
+- **Tempo real:** as edições de todos se juntam pelo Yjs (sem conflito nem "descartar"), com presença (avatares) e cursor com o nome de cada pessoa (`@tiptap/extension-collaboration` e `-caret`, MIT).
+- **Salvamento manual com sessão aberta:** `409 session_open`. A edição entra pela sessão.
+- **Finalizar:** `POST /api/workspaces/:id/sessions/:id/finalize` com o Yjs de quem finaliza (base64).
+  - O server junta esse Yjs com o salvo pelo collab, gera a revisão `origin=session` (ou nenhuma, se nada mudou) e fecha a sessão.
+  - Quem finalizou avisa os outros por mensagem stateless; o collab confere no banco, repassa o aviso e desconecta todos.
+  - Auditoria: `session.started`, `revision.created` (`origin=session`) e `session.finalized`.
+- Sessão esquecida aberta (`abandoned`) ainda não é tratada: fica para uma issue futura.
+
 ### Links entre páginas
 
 - Nó `pageLink` no schema do editor (`packages/shared/src/editor/page-link.ts`): guarda o id da página, então sobrevive a renomear e mover. No Markdown vira `[[Título]]`, como no Obsidian.
