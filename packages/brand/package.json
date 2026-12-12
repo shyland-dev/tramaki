@@ -1,0 +1,14 @@
+{
+  "name": "@tramaki/brand",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Identidade visual do Tramaki: tokens de tema, logo, favicon e padrão de ícones.",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "theme.css",
+    "assets"
+  ],
+  "scripts": {
+    "pattern": "node scripts/build-pattern.mjs"
+  }
+}
