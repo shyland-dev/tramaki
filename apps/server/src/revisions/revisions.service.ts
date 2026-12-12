@@ -14,6 +14,7 @@ import {
   type RevisionDiff,
   type RevisionOrigin,
   type RevisionSummary,
+  type SessionOpenError,
   type StaleRevisionError,
 } from '@tramaki/shared';
 import {
@@ -26,7 +27,7 @@ import { recordAudit, type Actor } from '../audit/audit.js';
 import { DB } from '../db/db.token.js';
 import { WikiService } from '../pages/wiki.service.js';
 
-const { revision, page, pageLink, user } = schema;
+const { revision, page, pageLink, user, collabSession } = schema;
 
 const summaryColumns = {
   id: revision.id,
@@ -166,6 +167,22 @@ export class RevisionsService {
     const id = await this.db.transaction(async (tx) => {
       // Trava a página: salvamentos simultâneos da mesma página entram em fila e o número não repete.
       await tx.execute(sql`select 1 from ${page} where ${page.id} = ${input.pageId} for update`);
+      // Com sessão ao vivo aberta, a edição entra pela sessão (finalizar gera a revisão).
+      if (input.origin !== 'session') {
+        const [open] = await tx
+          .select({ id: collabSession.id })
+          .from(collabSession)
+          .where(and(eq(collabSession.pageId, input.pageId), eq(collabSession.status, 'open')))
+          .limit(1);
+        if (open) {
+          const body: SessionOpenError = {
+            message: 'Esta página está numa sessão ao vivo. Entre na sessão para editar.',
+            code: 'session_open',
+            sessionId: open.id,
+          };
+          throw new ConflictException(body);
+        }
+      }
       const [head] = await tx
         .select({ ...summaryColumns, contentMd: revision.contentMd })
         .from(revision)

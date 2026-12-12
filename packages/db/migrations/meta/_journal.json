@@ -43,6 +43,13 @@
       "when": 1797097389413,
       "tag": "0005_page_links",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797099568396,
+      "tag": "0006_collab_sessions",
+      "breakpoints": true
     }
   ]
 }

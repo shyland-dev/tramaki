@@ -41,7 +41,19 @@
       <shy-icon slot="start" name="clock-history" />
       <span class="tramaki-wide-label">Atividade</span>
     </button>
-    @if (canWrite()) {
+    @if (canWrite() && !live()) {
+      <button
+        shyButton
+        type="button"
+        variant="outline"
+        class="tramaki-compact"
+        title="Abrir uma sessão ao vivo: quem abrir a página edita junto, em tempo real"
+        [loading]="startingLive()"
+        (click)="startLive()"
+      >
+        <shy-icon slot="start" name="people" />
+        <span class="tramaki-wide-label">Editar ao vivo</span>
+      </button>
       <button
         shyButton
         type="button"
@@ -54,10 +66,39 @@
         <shy-icon slot="start" name="floppy" />
         <span class="tramaki-wide-label">Salvar revisão</span>
       </button>
-    } @else {
+    } @else if (!canWrite()) {
       <span class="read-only shy-small"><shy-icon name="eye" /> Somente leitura</span>
     }
   </header>
+
+  @if (live(); as session) {
+    <app-live-bar
+      [live]="session"
+      [canFinalize]="canWrite()"
+      [finalizing]="finalizing()"
+      (finalize)="finalizeLive()"
+    />
+  }
+
+  @if (sessionNotice(); as notice) {
+    <section class="remote" aria-labelledby="session-notice-title" role="alert">
+      <h3 id="session-notice-title" class="shy-h6 remote-title">
+        <shy-icon name="people" />
+        {{ notice.startedBy ? personName(notice.startedBy) : 'Alguém' }} abriu uma sessão ao vivo
+        nesta página
+      </h3>
+      <p class="shy-small help">
+        Com a sessão aberta, a página é editada por todos ao mesmo tempo e não dá para salvar à mão.
+        Seu texto não salvo continua no editor: copie o que quiser manter e entre na sessão.
+      </p>
+      <div class="remote-actions">
+        <button shyButton type="button" (click)="joinNoticedSession()">
+          <shy-icon slot="start" name="people" />
+          Entrar na sessão ao vivo
+        </button>
+      </div>
+    </section>
+  }
 
   @if (remote(); as change) {
     <section class="remote" aria-labelledby="remote-title" role="alert">

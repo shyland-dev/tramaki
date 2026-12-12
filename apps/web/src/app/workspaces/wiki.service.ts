@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
 import type {
   ActivityQuery,
+  CollabSession,
+  SessionFinalized,
   AuditEvent,
   PageCreate,
   PageNode,
@@ -37,6 +39,30 @@ export class WikiService {
   /** Páginas que citam esta (painel "Mencionada em"). */
   backlinks(workspaceId: string, pageId: string): Promise<Result<PageNode[]>> {
     return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/backlinks`);
+  }
+
+  /** Sessão ao vivo aberta na página (null se não houver). */
+  currentSession(
+    workspaceId: string,
+    pageId: string,
+  ): Promise<Result<{ session: CollabSession | null }>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/session`);
+  }
+
+  /** Abre a sessão ao vivo da página (ou devolve a que já está aberta). */
+  startSession(workspaceId: string, pageId: string): Promise<Result<CollabSession>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/session`, 'POST', {});
+  }
+
+  /** Fecha a sessão e gera a revisão com o estado Yjs de quem finaliza (base64). */
+  finalizeSession(
+    workspaceId: string,
+    sessionId: string,
+    update: string,
+  ): Promise<Result<SessionFinalized>> {
+    return call(`${base(workspaceId)}/sessions/${encodeURIComponent(sessionId)}/finalize`, 'POST', {
+      update,
+    });
   }
 
   createPage(workspaceId: string, spaceId: string, input: PageCreate): Promise<Result<PageNode>> {

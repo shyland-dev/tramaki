@@ -59,11 +59,15 @@ services:
     environment:
       COLLAB_PORT: 1234
       DATABASE_URL: postgres://${POSTGRES_USER:-tramaki}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tramaki}
+      # O collab pergunta ao server quem pode entrar em cada sessão (rede interna do compose).
+      COLLAB_SERVER_URL: http://server:3000
     ports:
       - ${COLLAB_PORT:-1234}:1234
     depends_on:
       postgres:
         condition: service_healthy
+      server:
+        condition: service_started
 
   web:
     build:

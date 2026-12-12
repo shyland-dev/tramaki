@@ -18,6 +18,8 @@ export const AUDIT_ACTIONS = [
   'page.updated',
   'page.deleted',
   'revision.created',
+  'session.started',
+  'session.finalized',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -26,7 +28,7 @@ export const AUDIT_CATEGORIES = ['all', 'pages', 'revisions', 'members'] as cons
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
 
 export function auditCategory(action: AuditAction): Exclude<AuditCategory, 'all'> | 'workspace' {
-  if (action.startsWith('revision.')) return 'revisions';
+  if (action.startsWith('revision.') || action.startsWith('session.')) return 'revisions';
   if (action.startsWith('member.') || action.startsWith('invitation.')) return 'members';
   if (action.startsWith('workspace.')) return 'workspace';
   return 'pages';
@@ -95,6 +97,14 @@ export function describeAudit(event: Pick<AuditEvent, 'action' | 'target' | 'dat
     case 'page.deleted':
       return `excluiu a página ${label}`;
     case 'revision.created':
-      return `salvou a revisão #${String(data['number'])} de ${label}`;
+      return data['origin'] === 'session'
+        ? `gerou a revisão #${String(data['number'])} de ${label} pela sessão ao vivo`
+        : `salvou a revisão #${String(data['number'])} de ${label}`;
+    case 'session.started':
+      return `abriu uma sessão ao vivo em ${label}`;
+    case 'session.finalized':
+      return data['revisionNumber']
+        ? `finalizou a sessão ao vivo de ${label} (revisão #${String(data['revisionNumber'])})`
+        : `finalizou a sessão ao vivo de ${label} sem mudanças`;
   }
 }
