@@ -30,6 +30,7 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-tramaki}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tramaki}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?defina BETTER_AUTH_SECRET no .env}
+      COLLAB_SECRET: ${COLLAB_SECRET:?defina COLLAB_SECRET no .env}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
@@ -61,6 +62,8 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-tramaki}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tramaki}
       # O collab pergunta ao server quem pode entrar em cada sessão (rede interna do compose).
       COLLAB_SERVER_URL: http://server:3000
+      COLLAB_SECRET: ${COLLAB_SECRET:?defina COLLAB_SECRET no .env}
+      COLLAB_CLOSE_DELAY_SECONDS: ${COLLAB_CLOSE_DELAY_SECONDS:-30}
     ports:
       - ${COLLAB_PORT:-1234}:1234
     depends_on:

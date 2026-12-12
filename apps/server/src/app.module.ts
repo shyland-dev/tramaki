@@ -14,6 +14,7 @@ import { WikiController } from './pages/wiki.controller.js';
 import { WikiService } from './pages/wiki.service.js';
 import { RevisionsController } from './revisions/revisions.controller.js';
 import { RevisionsService } from './revisions/revisions.service.js';
+import { COLLAB_SECRET } from './sessions/collab-secret.js';
 import { SessionsController } from './sessions/sessions.controller.js';
 import { SessionsService } from './sessions/sessions.service.js';
 import { WorkspaceAccess } from './workspaces/workspace-access.service.js';
@@ -23,12 +24,14 @@ export interface AppDeps {
   auth: Auth;
   authConfig: AuthConfig;
   db: Db;
+  /** Segredo compartilhado com o collab (rotas internas). */
+  collabSecret: string;
 }
 
 @Module({})
 export class AppModule {
   // O AuthModule registra um guard global: toda rota exige sessão, salvo @AllowAnonymous().
-  static forRoot({ auth, authConfig, db }: AppDeps): DynamicModule {
+  static forRoot({ auth, authConfig, db, collabSecret }: AppDeps): DynamicModule {
     return {
       module: AppModule,
       // Documentos de revisão chegam a 1 MB e o Yjs ao finalizar sessão a 4 MB em base64
@@ -47,6 +50,7 @@ export class AppModule {
       providers: [
         { provide: AUTH_CONFIG, useValue: authConfig },
         { provide: DB, useValue: db },
+        { provide: COLLAB_SECRET, useValue: collabSecret },
         WorkspaceAccess,
         WikiService,
         RevisionsService,

@@ -2,13 +2,14 @@ import { Injectable } from '@angular/core';
 import type {
   ActivityQuery,
   CollabSession,
-  SessionFinalized,
+  StagingDraft,
   AuditEvent,
   PageCreate,
   PageNode,
   Revision,
   RevisionCreate,
   RevisionDiff,
+  SessionDiff,
   RevisionSummary,
   Space,
   SpaceCreate,
@@ -54,17 +55,6 @@ export class WikiService {
     return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/session`, 'POST', {});
   }
 
-  /** Fecha a sessão e gera a revisão com o estado Yjs de quem finaliza (base64). */
-  finalizeSession(
-    workspaceId: string,
-    sessionId: string,
-    update: string,
-  ): Promise<Result<SessionFinalized>> {
-    return call(`${base(workspaceId)}/sessions/${encodeURIComponent(sessionId)}/finalize`, 'POST', {
-      update,
-    });
-  }
-
   createPage(workspaceId: string, spaceId: string, input: PageCreate): Promise<Result<PageNode>> {
     return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/pages`, 'POST', input);
   }
@@ -77,7 +67,7 @@ export class WikiService {
   staging(
     workspaceId: string,
     pageId: string,
-  ): Promise<Result<{ page: PageNode; revision: Revision | null }>> {
+  ): Promise<Result<{ page: PageNode; revision: Revision | null; draft: StagingDraft | null }>> {
     return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/staging`);
   }
 
@@ -96,6 +86,11 @@ export class WikiService {
     if (from) query.set('from', from);
     if (to) query.set('to', to);
     return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/diff?${query}`);
+  }
+
+  /** O que uma sessão ao vivo mudou (do início dela até o rascunho salvo). */
+  sessionDiff(workspaceId: string, sessionId: string): Promise<Result<SessionDiff>> {
+    return call(`${base(workspaceId)}/sessions/${encodeURIComponent(sessionId)}/diff`);
   }
 
   revision(workspaceId: string, pageId: string, revisionId: string): Promise<Result<Revision>> {

@@ -31,7 +31,7 @@ Detalhes em `docs/ARCHITECTURE.md` (arquitetura e decisões) e `docs/ROADMAP.md`
 ## Regras de domínio (invariantes)
 
 1. **A Produção nunca é editada ao vivo.** Ela só muda por _promoção_ de uma revisão de Staging, com aprovação de um usuário com papel `reviewer`/`admin`/`owner`.
-2. **Uma sessão colaborativa está sempre ligada a uma página de Staging**, nova ou existente. Finalizar a sessão gera uma **revisão imutável** na página de Staging.
+2. **Uma sessão colaborativa está sempre ligada a uma página de Staging**, nova ou existente. Ela abre sozinha quando alguém que pode editar abre a página e fecha sozinha quando a última pessoa sai, deixando o conteúdo salvo como **rascunho** do Staging (sem revisão). A **revisão imutável** nasce no pedido de promoção (ADR 0008).
 3. **Agentes de IA (tokens MCP) leem Staging e Produção, mas só escrevem em Staging.** Eles podem _abrir_ uma solicitação de promoção, nunca _aprovar_. Nenhuma tool MCP pode burlar essa regra.
 4. Revisões são append-only. Nada de UPDATE/DELETE em revisões; "excluir página" é soft delete.
 5. Toda tabela de domínio tem `workspace_id` e toda query é escopada por workspace (multi-tenant desde o dia 1, mesmo no self-host).

@@ -102,9 +102,18 @@ export function describeAudit(event: Pick<AuditEvent, 'action' | 'target' | 'dat
         : `salvou a revisão #${String(data['number'])} de ${label}`;
     case 'session.started':
       return `abriu uma sessão ao vivo em ${label}`;
-    case 'session.finalized':
-      return data['revisionNumber']
-        ? `finalizou a sessão ao vivo de ${label} (revisão #${String(data['revisionNumber'])})`
-        : `finalizou a sessão ao vivo de ${label} sem mudanças`;
+    case 'session.finalized': {
+      // Fecha sozinha quando todos saem (ator = sistema); `editors` lista quem editou.
+      const editors = Array.isArray(data['editors']) ? (data['editors'] as string[]) : [];
+      if (!data['changed']) return `encerrou a sessão ao vivo de ${label} sem mudanças`;
+      const by = editors.length ? `, editada por ${joinNames(editors)}` : '';
+      return `salvou o rascunho de ${label} ao encerrar a sessão ao vivo${by}`;
+    }
   }
+}
+
+/** "Ana", "Ana e Bia", "Ana, Bia e Caio". */
+function joinNames(names: string[]): string {
+  if (names.length < 2) return names.join('');
+  return `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;
 }

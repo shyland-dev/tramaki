@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { authorize } from './collab.ts';
+import { authorize, touchEditor } from './collab.ts';
 
 const access = {
   sessionId: 's1',
@@ -32,5 +32,13 @@ describe('authorize', () => {
     fetch.mockResolvedValueOnce(new Response('{}', { status: 409 }));
     await expect(authorize(options, 'session:s1', 'c')).rejects.toThrow('Sessão finalizada');
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('touchEditor', () => {
+  it('quem edita de novo vai para o fim (o último é o autor da revisão)', () => {
+    expect(touchEditor([], 'ana')).toEqual(['ana']);
+    expect(touchEditor(['ana', 'bia'], 'ana')).toEqual(['bia', 'ana']);
+    expect(touchEditor(['ana', 'bia'], 'bia')).toEqual(['ana', 'bia']);
   });
 });

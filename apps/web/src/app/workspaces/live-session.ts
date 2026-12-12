@@ -47,9 +47,11 @@ export class LiveSession {
   constructor(
     readonly session: CollabSession,
     private readonly me: { id: string; name: string },
+    /** Só acompanha (sem `staging:write`): o collab também recusa as alterações. */
+    readonly readOnly: boolean,
     private readonly handlers: {
-      /** Alguém finalizou a sessão (inclusive em outra aba). */
-      onFinalized: (message: SessionMessage) => void;
+      /** A sessão fechou com esta aba conectada (todos tinham saído e ela voltou bem na hora). */
+      onClosed: (message: SessionMessage) => void;
       /** O collab recusou a conexão (sessão fechada ou sem permissão). */
       onRejected: (reason: string) => void;
     },
@@ -72,7 +74,7 @@ export class LiveSession {
       onStateless: ({ payload }) => {
         try {
           const message = JSON.parse(payload) as SessionMessage;
-          if (message.type === 'finalized') this.handlers.onFinalized(message);
+          if (message.type === 'closed') this.handlers.onClosed(message);
         } catch {
           // Mensagem que não é nossa: ignora.
         }
@@ -108,10 +110,6 @@ export class LiveSession {
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
     return true;
-  }
-
-  announce(message: SessionMessage): void {
-    this.provider.sendStateless(JSON.stringify(message));
   }
 
   destroy(): void {

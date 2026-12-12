@@ -50,6 +50,7 @@ describe.skipIf(!hasDatabase)('auth (integração)', () => {
     const env = loadEnv({
       ...process.env,
       BETTER_AUTH_SECRET: 'a'.repeat(32),
+      COLLAB_SECRET: 'b'.repeat(32),
       PUBLIC_URL: 'https://wiki.example.com',
     });
     const auth = createAuth(env, createDb(env.DATABASE_URL), undefined);

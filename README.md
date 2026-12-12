@@ -43,7 +43,7 @@ Requisitos: Node 26 (`.nvmrc`), pnpm 12 e Docker com Compose.
 ```zsh
 pnpm install
 cp .env.example .env
-# Defina BETTER_AUTH_SECRET no .env (openssl rand -hex 32)
+# Defina BETTER_AUTH_SECRET e COLLAB_SECRET no .env (openssl rand -hex 32 para cada um)
 pnpm db:up      # Postgres de dev em 127.0.0.1:5433
 pnpm dev        # web, server, collab e landing em modo watch
 ```
@@ -81,7 +81,7 @@ pnpm --filter @tramaki/landing lighthouse   # precisa de Chrome; exige nota mín
 
 ```zsh
 cp .env.example .env
-# Defina no .env: POSTGRES_PASSWORD (openssl rand -hex 24), BETTER_AUTH_SECRET (openssl rand -hex 32)
+# Defina no .env: POSTGRES_PASSWORD (openssl rand -hex 24), BETTER_AUTH_SECRET e COLLAB_SECRET (openssl rand -hex 32 cada)
 # e PUBLIC_URL (endereço pelo qual o Tramaki é acessado)
 docker compose up -d --build
 ```

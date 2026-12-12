@@ -5,6 +5,7 @@ import { authConfig } from './auth-config.js';
 const base = {
   DATABASE_URL: 'postgres://u:p@localhost:5432/db',
   BETTER_AUTH_SECRET: 'a'.repeat(32),
+  COLLAB_SECRET: 'b'.repeat(32),
 };
 
 describe('authConfig', () => {

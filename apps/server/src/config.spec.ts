@@ -4,6 +4,7 @@ import { loadEnv } from './config.js';
 const base = {
   DATABASE_URL: 'postgres://tramaki:tramaki@127.0.0.1:5433/tramaki',
   BETTER_AUTH_SECRET: 'a'.repeat(32),
+  COLLAB_SECRET: 'b'.repeat(32),
 };
 
 describe('loadEnv', () => {

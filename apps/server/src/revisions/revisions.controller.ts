@@ -6,11 +6,13 @@ import {
   type Revision,
   type RevisionDiff,
   type RevisionSummary,
+  type StagingDraft,
 } from '@tramaki/shared';
 import { userActor } from '../audit/audit.js';
 import { parseBody } from '../common/validation.js';
 import { WikiService } from '../pages/wiki.service.js';
 import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
+import { SessionsService } from '../sessions/sessions.service.js';
 import { RevisionsService } from './revisions.service.js';
 
 // Staging de uma página: conteúdo atual, histórico e salvamento manual (gera revisão origin=manual).
@@ -20,18 +22,26 @@ export class RevisionsController {
     private readonly access: WorkspaceAccess,
     private readonly wiki: WikiService,
     private readonly revisions: RevisionsService,
+    private readonly sessions: SessionsService,
   ) {}
 
-  /** Página com a revisão mais recente (null se ainda não houver). */
+  /**
+   * Página com a revisão mais recente e o rascunho (conteúdo da sessão mais recente, ADR 0008).
+   * O que está em edição é o rascunho; a revisão é o que foi enviado para revisão por último.
+   */
   @Get('staging')
   async staging(
     @Session() session: UserSession,
     @Param('workspaceId') workspaceId: string,
     @Param('pageId') pageId: string,
-  ): Promise<{ page: PageNode; revision: Revision | null }> {
+  ): Promise<{ page: PageNode; revision: Revision | null; draft: StagingDraft | null }> {
     await this.access.require(session.user.id, workspaceId, 'staging:read');
     const page = await this.wiki.getPage(workspaceId, pageId);
-    return { page, revision: await this.revisions.get(workspaceId, pageId, null) };
+    const [revision, draft] = await Promise.all([
+      this.revisions.get(workspaceId, pageId, null),
+      this.sessions.draft(workspaceId, pageId),
+    ]);
+    return { page, revision, draft };
   }
 
   @Get('revisions')
