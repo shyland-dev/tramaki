@@ -1,0 +1,96 @@
+/**
+ * Promoção Staging → Produção (regra 1, ADR 0009). Funciona como um pull request: alguém pede, o rascunho
+ * vira uma revisão imutável e um reviewer/admin/owner lê o diff e aprova ou recusa. A Produção só muda
+ * na aprovação.
+ */
+import { z } from 'zod';
+import type { DiffLine } from './diff.ts';
+import type { RevisionSummary } from './revision.ts';
+import { can } from './roles.ts';
+
+export const PROMOTION_STATUSES = ['open', 'approved', 'rejected', 'cancelled'] as const;
+export type PromotionStatus = (typeof PROMOTION_STATUSES)[number];
+
+export const PROMOTION_STATUS_LABELS: Record<PromotionStatus, string> = {
+  open: 'Aguardando revisão',
+  approved: 'Aprovado',
+  rejected: 'Recusado',
+  cancelled: 'Cancelado',
+};
+
+const comment = z.string().trim().max(2000, 'Use no máximo 2000 caracteres.');
+
+export const promotionCreateSchema = z.object({
+  /** O que mudou e por quê (opcional), como a descrição de um pull request. */
+  message: comment.optional(),
+});
+export type PromotionCreate = z.infer<typeof promotionCreateSchema>;
+
+export const promotionDecisionSchema = z.object({ comment: comment.optional() });
+export type PromotionDecision = z.infer<typeof promotionDecisionSchema>;
+
+export const promotionListQuerySchema = z.object({
+  status: z.enum([...PROMOTION_STATUSES, 'all']).default('open'),
+  pageId: z.string().min(1).optional(),
+});
+export type PromotionListQuery = z.infer<typeof promotionListQuerySchema>;
+
+export interface PromotionPerson {
+  type: 'user' | 'agent';
+  id: string | null;
+  name: string;
+}
+
+export interface PromotionRequest {
+  id: string;
+  pageId: string;
+  pageTitle: string;
+  status: PromotionStatus;
+  message: string | null;
+  /** Revisão de Staging que vai para a Produção. */
+  revision: RevisionSummary;
+  /** O que estava na Produção quando o pedido foi aberto (null = página ainda não publicada). */
+  base: RevisionSummary | null;
+  requestedBy: PromotionPerson;
+  createdAt: string;
+  decidedBy: { id: string | null; name: string } | null;
+  decidedAt: string | null;
+  decisionComment: string | null;
+}
+
+/** Pedido com o diff contra o que está na Produção agora. */
+export interface PromotionDetail extends PromotionRequest {
+  production: RevisionSummary | null;
+  lines: DiffLine[];
+  added: number;
+  removed: number;
+  /** A Produção já tem esta revisão ou uma mais nova: aprovar voltaria a página no tempo. */
+  outdated: boolean;
+}
+
+export type PromotionErrorCode =
+  'nothing_to_promote' | 'promotion_closed' | 'promotion_outdated' | 'agent_cannot_approve';
+
+export interface PromotionError {
+  message: string;
+  code: PromotionErrorCode;
+}
+
+/**
+ * Quem pode aprovar ou recusar: só pessoas (nunca agentes MCP, regra 3) com `promotion:approve`
+ * (reviewer, admin ou owner).
+ */
+export function canDecidePromotion(
+  actor: { type: 'user' | 'agent' | 'system' },
+  role: string | null | undefined,
+): boolean {
+  return actor.type === 'user' && can(role, 'promotion:approve');
+}
+
+/** Aprovar só avança a Produção: uma revisão igual ou mais velha que a publicada fica desatualizada. */
+export function isPromotionOutdated(
+  revisionNumber: number,
+  productionNumber: number | null,
+): boolean {
+  return productionNumber !== null && revisionNumber <= productionNumber;
+}

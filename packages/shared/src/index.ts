@@ -8,3 +8,4 @@ export * from './revision.ts';
 export * from './diff.ts';
 export * from './audit.ts';
 export * from './session.ts';
+export * from './promotion.ts';

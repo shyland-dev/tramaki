@@ -20,15 +20,20 @@ export const AUDIT_ACTIONS = [
   'revision.created',
   'session.started',
   'session.finalized',
+  'promotion.requested',
+  'promotion.approved',
+  'promotion.rejected',
+  'promotion.cancelled',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 /** Filtros da tela de atividade. `members` só para quem gerencia membros (emails e papéis). */
-export const AUDIT_CATEGORIES = ['all', 'pages', 'revisions', 'members'] as const;
+export const AUDIT_CATEGORIES = ['all', 'pages', 'revisions', 'promotions', 'members'] as const;
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
 
 export function auditCategory(action: AuditAction): Exclude<AuditCategory, 'all'> | 'workspace' {
   if (action.startsWith('revision.') || action.startsWith('session.')) return 'revisions';
+  if (action.startsWith('promotion.')) return 'promotions';
   if (action.startsWith('member.') || action.startsWith('invitation.')) return 'members';
   if (action.startsWith('workspace.')) return 'workspace';
   return 'pages';
@@ -98,7 +103,7 @@ export function describeAudit(event: Pick<AuditEvent, 'action' | 'target' | 'dat
       return `excluiu a página ${label}`;
     case 'revision.created':
       return data['origin'] === 'session'
-        ? `gerou a revisão #${String(data['number'])} de ${label} pela sessão ao vivo`
+        ? `congelou o rascunho de ${label} na revisão #${String(data['number'])}`
         : `salvou a revisão #${String(data['number'])} de ${label}`;
     case 'session.started':
       return `abriu uma sessão ao vivo em ${label}`;
@@ -109,6 +114,16 @@ export function describeAudit(event: Pick<AuditEvent, 'action' | 'target' | 'dat
       const by = editors.length ? `, editada por ${joinNames(editors)}` : '';
       return `salvou o rascunho de ${label} ao encerrar a sessão ao vivo${by}`;
     }
+    case 'promotion.requested':
+      return `pediu para publicar a revisão #${String(data['number'])} de ${label} na Produção`;
+    case 'promotion.approved':
+      return `aprovou e publicou a revisão #${String(data['number'])} de ${label} na Produção`;
+    case 'promotion.rejected':
+      return `recusou publicar a revisão #${String(data['number'])} de ${label}`;
+    case 'promotion.cancelled':
+      return data['replacedBy']
+        ? `substituiu o pedido de publicação de ${label} por um mais novo`
+        : `cancelou o pedido de publicação da revisão #${String(data['number'])} de ${label}`;
   }
 }
 
