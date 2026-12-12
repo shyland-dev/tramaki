@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 import type {
+  ActivityQuery,
+  AuditEvent,
   PageCreate,
   PageNode,
   Revision,
@@ -64,6 +66,15 @@ export class WikiService {
     return call(
       `${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/revisions/${encodeURIComponent(revisionId)}`,
     );
+  }
+
+  /** Log de auditoria do workspace (ou da página, com `pageId`), mais recentes primeiro. */
+  activity(workspaceId: string, query: Partial<ActivityQuery>): Promise<Result<AuditEvent[]>> {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined) params.set(key, String(value));
+    }
+    return call(`${base(workspaceId)}/activity?${params}`);
   }
 
   /** Salvamento manual: gera uma revisão imutável. 409 se outra pessoa salvou antes. */
