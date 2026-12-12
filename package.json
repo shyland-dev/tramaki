@@ -8,12 +8,24 @@
     "node": ">=26"
   },
   "scripts": {
+    "dev": "pnpm build:packages && pnpm -r --parallel --filter \"./apps/*\" dev",
     "build": "pnpm -r build",
     "build:packages": "pnpm -r --filter \"./packages/*\" build",
-    "dev": "pnpm build:packages && pnpm -r --parallel --filter \"./apps/*\" dev"
+    "test": "pnpm build:packages && pnpm -r test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
-    "typescript": "~6.0.3"
+    "angular-eslint": "^22.8.0",
+    "eslint": "~10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
   }
 }

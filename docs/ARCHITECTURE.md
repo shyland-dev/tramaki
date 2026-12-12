@@ -44,13 +44,13 @@ Workspace ─┬─ Member (user, role)
 
 ### Papéis
 
-| Papel | Ler Prod | Ler/editar Staging | Abrir sessão | Aprovar promoção | Gerenciar |
-|---|---|---|---|---|---|
-| viewer | ✓ | ler | – | – | – |
-| editor | ✓ | ✓ | ✓ | – | – |
-| reviewer | ✓ | ✓ | ✓ | ✓ | – |
-| admin/owner | ✓ | ✓ | ✓ | ✓ | ✓ |
-| agente (MCP) | ✓ | ✓ (escopo) | – | **nunca** | – |
+| Papel        | Ler Prod | Ler/editar Staging | Abrir sessão | Aprovar promoção | Gerenciar |
+| ------------ | -------- | ------------------ | ------------ | ---------------- | --------- |
+| viewer       | ✓        | ler                | –            | –                | –         |
+| editor       | ✓        | ✓                  | ✓            | –                | –         |
+| reviewer     | ✓        | ✓                  | ✓            | ✓                | –         |
+| admin/owner  | ✓        | ✓                  | ✓            | ✓                | ✓         |
+| agente (MCP) | ✓        | ✓ (escopo)         | –            | **nunca**        | –         |
 
 ## 3. Fluxos principais
 

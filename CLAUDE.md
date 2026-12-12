@@ -11,26 +11,26 @@ Detalhes em `docs/ARCHITECTURE.md` (arquitetura e decisões) e `docs/ROADMAP.md`
 
 ## Decisões fechadas (não reabrir sem pedir)
 
-| Tema | Decisão |
-|---|---|
-| Linguagem | TypeScript em todo o projeto (strict) |
-| Front-end | Angular (versão estável atual no scaffold) + PWA (`@angular/service-worker`) |
-| Editor | Tiptap via `ngx-tiptap`, **apenas extensões MIT** (nada de Tiptap Pro/Cloud) |
-| Realtime | Yjs + Hocuspocus (MIT), processo separado (`apps/collab`) |
-| Back-end | NestJS com adapter Express (exigido pela integração do Better Auth) |
-| Auth | Better Auth: usuário/senha + GitHub, Google e Microsoft; plugin `mcp()` como OAuth 2.1 provider para clientes MCP |
-| Banco | PostgreSQL (único banco suportado), ORM Drizzle |
-| MCP | Streamable HTTP, alvo spec 2026-07-28 (stateless), SDK oficial TypeScript |
-| Monorepo | pnpm workspaces (sem Nx) |
-| Licença | AGPL-3.0 + CLA para contribuições externas |
-| Modelo cloud | SaaS hospedado (opção A). Sync self-host ↔ cloud fica para fase futura |
-| Fórum | Fora do escopo |
+| Tema         | Decisão                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Linguagem    | TypeScript em todo o projeto (strict)                                                                             |
+| Front-end    | Angular (versão estável atual no scaffold) + PWA (`@angular/service-worker`)                                      |
+| Editor       | Tiptap via `ngx-tiptap`, **apenas extensões MIT** (nada de Tiptap Pro/Cloud)                                      |
+| Realtime     | Yjs + Hocuspocus (MIT), processo separado (`apps/collab`)                                                         |
+| Back-end     | NestJS com adapter Express (exigido pela integração do Better Auth)                                               |
+| Auth         | Better Auth: usuário/senha + GitHub, Google e Microsoft; plugin `mcp()` como OAuth 2.1 provider para clientes MCP |
+| Banco        | PostgreSQL (único banco suportado), ORM Drizzle                                                                   |
+| MCP          | Streamable HTTP, alvo spec 2026-07-28 (stateless), SDK oficial TypeScript                                         |
+| Monorepo     | pnpm workspaces (sem Nx)                                                                                          |
+| Licença      | AGPL-3.0 + CLA para contribuições externas                                                                        |
+| Modelo cloud | SaaS hospedado (opção A). Sync self-host ↔ cloud fica para fase futura                                            |
+| Fórum        | Fora do escopo                                                                                                    |
 
 ## Regras de domínio (invariantes)
 
-1. **A Produção nunca é editada ao vivo.** Ela só muda por *promoção* de uma revisão de Staging, com aprovação de um usuário com papel `reviewer`/`admin`/`owner`.
+1. **A Produção nunca é editada ao vivo.** Ela só muda por _promoção_ de uma revisão de Staging, com aprovação de um usuário com papel `reviewer`/`admin`/`owner`.
 2. **Uma sessão colaborativa está sempre ligada a uma página de Staging**, nova ou existente. Finalizar a sessão gera uma **revisão imutável** na página de Staging.
-3. **Agentes de IA (tokens MCP) leem Staging e Produção, mas só escrevem em Staging.** Eles podem *abrir* uma solicitação de promoção, nunca *aprovar*. Nenhuma tool MCP pode burlar essa regra.
+3. **Agentes de IA (tokens MCP) leem Staging e Produção, mas só escrevem em Staging.** Eles podem _abrir_ uma solicitação de promoção, nunca _aprovar_. Nenhuma tool MCP pode burlar essa regra.
 4. Revisões são append-only. Nada de UPDATE/DELETE em revisões; "excluir página" é soft delete.
 5. Toda tabela de domínio tem `workspace_id` e toda query é escopada por workspace (multi-tenant desde o dia 1, mesmo no self-host).
 
