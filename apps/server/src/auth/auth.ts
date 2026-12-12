@@ -1,8 +1,11 @@
 import { schema, type Db } from '@tramaki/db';
-import { betterAuth } from 'better-auth';
+import { workspaceSlugSchema } from '@tramaki/shared';
+import { APIError, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { organization } from 'better-auth/plugins/organization';
 import type { Env } from '../config.js';
 import type { Mailer } from '../mail/mailer.js';
+import { workspaceAc, workspaceRoles } from './workspace-roles.js';
 
 // Providers sociais só entram quando o id e o segredo estão no ambiente.
 function socialProviders(env: Env) {
@@ -62,6 +65,65 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
       },
     }),
     socialProviders: socialProviders(env),
+    plugins: [
+      // Workspaces = organizations do Better Auth (ADR 0003), com tabelas e colunas renomeadas.
+      organization({
+        ac: workspaceAc,
+        roles: workspaceRoles,
+        creatorRole: 'owner',
+        schema: {
+          organization: { modelName: 'workspace' },
+          member: { fields: { organizationId: 'workspaceId' } },
+          invitation: { fields: { organizationId: 'workspaceId' } },
+          session: { fields: { activeOrganizationId: 'activeWorkspaceId' } },
+        },
+        organizationHooks: {
+          beforeCreateOrganization: async ({ organization: data }) => {
+            if (!workspaceSlugSchema.safeParse(data.slug).success) {
+              throw new APIError('BAD_REQUEST', {
+                message: 'Slug inválido',
+                code: 'INVALID_WORKSPACE_SLUG',
+              });
+            }
+          },
+          beforeUpdateOrganization: async ({ organization: data }) => {
+            if (data.slug !== undefined && !workspaceSlugSchema.safeParse(data.slug).success) {
+              throw new APIError('BAD_REQUEST', {
+                message: 'Slug inválido',
+                code: 'INVALID_WORKSPACE_SLUG',
+              });
+            }
+          },
+          // Owner só existe pela criação do workspace (ASSIGNABLE_ROLES).
+          beforeCreateInvitation: async ({ invitation }) => {
+            if (invitation.role === 'owner') {
+              throw new APIError('FORBIDDEN', {
+                message: 'Convite como owner não é permitido',
+                code: 'OWNER_NOT_ASSIGNABLE',
+              });
+            }
+          },
+          beforeUpdateMemberRole: async ({ newRole }) => {
+            if (newRole === 'owner') {
+              throw new APIError('FORBIDDEN', {
+                message: 'Não é possível tornar alguém owner',
+                code: 'OWNER_NOT_ASSIGNABLE',
+              });
+            }
+          },
+        },
+        // Sem SMTP o convite não é enviado: o admin copia o link na tela de membros (ADR 0004).
+        ...(mailer && {
+          sendInvitationEmail: async ({ id, email, inviter, organization: workspace }) => {
+            await mailer.send({
+              to: email,
+              subject: `Tramaki: convite para ${workspace.name}`,
+              text: `${inviter.user.name} convidou você para o workspace ${workspace.name}.\n\nPara aceitar, abra: ${env.PUBLIC_URL}/invite/${id}`,
+            });
+          },
+        }),
+      }),
+    ],
   });
 }
 

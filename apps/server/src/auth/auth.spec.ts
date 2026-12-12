@@ -1,75 +1,45 @@
-import { randomBytes } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
-import { createDb, runMigrations } from '@tramaki/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../app.module.js';
+import { createDb } from '@tramaki/db';
 import { loadEnv } from '../config.js';
+import { createTestApp, hasDatabase, type TestApp, uniqueEmail } from '../testing/test-app.js';
 import { createAuth } from './auth.js';
-import { authConfig } from './auth-config.js';
 
 // Integração com Postgres real: roda quando DATABASE_URL existe (CI e `pnpm db:up` no local).
-describe.skipIf(!process.env.DATABASE_URL)('auth (integração)', () => {
-  let app: INestApplication;
-  let baseUrl: string;
+describe.skipIf(!hasDatabase)('auth (integração)', () => {
+  let t: TestApp;
 
   beforeAll(async () => {
-    const env = loadEnv({
-      ...process.env,
-      BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
-      PUBLIC_URL: 'http://localhost',
-    });
-    const db = createDb(env.DATABASE_URL);
-    await runMigrations(db);
-    app = await NestFactory.create(
-      AppModule.forRoot(createAuth(env, db, undefined), authConfig(env, false)),
-      {
-        bodyParser: false,
-        logger: false,
-      },
-    );
-    app.setGlobalPrefix('api');
-    await app.listen(0);
-    baseUrl = (await app.getUrl()).replace('[::1]', 'localhost');
+    t = await createTestApp();
   });
-
-  afterAll(async () => {
-    await app?.close();
-  });
-
-  const post = (path: string, body: unknown) =>
-    fetch(`${baseUrl}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: 'http://localhost' },
-      body: JSON.stringify(body),
-    });
+  afterAll(() => t?.close());
 
   it('health e auth-config são públicos e /api/me exige sessão', async () => {
-    expect((await fetch(`${baseUrl}/api/health`)).status).toBe(200);
-    const config = await fetch(`${baseUrl}/api/auth-config`);
+    expect((await t.request('GET', '/api/health')).status).toBe(200);
+    const config = await t.request('GET', '/api/auth-config');
     expect(await config.json()).toEqual({ socialProviders: [], emailEnabled: false });
-    expect((await fetch(`${baseUrl}/api/me`)).status).toBe(401);
+    expect((await t.request('GET', '/api/me')).status).toBe(401);
   });
 
   it('cadastra, entra e lê o próprio usuário', async () => {
-    const email = `user-${randomBytes(6).toString('hex')}@example.com`;
+    const email = uniqueEmail();
     const password = 'senha-segura-123';
+    await t.signUp('Ana', email);
 
-    const signUp = await post('/api/auth/sign-up/email', { name: 'Ana', email, password });
-    expect(signUp.status).toBe(200);
+    const wrong = await t.request('POST', '/api/auth/sign-in/email', {
+      body: { email, password: 'errada-123456' },
+    });
+    expect(wrong.status).toBe(401);
 
-    expect(
-      (await post('/api/auth/sign-in/email', { email, password: 'errada-123456' })).status,
-    ).toBe(401);
-
-    const signIn = await post('/api/auth/sign-in/email', { email, password });
+    const signIn = await t.request('POST', '/api/auth/sign-in/email', {
+      body: { email, password },
+    });
     expect(signIn.status).toBe(200);
     const cookie = signIn.headers
       .getSetCookie()
       .map((c) => c.split(';')[0])
       .join('; ');
 
-    const me = await fetch(`${baseUrl}/api/me`, { headers: { cookie } });
+    const me = await t.request('GET', '/api/me', { cookie });
     expect(me.status).toBe(200);
     expect(await me.json()).toMatchObject({ name: 'Ana', email, emailVerified: false });
   });
