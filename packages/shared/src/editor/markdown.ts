@@ -85,10 +85,17 @@ function inline(nodes: JSONContent[]): string {
   return nodes
     .map((node) => {
       if (node.type === 'hardBreak') return '\\\n';
+      if (node.type === 'pageLink') return pageLink(node);
       if (node.type !== 'text' || !node.text) return '';
       return applyMarks(node);
     })
     .join('');
+}
+
+// `[[Título]]`, como no Obsidian. `]` e `|` no título quebrariam a sintaxe, então são escapados.
+function pageLink(node: JSONContent): string {
+  const label = String(node.attrs?.['label'] || 'Página').replace(/[\\\]|]/g, '\\$&');
+  return `[[${label}]]`;
 }
 
 function applyMarks(node: JSONContent): string {

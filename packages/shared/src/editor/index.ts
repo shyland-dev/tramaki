@@ -2,3 +2,4 @@
 export * from './document.ts';
 export * from './extensions.ts';
 export * from './markdown.ts';
+export * from './page-link.ts';

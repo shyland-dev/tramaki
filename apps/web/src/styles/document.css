@@ -124,3 +124,44 @@
 .tramaki-document :is(th, td) > p {
   margin-block-end: 0;
 }
+
+/* Link para outra página da wiki ([[Título]]): pílula discreta, diferente do link externo. */
+.tramaki-document .tramaki-page-link {
+  padding-inline-start: var(--shy-space-1);
+  padding-inline-end: var(--shy-space-1);
+  background-color: var(--shy-color-primary-soft);
+  color: var(--shy-color-on-primary-soft);
+  text-decoration-line: none;
+  border-start-start-radius: var(--shy-radius-sm);
+  border-start-end-radius: var(--shy-radius-sm);
+  border-end-start-radius: var(--shy-radius-sm);
+  border-end-end-radius: var(--shy-radius-sm);
+  cursor: pointer;
+}
+
+.tramaki-document .tramaki-page-link:hover {
+  text-decoration-line: underline;
+}
+
+.tramaki-document .tramaki-page-link.ProseMirror-selectednode {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+}
+
+/* Página excluída ou inexistente: riscado e sem cor de link. */
+.tramaki-document .tramaki-page-link.is-broken {
+  background-color: var(--shy-color-surface-sunken);
+  color: var(--shy-color-danger-text);
+  text-decoration-line: line-through;
+  cursor: not-allowed;
+}
+
+/* Texto digitado depois de `[[` enquanto a lista de páginas está aberta. */
+.tramaki-document .suggestion {
+  background-color: var(--shy-color-primary-soft);
+  border-start-start-radius: var(--shy-radius-sm);
+  border-start-end-radius: var(--shy-radius-sm);
+  border-end-start-radius: var(--shy-radius-sm);
+  border-end-end-radius: var(--shy-radius-sm);
+}

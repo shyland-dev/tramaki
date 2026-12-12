@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Editor, type JSONContent } from '@tiptap/core';
 import { Placeholder } from '@tiptap/extensions';
 // Só tipos: trazem os comandos (toggleBold, setLink, insertTable...) para o ChainedCommands.
@@ -44,13 +44,18 @@ import {
   type PageNode,
   type RevisionDiff,
   type RevisionSummary,
+  type Space,
 } from '@tramaki/shared';
 import { EMPTY_DOCUMENT, editorExtensions, toMarkdown } from '@tramaki/shared/editor';
+import type { SuggestionProps } from '@tiptap/suggestion';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { ActivityFeed } from '../activity/activity-feed';
 import { AuthService } from '../auth/auth.service';
 import { RevisionDiffView } from '../revisions/revision-diff';
 import { CurrentWorkspace } from './current-workspace';
+import { PageBacklinks } from './page-backlinks';
+import { PageLinkMenu } from './page-link-menu';
+import { matchPages, pageLinkExtension } from './page-links';
 import { WikiService } from './wiki.service';
 
 /** Botão de formatação da toolbar. `active` diz se a marca ou o bloco está na seleção. */
@@ -206,6 +211,14 @@ const TABLE_ACTIONS: TableAction[] = [
   },
 ];
 
+/** Estado da lista aberta por `[[` (null = fechada). */
+interface LinkSuggestion {
+  query: string;
+  items: PageNode[];
+  active: number;
+  command: (page: PageNode) => void;
+}
+
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 // Editor do Staging de uma página (/w/:slug/p/:pageId). Salvar gera uma revisão imutável (origin=manual).
@@ -217,6 +230,8 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSt
     TiptapEditorDirective,
     RevisionDiffView,
     ActivityFeed,
+    PageBacklinks,
+    PageLinkMenu,
     DrawerComponent,
     AlertComponent,
     ButtonComponent,
@@ -268,6 +283,14 @@ export class PageEditor {
     return `Revisão #${head.number} · ${this.authorName(head)} · ${this.when(head)}`;
   });
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  /** Todas as páginas e spaces do workspace: títulos atuais dos links e sugestões do `[[`. */
+  protected readonly allPages = signal<PageNode[]>([]);
+  protected readonly spaces = signal<Space[]>([]);
+  protected readonly backlinks = signal<PageNode[]>([]);
+  protected readonly linkSuggestion = signal<LinkSuggestion | null>(null);
+  private readonly linkMenu = viewChild<PageLinkMenu>('linkMenu');
 
   // Toda transação do editor incrementa a versão, para a toolbar recalcular os estados ativos.
   private readonly version = signal(0);
@@ -344,6 +367,15 @@ export class PageEditor {
   /** Painel lateral com quem fez o quê nesta página (e o diff de cada revisão). */
   protected openActivity(): void {
     this.drawers.open(this.activityPanel(), { side: 'end', dragToClose: true });
+  }
+
+  /** Botão da toolbar: escreve `[[` e a lista de páginas abre (quem não conhece o atalho também acha). */
+  protected insertPageLink(): void {
+    this.editor()?.chain().focus().insertContent('[[').run();
+  }
+
+  protected pickLink(page: PageNode): void {
+    this.linkSuggestion()?.command(page);
   }
 
   protected openLink(): void {
@@ -446,11 +478,20 @@ export class PageEditor {
   }
 
   private async load(workspaceId: string, pageId: string): Promise<void> {
-    const result = await this.wiki.staging(workspaceId, pageId);
+    const [result, pages, spaces, backlinks] = await Promise.all([
+      this.wiki.staging(workspaceId, pageId),
+      this.wiki.listAllPages(workspaceId),
+      this.wiki.listSpaces(workspaceId),
+      this.wiki.backlinks(workspaceId, pageId),
+    ]);
     if (result.error !== undefined) {
       this.loadError.set(result.error);
       return;
     }
+    // Sem a lista de páginas o editor ainda funciona; os links só aparecem como quebrados.
+    this.allPages.set(pages.data ?? []);
+    this.spaces.set(spaces.data ?? []);
+    this.backlinks.set(backlinks.data ?? []);
     const { page, revision } = result.data;
     this.loadError.set(null);
     this.remote.set(null);
@@ -461,8 +502,12 @@ export class PageEditor {
     this.editor()?.destroy();
     const editor = new Editor({
       extensions: [
-        ...editorExtensions,
-        Placeholder.configure({ placeholder: 'Comece a escrever…' }),
+        ...editorExtensions.map((extension) =>
+          extension.name === 'pageLink' ? this.pageLinks() : extension,
+        ),
+        Placeholder.configure({
+          placeholder: 'Comece a escrever… (digite [[ para citar outra página)',
+        }),
       ],
       content: (revision?.content ?? EMPTY_DOCUMENT) as JSONContent,
       editable: this.canWrite(),
@@ -473,6 +518,74 @@ export class PageEditor {
     editor.on('transaction', () => this.version.update((v) => v + 1));
     editor.on('update', () => this.dirty.set(true));
     this.editor.set(editor);
+  }
+
+  /** Nó `pageLink` com a view do navegador e as sugestões do `[[` (ver page-links.ts). */
+  private pageLinks() {
+    const byId = new Map(this.allPages().map((page) => [page.id, page]));
+    const slug = () => this.current.detail()?.slug ?? '';
+    const show = (props: SuggestionProps<PageNode, PageNode>) =>
+      this.linkSuggestion.set({
+        query: props.query,
+        items: props.items,
+        active: 0,
+        command: (page) => props.command(page),
+      });
+    let unmount: (() => void) | null = null;
+    return pageLinkExtension({
+      page: (id) => byId.get(id),
+      href: (id) => this.router.serializeUrl(this.router.createUrlTree(['/w', slug(), 'p', id])),
+      open: (id) => void this.router.navigate(['/w', slug(), 'p', id]),
+      suggestion: {
+        // A própria página fica fora: link para si mesma não ajuda ninguém.
+        items: ({ query }) =>
+          matchPages(
+            this.allPages().filter((page) => page.id !== this.pageId()),
+            query,
+          ),
+        command: ({ editor, range, props: page }) => {
+          editor
+            .chain()
+            .focus()
+            .insertContentAt(range, [
+              { type: 'pageLink', attrs: { pageId: page.id, label: page.title } },
+              { type: 'text', text: ' ' },
+            ])
+            .run();
+        },
+        render: () => ({
+          onStart: (props) => {
+            show(props);
+            const menu = this.linkMenu();
+            if (menu) unmount = props.mount(menu.element);
+          },
+          onUpdate: show,
+          onExit: () => {
+            unmount?.();
+            unmount = null;
+            this.linkSuggestion.set(null);
+          },
+          onKeyDown: ({ event }) => this.onSuggestionKey(event),
+        }),
+      },
+    });
+  }
+
+  /** Setas mudam a página destacada, Enter ou Tab escolhem; Esc fica com o plugin (fecha a lista). */
+  private onSuggestionKey(event: KeyboardEvent): boolean {
+    const state = this.linkSuggestion();
+    if (!state || !state.items.length) return false;
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step) {
+      const active = (state.active + step + state.items.length) % state.items.length;
+      this.linkSuggestion.set({ ...state, active });
+      return true;
+    }
+    if (event.key === 'Enter' || event.key === 'Tab') {
+      state.command(state.items[state.active]!);
+      return true;
+    }
+    return false;
   }
 
   /**

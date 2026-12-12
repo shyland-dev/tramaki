@@ -173,6 +173,97 @@ describe.skipIf(!hasDatabase)('revisões de Staging (integração)', () => {
     ).toBe(404);
   });
 
+  it('links entre páginas: rótulo atualizado, backlinks e nada de outro workspace', async () => {
+    const source = await newPage();
+    const target = await newPage();
+    await t.request('PATCH', `${base}/pages/${target}`, {
+      cookie: owner.cookie,
+      body: { title: 'Deploy no Pi' },
+    });
+    // Página de outro workspace: o link não pode vazar o título nem entrar nos backlinks.
+    const other = await t.request('POST', '/api/auth/organization/create', {
+      cookie: owner.cookie,
+      body: { name: 'Outro', slug: `ws-${suffix()}` },
+    });
+    const otherBase = `/api/workspaces/${((await other.json()) as { id: string }).id}`;
+    const otherSpace = (await (
+      await t.request('POST', `${otherBase}/spaces`, {
+        cookie: owner.cookie,
+        body: { name: 'X', slug: `s-${suffix()}` },
+      })
+    ).json()) as { id: string };
+    const foreign = (await (
+      await t.request('POST', `${otherBase}/spaces/${otherSpace.id}/pages`, {
+        cookie: owner.cookie,
+        body: { title: 'Segredo' },
+      })
+    ).json()) as { id: string };
+
+    const link = (pageId: string, label: string) => ({
+      type: 'pageLink',
+      attrs: { pageId, label },
+    });
+    const content = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [link(target, 'velho'), link(foreign.id, 'x'), link(source, 'eu')],
+        },
+      ],
+    };
+    const saved = (await (await save(source, { content, baseRevisionId: null })).json()) as {
+      id: string;
+      contentMd: string;
+    };
+    expect(saved.contentMd).toBe('[[Deploy no Pi]][[x]][[Instalação]]\n');
+
+    const backlinks = async (pageId: string) =>
+      (
+        (await (
+          await t.request('GET', `${base}/pages/${pageId}/backlinks`, { cookie: owner.cookie })
+        ).json()) as { id: string }[]
+      ).map((page) => page.id);
+    expect(await backlinks(target)).toEqual([source]);
+    // Link para si mesma não vira backlink.
+    expect(await backlinks(source)).toEqual([]);
+
+    // Excluir a origem tira o backlink; a lista geral de páginas não mostra a excluída.
+    await t.request('DELETE', `${base}/pages/${source}`, { cookie: owner.cookie });
+    expect(await backlinks(target)).toEqual([]);
+    const all = (await (
+      await t.request('GET', `${base}/pages`, { cookie: owner.cookie })
+    ).json()) as { id: string }[];
+    expect(all.map((page) => page.id)).toContain(target);
+    expect(all.map((page) => page.id)).not.toContain(source);
+  });
+
+  it('nova revisão sem o link remove o backlink', async () => {
+    const source = await newPage();
+    const target = await newPage();
+    const withLink = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'pageLink', attrs: { pageId: target, label: '' } }],
+        },
+      ],
+    };
+    const first = (await (
+      await save(source, { content: withLink, baseRevisionId: null })
+    ).json()) as {
+      id: string;
+    };
+    const list = () =>
+      t
+        .request('GET', `${base}/pages/${target}/backlinks`, { cookie: owner.cookie })
+        .then(async (r) => ((await r.json()) as unknown[]).length);
+    expect(await list()).toBe(1);
+    await save(source, { content: doc('sem link'), baseRevisionId: first.id });
+    expect(await list()).toBe(0);
+  });
+
   it('o banco bloqueia UPDATE e DELETE diretos em revisões (append-only)', async () => {
     const pageId = await newPage();
     await save(pageId, { content: doc('imutável'), baseRevisionId: null });

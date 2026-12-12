@@ -146,6 +146,18 @@
           >
             <shy-icon name="link-45deg" />
           </button>
+          <button
+            shyIconButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            label="Link para outra página ([[)"
+            shyTooltip="Link para outra página ([[)"
+            (click)="insertPageLink()"
+          >
+            <shy-icon name="file-earmark-arrow-up" />
+          </button>
         </div>
         <div class="group" role="group" aria-label="Blocos">
           @for (action of blocks; track action.icon) {
@@ -209,7 +221,24 @@
       </div>
     }
     <tiptap-editor class="document" [editor]="instance" />
+    @if (current.detail(); as workspace) {
+      <app-page-backlinks
+        [pages]="backlinks()"
+        [spaces]="spaces()"
+        [workspaceSlug]="workspace.slug"
+      />
+    }
   }
+  <!-- Fora do @if do editor: o plugin do [[ move este elemento para perto do cursor. -->
+  <app-page-link-menu
+    #linkMenu
+    [open]="!!linkSuggestion()"
+    [items]="linkSuggestion()?.items ?? []"
+    [query]="linkSuggestion()?.query ?? ''"
+    [active]="linkSuggestion()?.active ?? 0"
+    [spaces]="spaces()"
+    (pick)="pickLink($event)"
+  />
 } @else if (!loadError()) {
   <shy-skeleton variant="text" />
 }

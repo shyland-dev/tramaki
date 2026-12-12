@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_DOCUMENT, parseDocument, toMarkdown } from './index.ts';
+import {
+  collectPageLinks,
+  EMPTY_DOCUMENT,
+  parseDocument,
+  toMarkdown,
+  withPageLinkLabels,
+} from './index.ts';
 
 const text = (value: string, marks?: { type: string; attrs?: Record<string, unknown> }[]) => ({
   type: 'text',
@@ -113,5 +119,26 @@ describe('toMarkdown', () => {
     expect(toMarkdown(parsed)).toBe(
       '| Nome | Uso |\n| --- | --- |\n| a\\|b | linha 1<br>linha 2 |\n',
     );
+  });
+});
+
+describe('pageLink', () => {
+  const link = (pageId: string, label: string) => ({ type: 'pageLink', attrs: { pageId, label } });
+  const sample = doc(
+    p(text('Veja '), link('a', 'Guia [beta]'), text(' e '), link('b', 'Deploy')),
+    p(link('a', 'Guia [beta]')),
+  );
+
+  it('vira [[Título]] no Markdown, com ] escapado', () => {
+    expect(toMarkdown(parseDocument(sample))).toBe(
+      'Veja [[Guia [beta\\]]] e [[Deploy]]\n\n[[Guia [beta\\]]]\n',
+    );
+  });
+
+  it('coleta os ids sem repetir e troca o rótulo pelo título atual', () => {
+    expect(collectPageLinks(sample)).toEqual(['a', 'b']);
+    const renamed = withPageLinkLabels(sample, new Map([['b', 'Publicação']]));
+    expect(toMarkdown(renamed)).toContain('[[Publicação]]');
+    expect(collectPageLinks(renamed)).toEqual(['a', 'b']);
   });
 });

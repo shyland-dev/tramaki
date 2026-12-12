@@ -6,7 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, schema, sql, type Db } from '@tramaki/db';
+import { and, desc, eq, inArray, schema, sql, type Db } from '@tramaki/db';
 import {
   diffMarkdown,
   type DocumentJson,
@@ -16,12 +16,17 @@ import {
   type RevisionSummary,
   type StaleRevisionError,
 } from '@tramaki/shared';
-import { parseDocument, toMarkdown } from '@tramaki/shared/editor';
+import {
+  collectPageLinks,
+  parseDocument,
+  toMarkdown,
+  withPageLinkLabels,
+} from '@tramaki/shared/editor';
 import { recordAudit, type Actor } from '../audit/audit.js';
 import { DB } from '../db/db.token.js';
 import { WikiService } from '../pages/wiki.service.js';
 
-const { revision, page, user } = schema;
+const { revision, page, pageLink, user } = schema;
 
 const summaryColumns = {
   id: revision.id,
@@ -137,12 +142,25 @@ export class RevisionsService {
     baseRevisionId: string | null;
   }): Promise<Revision> {
     const current = await this.wiki.getPage(input.workspaceId, input.pageId);
-    let content: ReturnType<typeof parseDocument>;
+    let parsed: ReturnType<typeof parseDocument>;
     try {
-      content = parseDocument(input.content);
+      parsed = parseDocument(input.content);
     } catch {
       throw new BadRequestException('Documento inválido para o editor.');
     }
+    // Links: só valem páginas deste workspace (nunca vaza título de outro). O rótulo vira o título atual;
+    // link para página excluída fica com o rótulo antigo e aparece como quebrado no editor.
+    const linkIds = collectPageLinks(parsed);
+    const targets = linkIds.length
+      ? await this.db
+          .select({ id: page.id, title: page.title, deletedAt: page.deletedAt })
+          .from(page)
+          .where(and(eq(page.workspaceId, input.workspaceId), inArray(page.id, linkIds)))
+      : [];
+    const content = withPageLinkLabels(
+      parsed,
+      new Map(targets.filter((t) => !t.deletedAt).map((t) => [t.id, t.title])),
+    );
     const contentMd = toMarkdown(content);
 
     const id = await this.db.transaction(async (tx) => {
@@ -176,6 +194,17 @@ export class RevisionsService {
         contentMd,
         createdBy: input.actor.id,
       });
+      // Links da página refeitos a partir desta revisão (inclui alvos excluídos, que voltam se restaurados).
+      await tx.delete(pageLink).where(eq(pageLink.sourcePageId, input.pageId));
+      const linked = targets.filter((target) => target.id !== input.pageId);
+      if (linked.length)
+        await tx.insert(pageLink).values(
+          linked.map((target) => ({
+            workspaceId: input.workspaceId,
+            sourcePageId: input.pageId,
+            targetPageId: target.id,
+          })),
+        );
       // Na mesma transação: não existe revisão sem o evento, nem evento sem a revisão.
       const lines = diffMarkdown(head?.contentMd ?? '', contentMd);
       await recordAudit(tx, {
