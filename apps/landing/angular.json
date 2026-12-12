@@ -27,9 +27,18 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/@tramaki/brand/assets",
+                "output": "brand"
               }
             ],
-            "styles": ["node_modules/@shyland-dev/ui/styles/index.css", "src/styles.scss"],
+            "styles": [
+              "node_modules/@shyland-dev/ui/styles/index.css",
+              "node_modules/@tramaki/brand/theme.css",
+              "src/styles.scss"
+            ],
             "server": "src/main.server.ts",
             "outputMode": "static",
             "security": {
@@ -46,7 +55,7 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "6kB",
+                  "maximumWarning": "8kB",
                   "maximumError": "10kB"
                 }
               ],
