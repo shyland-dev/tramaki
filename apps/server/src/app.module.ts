@@ -10,6 +10,8 @@ import { DB } from './db/db.token.js';
 import { HealthController } from './health/health.controller.js';
 import { WikiController } from './pages/wiki.controller.js';
 import { WikiService } from './pages/wiki.service.js';
+import { RevisionsController } from './revisions/revisions.controller.js';
+import { RevisionsService } from './revisions/revisions.service.js';
 import { WorkspaceAccess } from './workspaces/workspace-access.service.js';
 import { WorkspacesController } from './workspaces/workspaces.controller.js';
 
@@ -25,19 +27,22 @@ export class AppModule {
   static forRoot({ auth, authConfig, db }: AppDeps): DynamicModule {
     return {
       module: AppModule,
-      imports: [AuthModule.forRoot({ auth })],
+      // Documentos de revisão chegam a 1 MB (MAX_DOCUMENT_BYTES); o padrão do Express é 100 kB.
+      imports: [AuthModule.forRoot({ auth, bodyParser: { json: { limit: '2mb' } } })],
       controllers: [
         HealthController,
         MeController,
         AuthConfigController,
         WorkspacesController,
         WikiController,
+        RevisionsController,
       ],
       providers: [
         { provide: AUTH_CONFIG, useValue: authConfig },
         { provide: DB, useValue: db },
         WorkspaceAccess,
         WikiService,
+        RevisionsService,
       ],
     };
   }
