@@ -17,7 +17,7 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] Auth: Better Auth (email/senha, GitHub, Google, Microsoft), telas de login e cadastro
 - [x] Workspaces, membros, convites e papéis
 - [x] Spaces e páginas (árvore, slug, soft delete)
-- [ ] Editor Tiptap em Staging (salvamento manual que gera Revision)
+- [x] Editor Tiptap em Staging (salvamento manual que gera Revision)
 - [ ] Sessões colaborativas: collab Hocuspocus, presença/cursores, finalizar que gera Revision
 - [ ] Promoção Staging → Produção com diff e aprovação
 - [ ] Leitura da Produção (rotas públicas internas do workspace) e histórico de revisões
