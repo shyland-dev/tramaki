@@ -47,6 +47,9 @@ import { CurrentWorkspace } from './current-workspace';
             title="Páginas"
             ><shy-icon name="journal-text" /> <span class="tramaki-wide-label">Páginas</span></a
           >
+          <a [routerLink]="['/w', workspace.slug, 'map']" routerLinkActive="active" title="Mapa"
+            ><shy-icon name="diagram-3" /> <span class="tramaki-wide-label">Mapa</span></a
+          >
           <a
             [routerLink]="['/w', workspace.slug, 'activity']"
             routerLinkActive="active"

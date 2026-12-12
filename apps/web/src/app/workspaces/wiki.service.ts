@@ -20,6 +20,7 @@ import type {
   RevisionSummary,
   Space,
   SpaceCreate,
+  WorkspaceIndex,
 } from '@tramaki/shared';
 import { GENERIC_ERROR } from '../auth/auth-errors';
 import type { Result } from './workspace.service';
@@ -132,6 +133,26 @@ export class WikiService {
   /** Páginas publicadas na Produção (para marcar na árvore). */
   publishedPages(workspaceId: string): Promise<Result<PublishedPage[]>> {
     return call(`${base(workspaceId)}/production`);
+  }
+
+  /** Índice global do workspace (tela Mapa). */
+  index(workspaceId: string): Promise<Result<WorkspaceIndex>> {
+    return call(`${base(workspaceId)}/index`);
+  }
+
+  /** Endereço do índice em Markdown (`index.md`), para baixar ou copiar para um agente de IA. */
+  indexMarkdownUrl(workspaceId: string): string {
+    return `${base(workspaceId)}/index.md`;
+  }
+
+  async indexMarkdown(workspaceId: string): Promise<Result<string>> {
+    try {
+      const response = await fetch(this.indexMarkdownUrl(workspaceId));
+      if (!response.ok) return { error: GENERIC_ERROR, status: response.status };
+      return { data: await response.text() };
+    } catch {
+      return { error: GENERIC_ERROR };
+    }
   }
 
   listRevisions(workspaceId: string, pageId: string): Promise<Result<RevisionSummary[]>> {
