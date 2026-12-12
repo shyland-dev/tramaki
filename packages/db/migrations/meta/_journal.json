@@ -50,6 +50,13 @@
       "when": 1797099568396,
       "tag": "0006_collab_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797112564424,
+      "tag": "0007_session_draft",
+      "breakpoints": true
     }
   ]
 }

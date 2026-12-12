@@ -1,9 +1,11 @@
-// Sessões colaborativas (issue #23). Uma sessão aberta por página; o estado Yjs fica em `ydoc`,
-// gravado pelo collab. Finalizar gera uma revisão `origin=session` e fecha a sessão.
+// Sessões colaborativas (ADR 0008). Uma sessão aberta por página; o estado Yjs fica em `ydoc`, gravado
+// pelo collab. A sessão mais recente da página é o rascunho do Staging: a próxima continua dela.
+// Fechar não gera revisão; a revisão nasce no pedido de promoção para Produção.
 import { sql } from 'drizzle-orm';
 import {
   customType,
   index,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -39,6 +41,13 @@ export const collabSession = pgTable(
     }),
     /** Estado Yjs completo (`Y.encodeStateAsUpdate`); null até a primeira gravação do collab. */
     ydoc: bytea('ydoc'),
+    /** Quem editou, do mais antigo ao mais recente. Gravado pelo collab. */
+    editorIds: jsonb('editor_ids').$type<string[]>().notNull().default([]),
+    /** Markdown no início da sessão: base do diff do que a sessão mudou (auditoria). */
+    startMd: text('start_md').notNull().default(''),
+    /** Documento atual (JSON do ProseMirror e Markdown), gravado pelo collab junto com o Yjs. */
+    contentJson: jsonb('content_json'),
+    contentMd: text('content_md'),
     revisionId: text('revision_id').references(() => revision.id, { onDelete: 'set null' }),
     startedBy: text('started_by').references(() => user.id, { onDelete: 'set null' }),
     finalizedBy: text('finalized_by').references(() => user.id, { onDelete: 'set null' }),
