@@ -16,3 +16,6 @@ export async function runMigrations(db: Db): Promise<void> {
 }
 
 export { schema };
+
+// Operadores do Drizzle reexportados: os apps usam a mesma instância do drizzle-orm deste pacote.
+export { and, asc, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';

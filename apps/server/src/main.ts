@@ -14,9 +14,12 @@ const mailer = createMailer(env);
 const auth = createAuth(env, db, mailer);
 
 // O body parser fica com o AuthModule, que o religa para as rotas fora do Better Auth.
-const app = await NestFactory.create(AppModule.forRoot(auth, authConfig(env, Boolean(mailer))), {
-  bodyParser: false,
-});
+const app = await NestFactory.create(
+  AppModule.forRoot({ auth, authConfig: authConfig(env, Boolean(mailer)), db }),
+  {
+    bodyParser: false,
+  },
+);
 app.setGlobalPrefix('api');
 app.enableShutdownHooks();
 await app.listen(env.SERVER_PORT);

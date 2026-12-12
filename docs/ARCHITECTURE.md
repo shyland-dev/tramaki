@@ -52,6 +52,10 @@ Workspace ─┬─ Member (user, role)
 | admin/owner  | ✓        | ✓                  | ✓            | ✓                | ✓         |
 | agente (MCP) | ✓        | ✓ (escopo)         | –            | **nunca**        | –         |
 
+- A matriz fica em `packages/shared/src/roles.ts` (`can(role, permission)`), usada pelo server e pelo web. O papel `owner` só existe pela criação do workspace: convite e troca de papel não atribuem owner.
+- Escopo: toda rota de domínio fica sob `/api/workspaces/:workspaceId/...` e passa pelo `WorkspaceAccess` do server. Quem não é membro recebe 404; membro sem permissão, 403.
+- Workspaces, membros e convites usam o plugin `organization` do Better Auth (ADR 0003). Sem SMTP, o admin copia o link do convite (`/invite/:id`, válido por 48 horas).
+
 ## 3. Fluxos principais
 
 1. **Sessão → Staging:** o usuário abre uma sessão numa página de Staging e o collab carrega o Yjs a partir do StagingHead. Várias pessoas editam ao vivo. Em "Finalizar", o server converte Yjs → ProseMirror JSON/Markdown, cria a Revision, move o StagingHead e marca a sessão como `finalized`.

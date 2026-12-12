@@ -1,0 +1,52 @@
+.page {
+  padding-block-start: var(--shy-space-8);
+  padding-block-end: var(--shy-space-8);
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--shy-space-4);
+}
+
+.heading h1 {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-2);
+}
+
+.role {
+  color: var(--shy-color-text-muted);
+}
+
+.tabs {
+  display: flex;
+  column-gap: var(--shy-space-6);
+  margin-block-start: var(--shy-space-4);
+  margin-block-end: var(--shy-space-6);
+  border-block-end-width: var(--shy-border-width);
+  border-block-end-style: solid;
+  border-block-end-color: var(--shy-color-border);
+}
+
+.tabs a {
+  padding-block-start: var(--shy-space-2);
+  padding-block-end: var(--shy-space-2);
+  color: var(--shy-color-text-muted);
+  text-decoration-line: none;
+  border-block-end-width: var(--shy-border-width-strong);
+  border-block-end-style: solid;
+  border-block-end-color: transparent;
+}
+
+.tabs a.active {
+  color: var(--shy-color-text);
+  border-block-end-color: var(--shy-color-primary);
+}
+
+.tabs a:focus-visible {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+  outline-offset: var(--shy-focus-ring-offset);
+}

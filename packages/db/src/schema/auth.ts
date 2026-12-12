@@ -27,6 +27,8 @@ export const session = pgTable(
     token: text('token').notNull().unique(),
     ipAddress: text('ip_address'),
     userAgent: text('user_agent'),
+    // Workspace ativo da sessão (plugin organization do Better Auth).
+    activeWorkspaceId: text('active_workspace_id'),
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
