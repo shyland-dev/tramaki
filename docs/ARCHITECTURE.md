@@ -34,7 +34,8 @@ Workspace ─┬─ Member (user, role)
            │         ├─ ProductionHead → Revision (versão oficial)
            │         └─ Revision[] (imutáveis: content_json, content_md, author, origin)
            ├─ Session (Yjs doc vivo e rascunho do Staging, ligado a uma Page, status open|finalized|abandoned)
-           ├─ PromotionRequest (page, revision, status open|approved|rejected, reviewer)
+           ├─ PromotionRequest (page, revision, base, status open|approved|rejected|cancelled, quem pediu e quem decidiu)
+           ├─ ProductionHead (tabela production_head: page → revisão publicada)
            └─ AgentToken / OAuth client (escopos MCP)
 ```
 
@@ -75,6 +76,15 @@ Ver o ADR 0008.
 - **Salvamento manual com sessão aberta:** `409 session_open`. A edição entra pela sessão.
 - **Auditoria:** `session.started` e `session.finalized` (ator de sistema "Sessão ao vivo", com quem editou e as linhas mudadas). O diff da sessão fica em `GET /api/workspaces/:id/sessions/:id/diff` e aparece no feed de atividade.
 
+### Publicação (Staging → Produção)
+
+Ver o ADR 0009.
+
+- **Pedir:** `POST /api/workspaces/:id/pages/:pageId/promotions` (`promotion:request`, mensagem opcional). O rascunho mais novo que a última revisão vira revisão (`origin=session`). Um pedido aberto por página; um pedido novo substitui o anterior.
+- **Ler:** `GET .../promotions?status=open|approved|rejected|cancelled|all&pageId=` e `GET .../promotions/:id`, com o diff contra a Produção atual (pedido aberto) ou contra a base (pedido decidido). `GET .../pages/:pageId/staging` traz `production` e o `promotion` aberto.
+- **Decidir:** `POST .../promotions/:id/approve | reject` (`promotion:approve`, só pessoas, comentário opcional) e `cancel` (quem pediu ou um revisor). Aprovar grava `production_head` na mesma transação do pedido e da auditoria; revisão igual ou mais velha que a publicada dá `409 promotion_outdated`.
+- **Web:** botão "Enviar para produção" na página, aba "Publicações" (fila e detalhe com o diff) e a linha "Na Produção: revisão #N".
+
 ### Links entre páginas
 
 - Nó `pageLink` no schema do editor (`packages/shared/src/editor/page-link.ts`): guarda o id da página, então sobrevive a renomear e mover. No Markdown vira `[[Título]]`, como no Obsidian.
@@ -101,7 +111,7 @@ Ver o ADR 0008.
 ## 3. Fluxos principais
 
 1. **Sessão → Staging:** quem pode editar abre a página e a sessão ao vivo abre sozinha (ou a pessoa entra na que já está aberta). O collab grava o rascunho (Yjs, JSON e Markdown) enquanto as pessoas editam. Quando a última sai, a sessão fecha sozinha e o rascunho fica no Staging, sem revisão.
-2. **Staging → Produção:** um editor pede a promoção, o que congela o rascunho numa Revision imutável e abre a PromotionRequest (como um pull request). Um reviewer vê o diff e aprova. Na aprovação, o ProductionHead aponta para a revisão aprovada, numa transação única.
+2. **Staging → Produção:** um editor clica em "Enviar para produção", o que congela o rascunho numa Revision imutável e abre a PromotionRequest (como um pull request). Um reviewer vê o diff na aba "Publicações" e aprova ou recusa. Na aprovação, o ProductionHead aponta para a revisão aprovada, numa transação única.
 3. **Leitura da Produção:** é servida pela API com cache (ETag) e pode ficar offline na PWA (IndexedDB). Por isso a sincronização da wiki é "lenta" (pull e cache), sem WebSocket.
 4. **Agente:** o agente autentica via OAuth (MCP), lê páginas, cria ou atualiza rascunhos em Staging (gera Revision com `origin=mcp`) e pode abrir uma PromotionRequest.
 

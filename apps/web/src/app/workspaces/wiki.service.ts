@@ -10,12 +10,26 @@ import type {
   RevisionCreate,
   RevisionDiff,
   SessionDiff,
+  PromotionCreate,
+  PromotionDecision,
+  PromotionDetail,
+  PromotionRequest,
+  PromotionStatus,
   RevisionSummary,
   Space,
   SpaceCreate,
 } from '@tramaki/shared';
 import { GENERIC_ERROR } from '../auth/auth-errors';
 import type { Result } from './workspace.service';
+
+/** Staging de uma página: revisão mais recente, rascunho, o que está publicado e o pedido aberto. */
+export interface StagingView {
+  page: PageNode;
+  revision: Revision | null;
+  draft: StagingDraft | null;
+  production: RevisionSummary | null;
+  promotion: PromotionRequest | null;
+}
 
 /** Cliente da API de spaces e páginas (/api/workspaces/:workspaceId/...). */
 @Injectable({ providedIn: 'root' })
@@ -64,11 +78,48 @@ export class WikiService {
   }
 
   /** Página com a revisão mais recente do Staging (null se ainda não houver). */
-  staging(
+  staging(workspaceId: string, pageId: string): Promise<Result<StagingView>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/staging`);
+  }
+
+  /** Pede a publicação do Staging atual (o rascunho vira revisão e abre o pedido). */
+  requestPromotion(
     workspaceId: string,
     pageId: string,
-  ): Promise<Result<{ page: PageNode; revision: Revision | null; draft: StagingDraft | null }>> {
-    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/staging`);
+    input: PromotionCreate,
+  ): Promise<Result<PromotionRequest>> {
+    return call(
+      `${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/promotions`,
+      'POST',
+      input,
+    );
+  }
+
+  promotions(
+    workspaceId: string,
+    query: { status: PromotionStatus | 'all'; pageId?: string },
+  ): Promise<Result<PromotionRequest[]>> {
+    const params = new URLSearchParams({ status: query.status });
+    if (query.pageId) params.set('pageId', query.pageId);
+    return call(`${base(workspaceId)}/promotions?${params}`);
+  }
+
+  promotion(workspaceId: string, promotionId: string): Promise<Result<PromotionDetail>> {
+    return call(`${base(workspaceId)}/promotions/${encodeURIComponent(promotionId)}`);
+  }
+
+  /** Aprova, recusa ou cancela um pedido de publicação. */
+  decidePromotion(
+    workspaceId: string,
+    promotionId: string,
+    decision: 'approve' | 'reject' | 'cancel',
+    input: PromotionDecision = {},
+  ): Promise<Result<PromotionDetail>> {
+    return call(
+      `${base(workspaceId)}/promotions/${encodeURIComponent(promotionId)}/${decision}`,
+      'POST',
+      input,
+    );
   }
 
   listRevisions(workspaceId: string, pageId: string): Promise<Result<RevisionSummary[]>> {

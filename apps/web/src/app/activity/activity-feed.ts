@@ -28,6 +28,7 @@ const FILTERS: { value: AuditCategory; label: string; icon: string; members?: bo
   { value: 'all', label: 'Tudo', icon: 'list-ul' },
   { value: 'pages', label: 'Páginas e spaces', icon: 'journal-text' },
   { value: 'revisions', label: 'Revisões', icon: 'clock-history' },
+  { value: 'promotions', label: 'Publicações', icon: 'send-check' },
   { value: 'members', label: 'Membros', icon: 'people', members: true },
 ];
 
@@ -39,7 +40,16 @@ const ICONS: Record<string, string> = {
   page: 'journal-text',
   revision: 'floppy',
   session: 'broadcast',
+  promotion: 'send-check',
 };
+
+/** Eventos com "Ver o que mudou": revisões, sessões e publicações (contra a Produção anterior). */
+const DIFF_ACTIONS = new Set<AuditEvent['action']>([
+  'revision.created',
+  'session.finalized',
+  'promotion.requested',
+  'promotion.approved',
+]);
 
 interface DayGroup {
   label: string;
@@ -116,11 +126,8 @@ export class ActivityFeed {
   }
 
   protected lines(event: AuditEvent): { added: number; removed: number } | null {
-    if (
-      event.action !== 'revision.created' &&
-      !(event.action === 'session.finalized' && event.data['changed'])
-    )
-      return null;
+    if (!DIFF_ACTIONS.has(event.action)) return null;
+    if (event.action === 'session.finalized' && !event.data['changed']) return null;
     return { added: Number(event.data['added'] ?? 0), removed: Number(event.data['removed'] ?? 0) };
   }
 

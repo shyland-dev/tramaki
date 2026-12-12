@@ -12,6 +12,8 @@ import { DB } from './db/db.token.js';
 import { HealthController } from './health/health.controller.js';
 import { WikiController } from './pages/wiki.controller.js';
 import { WikiService } from './pages/wiki.service.js';
+import { PromotionsController } from './promotions/promotions.controller.js';
+import { PromotionsService } from './promotions/promotions.service.js';
 import { RevisionsController } from './revisions/revisions.controller.js';
 import { RevisionsService } from './revisions/revisions.service.js';
 import { COLLAB_SECRET } from './sessions/collab-secret.js';
@@ -46,6 +48,7 @@ export class AppModule {
         RevisionsController,
         ActivityController,
         SessionsController,
+        PromotionsController,
       ],
       providers: [
         { provide: AUTH_CONFIG, useValue: authConfig },
@@ -56,6 +59,7 @@ export class AppModule {
         RevisionsService,
         AuditService,
         SessionsService,
+        PromotionsService,
       ],
     };
   }

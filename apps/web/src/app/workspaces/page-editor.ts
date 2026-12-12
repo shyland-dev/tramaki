@@ -40,6 +40,7 @@ import {
 } from '@shyland-dev/ui';
 import {
   type PageNode,
+  type PromotionRequest,
   type RevisionSummary,
   type SessionMessage,
   type Space,
@@ -50,7 +51,6 @@ import type { SuggestionProps } from '@tiptap/suggestion';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { ActivityFeed } from '../activity/activity-feed';
 import { AuthService } from '../auth/auth.service';
-import { RevisionDiffView } from '../revisions/revision-diff';
 import { CurrentWorkspace } from './current-workspace';
 import { LiveBar } from './live-bar';
 import { LiveSession } from './live-session';
@@ -134,6 +134,8 @@ const BLOCKS: ToolbarAction[] = [
 
 /** Fora da sessão: intervalo para conferir se abriu uma sessão ou saiu revisão nova. */
 const REFRESH_MS = 30_000;
+/** O collab grava o documento 2 s depois da última edição (debounce); espera isso antes de publicar. */
+const SAVE_SETTLE_MS = 2_500;
 
 /** Ações do menu "Tabela". `inTable`: só valem com o cursor dentro de uma tabela (inserir, só fora). */
 interface TableAction {
@@ -217,7 +219,6 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSt
     FormsModule,
     RouterLink,
     TiptapEditorDirective,
-    RevisionDiffView,
     ActivityFeed,
     PageBacklinks,
     PageLinkMenu,
@@ -268,6 +269,13 @@ export class PageEditor {
   protected readonly live = signal<LiveSession | null>(null);
   /** Rascunho do Staging (conteúdo da sessão mais recente): o que quem só lê vê fora da sessão. */
   protected readonly draft = signal<StagingDraft | null>(null);
+  /** Revisão publicada na Produção (null = ainda não publicada). */
+  protected readonly production = signal<RevisionSummary | null>(null);
+  /** Pedido de publicação aberto da página. */
+  protected readonly promotion = signal<PromotionRequest | null>(null);
+  protected readonly canRequest = computed(() => this.current.can('promotion:request'));
+  protected readonly requesting = signal(false);
+  protected promotionMessage = '';
   protected readonly status = computed(() => {
     const draft = this.draft();
     if (draft) {
@@ -296,6 +304,9 @@ export class PageEditor {
     viewChild.required<TemplateRef<ShyOverlayContext>>('activityPanel');
   protected linkUrl = '';
   private linkRef: ShyOverlayRef<unknown> | null = null;
+  private readonly publishDialog =
+    viewChild.required<TemplateRef<ShyOverlayContext>>('publishDialog');
+  private publishRef: ShyOverlayRef<unknown> | null = null;
   private readonly workspaceId = computed(() => this.current.detail()?.id ?? null);
 
   constructor() {
@@ -397,6 +408,42 @@ export class PageEditor {
     this.linkRef?.close();
   }
 
+  /** "Enviar para produção": abre o pedido com uma mensagem opcional, como um pull request. */
+  protected openPublish(): void {
+    this.promotionMessage = '';
+    this.publishRef = this.dialogs.open(this.publishDialog(), {
+      ariaLabel: 'Enviar para produção',
+    });
+  }
+
+  /**
+   * Pede a publicação: espera as últimas edições chegarem ao servidor, e o server congela o rascunho
+   * numa revisão imutável e abre o pedido para um revisor aprovar.
+   */
+  protected async requestPromotion(): Promise<void> {
+    const workspaceId = this.workspaceId();
+    if (!workspaceId || this.requesting()) return;
+    this.requesting.set(true);
+    await this.live()?.flush(5000);
+    // O collab grava com um pequeno atraso depois de receber a edição.
+    if (this.live()) await new Promise((resolve) => setTimeout(resolve, SAVE_SETTLE_MS));
+    const result = await this.wiki.requestPromotion(workspaceId, this.pageId(), {
+      message: this.promotionMessage.trim() || undefined,
+    });
+    this.requesting.set(false);
+    if (result.error !== undefined) {
+      this.snackbar.show(result.error, { intent: 'danger' });
+      return;
+    }
+    this.publishRef?.close();
+    this.promotion.set(result.data);
+    this.head.set(result.data.revision);
+    this.snackbar.show(
+      `Pedido enviado: a revisão #${result.data.revision.number} aguarda um revisor.`,
+      { intent: 'success' },
+    );
+  }
+
   /** Usado pelo canDeactivate da rota: só pergunta se alguma edição ainda não chegou ao servidor. */
   async confirmLeave(): Promise<boolean> {
     const live = this.live();
@@ -449,11 +496,13 @@ export class PageEditor {
     this.allPages.set(pages.data ?? []);
     this.spaces.set(spaces.data ?? []);
     this.backlinks.set(backlinks.data ?? []);
-    const { page, revision, draft } = result.data;
+    const { page, revision, draft, production, promotion } = result.data;
     this.loadError.set(null);
     this.page.set(page);
     this.head.set(revision);
     this.draft.set(draft);
+    this.production.set(production);
+    this.promotion.set(promotion);
     if (writer && joinLive && !session)
       this.snackbar.show('Não deu para abrir a edição ao vivo. A página fica só para leitura.', {
         intent: 'danger',
@@ -590,12 +639,21 @@ export class PageEditor {
 
   /**
    * Fora da sessão (quem só lê, ou quem edita depois de uma recusa do collab): confere de tempos em
-   * tempos se abriu uma sessão ou saiu revisão nova, e recarrega.
+   * tempos se abriu uma sessão ou saiu revisão nova, e recarrega. Na sessão, só atualiza a publicação.
    */
   private async refresh(): Promise<void> {
     const workspaceId = this.workspaceId();
-    if (!workspaceId || !this.editor() || this.live()) return;
+    if (!workspaceId || !this.editor()) return;
     if (document.visibilityState !== 'visible') return;
+    if (this.live()) {
+      // Ao vivo o texto chega pelo Yjs; aqui só atualiza o que está publicado e o pedido aberto.
+      const result = await this.wiki.staging(workspaceId, this.pageId());
+      if (result.data) {
+        this.production.set(result.data.production);
+        this.promotion.set(result.data.promotion);
+      }
+      return;
+    }
     if (this.canWrite()) {
       await this.load(workspaceId, this.pageId());
       return;

@@ -1,0 +1,92 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-5);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--shy-space-4);
+  row-gap: var(--shy-space-2);
+}
+
+/* "Voltar" numa linha própria acima do título; no celular (só ícone) fica ao lado dele. */
+.back {
+  flex-basis: 100%;
+  justify-content: flex-start;
+}
+
+.heading {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-inline-size: 0;
+}
+
+.title {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-1);
+  overflow-wrap: anywhere;
+}
+
+.meta,
+.hint {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-2);
+}
+
+.block-title {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--shy-tracking-wide);
+}
+
+.message {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.comment {
+  display: block;
+  margin-block-start: var(--shy-space-1);
+  white-space: pre-line;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--shy-space-3);
+  row-gap: var(--shy-space-2);
+}
+
+.open-page {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--shy-space-1);
+  color: var(--shy-color-primary-text);
+}
+
+@media (max-aspect-ratio: 3/5) {
+  .back {
+    flex-basis: auto;
+  }
+
+  /* Botões de decisão ocupam a largura toda: alvo grande para o dedo. */
+  .actions button {
+    flex-grow: 1;
+  }
+}
