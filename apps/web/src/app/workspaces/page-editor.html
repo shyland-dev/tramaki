@@ -164,6 +164,19 @@
               <shy-icon [name]="action.icon" />
             </button>
           }
+          <button
+            shyIconButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            label="Tabela"
+            shyTooltip="Tabela"
+            [shyMenu]="tableMenu"
+            [class.active]="inTable()"
+          >
+            <shy-icon name="table" />
+          </button>
         </div>
         <div class="group" role="group" aria-label="Histórico de edição">
           <button
@@ -232,4 +245,15 @@
       />
     }
   </shy-drawer>
+</ng-template>
+
+<ng-template #tableMenu>
+  <shy-menu>
+    @for (action of tableActions; track action.label) {
+      <button shyMenuItem [disabled]="action.inTable !== inTable()" (click)="runTable(action)">
+        <shy-icon slot="start" [name]="action.icon" />
+        {{ action.label }}
+      </button>
+    }
+  </shy-menu>
 </ng-template>

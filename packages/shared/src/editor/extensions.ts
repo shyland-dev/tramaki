@@ -1,4 +1,5 @@
 import type { AnyExtension } from '@tiptap/core';
+import { TableKit } from '@tiptap/extension-table';
 import StarterKit from '@tiptap/starter-kit';
 
 /**
@@ -11,4 +12,6 @@ export const editorExtensions: AnyExtension[] = [
     underline: false,
     link: { openOnClick: false, autolink: true, defaultProtocol: 'https' },
   }),
+  // Tabelas sem redimensionar colunas: larguras fixas não fazem sentido no Markdown nem no celular.
+  TableKit.configure({ table: { resizable: false } }),
 ];

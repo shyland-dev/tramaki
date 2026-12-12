@@ -32,7 +32,8 @@
             "styles": [
               "node_modules/@shyland-dev/ui/styles/index.css",
               "node_modules/@tramaki/brand/theme.css",
-              "src/styles.css"
+              "src/styles.css",
+              "src/styles/document.css"
             ]
           },
           "configurations": {
