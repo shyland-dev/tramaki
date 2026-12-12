@@ -18,6 +18,8 @@ export const PT_BR: LandingContent = {
     plans: 'Self-host e cloud',
     faq: 'Perguntas',
     switchLang: 'English',
+    menu: 'Abrir menu',
+    closeMenu: 'Fechar menu',
   },
   theme: { group: 'Tema', light: 'Claro', system: 'Sistema', dark: 'Escuro' },
   hero: {

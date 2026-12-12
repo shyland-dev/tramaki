@@ -75,13 +75,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  column-gap: var(--shy-space-4);
+  column-gap: var(--shy-space-8);
   min-block-size: calc(var(--shy-responsive-unit) * 64);
 }
 
 .nav {
   display: none;
-  column-gap: var(--shy-space-4);
+  column-gap: var(--shy-space-6);
 
   a {
     color: var(--shy-color-text-muted);
@@ -101,7 +101,58 @@
 .header-actions {
   display: flex;
   align-items: center;
-  column-gap: var(--shy-space-3);
+  column-gap: var(--shy-space-4);
+}
+
+// Hambúrguer só quando a navegação do header some (abaixo de lg).
+.menu-button {
+  @include shy.up(lg) {
+    display: none;
+  }
+}
+
+.menu-nav {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-1);
+
+  a {
+    display: flex;
+    align-items: center;
+    column-gap: var(--shy-space-3);
+    min-block-size: var(--shy-size-touch-target);
+    padding-inline-start: var(--shy-space-3);
+    padding-inline-end: var(--shy-space-3);
+    border-start-start-radius: var(--shy-radius-md);
+    border-start-end-radius: var(--shy-radius-md);
+    border-end-start-radius: var(--shy-radius-md);
+    border-end-end-radius: var(--shy-radius-md);
+    color: var(--shy-color-text);
+    text-decoration-line: none;
+
+    &:hover {
+      background-color: var(--shy-color-surface-raised);
+    }
+  }
+}
+
+.menu-section {
+  margin-block-start: var(--shy-space-6);
+  margin-block-end: var(--shy-space-2);
+  color: var(--shy-color-text-muted);
+  font-weight: var(--shy-weight-bold);
+  text-transform: uppercase;
+}
+
+// Compacto (celular em pé): o idioma vai para o painel.
+@media (max-aspect-ratio: 3/5) {
+  .header-actions {
+    column-gap: var(--shy-space-2);
+  }
+
+  .lang-link {
+    display: none;
+  }
 }
 
 // ---- Hero ----

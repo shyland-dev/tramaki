@@ -5,13 +5,19 @@ import { provideShyIcons } from '@shyland-dev/ui';
 import {
   iconCheckLg,
   iconChevronDown,
+  iconCircleHalf,
   iconClockHistory,
   iconGithub,
   iconLayers,
+  iconList,
+  iconMoon,
   iconPeople,
   iconRobot,
   iconSearch,
+  iconSun,
+  iconTranslate,
   iconWifiOff,
+  iconXLg,
 } from '@shyland-dev/ui/icons';
 import { routes } from './app.routes';
 
@@ -26,15 +32,21 @@ export const appConfig: ApplicationConfig = {
     provideClientHydration(withEventReplay()),
     // Só os ícones usados entram no bundle; sem isso o catálogo inteiro (2,4 MB) seria baixado.
     provideShyIcons(
-      iconPeople,
-      iconLayers,
-      iconRobot,
-      iconClockHistory,
-      iconSearch,
-      iconWifiOff,
       iconCheckLg,
-      iconGithub,
       iconChevronDown,
+      iconCircleHalf,
+      iconClockHistory,
+      iconGithub,
+      iconLayers,
+      iconList,
+      iconMoon,
+      iconPeople,
+      iconRobot,
+      iconSearch,
+      iconSun,
+      iconTranslate,
+      iconWifiOff,
+      iconXLg,
     ),
   ],
 };
