@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, eq, schema, type Db } from '@tramaki/db';
+import { and, desc, eq, inArray, schema, type Db } from '@tramaki/db';
 import {
   can,
+  diffMarkdown,
   type CollabSession,
   type SessionAccess,
-  type SessionFinalized,
+  type SessionClosed,
+  type SessionDiff,
   type SessionStatus,
+  type StagingDraft,
 } from '@tramaki/shared';
 import { documentToYUpdate, toMarkdown, yUpdatesToDocument } from '@tramaki/shared/editor';
 import { recordAudit, type Actor } from '../audit/audit.js';
@@ -50,8 +53,9 @@ function toSession(row: Row): CollabSession {
 }
 
 /**
- * Sessões colaborativas: no máximo uma aberta por página. O collab (Hocuspocus) guarda o estado Yjs;
- * o server decide quem entra e, ao finalizar, transforma o Yjs em revisão `origin=session`.
+ * Sessões colaborativas (ADR 0008): no máximo uma aberta por página. Abrem quando alguém que edita abre a
+ * página e fecham quando todos saem. O collab (Hocuspocus) guarda o Yjs e o documento; a sessão mais
+ * recente é o rascunho do Staging. A revisão imutável nasce no pedido de promoção, não aqui.
  */
 @Injectable()
 export class SessionsService {
@@ -80,7 +84,10 @@ export class SessionsService {
     return row ? toSession(row) : null;
   }
 
-  /** Abre a sessão da página (ou devolve a que já está aberta: todo mundo entra na mesma). */
+  /**
+   * Abre a sessão da página (ou devolve a que já está aberta: todo mundo entra na mesma). Continua do
+   * rascunho (sessão anterior) ou da revisão mais recente, o que for mais novo.
+   */
   async start(
     workspaceId: string,
     pageId: string,
@@ -89,7 +96,21 @@ export class SessionsService {
     const existing = await this.current(workspaceId, pageId);
     if (existing) return { session: existing, created: false };
     const page = await this.wiki.getPage(workspaceId, pageId);
+    const [previous] = await this.db
+      .select({
+        ydoc: collabSession.ydoc,
+        contentMd: collabSession.contentMd,
+        updatedAt: collabSession.updatedAt,
+      })
+      .from(collabSession)
+      .where(and(eq(collabSession.pageId, pageId), eq(collabSession.workspaceId, workspaceId)))
+      .orderBy(desc(collabSession.createdAt))
+      .limit(1);
     const head = await this.revisions.get(workspaceId, pageId, null);
+    const fromDraft =
+      previous?.ydoc && (!head || previous.updatedAt.getTime() >= Date.parse(head.createdAt));
+    const ydoc = fromDraft ? previous.ydoc : head ? documentToYUpdate(head.content) : null;
+    const startMd = (fromDraft ? previous.contentMd : head?.contentMd) ?? '';
     const id = randomUUID();
     try {
       await this.db.transaction(async (tx) => {
@@ -98,8 +119,10 @@ export class SessionsService {
           workspaceId,
           pageId,
           baseRevisionId: head?.id ?? null,
-          // O estado inicial já nasce aqui, para o collab e o finalizar partirem do mesmo Yjs.
-          ydoc: head ? documentToYUpdate(head.content) : null,
+          // O estado inicial já nasce aqui: o collab só carrega o que está no banco.
+          ydoc,
+          startMd,
+          contentMd: startMd,
           startedBy: actor.id,
         });
         await recordAudit(tx, {
@@ -108,7 +131,7 @@ export class SessionsService {
           action: 'session.started',
           target: { type: 'page', id: pageId, label: page.title },
           pageId,
-          data: { sessionId: id, baseRevisionNumber: head?.number ?? null },
+          data: { sessionId: id },
         });
       });
     } catch (error) {
@@ -118,6 +141,51 @@ export class SessionsService {
       throw error;
     }
     return { session: (await this.current(workspaceId, pageId))!, created: true };
+  }
+
+  /** Rascunho do Staging: a sessão mais recente da página (null se nunca houve sessão). */
+  async draft(workspaceId: string, pageId: string): Promise<StagingDraft | null> {
+    const [row] = await this.db
+      .select({
+        id: collabSession.id,
+        status: collabSession.status,
+        contentJson: collabSession.contentJson,
+        contentMd: collabSession.contentMd,
+        ydoc: collabSession.ydoc,
+        updatedAt: collabSession.updatedAt,
+        editorIds: collabSession.editorIds,
+      })
+      .from(collabSession)
+      .where(and(eq(collabSession.pageId, pageId), eq(collabSession.workspaceId, workspaceId)))
+      .orderBy(desc(collabSession.createdAt))
+      .limit(1);
+    if (!row?.ydoc) return null;
+    const content =
+      (row.contentJson as Record<string, unknown> | null) ?? yUpdatesToDocument([row.ydoc]);
+    return {
+      sessionId: row.id,
+      status: row.status,
+      content,
+      contentMd: row.contentMd ?? toMarkdown(content),
+      updatedAt: row.updatedAt.toISOString(),
+      editors: await this.people(row.editorIds),
+    };
+  }
+
+  /** Diff do que a sessão mudou (Markdown do início × atual). */
+  async diff(workspaceId: string, sessionId: string): Promise<SessionDiff> {
+    const [row] = await this.db
+      .select({ startMd: collabSession.startMd, contentMd: collabSession.contentMd })
+      .from(collabSession)
+      .where(and(eq(collabSession.id, sessionId), eq(collabSession.workspaceId, workspaceId)))
+      .limit(1);
+    if (!row) throw new NotFoundException('Sessão não encontrada');
+    const lines = diffMarkdown(row.startMd, row.contentMd ?? row.startMd);
+    return {
+      lines,
+      added: lines.filter((line) => line.type === 'added').length,
+      removed: lines.filter((line) => line.type === 'removed').length,
+    };
   }
 
   /**
@@ -137,7 +205,7 @@ export class SessionsService {
     const role = row ? await this.access.roleOf(person.id, row.workspaceId) : null;
     if (!row || !role || !can(role, 'staging:read'))
       throw new NotFoundException('Sessão não encontrada');
-    if (row.status !== 'open') throw new ConflictException('A sessão já foi finalizada');
+    if (row.status !== 'open') throw new ConflictException('A sessão já foi encerrada');
     await this.wiki.getPage(row.workspaceId, row.pageId);
     return {
       sessionId,
@@ -149,88 +217,47 @@ export class SessionsService {
   }
 
   /**
-   * Fecha a sessão e gera a revisão. Junta o Yjs salvo pelo collab com o de quem finaliza (o merge do
-   * Yjs não duplica nada), para não perder as últimas teclas que o collab ainda não gravou.
-   * Sem mudança em relação à revisão mais recente, fecha sem criar revisão.
+   * Fecha a sessão quando a última pessoa sai (chamado pelo collab). Não gera revisão: o conteúdo já
+   * está salvo como rascunho. Registra na auditoria quem editou e quanto mudou. Idempotente.
    */
-  async finalize(
-    workspaceId: string,
-    sessionId: string,
-    actor: Actor,
-    clientUpdate: Uint8Array,
-  ): Promise<SessionFinalized> {
-    // Reserva a sessão: só uma finalização passa, e o collab para de gravar (só grava sessão aberta).
+  async close(sessionId: string): Promise<SessionClosed> {
     const [claimed] = await this.db
       .update(collabSession)
-      .set({ status: 'finalized', finalizedBy: actor.id, finalizedAt: new Date() })
-      .where(
-        and(
-          eq(collabSession.id, sessionId),
-          eq(collabSession.workspaceId, workspaceId),
-          eq(collabSession.status, 'open'),
-        ),
-      )
-      .returning({ pageId: collabSession.pageId, ydoc: collabSession.ydoc });
-    if (!claimed) {
-      const [exists] = await this.db
-        .select({ id: collabSession.id })
-        .from(collabSession)
-        .where(and(eq(collabSession.id, sessionId), eq(collabSession.workspaceId, workspaceId)));
-      if (!exists) throw new NotFoundException('Sessão não encontrada');
-      throw new ConflictException('A sessão já foi finalizada');
-    }
-
-    const { pageId } = claimed;
-    let revision: SessionFinalized['revision'] = null;
-    try {
-      const content = yUpdatesToDocument(
-        claimed.ydoc ? [claimed.ydoc, clientUpdate] : [clientUpdate],
-      );
-      const head = await this.revisions.get(workspaceId, pageId, null);
-      if (!head || head.contentMd !== toMarkdown(content)) {
-        const created = await this.revisions.create({
-          workspaceId,
-          pageId,
-          actor,
-          origin: 'session',
-          content,
-          baseRevisionId: head?.id ?? null,
-        });
-        revision = { id: created.id, number: created.number };
-      }
-    } catch (error) {
-      // Nada de sessão fechada sem revisão: devolve para aberta e a pessoa tenta de novo.
-      await this.db
-        .update(collabSession)
-        .set({ status: 'open', finalizedBy: null, finalizedAt: null })
-        .where(eq(collabSession.id, sessionId));
-      throw error;
-    }
-
-    const page = await this.wiki.getPage(workspaceId, pageId);
-    await this.db.transaction(async (tx) => {
-      await tx
-        .update(collabSession)
-        .set({ revisionId: revision?.id ?? null, updatedAt: new Date() })
-        .where(eq(collabSession.id, sessionId));
-      await recordAudit(tx, {
-        workspaceId,
-        actor,
-        action: 'session.finalized',
-        target: { type: 'page', id: pageId, label: page.title },
-        pageId,
-        data: {
-          sessionId,
-          revisionId: revision?.id ?? null,
-          revisionNumber: revision?.number ?? null,
-        },
+      .set({ status: 'finalized', finalizedAt: new Date() })
+      .where(and(eq(collabSession.id, sessionId), eq(collabSession.status, 'open')))
+      .returning({
+        workspaceId: collabSession.workspaceId,
+        pageId: collabSession.pageId,
+        editorIds: collabSession.editorIds,
+        startMd: collabSession.startMd,
+        contentMd: collabSession.contentMd,
       });
+    if (!claimed) return { changed: false };
+    const { workspaceId, pageId } = claimed;
+    const lines = diffMarkdown(claimed.startMd, claimed.contentMd ?? claimed.startMd);
+    const added = lines.filter((line) => line.type === 'added').length;
+    const removed = lines.filter((line) => line.type === 'removed').length;
+    const changed = added + removed > 0;
+    const editors = await this.people(claimed.editorIds);
+    const page = await this.wiki.getPage(workspaceId, pageId).catch(() => null);
+    await recordAudit(this.db, {
+      workspaceId,
+      actor: { type: 'system', id: null, name: 'Sessão ao vivo' },
+      action: 'session.finalized',
+      target: { type: 'page', id: pageId, label: page?.title ?? '' },
+      pageId,
+      data: { sessionId, changed, added, removed, editors: editors.map((editor) => editor.name) },
     });
-    const [row] = await this.db
-      .select(columns)
-      .from(collabSession)
-      .leftJoin(user, eq(user.id, collabSession.startedBy))
-      .where(eq(collabSession.id, sessionId));
-    return { session: toSession(row!), revision };
+    return { changed };
+  }
+
+  /** Pessoas pelos ids, na mesma ordem (quem foi excluído some). */
+  private async people(ids: string[]): Promise<{ id: string; name: string }[]> {
+    if (!ids.length) return [];
+    const rows = await this.db
+      .select({ id: user.id, name: user.name })
+      .from(user)
+      .where(inArray(user.id, ids));
+    return ids.flatMap((id) => rows.filter((row) => row.id === id));
   }
 }

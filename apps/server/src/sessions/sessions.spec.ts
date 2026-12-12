@@ -1,9 +1,15 @@
 import { randomBytes } from 'node:crypto';
 import { eq, schema } from '@tramaki/db';
+import { COLLAB_SECRET_HEADER } from '@tramaki/shared';
 import { YDOC_FIELD } from '@tramaki/shared/editor';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { createTestApp, hasDatabase, type TestApp } from '../testing/test-app.js';
+import {
+  createTestApp,
+  hasDatabase,
+  TEST_COLLAB_SECRET,
+  type TestApp,
+} from '../testing/test-app.js';
 
 const suffix = () => randomBytes(4).toString('hex');
 const doc = (text: string) => ({
@@ -143,78 +149,102 @@ describe.skipIf(!hasDatabase)('sessões colaborativas (integração)', () => {
     expect((await t.request('GET', `/api/collab/sessions/${session.id}/access`)).status).toBe(401);
   });
 
-  it('finalizar junta o Yjs salvo com o de quem finaliza e gera revisão origin=session', async () => {
-    const pageId = await newPage('Base');
-    const session = (await (
-      await t.request('POST', `${base}/pages/${pageId}/session`, { cookie: owner.cookie })
-    ).json()) as { id: string };
-    // O collab gravou a edição da Bia; quem finaliza ainda tem a dele, não gravada.
-    const withBia = new Y.Doc();
-    Y.applyUpdate(withBia, (await storedYdoc(session.id))!);
-    Y.applyUpdate(
-      withBia,
-      Buffer.from(clientUpdate(await storedYdoc(session.id), 'Bia escreveu'), 'base64'),
-    );
+  const open = async (pageId: string) =>
+    (
+      (await (
+        await t.request('POST', `${base}/pages/${pageId}/session`, { cookie: owner.cookie })
+      ).json()) as { id: string }
+    ).id;
+  const close = (sessionId: string, secret = TEST_COLLAB_SECRET) =>
+    fetch(`${t.url}/api/internal/collab/sessions/${sessionId}/close`, {
+      method: 'POST',
+      headers: { [COLLAB_SECRET_HEADER]: secret },
+    });
+  /** Simula o collab: grava o Yjs com uma edição e quem editou. */
+  async function collabStores(sessionId: string, text: string, editorIds: string[]) {
+    const update = Buffer.from(clientUpdate(await storedYdoc(sessionId), text), 'base64');
+    const merged = new Y.Doc();
+    Y.applyUpdate(merged, (await storedYdoc(sessionId))!);
+    Y.applyUpdate(merged, update);
     await t.db
       .update(schema.collabSession)
-      .set({ ydoc: Y.encodeStateAsUpdate(withBia) })
-      .where(eq(schema.collabSession.id, session.id));
-
-    const finalize = (cookie: string, update: string) =>
-      t.request('POST', `${base}/sessions/${session.id}/finalize`, { cookie, body: { update } });
-    expect((await finalize(viewer.cookie, clientUpdate(null, null))).status).toBe(403);
-    const response = await finalize(
-      owner.cookie,
-      clientUpdate(await storedYdoc(session.id), 'Ana escreveu'),
-    );
-    expect(response.status).toBe(201);
-    const result = (await response.json()) as {
-      session: { status: string };
-      revision: { id: string; number: number };
-    };
-    expect(result.session.status).toBe('finalized');
-    expect(result.revision.number).toBe(2);
-
-    const revision = (await (
-      await t.request('GET', `${base}/pages/${pageId}/revisions/${result.revision.id}`, {
-        cookie: owner.cookie,
-      })
-    ).json()) as { origin: string; contentMd: string };
-    expect(revision.origin).toBe('session');
-    expect(revision.contentMd).toBe('Base\n\nBia escreveu\n\nAna escreveu\n');
-
-    // Fechada: não finaliza de novo, o collab recusa e salvar à mão volta a valer.
-    expect((await finalize(owner.cookie, clientUpdate(null, null))).status).toBe(409);
-    expect(
-      (
-        await t.request('GET', `/api/collab/sessions/${session.id}/access`, {
-          cookie: owner.cookie,
-        })
-      ).status,
-    ).toBe(409);
-    const activity = (await (
+      .set({ ydoc: Y.encodeStateAsUpdate(merged), editorIds })
+      .where(eq(schema.collabSession.id, sessionId));
+  }
+  const activity = async (pageId: string) =>
+    (await (
       await t.request('GET', `${base}/activity?pageId=${pageId}`, { cookie: owner.cookie })
-    ).json()) as { action: string }[];
-    expect(activity.map((event) => event.action).slice(0, 3)).toEqual([
-      'session.finalized',
-      'revision.created',
-      'session.started',
-    ]);
+    ).json()) as { action: string; actor: { name: string }; data: Record<string, unknown> }[];
+
+  it('quando todos saem, a sessão fecha e fica como rascunho, sem gerar revisão', async () => {
+    const pageId = await newPage('Base');
+    const sessionId = await open(pageId);
+    await collabStores(sessionId, 'Bia escreveu', [viewer.userId, owner.userId]);
+    await t.db
+      .update(schema.collabSession)
+      .set({ contentMd: 'Base\n\nBia escreveu\n' })
+      .where(eq(schema.collabSession.id, sessionId));
+
+    // Só o collab, com o segredo, fecha sessão.
+    expect((await close(sessionId, 'x'.repeat(64))).status).toBe(401);
+    expect(
+      (await fetch(`${t.url}/api/internal/collab/sessions/${sessionId}/close`, { method: 'POST' }))
+        .status,
+    ).toBe(401);
+    const response = await close(sessionId);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ changed: true });
+
+    // Nenhuma revisão nova; o rascunho do Staging tem o texto e quem editou.
+    const staging = (await (
+      await t.request('GET', `${base}/pages/${pageId}/staging`, { cookie: viewer.cookie })
+    ).json()) as {
+      revision: { number: number };
+      draft: { status: string; contentMd: string; editors: { name: string }[] };
+    };
+    expect(staging.revision.number).toBe(1);
+    expect(staging.draft).toMatchObject({
+      status: 'finalized',
+      contentMd: 'Base\n\nBia escreveu\n',
+      editors: [{ name: 'Leitora' }, { name: 'Dona' }],
+    });
+
+    const events = await activity(pageId);
+    expect(events[0]).toMatchObject({
+      action: 'session.finalized',
+      actor: { name: 'Sessão ao vivo' },
+      data: { changed: true, added: 2, editors: ['Leitora', 'Dona'] },
+    });
+    const diff = (await (
+      await t.request('GET', `${base}/sessions/${sessionId}/diff`, { cookie: viewer.cookie })
+    ).json()) as { added: number; removed: number };
+    expect(diff).toMatchObject({ added: 2, removed: 0 });
+
+    // Idempotente; a sessão fechada não aceita mais ninguém.
+    expect(await (await close(sessionId)).json()).toEqual({ changed: false });
+    expect(
+      (await t.request('GET', `/api/collab/sessions/${sessionId}/access`, { cookie: owner.cookie }))
+        .status,
+    ).toBe(409);
+
+    // A próxima sessão continua do rascunho, não da revisão #1.
+    const next = await open(pageId);
+    expect(next).not.toBe(sessionId);
+    const [row] = await t.db
+      .select({ startMd: schema.collabSession.startMd, ydoc: schema.collabSession.ydoc })
+      .from(schema.collabSession)
+      .where(eq(schema.collabSession.id, next));
+    expect(row!.startMd).toBe('Base\n\nBia escreveu\n');
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, row!.ydoc!);
+    expect(doc.getXmlFragment(YDOC_FIELD).length).toBe(2);
   });
 
-  it('finalizar sem mudanças fecha a sessão sem criar revisão', async () => {
+  it('sessão sem edição fecha sem mudança registrada', async () => {
     const pageId = await newPage('Igual');
-    const session = (await (
-      await t.request('POST', `${base}/pages/${pageId}/session`, { cookie: owner.cookie })
-    ).json()) as { id: string };
-    const response = await t.request('POST', `${base}/sessions/${session.id}/finalize`, {
-      cookie: owner.cookie,
-      body: { update: clientUpdate(await storedYdoc(session.id), null) },
-    });
-    expect(((await response.json()) as { revision: unknown }).revision).toBeNull();
-    const revisions = (await (
-      await t.request('GET', `${base}/pages/${pageId}/revisions`, { cookie: owner.cookie })
-    ).json()) as unknown[];
-    expect(revisions).toHaveLength(1);
+    const sessionId = await open(pageId);
+    expect(await (await close(sessionId)).json()).toEqual({ changed: false });
+    const events = await activity(pageId);
+    expect(events[0]).toMatchObject({ action: 'session.finalized', data: { changed: false } });
   });
 });

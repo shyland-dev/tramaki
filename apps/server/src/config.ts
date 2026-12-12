@@ -13,6 +13,8 @@ const envSchema = z.object({
   // URL pública do app (web e API no mesmo domínio). Base dos links de auth e origem confiável.
   PUBLIC_URL: z.url().default('http://localhost:4200'),
   BETTER_AUTH_SECRET: z.string().min(32, 'BETTER_AUTH_SECRET precisa de ao menos 32 caracteres'),
+  // Segredo compartilhado com o collab: ele avisa o server quando a última pessoa sai de uma sessão.
+  COLLAB_SECRET: z.string().min(32, 'COLLAB_SECRET precisa de ao menos 32 caracteres'),
 
   GITHUB_CLIENT_ID: optional,
   GITHUB_CLIENT_SECRET: optional,

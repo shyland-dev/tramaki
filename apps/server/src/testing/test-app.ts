@@ -8,6 +8,8 @@ import { authConfig } from '../auth/auth-config.js';
 import { loadEnv } from '../config.js';
 
 export const ORIGIN = 'http://localhost';
+/** Segredo do collab nos testes (a rota interna de fechar sessão é testada com ele). */
+export const TEST_COLLAB_SECRET = randomBytes(32).toString('hex');
 export const hasDatabase = Boolean(process.env.DATABASE_URL);
 
 export interface TestApp {
@@ -34,12 +36,18 @@ export async function createTestApp(): Promise<TestApp> {
   const env = loadEnv({
     ...process.env,
     BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
+    COLLAB_SECRET: TEST_COLLAB_SECRET,
     PUBLIC_URL: ORIGIN,
   });
   const db = createDb(env.DATABASE_URL);
   const auth = createAuth(env, db, undefined);
   const app = await NestFactory.create(
-    AppModule.forRoot({ auth, authConfig: authConfig(env, false), db }),
+    AppModule.forRoot({
+      auth,
+      authConfig: authConfig(env, false),
+      db,
+      collabSecret: env.COLLAB_SECRET,
+    }),
     {
       bodyParser: false,
       logger: false,
