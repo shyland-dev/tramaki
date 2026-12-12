@@ -8,7 +8,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "dev": "pnpm build:packages && pnpm -r --parallel --filter \"./apps/*\" dev",
+    "dev": "set -a && { [ ! -f .env ] || . ./.env; } && set +a && pnpm build:packages && pnpm -r --parallel --filter \"./apps/*\" dev",
     "build": "pnpm -r build",
     "build:packages": "pnpm -r --filter \"./packages/*\" build",
     "test": "pnpm build:packages && pnpm -r test",
