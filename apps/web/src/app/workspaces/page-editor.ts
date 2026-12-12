@@ -15,8 +15,9 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Editor, type JSONContent } from '@tiptap/core';
 import { Placeholder } from '@tiptap/extensions';
-// Só tipos: traz os comandos do StarterKit (toggleBold, setLink...) para o ChainedCommands.
+// Só tipos: trazem os comandos (toggleBold, setLink, insertTable...) para o ChainedCommands.
 import type {} from '@tiptap/starter-kit';
+import type {} from '@tiptap/extension-table';
 import {
   AlertComponent,
   ButtonComponent,
@@ -27,6 +28,9 @@ import {
   IconButtonComponent,
   IconComponent,
   InputComponent,
+  MenuComponent,
+  MenuDirective,
+  MenuItemComponent,
   SkeletonComponent,
   SnackbarService,
   TooltipDirective,
@@ -137,6 +141,71 @@ interface RemoteChange {
 /** Intervalo da checagem de revisões novas enquanto a página está aberta e visível. */
 const REMOTE_CHECK_MS = 30_000;
 
+/** Ações do menu "Tabela". `inTable`: só valem com o cursor dentro de uma tabela (inserir, só fora). */
+interface TableAction {
+  label: string;
+  icon: string;
+  inTable: boolean;
+  run: (editor: Editor) => void;
+}
+
+const TABLE_ACTIONS: TableAction[] = [
+  {
+    label: 'Inserir tabela (3 × 3)',
+    icon: 'table',
+    inTable: false,
+    run: (e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+  },
+  {
+    label: 'Adicionar linha acima',
+    icon: 'arrow-bar-up',
+    inTable: true,
+    run: (e) => e.chain().focus().addRowBefore().run(),
+  },
+  {
+    label: 'Adicionar linha abaixo',
+    icon: 'arrow-bar-down',
+    inTable: true,
+    run: (e) => e.chain().focus().addRowAfter().run(),
+  },
+  {
+    label: 'Adicionar coluna à esquerda',
+    icon: 'arrow-bar-left',
+    inTable: true,
+    run: (e) => e.chain().focus().addColumnBefore().run(),
+  },
+  {
+    label: 'Adicionar coluna à direita',
+    icon: 'arrow-bar-right',
+    inTable: true,
+    run: (e) => e.chain().focus().addColumnAfter().run(),
+  },
+  {
+    label: 'Excluir linha',
+    icon: 'dash-square',
+    inTable: true,
+    run: (e) => e.chain().focus().deleteRow().run(),
+  },
+  {
+    label: 'Excluir coluna',
+    icon: 'dash-square',
+    inTable: true,
+    run: (e) => e.chain().focus().deleteColumn().run(),
+  },
+  {
+    label: 'Primeira linha como cabeçalho (liga/desliga)',
+    icon: 'layout-split',
+    inTable: true,
+    run: (e) => e.chain().focus().toggleHeaderRow().run(),
+  },
+  {
+    label: 'Excluir tabela',
+    icon: 'trash3',
+    inTable: true,
+    run: (e) => e.chain().focus().deleteTable().run(),
+  },
+];
+
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 // Editor do Staging de uma página (/w/:slug/p/:pageId). Salvar gera uma revisão imutável (origin=manual).
@@ -155,6 +224,9 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSt
     IconButtonComponent,
     IconComponent,
     InputComponent,
+    MenuComponent,
+    MenuDirective,
+    MenuItemComponent,
     SkeletonComponent,
     TooltipDirective,
   ],
@@ -181,6 +253,7 @@ export class PageEditor {
 
   protected readonly marks = MARKS;
   protected readonly blocks = BLOCKS;
+  protected readonly tableActions = TABLE_ACTIONS;
   protected readonly editor = signal<Editor | null>(null);
   protected readonly page = signal<PageNode | null>(null);
   protected readonly head = signal<RevisionSummary | null>(null);
@@ -236,6 +309,17 @@ export class PageEditor {
     this.version();
     const editor = this.editor();
     return !!editor && !!action.active?.(editor);
+  }
+
+  /** Cursor dentro de uma tabela? */
+  protected inTable(): boolean {
+    this.version();
+    return this.editor()?.isActive('table') ?? false;
+  }
+
+  protected runTable(action: TableAction): void {
+    const editor = this.editor();
+    if (editor && action.inTable === this.inTable()) action.run(editor);
   }
 
   protected can(check: 'undo' | 'redo'): boolean {
@@ -382,7 +466,9 @@ export class PageEditor {
       ],
       content: (revision?.content ?? EMPTY_DOCUMENT) as JSONContent,
       editable: this.canWrite(),
-      editorProps: { attributes: { 'aria-label': `Conteúdo de ${page.title}` } },
+      editorProps: {
+        attributes: { class: 'tramaki-document', 'aria-label': `Conteúdo de ${page.title}` },
+      },
     });
     editor.on('transaction', () => this.version.update((v) => v + 1));
     editor.on('update', () => this.dirty.set(true));

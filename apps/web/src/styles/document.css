@@ -1,0 +1,126 @@
+/*
+ * Tipografia do documento (conteúdo do editor e, depois, a leitura da Produção).
+ * Global de propósito: o DOM vem do ProseMirror ou do HTML renderizado, sem escopo do Angular.
+ */
+.tramaki-document {
+  color: var(--shy-color-text);
+  font-size: var(--shy-text-md);
+  line-height: var(--shy-leading-relaxed);
+  overflow-wrap: break-word;
+}
+
+.tramaki-document > :first-child {
+  margin-block-start: 0;
+}
+
+.tramaki-document :is(h1, h2, h3) {
+  margin-block-start: var(--shy-space-6);
+  margin-block-end: var(--shy-space-2);
+  line-height: var(--shy-leading-tight);
+}
+
+.tramaki-document p {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-3);
+}
+
+.tramaki-document :is(ul, ol) {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-3);
+  padding-inline-start: var(--shy-space-6);
+}
+
+.tramaki-document li > p {
+  margin-block-end: var(--shy-space-1);
+}
+
+.tramaki-document blockquote {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-3);
+  margin-inline-start: 0;
+  margin-inline-end: 0;
+  padding-inline-start: var(--shy-space-4);
+  border-inline-start-width: calc(var(--shy-responsive-unit) * 1);
+  border-inline-start-style: solid;
+  border-inline-start-color: var(--shy-color-primary);
+  color: var(--shy-color-text-muted);
+}
+
+.tramaki-document code {
+  padding-inline-start: var(--shy-space-1);
+  padding-inline-end: var(--shy-space-1);
+  border-start-start-radius: var(--shy-radius-sm);
+  border-start-end-radius: var(--shy-radius-sm);
+  border-end-start-radius: var(--shy-radius-sm);
+  border-end-end-radius: var(--shy-radius-sm);
+  background-color: var(--shy-color-surface-sunken);
+  font-family: var(--shy-font-family-code);
+  font-size: var(--shy-text-sm);
+}
+
+.tramaki-document pre {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-3);
+  padding-block-start: var(--shy-space-3);
+  padding-block-end: var(--shy-space-3);
+  padding-inline-start: var(--shy-space-4);
+  padding-inline-end: var(--shy-space-4);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  background-color: var(--shy-color-surface-sunken);
+  overflow-x: auto;
+}
+
+.tramaki-document pre code {
+  padding-inline-start: 0;
+  padding-inline-end: 0;
+  background-color: transparent;
+}
+
+.tramaki-document a {
+  color: var(--shy-color-primary-text);
+}
+
+.tramaki-document hr {
+  margin-block-start: var(--shy-space-5);
+  margin-block-end: var(--shy-space-5);
+  border-width: 0;
+  border-block-start-width: var(--shy-border-width);
+  border-block-start-style: solid;
+  border-block-start-color: var(--shy-color-border);
+}
+
+/* Tabelas: rolam na horizontal dentro da folha quando não cabem (celular). */
+.tramaki-document table {
+  display: block;
+  max-inline-size: 100%;
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-3);
+  border-collapse: collapse;
+  overflow-x: auto;
+}
+
+.tramaki-document :is(th, td) {
+  position: relative;
+  min-inline-size: calc(var(--shy-responsive-unit) * 24);
+  padding-block-start: var(--shy-space-1);
+  padding-block-end: var(--shy-space-1);
+  padding-inline-start: var(--shy-space-2);
+  padding-inline-end: var(--shy-space-2);
+  border-width: var(--shy-border-width);
+  border-style: solid;
+  border-color: var(--shy-color-border-strong);
+  text-align: start;
+  vertical-align: top;
+}
+
+.tramaki-document th {
+  background-color: var(--shy-color-surface-raised);
+  font-weight: 600;
+}
+
+.tramaki-document :is(th, td) > p {
+  margin-block-end: 0;
+}
