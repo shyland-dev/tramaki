@@ -1,0 +1,37 @@
+<shy-card [elevation]="2">
+  <p class="brand shy-h5">Tramaki</p>
+  <h1 class="shy-h3">Entrar</h1>
+
+  @if (error(); as message) {
+    <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
+  }
+
+  <form class="shy-stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <shy-form-field label="Email" error="Informe um email válido.">
+      <input shyInput type="email" formControlName="email" autocomplete="email" required />
+    </shy-form-field>
+    <shy-form-field label="Senha" error="Informe a senha.">
+      <input
+        shyInput
+        type="password"
+        formControlName="password"
+        autocomplete="current-password"
+        required
+      />
+    </shy-form-field>
+    <button shyButton type="submit" [block]="true" [loading]="submitting()">Entrar</button>
+  </form>
+
+  @if (providers().length) {
+    <shy-divider class="divider" />
+    <app-social-buttons
+      [providers]="providers()"
+      [redirect]="target()"
+      (failed)="error.set($event)"
+    />
+  }
+
+  <p class="switch shy-small">
+    Ainda não tem conta? <a shyButton variant="link" routerLink="/signup">Criar conta</a>
+  </p>
+</shy-card>

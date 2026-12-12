@@ -1,0 +1,45 @@
+/* Layout comum das telas de login e cadastro. */
+:host {
+  display: grid;
+  grid-template-columns: min(100%, calc(var(--shy-responsive-unit) * 220));
+  min-block-size: var(--shy-dynamic-height);
+  align-content: center;
+  justify-content: center;
+  padding-block-start: var(--shy-space-8);
+  padding-block-end: var(--shy-space-8);
+  padding-inline-start: var(--shy-space-4);
+  padding-inline-end: var(--shy-space-4);
+}
+
+shy-alert {
+  margin-block-end: var(--shy-space-4);
+}
+
+.brand {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-2);
+  color: var(--shy-color-primary-text);
+  text-align: center;
+}
+
+h1 {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-6);
+  text-align: center;
+}
+
+form {
+  --shy-stack-gap: var(--shy-space-4);
+}
+
+.divider {
+  margin-block-start: var(--shy-space-6);
+  margin-block-end: var(--shy-space-6);
+}
+
+.switch {
+  margin-block-start: var(--shy-space-6);
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+  text-align: center;
+}

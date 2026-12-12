@@ -1,0 +1,32 @@
+.header {
+  display: flex;
+  flex-grow: 1;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--shy-space-4);
+}
+
+.brand {
+  color: var(--shy-color-primary-text);
+  font-weight: var(--shy-weight-bold);
+  text-decoration-line: none;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-3);
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+}
+
+/* Em telas estreitas fica só o avatar. */
+@media (orientation: portrait) {
+  .user-name {
+    display: none;
+  }
+}
