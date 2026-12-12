@@ -98,9 +98,18 @@ Workspace ─┬─ Member (user, role)
 - CLA (ex.: CLA Assistant no GitHub) para manter a opção de licenciamento comercial ou dual license.
 - Validar com advogado antes do lançamento público.
 
-## 10. Riscos conhecidos
+## 10. Landing page e domínio
+
+- Domínio oficial: `tramaki.com`. A landing fica na raiz do domínio; os endereços da cloud e da API são definidos na Fase 3.
+- `apps/landing`: Angular 22 com SSG (`outputMode: 'static'`). Todas as rotas são pré-renderizadas no build, sem servidor Node em produção; o HTML já sai com o conteúdo, o que importa para SEO.
+- Idiomas: pt-BR (`/`) e inglês (`/en`), com `hreflang` e URL canônica por página. A URL base vem de variável de ambiente no build (padrão `https://tramaki.com`).
+- SEO: meta tags, Open Graph/Twitter, JSON-LD, `sitemap.xml` e `robots.txt` gerados no build; Lighthouse ≥ 95 verificado no CI.
+- Separada do `apps/web` porque o app é uma PWA autenticada, renderizada no cliente, e a landing precisa de HTML estático e indexável.
+- UI com `@shyland-dev/ui`, como todo front-end da SHYLAND DEV.
+
+## 11. Riscos conhecidos
 
 - **Conversão Yjs ↔ ProseMirror** na finalização: usar `@hocuspocus/transformer` ou `y-prosemirror` e testar bem com schemas de extensões customizadas.
 - **Recursos do Pi** na fase cloud: limitar conexões por workspace no collab e monitorar memória.
 - **Extensões Tiptap pagas:** checar a licença de cada extensão antes de adicionar.
-- **Nome "Tramaki"** (trama + wiki): em 12/12/2026 estavam livres tramaki.com, tramaki.net e tramaki.dev na Cloudflare, sem pacote no npm, sem repositório no GitHub e sem app encontrado em busca. Ainda falta consultar marca no INPI e no USPTO antes de investir em branding.
+- **Nome "Tramaki"** (trama + wiki): o domínio escolhido é `tramaki.com` (registro a confirmar). Em 12/12/2026 estavam livres tramaki.com, tramaki.net e tramaki.dev na Cloudflare, sem pacote no npm, sem repositório no GitHub e sem app encontrado em busca. Ainda falta consultar marca no INPI e no USPTO antes de investir em branding.
