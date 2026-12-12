@@ -8,6 +8,7 @@ import {
   ThemeToggleComponent,
 } from '@shyland-dev/ui';
 import { AuthService } from '../auth/auth.service';
+import { Logo } from '../brand/logo';
 
 // Moldura das telas logadas: header com marca, usuário, tema e sair.
 @Component({
@@ -19,6 +20,7 @@ import { AuthService } from '../auth/auth.service';
     AvatarComponent,
     ButtonComponent,
     IconComponent,
+    Logo,
     ThemeToggleComponent,
   ],
   templateUrl: './shell.html',

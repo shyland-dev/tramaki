@@ -4,12 +4,12 @@ import { Router, RouterLink } from '@angular/router';
 import {
   AlertComponent,
   ButtonComponent,
-  CardComponent,
   DividerComponent,
   FormFieldComponent,
   InputComponent,
 } from '@shyland-dev/ui';
 import type { SocialProvider } from '@tramaki/shared';
+import { AuthFrame } from './auth-frame';
 import { AuthService } from './auth.service';
 import { safeRedirect } from './guards';
 import { SocialButtons } from './social-buttons';
@@ -18,10 +18,10 @@ import { SocialButtons } from './social-buttons';
   selector: 'app-login',
   imports: [
     ReactiveFormsModule,
+    AuthFrame,
     RouterLink,
     AlertComponent,
     ButtonComponent,
-    CardComponent,
     DividerComponent,
     FormFieldComponent,
     InputComponent,

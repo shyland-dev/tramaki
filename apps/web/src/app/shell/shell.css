@@ -7,9 +7,15 @@
 }
 
 .brand {
-  color: var(--shy-color-primary-text);
-  font-weight: var(--shy-weight-bold);
+  display: inline-flex;
   text-decoration-line: none;
+}
+
+.brand:focus-visible {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+  outline-offset: var(--shy-focus-ring-offset);
 }
 
 .header-actions {

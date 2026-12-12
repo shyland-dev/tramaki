@@ -4,7 +4,7 @@
   sidebarLabel="Navegação"
 >
   <div slot="header" class="header">
-    <a class="brand" routerLink="/">Tramaki</a>
+    <a class="brand" routerLink="/" aria-label="Tramaki, início"><app-logo /></a>
     <div class="header-actions">
       <shy-theme-toggle [labels]="themeLabels" />
       @if (auth.user(); as user) {

@@ -1,0 +1,44 @@
+:host {
+  --logo-size: calc(var(--shy-responsive-unit) * 10);
+
+  display: inline-flex;
+  align-items: center;
+  column-gap: calc(var(--logo-size) * 0.2);
+  line-height: 1;
+}
+
+:host(.size-sm) {
+  --logo-size: calc(var(--shy-responsive-unit) * 8);
+}
+
+:host(.size-lg) {
+  --logo-size: calc(var(--shy-responsive-unit) * 16);
+}
+
+:host(.size-xl) {
+  --logo-size: calc(var(--shy-responsive-unit) * 32);
+}
+
+.mark {
+  inline-size: var(--logo-size);
+  block-size: var(--logo-size);
+}
+
+.word {
+  color: var(--shy-color-text);
+  font-size: calc(var(--logo-size) * 0.62);
+  font-weight: var(--shy-weight-bold);
+  letter-spacing: calc(var(--logo-size) * -0.04);
+}
+
+.tra {
+  color: var(--shy-color-primary-text);
+}
+
+:host(.tone-light) .word {
+  color: #fff;
+}
+
+:host(.tone-light) .tra {
+  color: var(--tramaki-accent-300);
+}

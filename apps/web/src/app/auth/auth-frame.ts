@@ -1,0 +1,32 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { IconComponent } from '@shyland-dev/ui';
+import { Logo } from '../brand/logo';
+
+// Moldura das telas de login e cadastro: marca à esquerda (padrão de ícones) e form à direita.
+// Em retrato (celular e tablet em pé) vira uma coluna, com a marca compacta no topo.
+@Component({
+  selector: 'app-auth-frame',
+  imports: [IconComponent, Logo],
+  template: `
+    <aside class="hero tramaki-hero">
+      <div class="hero-content">
+        <app-logo class="logo" tone="light" [wordmark]="false" />
+        <p class="name">Tramaki</p>
+        <p class="tagline">Rascunhe junto. Publique com revisão.</p>
+        <ul class="features">
+          <li><shy-icon name="people" /> Edição colaborativa em tempo real</li>
+          <li><shy-icon name="shield-check" /> Produção só muda com aprovação</li>
+          <li><shy-icon name="robot" /> Agentes de IA escrevem no rascunho</li>
+        </ul>
+      </div>
+    </aside>
+    <main class="panel">
+      <div class="content">
+        <ng-content />
+      </div>
+    </main>
+  `,
+  styleUrl: './auth-frame.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AuthFrame {}
