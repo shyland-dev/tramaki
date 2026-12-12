@@ -1,0 +1,100 @@
+import { z } from 'zod';
+import { ROLE_LABELS, isRole } from './roles.ts';
+
+export const AUDIT_ACTIONS = [
+  'workspace.created',
+  'workspace.updated',
+  'invitation.created',
+  'invitation.canceled',
+  'invitation.rejected',
+  'member.joined',
+  'member.role_changed',
+  'member.removed',
+  'member.left',
+  'space.created',
+  'space.updated',
+  'space.deleted',
+  'page.created',
+  'page.updated',
+  'page.deleted',
+  'revision.created',
+] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+/** Filtros da tela de atividade. `members` só para quem gerencia membros (emails e papéis). */
+export const AUDIT_CATEGORIES = ['all', 'pages', 'revisions', 'members'] as const;
+export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
+
+export function auditCategory(action: AuditAction): Exclude<AuditCategory, 'all'> | 'workspace' {
+  if (action.startsWith('revision.')) return 'revisions';
+  if (action.startsWith('member.') || action.startsWith('invitation.')) return 'members';
+  if (action.startsWith('workspace.')) return 'workspace';
+  return 'pages';
+}
+
+export interface AuditEvent {
+  id: string;
+  actor: { type: 'user' | 'agent' | 'system'; id: string | null; name: string };
+  action: AuditAction;
+  target: { type: string; id: string | null; label: string };
+  pageId: string | null;
+  data: Record<string, unknown>;
+  createdAt: string;
+}
+
+export const activityQuerySchema = z.object({
+  pageId: z.string().min(1).optional(),
+  category: z.enum(AUDIT_CATEGORIES).default('all'),
+  /** Paginação: eventos anteriores a esta data (ISO). */
+  before: z.iso.datetime({ offset: true }).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type ActivityQuery = z.infer<typeof activityQuerySchema>;
+
+const roleName = (role: unknown) => (isRole(role) ? ROLE_LABELS[role] : String(role ?? ''));
+
+/** Frase curta em pt-BR do que aconteceu (sem o nome do ator), para telas e agentes. */
+export function describeAudit(event: Pick<AuditEvent, 'action' | 'target' | 'data'>): string {
+  const label = event.target.label;
+  const data = event.data;
+  switch (event.action) {
+    case 'workspace.created':
+      return `criou o workspace ${label}`;
+    case 'workspace.updated':
+      return `alterou o workspace ${label}`;
+    case 'invitation.created':
+      return `convidou ${label} como ${roleName(data['role'])}`;
+    case 'invitation.canceled':
+      return `cancelou o convite de ${label}`;
+    case 'invitation.rejected':
+      return `recusou o convite`;
+    case 'member.joined':
+      return `entrou no workspace como ${roleName(data['role'])}`;
+    case 'member.role_changed':
+      return `mudou o papel de ${label} de ${roleName(data['from'])} para ${roleName(data['to'])}`;
+    case 'member.removed':
+      return `removeu ${label} do workspace`;
+    case 'member.left':
+      return `saiu do workspace`;
+    case 'space.created':
+      return `criou o space ${label}`;
+    case 'space.updated':
+      return data['from'] && data['from'] !== label
+        ? `renomeou o space ${String(data['from'])} para ${label}`
+        : `alterou o space ${label}`;
+    case 'space.deleted':
+      return `excluiu o space ${label}`;
+    case 'page.created':
+      return data['parentTitle']
+        ? `criou a página ${label} dentro de ${String(data['parentTitle'])}`
+        : `criou a página ${label}`;
+    case 'page.updated':
+      return data['from'] && data['from'] !== label
+        ? `renomeou a página ${String(data['from'])} para ${label}`
+        : `moveu ou alterou a página ${label}`;
+    case 'page.deleted':
+      return `excluiu a página ${label}`;
+    case 'revision.created':
+      return `salvou a revisão #${String(data['number'])} de ${label}`;
+  }
+}
