@@ -18,6 +18,7 @@
     "@angular/router": "^22.3.0",
     "@angular/ssr": "^22.3.1",
     "@shyland-dev/ui": "^1.4.0",
+    "@tramaki/brand": "workspace:*",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

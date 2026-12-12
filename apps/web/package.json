@@ -16,6 +16,7 @@
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@shyland-dev/ui": "^1.4.0",
+    "@tramaki/brand": "workspace:*",
     "@tramaki/shared": "workspace:*",
     "better-auth": "^1.7.30",
     "rxjs": "~7.8.0",

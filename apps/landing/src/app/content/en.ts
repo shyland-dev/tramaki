@@ -18,6 +18,8 @@ export const EN: LandingContent = {
     plans: 'Self-host and cloud',
     faq: 'FAQ',
     switchLang: 'Português',
+    menu: 'Open menu',
+    closeMenu: 'Close menu',
   },
   theme: { group: 'Theme', light: 'Light', system: 'System', dark: 'Dark' },
   hero: {

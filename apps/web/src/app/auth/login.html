@@ -1,6 +1,7 @@
-<shy-card [elevation]="2">
-  <p class="brand shy-h5">Tramaki</p>
-  <h1 class="shy-h3">Entrar</h1>
+<app-auth-frame>
+  <h1 class="shy-h2">Entrar</h1>
+  <span class="tramaki-thread thread" aria-hidden="true"></span>
+  <p class="lead">Bem-vindo de volta à sua wiki.</p>
 
   @if (error(); as message) {
     <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
@@ -34,4 +35,4 @@
   <p class="switch shy-small">
     Ainda não tem conta? <a shyButton variant="link" routerLink="/signup">Criar conta</a>
   </p>
-</shy-card>
+</app-auth-frame>

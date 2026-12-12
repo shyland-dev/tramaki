@@ -4,12 +4,12 @@ import { Router, RouterLink } from '@angular/router';
 import {
   AlertComponent,
   ButtonComponent,
-  CardComponent,
   DividerComponent,
   FormFieldComponent,
   InputComponent,
 } from '@shyland-dev/ui';
 import type { SocialProvider } from '@tramaki/shared';
+import { AuthFrame } from './auth-frame';
 import { AuthService } from './auth.service';
 import { SocialButtons } from './social-buttons';
 
@@ -20,10 +20,10 @@ export const MIN_PASSWORD = 8;
   selector: 'app-signup',
   imports: [
     ReactiveFormsModule,
+    AuthFrame,
     RouterLink,
     AlertComponent,
     ButtonComponent,
-    CardComponent,
     DividerComponent,
     FormFieldComponent,
     InputComponent,

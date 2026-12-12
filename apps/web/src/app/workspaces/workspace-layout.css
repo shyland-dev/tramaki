@@ -1,28 +1,81 @@
 .page {
-  padding-block-start: var(--shy-space-8);
+  padding-block-start: var(--shy-space-6);
   padding-block-end: var(--shy-space-8);
 }
 
-.heading {
+/* Banner de marca: monograma, nome, endereço e papel sobre o padrão de ícones. */
+.banner {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--shy-space-4);
+  align-items: center;
+  column-gap: var(--shy-space-5);
+  row-gap: var(--shy-space-3);
+  padding-block-start: var(--shy-space-8);
+  padding-block-end: var(--shy-space-8);
+  padding-inline-start: var(--shy-space-8);
+  padding-inline-end: var(--shy-space-8);
+  border-start-start-radius: var(--shy-radius-2xl);
+  border-start-end-radius: var(--shy-radius-2xl);
+  border-end-start-radius: var(--shy-radius-2xl);
+  border-end-end-radius: var(--shy-radius-2xl);
+  box-shadow: var(--shy-shadow-2);
 }
 
-.heading h1 {
+.monogram {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: calc(var(--shy-responsive-unit) * 20);
+  block-size: calc(var(--shy-responsive-unit) * 20);
+  border-width: var(--shy-border-width);
+  border-style: solid;
+  border-color: rgb(255 255 255 / 30%);
+  border-start-start-radius: var(--shy-radius-xl);
+  border-start-end-radius: var(--shy-radius-xl);
+  border-end-start-radius: var(--shy-radius-xl);
+  border-end-end-radius: var(--shy-radius-xl);
+  background-color: rgb(3 39 31 / 45%);
+  color: var(--tramaki-accent-300);
+  font-size: calc(var(--shy-responsive-unit) * 10);
+  font-weight: var(--shy-weight-bold);
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-inline-size: calc(var(--shy-responsive-unit) * 60);
+}
+
+.title h1 {
   margin-block-start: 0;
-  margin-block-end: var(--shy-space-2);
+  margin-block-end: var(--shy-space-1);
+}
+
+.slug {
+  color: var(--shy-primary-100);
 }
 
 .role {
-  color: var(--shy-color-text-muted);
+  padding-block-start: var(--shy-space-1);
+  padding-block-end: var(--shy-space-1);
+  padding-inline-start: var(--shy-space-3);
+  padding-inline-end: var(--shy-space-3);
+  border-start-start-radius: var(--shy-radius-full);
+  border-start-end-radius: var(--shy-radius-full);
+  border-end-start-radius: var(--shy-radius-full);
+  border-end-end-radius: var(--shy-radius-full);
+  background-color: var(--tramaki-accent);
+  color: var(--tramaki-on-accent);
+  font-weight: var(--shy-weight-bold);
 }
 
 .tabs {
   display: flex;
   column-gap: var(--shy-space-6);
-  margin-block-start: var(--shy-space-4);
+  margin-block-start: var(--shy-space-6);
   margin-block-end: var(--shy-space-6);
   border-block-end-width: var(--shy-border-width);
   border-block-end-style: solid;
@@ -30,6 +83,9 @@
 }
 
 .tabs a {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--shy-space-2);
   padding-block-start: var(--shy-space-2);
   padding-block-end: var(--shy-space-2);
   color: var(--shy-color-text-muted);
@@ -39,9 +95,11 @@
   border-block-end-color: transparent;
 }
 
+/* Aba ativa: o fio jade → âmbar como sublinhado. */
 .tabs a.active {
   color: var(--shy-color-text);
-  border-block-end-color: var(--shy-color-primary);
+  border-image-source: var(--tramaki-gradient-thread);
+  border-image-slice: 1;
 }
 
 .tabs a:focus-visible {
@@ -49,4 +107,29 @@
   outline-style: solid;
   outline-color: var(--shy-color-focus);
   outline-offset: var(--shy-focus-ring-offset);
+}
+
+/* Compacto (celular em pé): banner mais baixo, título menor e abas mais juntas. */
+@media (max-aspect-ratio: 3/5) {
+  .banner {
+    column-gap: var(--shy-space-3);
+    padding-block-start: var(--shy-space-5);
+    padding-block-end: var(--shy-space-5);
+    padding-inline-start: var(--shy-space-5);
+    padding-inline-end: var(--shy-space-5);
+  }
+
+  .monogram {
+    inline-size: calc(var(--shy-responsive-unit) * 14);
+    block-size: calc(var(--shy-responsive-unit) * 14);
+    font-size: calc(var(--shy-responsive-unit) * 7);
+  }
+
+  .title h1 {
+    font-size: var(--shy-text-2xl);
+  }
+
+  .tabs {
+    column-gap: var(--shy-space-4);
+  }
 }

@@ -47,6 +47,7 @@ apps/
 packages/
   shared/     tipos, schemas Zod, constantes (consumido por todos)
   db/         schema Drizzle, migrations, seeds
+  brand/      identidade visual: tokens de tema, logo, favicon e padrão de ícones (ADR 0007)
 docker/       Dockerfiles e config do nginx
 compose.yaml  self-host (web, server, collab, postgres); compose.dev.yaml: só o Postgres de dev
 docs/         ARCHITECTURE.md, ROADMAP.md, ADRs em docs/adr/

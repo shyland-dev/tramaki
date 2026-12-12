@@ -1,11 +1,16 @@
 <section class="shy-container page">
-  <h1 class="shy-h2">Olá, {{ auth.user()?.name }}</h1>
+  <header class="banner tramaki-hero">
+    <p class="eyebrow">Sua wiki</p>
+    <h1 class="shy-h2">Olá, {{ auth.user()?.name }}</h1>
+    <p class="subtitle">Escolha um workspace para continuar de onde parou.</p>
+  </header>
 
   <div class="heading">
     <h2 class="shy-h4">Seus workspaces</h2>
     @if (list()?.length && !showForm()) {
       <button shyButton type="button" variant="soft" (click)="showForm.set(true)">
-        Novo workspace
+        <shy-icon slot="start" name="plus-lg" />
+        Criar novo workspace
       </button>
     }
   </div>
@@ -25,9 +30,13 @@
     <ul class="shy-grid list">
       @for (workspace of list(); track workspace.id) {
         <li>
-          <a shyCard [routerLink]="['/w', workspace.slug]">
-            <span slot="header">{{ workspace.name }}</span>
-            <span class="slug shy-small">/w/{{ workspace.slug }}</span>
+          <a class="workspace" [routerLink]="['/w', workspace.slug]">
+            <span class="monogram" aria-hidden="true">{{ initial(workspace.name) }}</span>
+            <span class="info">
+              <span class="name">{{ workspace.name }}</span>
+              <span class="slug shy-small">/w/{{ workspace.slug }}</span>
+            </span>
+            <shy-icon class="arrow" name="arrow-right" />
           </a>
         </li>
       }

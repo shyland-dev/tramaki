@@ -4,10 +4,14 @@ import {
   AppShellComponent,
   AvatarComponent,
   ButtonComponent,
+  DrawerService,
+  IconButtonComponent,
   IconComponent,
-  ThemeToggleComponent,
 } from '@shyland-dev/ui';
 import { AuthService } from '../auth/auth.service';
+import { Logo } from '../brand/logo';
+import { ThemeSwitch } from '../brand/theme-switch';
+import { MenuPanel } from './menu-panel';
 
 // Moldura das telas logadas: header com marca, usuário, tema e sair.
 @Component({
@@ -18,8 +22,10 @@ import { AuthService } from '../auth/auth.service';
     AppShellComponent,
     AvatarComponent,
     ButtonComponent,
+    IconButtonComponent,
     IconComponent,
-    ThemeToggleComponent,
+    Logo,
+    ThemeSwitch,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
@@ -28,12 +34,11 @@ import { AuthService } from '../auth/auth.service';
 export class Shell {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
-  protected readonly themeLabels = {
-    group: 'Tema',
-    light: 'Claro',
-    dark: 'Escuro',
-    system: 'Sistema',
-  };
+  private readonly drawer = inject(DrawerService);
+
+  protected openMenu(): void {
+    this.drawer.open(MenuPanel, { side: 'end', dragToClose: true });
+  }
 
   protected async signOut(): Promise<void> {
     await this.auth.signOut();

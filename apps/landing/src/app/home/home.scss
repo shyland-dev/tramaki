@@ -32,11 +32,32 @@
 }
 
 .brand {
+  display: inline-flex;
+  flex-shrink: 0;
+  white-space: nowrap;
+  align-items: center;
+  column-gap: var(--shy-space-2);
   font-weight: var(--shy-weight-bold);
   font-size: var(--shy-text-xl);
   letter-spacing: var(--shy-tracking-tight);
-  color: var(--shy-color-primary-text);
+  color: var(--shy-color-text);
   text-decoration-line: none;
+}
+
+// Em retrato (celular) fica só a marca, para caber o seletor de idioma e de tema.
+@media (orientation: portrait) {
+  .brand-word {
+    display: none;
+  }
+}
+
+.brand-mark {
+  inline-size: calc(var(--shy-responsive-unit) * 12);
+  block-size: calc(var(--shy-responsive-unit) * 12);
+}
+
+.tra {
+  color: var(--shy-color-primary-text);
 }
 
 // ---- Cabeçalho ----
@@ -54,7 +75,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  column-gap: var(--shy-space-6);
+  column-gap: var(--shy-space-8);
   min-block-size: calc(var(--shy-responsive-unit) * 64);
 }
 
@@ -65,6 +86,7 @@
   a {
     color: var(--shy-color-text-muted);
     text-decoration-line: none;
+    white-space: nowrap;
 
     &:hover {
       color: var(--shy-color-text);
@@ -79,18 +101,90 @@
 .header-actions {
   display: flex;
   align-items: center;
-  column-gap: var(--shy-space-3);
+  column-gap: var(--shy-space-4);
+}
+
+// Hambúrguer só quando a navegação do header some (abaixo de lg).
+.menu-button {
+  @include shy.up(lg) {
+    display: none;
+  }
+}
+
+.menu-nav {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-1);
+
+  a {
+    display: flex;
+    align-items: center;
+    column-gap: var(--shy-space-3);
+    min-block-size: var(--shy-size-touch-target);
+    padding-inline-start: var(--shy-space-3);
+    padding-inline-end: var(--shy-space-3);
+    border-start-start-radius: var(--shy-radius-md);
+    border-start-end-radius: var(--shy-radius-md);
+    border-end-start-radius: var(--shy-radius-md);
+    border-end-end-radius: var(--shy-radius-md);
+    color: var(--shy-color-text);
+    text-decoration-line: none;
+
+    &:hover {
+      background-color: var(--shy-color-surface-raised);
+    }
+  }
+}
+
+.menu-section {
+  margin-block-start: var(--shy-space-6);
+  margin-block-end: var(--shy-space-2);
+  color: var(--shy-color-text-muted);
+  font-weight: var(--shy-weight-bold);
+  text-transform: uppercase;
+}
+
+// Compacto (celular em pé): o idioma vai para o painel.
+@media (max-aspect-ratio: 3/5) {
+  .header-actions {
+    column-gap: var(--shy-space-2);
+  }
+
+  .lang-link {
+    display: none;
+  }
 }
 
 // ---- Hero ----
 .hero {
+  position: relative;
+  isolation: isolate;
   padding-block-start: var(--shy-space-24);
   padding-block-end: var(--shy-space-20);
   background-image: radial-gradient(
     ellipse at top,
-    color-mix(in srgb, var(--shy-color-primary) 22%, transparent),
+    color-mix(in srgb, var(--shy-color-primary) 28%, transparent),
     transparent 60%
   );
+
+  // Padrão de ícones da marca, sumindo para baixo.
+  &::before {
+    position: absolute;
+    inset-block-start: 0;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    inset-inline-end: 0;
+    z-index: -1;
+    background-color: var(--shy-color-primary-text);
+    content: '';
+    mask-image: var(--tramaki-pattern), linear-gradient(to bottom, #000 0%, transparent 85%);
+    mask-size:
+      var(--tramaki-pattern-width) var(--tramaki-pattern-height),
+      100% 100%;
+    mask-repeat: repeat, no-repeat;
+    mask-composite: intersect;
+    opacity: 0.6;
+  }
 }
 
 .hero-inner {
@@ -106,9 +200,13 @@
   margin-block-end: 0;
 }
 
+// O fio jade → âmbar no destaque do título.
 .highlight {
   display: block;
   color: var(--shy-color-primary-text);
+  background-image: var(--tramaki-gradient-ink);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .hero-text {

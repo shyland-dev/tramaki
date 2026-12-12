@@ -3,7 +3,12 @@
 
 <header class="site-header">
   <div class="shy-container header-inner">
-    <a class="brand" [attr.href]="c.path" aria-label="Tramaki">Tramaki</a>
+    <a class="brand" [attr.href]="c.path" aria-label="Tramaki"
+      ><img class="brand-mark" src="/brand/mark.svg" alt="" width="64" height="64" /><span
+        class="brand-word"
+        ><span class="tra">tra</span>maki</span
+      ></a
+    >
     <nav class="nav" [attr.aria-label]="c.nav.label">
       <a href="#how-it-works">{{ c.nav.how }}</a>
       <a href="#features">{{ c.nav.features }}</a>
@@ -12,6 +17,7 @@
     </nav>
     <div class="header-actions">
       <a
+        class="lang-link"
         shyButton
         variant="ghost"
         intent="neutral"
@@ -21,10 +27,40 @@
         [attr.lang]="other().lang"
         >{{ c.nav.switchLang }}</a
       >
-      <shy-theme-toggle [labels]="c.theme" />
+      <app-theme-switch [texts]="c.theme" />
+      <button
+        class="menu-button"
+        shyIconButton
+        type="button"
+        [label]="c.nav.menu"
+        aria-haspopup="dialog"
+        (click)="openMenu(menu)"
+      >
+        <shy-icon name="list" />
+      </button>
     </div>
   </div>
 </header>
+
+<!-- Painel lateral (abaixo de lg, quando a navegação do header some). -->
+<ng-template #menu let-ref="overlayRef">
+  <shy-drawer [heading]="c.nav.label" [closeLabel]="c.nav.closeMenu">
+    <nav class="menu-nav" [attr.aria-label]="c.nav.label">
+      @for (item of menuItems(); track item.id) {
+        <a [attr.href]="'#' + item.id" (click)="goTo($event, item.id, ref)">{{ item.label }}</a>
+      }
+      <a
+        [attr.href]="other().path"
+        [attr.hreflang]="other().lang"
+        [attr.lang]="other().lang"
+        (click)="ref.close()"
+        ><shy-icon name="translate" /> {{ c.nav.switchLang }}</a
+      >
+    </nav>
+    <p class="menu-section shy-small">{{ c.theme.group }}</p>
+    <app-theme-switch [texts]="c.theme" labels="always" />
+  </shy-drawer>
+</ng-template>
 
 <main id="main">
   <section class="hero" aria-labelledby="hero-title">

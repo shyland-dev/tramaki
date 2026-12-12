@@ -44,6 +44,8 @@ export interface LandingContent {
     plans: string;
     faq: string;
     switchLang: string;
+    menu: string;
+    closeMenu: string;
   };
   theme: ShyThemeToggleLabels;
   hero: {

@@ -1,6 +1,7 @@
-<shy-card [elevation]="2">
-  <p class="brand shy-h5">Tramaki</p>
-  <h1 class="shy-h3">Criar conta</h1>
+<app-auth-frame>
+  <h1 class="shy-h2">Criar conta</h1>
+  <span class="tramaki-thread thread" aria-hidden="true"></span>
+  <p class="lead">Comece uma wiki com o seu time em poucos minutos.</p>
 
   @if (verifyEmailSentTo(); as email) {
     <shy-alert intent="success" heading="Confirme seu email">
@@ -50,4 +51,4 @@
   <p class="switch shy-small">
     Já tem conta? <a shyButton variant="link" routerLink="/login">Entrar</a>
   </p>
-</shy-card>
+</app-auth-frame>
