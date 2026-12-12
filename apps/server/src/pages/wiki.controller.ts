@@ -8,17 +8,20 @@ import {
   type PageNode,
   type Space,
 } from '@tramaki/shared';
+import { userActor } from '../audit/audit.js';
+import { AuditService } from '../audit/audit.service.js';
 import { parseBody } from '../common/validation.js';
 import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
 import { WikiService } from './wiki.service.js';
 
 // Rotas de spaces e páginas (Staging). Leitura: staging:read; escrita: staging:write;
-// excluir um space inteiro: workspace:manage.
+// excluir um space inteiro: workspace:manage. Toda escrita vira evento de auditoria.
 @Controller('workspaces/:workspaceId')
 export class WikiController {
   constructor(
     private readonly access: WorkspaceAccess,
     private readonly wiki: WikiService,
+    private readonly audit: AuditService,
   ) {}
 
   @Get('spaces')
@@ -37,7 +40,14 @@ export class WikiController {
     @Body() body: unknown,
   ): Promise<Space> {
     await this.access.require(session.user.id, workspaceId, 'staging:write');
-    return this.wiki.createSpace(workspaceId, parseBody(spaceCreateSchema, body));
+    const created = await this.wiki.createSpace(workspaceId, parseBody(spaceCreateSchema, body));
+    await this.audit.record({
+      workspaceId,
+      actor: userActor(session.user),
+      action: 'space.created',
+      target: { type: 'space', id: created.id, label: created.name },
+    });
+    return created;
   }
 
   @Get('spaces/:spaceId')
@@ -58,7 +68,17 @@ export class WikiController {
     @Body() body: unknown,
   ): Promise<Space> {
     await this.access.require(session.user.id, workspaceId, 'staging:write');
-    return this.wiki.updateSpace(workspaceId, spaceId, parseBody(spaceUpdateSchema, body));
+    const input = parseBody(spaceUpdateSchema, body);
+    const before = await this.wiki.getSpace(workspaceId, spaceId);
+    const updated = await this.wiki.updateSpace(workspaceId, spaceId, input);
+    await this.audit.record({
+      workspaceId,
+      actor: userActor(session.user),
+      action: 'space.updated',
+      target: { type: 'space', id: spaceId, label: updated.name },
+      data: { from: before.name, changes: Object.keys(input) },
+    });
+    return updated;
   }
 
   @Delete('spaces/:spaceId')
@@ -69,7 +89,14 @@ export class WikiController {
     @Param('spaceId') spaceId: string,
   ): Promise<void> {
     await this.access.require(session.user.id, workspaceId, 'workspace:manage');
+    const before = await this.wiki.getSpace(workspaceId, spaceId);
     await this.wiki.deleteSpace(workspaceId, spaceId);
+    await this.audit.record({
+      workspaceId,
+      actor: userActor(session.user),
+      action: 'space.deleted',
+      target: { type: 'space', id: spaceId, label: before.name },
+    });
   }
 
   @Get('spaces/:spaceId/pages')
@@ -90,12 +117,22 @@ export class WikiController {
     @Body() body: unknown,
   ): Promise<PageNode> {
     await this.access.require(session.user.id, workspaceId, 'staging:write');
-    return this.wiki.createPage(
+    const created = await this.wiki.createPage(
       workspaceId,
       spaceId,
       session.user.id,
       parseBody(pageCreateSchema, body),
     );
+    const parent = created.parentId ? await this.wiki.getPage(workspaceId, created.parentId) : null;
+    await this.audit.record({
+      workspaceId,
+      actor: userActor(session.user),
+      action: 'page.created',
+      target: { type: 'page', id: created.id, label: created.title },
+      pageId: created.id,
+      data: { spaceId, parentTitle: parent?.title ?? null },
+    });
+    return created;
   }
 
   @Get('pages/:pageId')
@@ -116,7 +153,23 @@ export class WikiController {
     @Body() body: unknown,
   ): Promise<PageNode> {
     await this.access.require(session.user.id, workspaceId, 'staging:write');
-    return this.wiki.updatePage(workspaceId, pageId, parseBody(pageUpdateSchema, body));
+    const input = parseBody(pageUpdateSchema, body);
+    const before = await this.wiki.getPage(workspaceId, pageId);
+    const updated = await this.wiki.updatePage(workspaceId, pageId, input);
+    await this.audit.record({
+      workspaceId,
+      actor: userActor(session.user),
+      action: 'page.updated',
+      target: { type: 'page', id: pageId, label: updated.title },
+      pageId,
+      data: {
+        from: before.title,
+        changes: Object.keys(input),
+        parentFrom: before.parentId,
+        parentTo: updated.parentId,
+      },
+    });
+    return updated;
   }
 
   @Delete('pages/:pageId')
@@ -127,6 +180,14 @@ export class WikiController {
     @Param('pageId') pageId: string,
   ): Promise<void> {
     await this.access.require(session.user.id, workspaceId, 'staging:write');
+    const before = await this.wiki.getPage(workspaceId, pageId);
     await this.wiki.deletePage(workspaceId, pageId);
+    await this.audit.record({
+      workspaceId,
+      actor: userActor(session.user),
+      action: 'page.deleted',
+      target: { type: 'page', id: pageId, label: before.title },
+      pageId,
+    });
   }
 }

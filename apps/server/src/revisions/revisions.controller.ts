@@ -7,6 +7,7 @@ import {
   type RevisionDiff,
   type RevisionSummary,
 } from '@tramaki/shared';
+import { userActor } from '../audit/audit.js';
 import { parseBody } from '../common/validation.js';
 import { WikiService } from '../pages/wiki.service.js';
 import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
@@ -79,7 +80,7 @@ export class RevisionsController {
     return this.revisions.create({
       workspaceId,
       pageId,
-      userId: session.user.id,
+      actor: userActor(session.user),
       origin: 'manual',
       content: input.content,
       baseRevisionId: input.baseRevisionId,

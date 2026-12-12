@@ -17,6 +17,7 @@ import {
   type StaleRevisionError,
 } from '@tramaki/shared';
 import { parseDocument, toMarkdown } from '@tramaki/shared/editor';
+import { recordAudit, type Actor } from '../audit/audit.js';
 import { DB } from '../db/db.token.js';
 import { WikiService } from '../pages/wiki.service.js';
 
@@ -129,12 +130,13 @@ export class RevisionsService {
   async create(input: {
     workspaceId: string;
     pageId: string;
-    userId: string;
+    /** Quem salva: vira o autor da revisão e o ator do evento de auditoria. */
+    actor: Actor;
     origin: RevisionOrigin;
     content: unknown;
     baseRevisionId: string | null;
   }): Promise<Revision> {
-    await this.wiki.getPage(input.workspaceId, input.pageId);
+    const current = await this.wiki.getPage(input.workspaceId, input.pageId);
     let content: ReturnType<typeof parseDocument>;
     try {
       content = parseDocument(input.content);
@@ -147,7 +149,7 @@ export class RevisionsService {
       // Trava a página: salvamentos simultâneos da mesma página entram em fila e o número não repete.
       await tx.execute(sql`select 1 from ${page} where ${page.id} = ${input.pageId} for update`);
       const [head] = await tx
-        .select(summaryColumns)
+        .select({ ...summaryColumns, contentMd: revision.contentMd })
         .from(revision)
         .leftJoin(user, eq(user.id, revision.createdBy))
         .where(eq(revision.pageId, input.pageId))
@@ -163,15 +165,33 @@ export class RevisionsService {
         throw new ConflictException(body);
       }
       const newId = randomUUID();
+      const number = (head?.number ?? 0) + 1;
       await tx.insert(revision).values({
         id: newId,
         workspaceId: input.workspaceId,
         pageId: input.pageId,
-        number: (head?.number ?? 0) + 1,
+        number,
         origin: input.origin,
         contentJson: content,
         contentMd,
-        createdBy: input.userId,
+        createdBy: input.actor.id,
+      });
+      // Na mesma transação: não existe revisão sem o evento, nem evento sem a revisão.
+      const lines = diffMarkdown(head?.contentMd ?? '', contentMd);
+      await recordAudit(tx, {
+        workspaceId: input.workspaceId,
+        actor: input.actor,
+        action: 'revision.created',
+        target: { type: 'page', id: input.pageId, label: current.title },
+        pageId: input.pageId,
+        data: {
+          revisionId: newId,
+          number,
+          origin: input.origin,
+          previousRevisionId: head?.id ?? null,
+          added: lines.filter((line) => line.type === 'added').length,
+          removed: lines.filter((line) => line.type === 'removed').length,
+        },
       });
       return newId;
     });
