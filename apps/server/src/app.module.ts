@@ -4,6 +4,8 @@ import type { Db } from '@tramaki/db';
 import type { AuthConfig } from '@tramaki/shared';
 import type { Auth } from './auth/auth.js';
 import { AUTH_CONFIG } from './auth/auth-config.js';
+import { ActivityController } from './audit/activity.controller.js';
+import { AuditService } from './audit/audit.service.js';
 import { AuthConfigController } from './auth/auth-config.controller.js';
 import { MeController } from './auth/me.controller.js';
 import { DB } from './db/db.token.js';
@@ -36,6 +38,7 @@ export class AppModule {
         WorkspacesController,
         WikiController,
         RevisionsController,
+        ActivityController,
       ],
       providers: [
         { provide: AUTH_CONFIG, useValue: authConfig },
@@ -43,6 +46,7 @@ export class AppModule {
         WorkspaceAccess,
         WikiService,
         RevisionsService,
+        AuditService,
       ],
     };
   }

@@ -46,6 +46,9 @@ import { CurrentWorkspace } from './current-workspace';
             [routerLinkActiveOptions]="{ exact: true }"
             ><shy-icon name="journal-text" /> Páginas</a
           >
+          <a [routerLink]="['/w', workspace.slug, 'activity']" routerLinkActive="active"
+            ><shy-icon name="clock-history" /> Atividade</a
+          >
           <a [routerLink]="['/w', workspace.slug, 'members']" routerLinkActive="active"
             ><shy-icon name="people" /> Membros</a
           >

@@ -6,3 +6,4 @@ export * from './workspace.ts';
 export * from './wiki.ts';
 export * from './revision.ts';
 export * from './diff.ts';
+export * from './audit.ts';

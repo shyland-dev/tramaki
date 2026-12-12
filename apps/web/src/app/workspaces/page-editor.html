@@ -29,6 +29,18 @@
         </span>
       </p>
     </div>
+    <button
+      shyButton
+      type="button"
+      variant="outline"
+      intent="neutral"
+      class="tramaki-compact"
+      title="Atividade desta página"
+      (click)="openActivity()"
+    >
+      <shy-icon slot="start" name="clock-history" />
+      <span class="tramaki-wide-label">Atividade</span>
+    </button>
     @if (canWrite()) {
       <button
         shyButton
@@ -208,4 +220,16 @@
       <button shyButton type="submit" form="link-form">Aplicar</button>
     </div>
   </shy-dialog>
+</ng-template>
+
+<ng-template #activityPanel>
+  <shy-drawer heading="Atividade da página" closeLabel="Fechar">
+    @if (current.detail(); as workspace) {
+      <app-activity-feed
+        [workspaceId]="workspace.id"
+        [workspaceSlug]="workspace.slug"
+        [pageId]="pageId()"
+      />
+    }
+  </shy-drawer>
 </ng-template>

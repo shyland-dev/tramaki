@@ -1,0 +1,116 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-4);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--shy-space-2);
+  row-gap: var(--shy-space-2);
+}
+
+.day-title {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-2);
+  color: var(--shy-color-text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--shy-tracking-wide);
+}
+
+.events {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-3);
+  margin-block-start: 0;
+  margin-block-end: 0;
+  padding-inline-start: 0;
+  list-style-type: none;
+}
+
+.event {
+  display: flex;
+  column-gap: var(--shy-space-3);
+}
+
+/* Ícone do tipo de evento num círculo jade. */
+.kind {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  inline-size: calc(var(--shy-responsive-unit) * 8);
+  block-size: calc(var(--shy-responsive-unit) * 8);
+  border-start-start-radius: var(--shy-radius-full);
+  border-start-end-radius: var(--shy-radius-full);
+  border-end-start-radius: var(--shy-radius-full);
+  border-end-end-radius: var(--shy-radius-full);
+  background-color: var(--shy-color-primary-soft);
+  color: var(--shy-color-on-primary-soft);
+}
+
+.body {
+  display: flex;
+  flex-grow: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  row-gap: var(--shy-space-1);
+  min-inline-size: 0;
+}
+
+.body app-revision-diff {
+  align-self: stretch;
+}
+
+.line {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  line-height: var(--shy-leading-relaxed);
+  overflow-wrap: anywhere;
+}
+
+/* Texto corrido: avatar e nome ficam na mesma linha da frase e quebram junto com ela. */
+.line shy-avatar {
+  margin-inline-end: var(--shy-space-1);
+  vertical-align: middle;
+}
+
+.agent {
+  padding-inline-start: var(--shy-space-2);
+  padding-inline-end: var(--shy-space-2);
+  border-start-start-radius: var(--shy-radius-full);
+  border-start-end-radius: var(--shy-radius-full);
+  border-end-start-radius: var(--shy-radius-full);
+  border-end-end-radius: var(--shy-radius-full);
+  background-color: var(--shy-color-info-soft);
+  color: var(--shy-color-on-info-soft);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--shy-space-3);
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+}
+
+.added {
+  color: var(--shy-color-success-text);
+  font-weight: 600;
+}
+
+.removed {
+  color: var(--shy-color-danger-text);
+  font-weight: 600;
+}
+
+.open {
+  color: var(--shy-color-primary-text);
+}
+
+.more {
+  align-self: center;
+}

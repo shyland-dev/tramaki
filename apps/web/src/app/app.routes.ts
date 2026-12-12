@@ -49,6 +49,12 @@ export const routes: Routes = [
             title: 'Página · Tramaki',
           },
           {
+            path: 'activity',
+            loadComponent: () =>
+              import('./workspaces/workspace-activity').then((m) => m.WorkspaceActivity),
+            title: 'Atividade · Tramaki',
+          },
+          {
             path: 'members',
             loadComponent: () => import('./workspaces/members').then((m) => m.Members),
             title: 'Membros · Tramaki',

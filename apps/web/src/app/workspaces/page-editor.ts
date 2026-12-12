@@ -22,6 +22,8 @@ import {
   ButtonComponent,
   DialogComponent,
   DialogService,
+  DrawerComponent,
+  DrawerService,
   IconButtonComponent,
   IconComponent,
   InputComponent,
@@ -41,6 +43,7 @@ import {
 } from '@tramaki/shared';
 import { EMPTY_DOCUMENT, editorExtensions, toMarkdown } from '@tramaki/shared/editor';
 import { TiptapEditorDirective } from 'ngx-tiptap';
+import { ActivityFeed } from '../activity/activity-feed';
 import { AuthService } from '../auth/auth.service';
 import { RevisionDiffView } from '../revisions/revision-diff';
 import { CurrentWorkspace } from './current-workspace';
@@ -144,6 +147,8 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSt
     RouterLink,
     TiptapEditorDirective,
     RevisionDiffView,
+    ActivityFeed,
+    DrawerComponent,
     AlertComponent,
     ButtonComponent,
     DialogComponent,
@@ -167,6 +172,7 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSt
 export class PageEditor {
   private readonly wiki = inject(WikiService);
   private readonly dialogs = inject(DialogService);
+  private readonly drawers = inject(DrawerService);
   private readonly snackbar = inject(SnackbarService);
   protected readonly current = inject(CurrentWorkspace);
 
@@ -193,6 +199,8 @@ export class PageEditor {
   // Toda transação do editor incrementa a versão, para a toolbar recalcular os estados ativos.
   private readonly version = signal(0);
   private readonly linkDialog = viewChild.required<TemplateRef<ShyOverlayContext>>('linkDialog');
+  private readonly activityPanel =
+    viewChild.required<TemplateRef<ShyOverlayContext>>('activityPanel');
   protected linkUrl = '';
   private linkRef: ShyOverlayRef<unknown> | null = null;
   private readonly workspaceId = computed(() => this.current.detail()?.id ?? null);
@@ -247,6 +255,11 @@ export class PageEditor {
 
   protected redo(): void {
     this.editor()?.chain().focus().redo().run();
+  }
+
+  /** Painel lateral com quem fez o quê nesta página (e o diff de cada revisão). */
+  protected openActivity(): void {
+    this.drawers.open(this.activityPanel(), { side: 'end', dragToClose: true });
   }
 
   protected openLink(): void {

@@ -1,0 +1,94 @@
+@if (!pageId()) {
+  <div class="filters" role="group" aria-label="Filtrar atividade">
+    @for (filter of filters(); track filter.value) {
+      <button
+        shyButton
+        type="button"
+        size="sm"
+        [variant]="category() === filter.value ? 'soft' : 'ghost'"
+        [intent]="category() === filter.value ? 'primary' : 'neutral'"
+        class="tramaki-compact"
+        [attr.aria-pressed]="category() === filter.value"
+        [attr.title]="filter.label"
+        (click)="setCategory(filter.value)"
+      >
+        <shy-icon slot="start" [name]="filter.icon" />
+        <span class="tramaki-wide-label">{{ filter.label }}</span>
+      </button>
+    }
+  </div>
+}
+
+@if (events() === null) {
+  <shy-skeleton variant="text" />
+  <shy-skeleton variant="text" />
+} @else if (groups().length) {
+  @for (group of groups(); track group.label) {
+    <section class="day" [attr.aria-label]="group.label">
+      <h3 class="day-title shy-small">{{ group.label }}</h3>
+      <ol class="events">
+        @for (event of group.events; track event.id) {
+          <li class="event">
+            <span class="kind" aria-hidden="true"><shy-icon [name]="icon(event)" /></span>
+            <div class="body">
+              <p class="line">
+                <shy-avatar size="sm" [name]="event.actor.name" />
+                <strong>{{ event.actor.name }}</strong>
+                @if (event.actor.type === 'agent') {
+                  <span class="agent shy-small">agente de IA</span>
+                }
+                {{ describe(event) }}
+              </p>
+              <p class="meta shy-small">
+                <time [attr.datetime]="event.createdAt">{{ time(event) }}</time>
+                @if (lines(event); as count) {
+                  <span class="added">+{{ count.added }}</span>
+                  <span class="removed">−{{ count.removed }}</span>
+                }
+                @if (pageLink(event); as link) {
+                  <a [routerLink]="link" class="open">Abrir página</a>
+                }
+              </p>
+              @if (lines(event)) {
+                <button
+                  shyButton
+                  type="button"
+                  size="sm"
+                  variant="link"
+                  [attr.aria-expanded]="!!diffs()[event.id]"
+                  (click)="toggleDiff(event)"
+                >
+                  {{ diffs()[event.id] ? 'Esconder o que mudou' : 'Ver o que mudou' }}
+                </button>
+                @if (diffs()[event.id]; as diff) {
+                  @if (diff === 'loading') {
+                    <shy-skeleton variant="text" />
+                  } @else {
+                    <app-revision-diff [lines]="diff" label="O que mudou nesta revisão" />
+                  }
+                }
+              }
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+  @if (hasMore()) {
+    <button
+      shyButton
+      type="button"
+      variant="outline"
+      intent="neutral"
+      class="more"
+      [loading]="loadingMore()"
+      (click)="loadMore()"
+    >
+      Carregar mais
+    </button>
+  }
+} @else {
+  <shy-empty-state icon="clock-history" heading="Nenhuma atividade ainda">
+    O que for feito aqui (páginas criadas, revisões salvas, membros) aparece nesta lista.
+  </shy-empty-state>
+}

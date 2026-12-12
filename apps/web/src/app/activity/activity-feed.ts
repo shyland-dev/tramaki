@@ -1,0 +1,208 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import {
+  AvatarComponent,
+  ButtonComponent,
+  EmptyStateComponent,
+  IconComponent,
+  SkeletonComponent,
+  SnackbarService,
+} from '@shyland-dev/ui';
+import { describeAudit, type AuditCategory, type AuditEvent, type DiffLine } from '@tramaki/shared';
+import { RevisionDiffView } from '../revisions/revision-diff';
+import { WikiService } from '../workspaces/wiki.service';
+
+const PAGE_SIZE = 30;
+const dayFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' });
+const timeFormat = new Intl.DateTimeFormat('pt-BR', { timeStyle: 'short' });
+
+const FILTERS: { value: AuditCategory; label: string; icon: string; members?: boolean }[] = [
+  { value: 'all', label: 'Tudo', icon: 'list-ul' },
+  { value: 'pages', label: 'Páginas e spaces', icon: 'journal-text' },
+  { value: 'revisions', label: 'Revisões', icon: 'clock-history' },
+  { value: 'members', label: 'Membros', icon: 'people', members: true },
+];
+
+const ICONS: Record<string, string> = {
+  workspace: 'house-door',
+  invitation: 'send',
+  member: 'people',
+  space: 'folder-plus',
+  page: 'journal-text',
+  revision: 'floppy',
+};
+
+interface DayGroup {
+  label: string;
+  events: AuditEvent[];
+}
+
+// Atividade do workspace (ou de uma página): quem fez o quê e quando, com o diff de cada revisão.
+@Component({
+  selector: 'app-activity-feed',
+  imports: [
+    RouterLink,
+    RevisionDiffView,
+    AvatarComponent,
+    ButtonComponent,
+    EmptyStateComponent,
+    IconComponent,
+    SkeletonComponent,
+  ],
+  templateUrl: './activity-feed.html',
+  styleUrl: './activity-feed.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ActivityFeed {
+  private readonly wiki = inject(WikiService);
+  private readonly snackbar = inject(SnackbarService);
+
+  readonly workspaceId = input.required<string>();
+  readonly workspaceSlug = input.required<string>();
+  /** Só a atividade desta página (sem filtros). */
+  readonly pageId = input<string | null>(null);
+  /** Mostra o filtro "Membros" (quem gerencia membros). */
+  readonly canSeeMembers = input(false);
+
+  protected readonly category = signal<AuditCategory>('all');
+  protected readonly events = signal<AuditEvent[] | null>(null);
+  protected readonly hasMore = signal(false);
+  protected readonly loadingMore = signal(false);
+  /** Diff aberto por evento de revisão (id do evento → linhas). */
+  protected readonly diffs = signal<Record<string, DiffLine[] | 'loading'>>({});
+
+  protected readonly filters = computed(() =>
+    FILTERS.filter((filter) => !filter.members || this.canSeeMembers()),
+  );
+  protected readonly groups = computed<DayGroup[]>(() => {
+    const groups: DayGroup[] = [];
+    for (const event of this.events() ?? []) {
+      const label = dayLabel(new Date(event.createdAt));
+      const last = groups.at(-1);
+      if (last?.label === label) last.events.push(event);
+      else groups.push({ label, events: [event] });
+    }
+    return groups;
+  });
+
+  constructor() {
+    // Recarrega ao trocar o filtro, o workspace ou a página.
+    effect(() => {
+      this.category();
+      this.pageId();
+      void this.load(this.workspaceId());
+    });
+  }
+
+  protected describe(event: AuditEvent): string {
+    return describeAudit(event);
+  }
+
+  protected time(event: AuditEvent): string {
+    return timeFormat.format(new Date(event.createdAt));
+  }
+
+  protected icon(event: AuditEvent): string {
+    return ICONS[event.action.split('.')[0]!] ?? 'clock-history';
+  }
+
+  protected lines(event: AuditEvent): { added: number; removed: number } | null {
+    if (event.action !== 'revision.created') return null;
+    return { added: Number(event.data['added'] ?? 0), removed: Number(event.data['removed'] ?? 0) };
+  }
+
+  /** Link para a página do evento, se ela ainda existe na árvore. */
+  protected pageLink(event: AuditEvent): string[] | null {
+    // No painel da própria página o link seria redundante.
+    if (!event.pageId || event.action === 'page.deleted' || this.pageId()) return null;
+    return ['/w', this.workspaceSlug(), 'p', event.pageId];
+  }
+
+  protected setCategory(category: AuditCategory): void {
+    this.category.set(category);
+  }
+
+  protected async toggleDiff(event: AuditEvent): Promise<void> {
+    const open = this.diffs();
+    if (open[event.id]) {
+      this.diffs.set(without(open, event.id));
+      return;
+    }
+    this.diffs.set({ ...open, [event.id]: 'loading' });
+    const result = await this.wiki.diff(
+      this.workspaceId(),
+      event.pageId ?? '',
+      (event.data['previousRevisionId'] as string | null) ?? null,
+      (event.data['revisionId'] as string | undefined) ?? null,
+    );
+    if (result.error !== undefined) {
+      this.diffs.set(without(this.diffs(), event.id));
+      this.snackbar.show(result.error, { intent: 'danger' });
+      return;
+    }
+    this.diffs.set({ ...this.diffs(), [event.id]: result.data.lines });
+  }
+
+  protected async loadMore(): Promise<void> {
+    const last = this.events()?.at(-1);
+    if (!last) return;
+    this.loadingMore.set(true);
+    const result = await this.wiki.activity(this.workspaceId(), {
+      ...this.query(),
+      before: last.createdAt,
+    });
+    this.loadingMore.set(false);
+    if (result.error !== undefined) {
+      this.snackbar.show(result.error, { intent: 'danger' });
+      return;
+    }
+    this.events.set([...(this.events() ?? []), ...result.data]);
+    this.hasMore.set(result.data.length === PAGE_SIZE);
+  }
+
+  /** Recarrega do zero (ex.: depois de salvar uma revisão). */
+  async refresh(): Promise<void> {
+    await this.load(this.workspaceId());
+  }
+
+  private query() {
+    const pageId = this.pageId();
+    return pageId ? { pageId, limit: PAGE_SIZE } : { category: this.category(), limit: PAGE_SIZE };
+  }
+
+  private async load(workspaceId: string): Promise<void> {
+    this.events.set(null);
+    this.diffs.set({});
+    const result = await this.wiki.activity(workspaceId, this.query());
+    if (result.error !== undefined) {
+      this.events.set([]);
+      this.snackbar.show(result.error, { intent: 'danger' });
+      return;
+    }
+    this.events.set(result.data);
+    this.hasMore.set(result.data.length === PAGE_SIZE);
+  }
+}
+
+function without<T>(record: Record<string, T>, key: string): Record<string, T> {
+  const copy = { ...record };
+  delete copy[key];
+  return copy;
+}
+
+function dayLabel(date: Date): string {
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return 'Hoje';
+  if (date.toDateString() === yesterday.toDateString()) return 'Ontem';
+  return dayFormat.format(date);
+}
