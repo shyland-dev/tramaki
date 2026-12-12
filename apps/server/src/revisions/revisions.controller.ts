@@ -3,6 +3,7 @@ import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import {
   revisionCreateSchema,
   type PageNode,
+  type PromotionRequest,
   type Revision,
   type RevisionDiff,
   type RevisionSummary,
@@ -12,6 +13,7 @@ import { userActor } from '../audit/audit.js';
 import { parseBody } from '../common/validation.js';
 import { WikiService } from '../pages/wiki.service.js';
 import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
+import { PromotionsService } from '../promotions/promotions.service.js';
 import { SessionsService } from '../sessions/sessions.service.js';
 import { RevisionsService } from './revisions.service.js';
 
@@ -23,25 +25,35 @@ export class RevisionsController {
     private readonly wiki: WikiService,
     private readonly revisions: RevisionsService,
     private readonly sessions: SessionsService,
+    private readonly promotions: PromotionsService,
   ) {}
 
   /**
-   * Página com a revisão mais recente e o rascunho (conteúdo da sessão mais recente, ADR 0008).
-   * O que está em edição é o rascunho; a revisão é o que foi enviado para revisão por último.
+   * Página com a revisão mais recente, o rascunho (conteúdo da sessão mais recente, ADR 0008), a revisão
+   * publicada na Produção e o pedido de publicação aberto. O que está em edição é o rascunho; a revisão é o
+   * que foi enviado para revisão por último.
    */
   @Get('staging')
   async staging(
     @Session() session: UserSession,
     @Param('workspaceId') workspaceId: string,
     @Param('pageId') pageId: string,
-  ): Promise<{ page: PageNode; revision: Revision | null; draft: StagingDraft | null }> {
+  ): Promise<{
+    page: PageNode;
+    revision: Revision | null;
+    draft: StagingDraft | null;
+    production: RevisionSummary | null;
+    promotion: PromotionRequest | null;
+  }> {
     await this.access.require(session.user.id, workspaceId, 'staging:read');
     const page = await this.wiki.getPage(workspaceId, pageId);
-    const [revision, draft] = await Promise.all([
+    const [revision, draft, production, promotion] = await Promise.all([
       this.revisions.get(workspaceId, pageId, null),
       this.sessions.draft(workspaceId, pageId),
+      this.promotions.production(workspaceId, pageId),
+      this.promotions.open(workspaceId, pageId),
     ]);
-    return { page, revision, draft };
+    return { page, revision, draft, production, promotion };
   }
 
   @Get('revisions')
