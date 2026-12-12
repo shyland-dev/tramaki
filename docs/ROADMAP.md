@@ -8,9 +8,9 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] TypeScript strict, ESLint, Prettier e scripts raiz (`dev`, `build`, `test`, `lint`)
 - [x] Docker Compose de dev (Postgres) e Dockerfiles multi-arch
 - [x] CI no GitHub Actions: lint, test e build em PR para `dev`
-- [ ] LICENSE (AGPL-3.0), CLA, README, CONTRIBUTING, `.env.example`
-- [ ] Branches `prod`/`staging`/`dev` com rulesets
-- [ ] Landing page com SEO (`apps/landing`): Angular SSG, pt-BR e inglês, `tramaki.com` (ADR 0002)
+- [x] LICENSE (AGPL-3.0), CLA, README, CONTRIBUTING, `.env.example`
+- [x] Branches `prod`/`staging`/`dev` com rulesets
+- [x] Landing page com SEO (`apps/landing`): Angular SSG, pt-BR e inglês, `tramaki.com` (ADR 0002)
 
 ## Fase 1 — MVP
 
