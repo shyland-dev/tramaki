@@ -1,0 +1,10 @@
+// O que o web precisa saber da configuração de auth do server (GET /api/auth-config).
+export const SOCIAL_PROVIDERS = ['github', 'google', 'microsoft'] as const;
+export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number];
+
+export interface AuthConfig {
+  /** Providers sociais ativos (id e segredo definidos no ambiente). */
+  socialProviders: SocialProvider[];
+  /** true quando há SMTP: cadastro exige confirmar o email e existe reset de senha. */
+  emailEnabled: boolean;
+}
