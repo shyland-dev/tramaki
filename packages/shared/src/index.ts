@@ -3,3 +3,4 @@ export * from './auth.ts';
 export * from './health.ts';
 export * from './roles.ts';
 export * from './workspace.ts';
+export * from './wiki.ts';
