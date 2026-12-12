@@ -135,6 +135,25 @@ export class WikiController {
     return created;
   }
 
+  @Get('pages')
+  async listAllPages(
+    @Session() session: UserSession,
+    @Param('workspaceId') workspaceId: string,
+  ): Promise<PageNode[]> {
+    await this.access.require(session.user.id, workspaceId, 'staging:read');
+    return this.wiki.listAllPages(workspaceId);
+  }
+
+  @Get('pages/:pageId/backlinks')
+  async backlinks(
+    @Session() session: UserSession,
+    @Param('workspaceId') workspaceId: string,
+    @Param('pageId') pageId: string,
+  ): Promise<PageNode[]> {
+    await this.access.require(session.user.id, workspaceId, 'staging:read');
+    return this.wiki.backlinks(workspaceId, pageId);
+  }
+
   @Get('pages/:pageId')
   async getPage(
     @Session() session: UserSession,

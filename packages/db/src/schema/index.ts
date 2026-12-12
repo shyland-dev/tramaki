@@ -1,6 +1,7 @@
 // Schema Drizzle. Toda tabela de domínio tem workspace_id e toda query é escopada por workspace.
 export * from './audit.ts';
 export * from './auth.ts';
+export * from './link.ts';
 export * from './revision.ts';
 export * from './wiki.ts';
 export * from './workspace.ts';

@@ -13,7 +13,7 @@ import {
 import { rethrowUniqueViolation } from '../common/validation.js';
 import { DB } from '../db/db.token.js';
 
-const { space, page } = schema;
+const { space, page, pageLink } = schema;
 
 const spaceColumns = {
   id: space.id,
@@ -114,6 +114,35 @@ export class WikiService {
         and(eq(page.workspaceId, workspaceId), eq(page.spaceId, spaceId), isNull(page.deletedAt)),
       )
       .orderBy(asc(page.position), asc(page.title));
+  }
+
+  /** Todas as páginas do workspace (sugestões de link e detecção de link quebrado). */
+  listAllPages(workspaceId: string): Promise<PageNode[]> {
+    return this.db
+      .select(pageColumns)
+      .from(page)
+      .innerJoin(space, eq(space.id, page.spaceId))
+      .where(
+        and(eq(page.workspaceId, workspaceId), isNull(page.deletedAt), isNull(space.deletedAt)),
+      )
+      .orderBy(asc(page.title));
+  }
+
+  /** Páginas (não excluídas) que citam `pageId` na revisão mais recente: o painel "Mencionada em". */
+  async backlinks(workspaceId: string, pageId: string): Promise<PageNode[]> {
+    await this.getPage(workspaceId, pageId);
+    return this.db
+      .select(pageColumns)
+      .from(pageLink)
+      .innerJoin(page, eq(page.id, pageLink.sourcePageId))
+      .where(
+        and(
+          eq(pageLink.workspaceId, workspaceId),
+          eq(pageLink.targetPageId, pageId),
+          isNull(page.deletedAt),
+        ),
+      )
+      .orderBy(asc(page.title));
   }
 
   async getPage(workspaceId: string, pageId: string): Promise<PageNode> {
