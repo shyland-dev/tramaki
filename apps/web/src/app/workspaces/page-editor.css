@@ -50,9 +50,74 @@ app-page-editor .unsaved {
   color: var(--shy-color-warning-text);
 }
 
-app-page-editor .conflict {
-  display: block;
+/* Painel de versão nova salva por outra pessoa (conflito no salvamento manual). */
+app-page-editor .remote {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-3);
   margin-block-end: var(--shy-space-4);
+  padding-block-start: var(--shy-space-4);
+  padding-block-end: var(--shy-space-4);
+  padding-inline-start: var(--shy-space-4);
+  padding-inline-end: var(--shy-space-4);
+  border-width: var(--shy-border-width);
+  border-style: solid;
+  border-color: var(--shy-color-warning);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  background-color: var(--shy-color-warning-soft);
+  color: var(--shy-color-on-warning-soft);
+}
+
+app-page-editor .remote-title {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+  margin-block-start: 0;
+  margin-block-end: 0;
+}
+
+app-page-editor .who {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  padding-inline-start: var(--shy-space-5);
+}
+
+app-page-editor .help {
+  margin-block-start: 0;
+  margin-block-end: 0;
+}
+
+app-page-editor .diff-block {
+  padding-block-start: var(--shy-space-2);
+  padding-block-end: var(--shy-space-2);
+  padding-inline-start: var(--shy-space-3);
+  padding-inline-end: var(--shy-space-3);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  background-color: var(--shy-color-surface);
+  color: var(--shy-color-text);
+}
+
+app-page-editor .diff-block > summary {
+  min-block-size: calc(var(--shy-responsive-unit) * 10);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+app-page-editor .diff-block[open] > summary {
+  margin-block-end: var(--shy-space-2);
+}
+
+app-page-editor .remote-actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--shy-space-2);
+  row-gap: var(--shy-space-2);
 }
 
 /* Toolbar fixa no topo enquanto o texto rola. */
@@ -237,6 +302,15 @@ app-page-editor .tiptap p.is-editor-empty:first-child::before {
 @media (max-aspect-ratio: 3/5) {
   app-page-editor .back {
     flex-basis: auto;
+  }
+
+  /* Ações do painel empilhadas e com texto quebrando: cabem em qualquer largura. */
+  app-page-editor .remote-actions {
+    flex-direction: column;
+  }
+
+  app-page-editor .remote-actions > button {
+    white-space: normal;
   }
 
   app-page-editor .tiptap {
