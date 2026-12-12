@@ -33,12 +33,12 @@ Workspace ─┬─ Member (user, role)
            │         ├─ StagingHead → Revision (último rascunho)
            │         ├─ ProductionHead → Revision (versão oficial)
            │         └─ Revision[] (imutáveis: content_json, content_md, author, origin)
-           ├─ Session (Yjs doc vivo, ligado a uma Page, status open|finalized|abandoned)
+           ├─ Session (Yjs doc vivo e rascunho do Staging, ligado a uma Page, status open|finalized|abandoned)
            ├─ PromotionRequest (page, revision, status open|approved|rejected, reviewer)
            └─ AgentToken / OAuth client (escopos MCP)
 ```
 
-- **Revision.origin:** `session` | `manual` | `mcp` | `import`. Serve para auditoria e para mostrar o que veio de IA.
+- **Revision.origin:** `session` | `manual` | `mcp` | `import` (`session` = rascunho de sessão congelado numa promoção). Serve para auditoria e para mostrar o que veio de IA.
 - **Conteúdo:** ProseMirror JSON (`content_json`) como formato canônico. `content_md` é gerado na gravação, para busca, export e consumo pelos agentes.
 - **Diff:** calculado entre revisões (Markdown ou JSON) e exibido na tela de promoção.
 - **StagingHead:** é a revisão de maior `number` da página (sem coluna própria). Cada página numera as revisões em sequência (1, 2, 3...).
@@ -62,18 +62,18 @@ Workspace ─┬─ Member (user, role)
 
 ### Sessões colaborativas
 
-- Tabela `collab_session` (`open | finalized | abandoned`), no máximo uma aberta por página (índice único parcial). O estado Yjs completo fica em `ydoc` (bytea).
-- **Abrir:** `POST /api/workspaces/:id/pages/:pageId/session` (`staging:write`). O server grava o Yjs inicial a partir da revisão mais recente (`documentToYUpdate`). Quem chega depois recebe a mesma sessão. Quem abre a página com sessão aberta entra nela sozinho.
+Ver o ADR 0008.
+
+- Tabela `collab_session` (`open | finalized | abandoned`), no máximo uma aberta por página (índice único parcial). Guarda o Yjs completo (`ydoc`, bytea), o conteúdo em `content_json` e `content_md`, o Markdown do início (`start_md`) e quem editou (`editor_ids`).
+- **Rascunho do Staging:** é o conteúdo da sessão mais recente da página. `GET .../pages/:pageId/staging` devolve `{ page, revision, draft }`.
+- **Abrir (automático):** quem tem `staging:write` abre a página e a tela chama `POST /api/workspaces/:id/pages/:pageId/session`. Quem chega depois entra na mesma sessão; quem só lê acompanha em `readOnly`. A sessão nova continua do Yjs da anterior, se ele for mais novo que a revisão mais recente; senão, parte da revisão (`documentToYUpdate`).
 - **Collab (Hocuspocus):** documento `session:<id>`, WebSocket em `/collab`, no mesmo domínio para o cookie de login ir junto.
-  - No `onAuthenticate`, o collab repassa o cookie ao server (`GET /api/collab/sessions/:id/access`), que decide quem entra. Quem só tem leitura entra como `readOnly`.
-  - Grava o Yjs com debounce (2 s; no máximo 10 s), só enquanto a sessão está aberta.
+  - No `onAuthenticate`, o collab repassa o cookie ao server (`GET /api/collab/sessions/:id/access`), que decide quem entra.
+  - Grava com debounce (2 s; no máximo 10 s), só enquanto a sessão está aberta: o Yjs, o JSON e o Markdown (`yUpdatesToDocument` e `toMarkdown`) e quem editou.
 - **Tempo real:** as edições de todos se juntam pelo Yjs (sem conflito nem "descartar"), com presença (avatares) e cursor com o nome de cada pessoa (`@tiptap/extension-collaboration` e `-caret`, MIT).
+- **Fechar (automático):** quando a última conexão cai, o collab espera `COLLAB_CLOSE_DELAY_SECONDS` (padrão 30 s; reconectar cancela) e chama `POST /api/internal/collab/sessions/:id/close` com o header `x-tramaki-collab-secret` (`COLLAB_SECRET`, o mesmo no server e no collab). Fechar **não** gera revisão. Ao subir, o collab fecha as sessões que ficaram abertas.
 - **Salvamento manual com sessão aberta:** `409 session_open`. A edição entra pela sessão.
-- **Finalizar:** `POST /api/workspaces/:id/sessions/:id/finalize` com o Yjs de quem finaliza (base64).
-  - O server junta esse Yjs com o salvo pelo collab, gera a revisão `origin=session` (ou nenhuma, se nada mudou) e fecha a sessão.
-  - Quem finalizou avisa os outros por mensagem stateless; o collab confere no banco, repassa o aviso e desconecta todos.
-  - Auditoria: `session.started`, `revision.created` (`origin=session`) e `session.finalized`.
-- Sessão esquecida aberta (`abandoned`) ainda não é tratada: fica para uma issue futura.
+- **Auditoria:** `session.started` e `session.finalized` (ator de sistema "Sessão ao vivo", com quem editou e as linhas mudadas). O diff da sessão fica em `GET /api/workspaces/:id/sessions/:id/diff` e aparece no feed de atividade.
 
 ### Links entre páginas
 
@@ -100,8 +100,8 @@ Workspace ─┬─ Member (user, role)
 
 ## 3. Fluxos principais
 
-1. **Sessão → Staging:** o usuário abre uma sessão numa página de Staging e o collab carrega o Yjs a partir do StagingHead. Várias pessoas editam ao vivo. Em "Finalizar", o server converte Yjs → ProseMirror JSON/Markdown, cria a Revision, move o StagingHead e marca a sessão como `finalized`.
-2. **Staging → Produção:** um editor abre a PromotionRequest e um reviewer vê o diff e aprova. Na aprovação, o ProductionHead aponta para a revisão aprovada, numa transação única.
+1. **Sessão → Staging:** quem pode editar abre a página e a sessão ao vivo abre sozinha (ou a pessoa entra na que já está aberta). O collab grava o rascunho (Yjs, JSON e Markdown) enquanto as pessoas editam. Quando a última sai, a sessão fecha sozinha e o rascunho fica no Staging, sem revisão.
+2. **Staging → Produção:** um editor pede a promoção, o que congela o rascunho numa Revision imutável e abre a PromotionRequest (como um pull request). Um reviewer vê o diff e aprova. Na aprovação, o ProductionHead aponta para a revisão aprovada, numa transação única.
 3. **Leitura da Produção:** é servida pela API com cache (ETag) e pode ficar offline na PWA (IndexedDB). Por isso a sincronização da wiki é "lenta" (pull e cache), sem WebSocket.
 4. **Agente:** o agente autentica via OAuth (MCP), lê páginas, cria ou atualiza rascunhos em Staging (gera Revision com `origin=mcp`) e pode abrir uma PromotionRequest.
 
