@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm 12 bloqueia install scripts por padrão. Os pacotes abaixo funcionam sem eles
+# (os binários vêm por optionalDependencies).
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false
