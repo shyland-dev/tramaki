@@ -32,16 +32,21 @@
               aria-label="Nome do space"
               maxlength="80"
             />
-            <button shyButton type="submit" size="sm" [loading]="busy()">Criar</button>
+            <button shyButton class="tramaki-compact" type="submit" size="sm" [loading]="busy()">
+              <shy-icon slot="start" name="check-lg" />
+              <span class="tramaki-wide-label">Criar space</span>
+            </button>
             <button
               shyButton
+              class="tramaki-compact"
               type="button"
               size="sm"
               variant="ghost"
               intent="neutral"
               (click)="creatingSpace.set(false)"
             >
-              Cancelar
+              <shy-icon slot="start" name="x-lg" />
+              <span class="tramaki-wide-label">Cancelar</span>
             </button>
           </form>
         } @else {
@@ -50,9 +55,12 @@
             type="button"
             size="sm"
             variant="outline"
+            class="tramaki-compact"
+            title="Criar novo space"
             (click)="creatingSpace.set(true)"
           >
-            Novo space
+            <shy-icon slot="start" name="folder-plus" />
+            <span class="tramaki-wide-label">Criar novo space</span>
           </button>
         }
       }
@@ -74,7 +82,10 @@
               aria-label="Título da nova página"
               maxlength="160"
             />
-            <button shyButton type="submit" size="sm" [loading]="busy()">Nova página</button>
+            <button shyButton class="tramaki-compact" type="submit" size="sm" [loading]="busy()">
+              <shy-icon slot="start" name="file-earmark-plus" />
+              <span class="tramaki-wide-label">Criar página</span>
+            </button>
           </form>
         }
         @if (pages() === null) {
@@ -124,10 +135,13 @@
               size="sm"
               variant="ghost"
               intent="neutral"
+              class="tramaki-compact"
               [attr.aria-label]="'Nova subpágina em ' + page.title"
+              [attr.title]="'Nova subpágina em ' + page.title"
               (click)="startChild(page)"
             >
-              Subpágina
+              <shy-icon slot="start" name="plus-lg" />
+              <span class="tramaki-wide-label">Nova subpágina</span>
             </button>
             <button
               shyButton
@@ -135,10 +149,13 @@
               size="sm"
               variant="ghost"
               intent="danger"
+              class="tramaki-compact"
               [attr.aria-label]="'Excluir ' + page.title"
+              [attr.title]="'Excluir ' + page.title"
               (click)="remove(page)"
             >
-              Excluir
+              <shy-icon slot="start" name="trash3" />
+              <span class="tramaki-wide-label">Excluir página</span>
             </button>
           </span>
         }
@@ -153,7 +170,10 @@
             [attr.aria-label]="'Título da subpágina de ' + page.title"
             maxlength="160"
           />
-          <button shyButton type="submit" size="sm" [loading]="busy()">Criar</button>
+          <button shyButton class="tramaki-compact" type="submit" size="sm" [loading]="busy()">
+            <shy-icon slot="start" name="check-lg" />
+            <span class="tramaki-wide-label">Criar subpágina</span>
+          </button>
         </form>
       }
       @if (page.children.length) {

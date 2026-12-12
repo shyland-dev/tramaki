@@ -9,7 +9,8 @@
     <h2 class="shy-h4">Seus workspaces</h2>
     @if (list()?.length && !showForm()) {
       <button shyButton type="button" variant="soft" (click)="showForm.set(true)">
-        Novo workspace
+        <shy-icon slot="start" name="plus-lg" />
+        Criar novo workspace
       </button>
     }
   </div>

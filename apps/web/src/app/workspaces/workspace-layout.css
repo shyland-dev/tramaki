@@ -108,3 +108,28 @@
   outline-color: var(--shy-color-focus);
   outline-offset: var(--shy-focus-ring-offset);
 }
+
+/* Compacto (celular em pé): banner mais baixo, título menor e abas mais juntas. */
+@media (max-aspect-ratio: 3/5) {
+  .banner {
+    column-gap: var(--shy-space-3);
+    padding-block-start: var(--shy-space-5);
+    padding-block-end: var(--shy-space-5);
+    padding-inline-start: var(--shy-space-5);
+    padding-inline-end: var(--shy-space-5);
+  }
+
+  .monogram {
+    inline-size: calc(var(--shy-responsive-unit) * 14);
+    block-size: calc(var(--shy-responsive-unit) * 14);
+    font-size: calc(var(--shy-responsive-unit) * 7);
+  }
+
+  .title h1 {
+    font-size: var(--shy-text-2xl);
+  }
+
+  .tabs {
+    column-gap: var(--shy-space-4);
+  }
+}
