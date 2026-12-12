@@ -55,6 +55,8 @@ pnpm dev        # web, server, collab e landing em modo watch
 | collab  | ws://localhost:1234              |
 | landing | http://localhost:4300            |
 
+No dev, o `ng serve` repassa `/api` para o server (`apps/web/proxy.conf.mjs`); no self-host, o nginx do web faz o mesmo. Assim web e API ficam no mesmo domínio e o cookie de sessão funciona.
+
 Scripts da raiz:
 
 | Script                   | O que faz                                                                                                        |

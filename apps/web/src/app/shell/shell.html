@@ -1,0 +1,30 @@
+<shy-app-shell
+  skipLabel="Pular para o conteúdo"
+  menuLabel="Abrir navegação"
+  sidebarLabel="Navegação"
+>
+  <div slot="header" class="header">
+    <a class="brand" routerLink="/">Tramaki</a>
+    <div class="header-actions">
+      <shy-theme-toggle [labels]="themeLabels" />
+      @if (auth.user(); as user) {
+        <span class="user">
+          <shy-avatar [name]="user.name" [src]="user.image ?? undefined" size="sm" />
+          <span class="user-name shy-small">{{ user.name }}</span>
+        </span>
+      }
+      <button
+        shyButton
+        type="button"
+        variant="ghost"
+        intent="neutral"
+        size="sm"
+        (click)="signOut()"
+      >
+        <shy-icon slot="start" name="box-arrow-right" />
+        Sair
+      </button>
+    </div>
+  </div>
+  <router-outlet />
+</shy-app-shell>

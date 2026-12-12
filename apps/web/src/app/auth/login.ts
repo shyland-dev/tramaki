@@ -1,0 +1,73 @@
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import {
+  AlertComponent,
+  ButtonComponent,
+  CardComponent,
+  DividerComponent,
+  FormFieldComponent,
+  InputComponent,
+} from '@shyland-dev/ui';
+import type { SocialProvider } from '@tramaki/shared';
+import { AuthService } from './auth.service';
+import { safeRedirect } from './guards';
+import { SocialButtons } from './social-buttons';
+
+@Component({
+  selector: 'app-login',
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    AlertComponent,
+    ButtonComponent,
+    CardComponent,
+    DividerComponent,
+    FormFieldComponent,
+    InputComponent,
+    SocialButtons,
+  ],
+  templateUrl: './login.html',
+  styleUrl: './auth-page.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Login {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  /** Query param `?redirect=` (rota de origem), ligado pelo router. */
+  readonly redirect = input<string>();
+
+  protected readonly form = inject(NonNullableFormBuilder).group({
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', Validators.required],
+  });
+  protected readonly submitting = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly providers = signal<SocialProvider[]>([]);
+
+  constructor() {
+    void this.auth.config().then((config) => this.providers.set(config.socialProviders));
+  }
+
+  protected target(): string {
+    return safeRedirect(this.redirect());
+  }
+
+  protected async submit(): Promise<void> {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.submitting.set(true);
+    this.error.set(null);
+    const { email, password } = this.form.getRawValue();
+    const { error } = await this.auth.signIn(email, password);
+    this.submitting.set(false);
+    if (error) {
+      this.error.set(error);
+      return;
+    }
+    await this.router.navigateByUrl(this.target());
+  }
+}

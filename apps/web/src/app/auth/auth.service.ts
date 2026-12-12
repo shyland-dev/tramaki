@@ -1,0 +1,88 @@
+import { Injectable, inject, signal } from '@angular/core';
+import type { AuthConfig, SocialProvider } from '@tramaki/shared';
+import { AUTH_CLIENT } from './auth-client';
+import { authErrorMessage } from './auth-errors';
+
+export interface CurrentUser {
+  id: string;
+  name: string;
+  email: string;
+  image?: string | null;
+}
+
+/** Resultado de uma ação de auth: sem `error`, deu certo. */
+export interface AuthResult {
+  error?: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly client = inject(AUTH_CLIENT);
+  private configRequest?: Promise<AuthConfig>;
+
+  /** `undefined` enquanto a sessão não foi carregada; `null` sem sessão. */
+  readonly user = signal<CurrentUser | null | undefined>(undefined);
+
+  /** Carrega a sessão uma vez (os guards chamam antes de cada navegação). */
+  async ensureSession(): Promise<CurrentUser | null> {
+    const current = this.user();
+    if (current !== undefined) return current;
+    try {
+      const { data } = await this.client.getSession();
+      this.user.set(data?.user ?? null);
+    } catch {
+      this.user.set(null);
+    }
+    return this.user() ?? null;
+  }
+
+  /** Config pública do server (providers sociais, email). Em erro, assume o mínimo. */
+  config(): Promise<AuthConfig> {
+    this.configRequest ??= fetch('/api/auth-config')
+      .then((response) =>
+        response.ok ? (response.json() as Promise<AuthConfig>) : Promise.reject(),
+      )
+      .catch(() => ({ socialProviders: [], emailEnabled: false }));
+    return this.configRequest;
+  }
+
+  async signIn(email: string, password: string): Promise<AuthResult> {
+    const { data, error } = await this.client.signIn.email({ email, password });
+    if (error) return { error: authErrorMessage(error) };
+    this.user.set(data.user);
+    return {};
+  }
+
+  /** Com email ativo, o cadastro não abre sessão: a pessoa precisa confirmar o email. */
+  async signUp(
+    name: string,
+    email: string,
+    password: string,
+  ): Promise<AuthResult & { verifyEmail?: boolean }> {
+    const { data, error } = await this.client.signUp.email({
+      name,
+      email,
+      password,
+      callbackURL: '/',
+    });
+    if (error) return { error: authErrorMessage(error) };
+    if (!data.token) return { verifyEmail: true };
+    this.user.set(data.user);
+    return {};
+  }
+
+  /** Redireciona para o provider; volta para `callbackURL` já logado. */
+  async signInSocial(provider: SocialProvider, callbackURL = '/'): Promise<AuthResult> {
+    const { error } = await this.client.signIn.social({
+      provider,
+      callbackURL,
+      errorCallbackURL: '/login',
+    });
+    return error ? { error: authErrorMessage(error) } : {};
+  }
+
+  async signOut(): Promise<void> {
+    await this.client.signOut();
+    this.user.set(null);
+  }
+}

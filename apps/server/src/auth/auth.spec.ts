@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../app.module.js';
 import { loadEnv } from '../config.js';
 import { createAuth } from './auth.js';
+import { authConfig } from './auth-config.js';
 
 // Integração com Postgres real: roda quando DATABASE_URL existe (CI e `pnpm db:up` no local).
 describe.skipIf(!process.env.DATABASE_URL)('auth (integração)', () => {
@@ -20,10 +21,13 @@ describe.skipIf(!process.env.DATABASE_URL)('auth (integração)', () => {
     });
     const db = createDb(env.DATABASE_URL);
     await runMigrations(db);
-    app = await NestFactory.create(AppModule.forRoot(createAuth(env, db, undefined)), {
-      bodyParser: false,
-      logger: false,
-    });
+    app = await NestFactory.create(
+      AppModule.forRoot(createAuth(env, db, undefined), authConfig(env, false)),
+      {
+        bodyParser: false,
+        logger: false,
+      },
+    );
     app.setGlobalPrefix('api');
     await app.listen(0);
     baseUrl = (await app.getUrl()).replace('[::1]', 'localhost');
@@ -40,8 +44,10 @@ describe.skipIf(!process.env.DATABASE_URL)('auth (integração)', () => {
       body: JSON.stringify(body),
     });
 
-  it('health é público e /api/me exige sessão', async () => {
+  it('health e auth-config são públicos e /api/me exige sessão', async () => {
     expect((await fetch(`${baseUrl}/api/health`)).status).toBe(200);
+    const config = await fetch(`${baseUrl}/api/auth-config`);
+    expect(await config.json()).toEqual({ socialProviders: [], emailEnabled: false });
     expect((await fetch(`${baseUrl}/api/me`)).status).toBe(401);
   });
 
