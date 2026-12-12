@@ -84,6 +84,8 @@ Ver o ADR 0009.
 - **Ler:** `GET .../promotions?status=open|approved|rejected|cancelled|all&pageId=` e `GET .../promotions/:id`, com o diff contra a Produção atual (pedido aberto) ou contra a base (pedido decidido). `GET .../pages/:pageId/staging` traz `production` e o `promotion` aberto.
 - **Decidir:** `POST .../promotions/:id/approve | reject` (`promotion:approve`, só pessoas, comentário opcional) e `cancel` (quem pediu ou um revisor). Aprovar grava `production_head` na mesma transação do pedido e da auditoria; revisão igual ou mais velha que a publicada dá `409 promotion_outdated`.
 - **Web:** botão "Enviar para produção" na página, aba "Publicações" (fila e detalhe com o diff) e a linha "Na Produção: revisão #N".
+- **Leitura da Produção:** `GET .../pages/:pageId/production` (`production:read`) devolve a revisão publicada, quem aprovou e quando, com `ETag` (hash da revisão publicada, título e slug) e `Cache-Control: private, no-cache`; `If-None-Match` igual responde 304. `GET .../production` lista as páginas publicadas (selo na árvore).
+- **Web:** cada página tem três visões (`app-page-views`): Staging (editor, `/p/:id`), Produção (só leitura, `/p/:id/prod`) e Histórico (`/p/:id/history`: revisões com origem, autor, selo "Na Produção", diff com a anterior e o texto de qualquer versão). O texto só para leitura usa `app-document-view` (mesmo schema e tipografia do editor, classe global `.tramaki-sheet`).
 
 ### Links entre páginas
 
