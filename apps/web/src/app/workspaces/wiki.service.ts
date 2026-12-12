@@ -4,6 +4,7 @@ import type {
   PageNode,
   Revision,
   RevisionCreate,
+  RevisionDiff,
   RevisionSummary,
   Space,
   SpaceCreate,
@@ -44,6 +45,25 @@ export class WikiService {
 
   listRevisions(workspaceId: string, pageId: string): Promise<Result<RevisionSummary[]>> {
     return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/revisions`);
+  }
+
+  /** Diff do Markdown entre revisões (`from` null = página vazia; `to` null = a mais recente). */
+  diff(
+    workspaceId: string,
+    pageId: string,
+    from: string | null,
+    to: string | null,
+  ): Promise<Result<RevisionDiff>> {
+    const query = new URLSearchParams();
+    if (from) query.set('from', from);
+    if (to) query.set('to', to);
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/diff?${query}`);
+  }
+
+  revision(workspaceId: string, pageId: string, revisionId: string): Promise<Result<Revision>> {
+    return call(
+      `${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/revisions/${encodeURIComponent(revisionId)}`,
+    );
   }
 
   /** Salvamento manual: gera uma revisão imutável. 409 se outra pessoa salvou antes. */

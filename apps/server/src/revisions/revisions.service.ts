@@ -7,7 +7,15 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { and, desc, eq, schema, sql, type Db } from '@tramaki/db';
-import type { DocumentJson, Revision, RevisionOrigin, RevisionSummary } from '@tramaki/shared';
+import {
+  diffMarkdown,
+  type DocumentJson,
+  type Revision,
+  type RevisionDiff,
+  type RevisionOrigin,
+  type RevisionSummary,
+  type StaleRevisionError,
+} from '@tramaki/shared';
 import { parseDocument, toMarkdown } from '@tramaki/shared/editor';
 import { DB } from '../db/db.token.js';
 import { WikiService } from '../pages/wiki.service.js';
@@ -42,6 +50,10 @@ function toSummary(row: SummaryRow): RevisionSummary {
   };
 }
 
+function summaryOf({ id, number, origin, createdAt, author }: Revision): RevisionSummary {
+  return { id, number, origin, createdAt, author };
+}
+
 /**
  * Revisões de Staging (append-only). Toda revisão nova é a próxima da página; quem salva informa a revisão
  * que abriu (`baseRevisionId`) e o server recusa se outra foi salva no meio (sem sobrescrever trabalho alheio).
@@ -62,6 +74,29 @@ export class RevisionsService {
       .where(and(eq(revision.workspaceId, workspaceId), eq(revision.pageId, pageId)))
       .orderBy(desc(revision.number));
     return rows.map(toSummary);
+  }
+
+  /**
+   * Diff do Markdown entre duas revisões da página. `fromId` null compara com a página vazia;
+   * `toId` null usa a mais recente.
+   */
+  async diff(
+    workspaceId: string,
+    pageId: string,
+    fromId: string | null,
+    toId: string | null,
+  ): Promise<RevisionDiff> {
+    const to = await this.get(workspaceId, pageId, toId);
+    if (!to) throw new NotFoundException('A página ainda não tem revisões');
+    const from = fromId ? await this.get(workspaceId, pageId, fromId) : null;
+    const lines = diffMarkdown(from?.contentMd ?? '', to.contentMd);
+    return {
+      from: from && summaryOf(from),
+      to: summaryOf(to),
+      lines,
+      added: lines.filter((line) => line.type === 'added').length,
+      removed: lines.filter((line) => line.type === 'removed').length,
+    };
   }
 
   /** Revisão pelo id, ou a mais recente quando `revisionId` é null. */
@@ -112,15 +147,20 @@ export class RevisionsService {
       // Trava a página: salvamentos simultâneos da mesma página entram em fila e o número não repete.
       await tx.execute(sql`select 1 from ${page} where ${page.id} = ${input.pageId} for update`);
       const [head] = await tx
-        .select({ id: revision.id, number: revision.number })
+        .select(summaryColumns)
         .from(revision)
+        .leftJoin(user, eq(user.id, revision.createdBy))
         .where(eq(revision.pageId, input.pageId))
         .orderBy(desc(revision.number))
         .limit(1);
       if ((head?.id ?? null) !== input.baseRevisionId) {
-        throw new ConflictException(
-          'Outra pessoa salvou esta página enquanto você editava. Recarregue para ver a versão nova.',
-        );
+        // Só existe base velha se já há revisão; o cliente usa `latest` para mostrar quem salvou e o diff.
+        const body: StaleRevisionError = {
+          message: 'Esta página mudou enquanto você editava.',
+          code: 'stale_revision',
+          latest: toSummary(head!),
+        };
+        throw new ConflictException(body);
       }
       const newId = randomUUID();
       await tx.insert(revision).values({

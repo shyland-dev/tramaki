@@ -47,21 +47,56 @@
     }
   </header>
 
-  @if (conflict(); as message) {
-    <shy-alert intent="warning" [urgent]="true" class="conflict">
-      {{ message }}
-      <button
-        slot="action"
-        shyButton
-        type="button"
-        size="sm"
-        variant="outline"
-        intent="warning"
-        (click)="reload()"
-      >
-        Recarregar e descartar minhas alterações
-      </button>
-    </shy-alert>
+  @if (remote(); as change) {
+    <section class="remote" aria-labelledby="remote-title" role="alert">
+      <h3 id="remote-title" class="shy-h6 remote-title">
+        <shy-icon name="exclamation-triangle" />
+        @if (change.onSave) {
+          Não deu para salvar: esta página mudou enquanto você editava
+        } @else {
+          Alguém salvou uma versão nova enquanto você editava
+        }
+      </h3>
+      <ul class="who">
+        @for (revision of change.revisions; track revision.id) {
+          <li>
+            <strong>{{ authorName(revision) }}</strong> salvou a revisão #{{ revision.number }} em
+            {{ when(revision) }}
+          </li>
+        }
+      </ul>
+      <p class="shy-small help">
+        Seu texto continua no editor. Veja abaixo o que mudou e escolha como seguir.
+      </p>
+
+      <details class="diff-block" open>
+        <summary>O que mudou na versão nova</summary>
+        <app-revision-diff [lines]="change.diff.lines" label="O que mudou na versão nova" />
+      </details>
+      <details class="diff-block" (toggle)="$any($event).newState === 'open' && compareMine()">
+        <summary>Comparar a versão nova com o seu texto</summary>
+        @if (change.mine; as mine) {
+          <app-revision-diff [lines]="mine" label="Versão nova comparada com o seu texto" />
+        } @else {
+          <shy-skeleton variant="text" />
+        }
+      </details>
+
+      <div class="remote-actions">
+        <button shyButton type="button" [loading]="saving()" (click)="keepMine()">
+          <shy-icon slot="start" name="floppy" />
+          Salvar o meu texto como revisão nova
+        </button>
+        <button shyButton type="button" variant="outline" intent="neutral" (click)="takeLatest()">
+          <shy-icon slot="start" name="arrow-clockwise" />
+          Usar a versão nova
+        </button>
+      </div>
+      <p class="shy-small help">
+        Ao salvar o seu texto, a versão de {{ authorName(change.revisions[0] ?? change.diff.to) }}
+        continua no histórico da página.
+      </p>
+    </section>
   }
 
   @if (editor(); as instance) {

@@ -78,6 +78,11 @@ describe.skipIf(!hasDatabase)('revisões de Staging (integração)', () => {
     // Alguém que abriu a v1 tenta salvar depois da v2.
     const stale = await save(pageId, { content: doc('v1 editada'), baseRevisionId: first.id });
     expect(stale.status).toBe(409);
+    // O 409 diz qual é a revisão nova e quem salvou, para a tela mostrar o diff.
+    expect(await stale.json()).toMatchObject({
+      code: 'stale_revision',
+      latest: { number: 2, author: { name: 'Dona' } },
+    });
     // E quem nunca viu revisão nenhuma também.
     expect((await save(pageId, { content: doc('x'), baseRevisionId: null })).status).toBe(409);
 
@@ -87,6 +92,39 @@ describe.skipIf(!hasDatabase)('revisões de Staging (integração)', () => {
       number: number;
     }[];
     expect(list.map((r) => r.number)).toEqual([2, 1]);
+  });
+
+  it('diff entre revisões: linhas do Markdown, com a página vazia como início', async () => {
+    const pageId = await newPage();
+    const first = (await (
+      await save(pageId, { content: doc('v1'), baseRevisionId: null })
+    ).json()) as { id: string };
+    await save(pageId, { content: doc('v2'), baseRevisionId: first.id });
+
+    const diff = (await (
+      await t.request('GET', `${base}/pages/${pageId}/diff?from=${first.id}`, {
+        cookie: owner.cookie,
+      })
+    ).json()) as { from: { number: number }; to: { number: number }; lines: unknown[] };
+    expect(diff).toMatchObject({ from: { number: 1 }, to: { number: 2 }, added: 1, removed: 1 });
+    expect(diff.lines).toEqual([
+      { type: 'removed', text: '# v1' },
+      { type: 'added', text: '# v2' },
+      { type: 'same', text: '' },
+      { type: 'same', text: '**Corpo**' },
+    ]);
+
+    const fromEmpty = (await (
+      await t.request('GET', `${base}/pages/${pageId}/diff?to=${first.id}`, {
+        cookie: owner.cookie,
+      })
+    ).json()) as { from: null; added: number; removed: number };
+    expect(fromEmpty).toMatchObject({ from: null, added: 3, removed: 0 });
+
+    const noRevisions = await t.request('GET', `${base}/pages/${await newPage()}/diff`, {
+      cookie: owner.cookie,
+    });
+    expect(noRevisions.status).toBe(404);
   });
 
   it('salvamentos simultâneos sobre a mesma base: só um passa', async () => {

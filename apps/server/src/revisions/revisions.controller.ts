@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import {
   revisionCreateSchema,
   type PageNode,
   type Revision,
+  type RevisionDiff,
   type RevisionSummary,
 } from '@tramaki/shared';
 import { parseBody } from '../common/validation.js';
@@ -40,6 +41,19 @@ export class RevisionsController {
   ): Promise<RevisionSummary[]> {
     await this.access.require(session.user.id, workspaceId, 'staging:read');
     return this.revisions.list(workspaceId, pageId);
+  }
+
+  /** Diff do Markdown: `from` vazio = página vazia; `to` vazio = revisão mais recente. */
+  @Get('diff')
+  async diff(
+    @Session() session: UserSession,
+    @Param('workspaceId') workspaceId: string,
+    @Param('pageId') pageId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ): Promise<RevisionDiff> {
+    await this.access.require(session.user.id, workspaceId, 'staging:read');
+    return this.revisions.diff(workspaceId, pageId, from || null, to || null);
   }
 
   @Get('revisions/:revisionId')

@@ -26,6 +26,7 @@
     "@tiptap/core": "3.35.2",
     "@tiptap/pm": "3.35.2",
     "@tiptap/starter-kit": "3.35.2",
+    "diff": "9.0.0",
     "zod": "^4.6.7"
   }
 }

@@ -31,9 +31,18 @@ import {
   type ShyOverlayContext,
   type ShyOverlayRef,
 } from '@shyland-dev/ui';
-import type { DocumentJson, PageNode, RevisionSummary } from '@tramaki/shared';
-import { EMPTY_DOCUMENT, editorExtensions } from '@tramaki/shared/editor';
+import {
+  diffMarkdown,
+  type DiffLine,
+  type DocumentJson,
+  type PageNode,
+  type RevisionDiff,
+  type RevisionSummary,
+} from '@tramaki/shared';
+import { EMPTY_DOCUMENT, editorExtensions, toMarkdown } from '@tramaki/shared/editor';
 import { TiptapEditorDirective } from 'ngx-tiptap';
+import { AuthService } from '../auth/auth.service';
+import { RevisionDiffView } from '../revisions/revision-diff';
 import { CurrentWorkspace } from './current-workspace';
 import { WikiService } from './wiki.service';
 
@@ -110,6 +119,21 @@ const BLOCKS: ToolbarAction[] = [
   },
 ];
 
+/** Revisões salvas por outras pessoas depois da que está aberta no editor. */
+interface RemoteChange {
+  /** Mais novas primeiro. */
+  revisions: RevisionSummary[];
+  /** Da revisão aberta até a mais recente: o que os outros mudaram. */
+  diff: RevisionDiff;
+  /** Versão nova × texto no editor, calculado quando a pessoa pede. */
+  mine: DiffLine[] | null;
+  /** true quando veio da tentativa de salvar (409); false quando a checagem periódica achou. */
+  onSave: boolean;
+}
+
+/** Intervalo da checagem de revisões novas enquanto a página está aberta e visível. */
+const REMOTE_CHECK_MS = 30_000;
+
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 // Editor do Staging de uma página (/w/:slug/p/:pageId). Salvar gera uma revisão imutável (origin=manual).
@@ -119,6 +143,7 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSt
     FormsModule,
     RouterLink,
     TiptapEditorDirective,
+    RevisionDiffView,
     AlertComponent,
     ButtonComponent,
     DialogComponent,
@@ -156,14 +181,14 @@ export class PageEditor {
   protected readonly dirty = signal(false);
   protected readonly saving = signal(false);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly conflict = signal<string | null>(null);
+  protected readonly remote = signal<RemoteChange | null>(null);
   protected readonly canWrite = computed(() => this.current.can('staging:write'));
   protected readonly status = computed(() => {
     const head = this.head();
     if (!head) return 'Nenhuma revisão salva ainda';
-    const author = head.author?.name ?? 'alguém';
-    return `Revisão #${head.number} · ${author} · ${dateFormat.format(new Date(head.createdAt))}`;
+    return `Revisão #${head.number} · ${this.authorName(head)} · ${this.when(head)}`;
   });
+  private readonly auth = inject(AuthService);
 
   // Toda transação do editor incrementa a versão, para a toolbar recalcular os estados ativos.
   private readonly version = signal(0);
@@ -178,7 +203,25 @@ export class PageEditor {
       const pageId = this.pageId();
       if (workspaceId) void this.load(workspaceId, pageId);
     });
-    inject(DestroyRef).onDestroy(() => this.editor()?.destroy());
+    // Checa revisões novas de tempos em tempos e ao voltar para a aba.
+    const timer = setInterval(() => void this.checkRemote(), REMOTE_CHECK_MS);
+    const onVisible = () => void this.checkRemote();
+    document.addEventListener('visibilitychange', onVisible);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      this.editor()?.destroy();
+    });
+  }
+
+  /** "você" para a própria pessoa; o nome para os outros. */
+  protected authorName(revision: RevisionSummary): string {
+    if (!revision.author) return 'alguém';
+    return revision.author.id === this.auth.user()?.id ? 'você' : revision.author.name;
+  }
+
+  protected when(revision: RevisionSummary): string {
+    return dateFormat.format(new Date(revision.createdAt));
   }
 
   protected isActive(action: ToolbarAction): boolean {
@@ -235,21 +278,51 @@ export class PageEditor {
     });
     this.saving.set(false);
     if (result.error !== undefined) {
-      // 409: outra pessoa salvou antes. O texto fica no editor para a pessoa copiar o que quiser.
-      if (result.status === 409) this.conflict.set(result.error);
+      // 409: outra pessoa salvou antes. O texto fica no editor e a tela mostra o que mudou.
+      if (result.status === 409) await this.showRemote(workspaceId, true);
       else this.snackbar.show(result.error, { intent: 'danger' });
       return;
     }
     this.head.set(result.data);
     this.dirty.set(false);
-    this.conflict.set(null);
+    this.remote.set(null);
     this.snackbar.show(`Revisão #${result.data.number} salva`, { intent: 'success' });
   }
 
-  /** Descarta o que não foi salvo e carrega a revisão mais recente do server. */
-  protected async reload(): Promise<void> {
+  /** Mostra o texto do editor comparado com a versão nova. */
+  protected async compareMine(): Promise<void> {
+    const remote = this.remote();
+    const editor = this.editor();
     const workspaceId = this.workspaceId();
-    if (workspaceId) await this.load(workspaceId, this.pageId());
+    if (!remote || !editor || !workspaceId) return;
+    const latest = await this.wiki.revision(workspaceId, this.pageId(), remote.diff.to.id);
+    if (latest.error !== undefined) {
+      this.snackbar.show(latest.error, { intent: 'danger' });
+      return;
+    }
+    const mine = diffMarkdown(latest.data.contentMd, toMarkdown(editor.getJSON()));
+    this.remote.set({ ...remote, mine });
+  }
+
+  /** Salva o texto do editor como revisão nova, por cima da mais recente (que fica no histórico). */
+  protected async keepMine(): Promise<void> {
+    const remote = this.remote();
+    if (!remote) return;
+    this.head.set(remote.diff.to);
+    await this.save();
+  }
+
+  /** Descarta o texto do editor e carrega a versão mais recente. */
+  protected async takeLatest(): Promise<void> {
+    const confirmed = await this.dialogs.confirm({
+      title: 'Usar a versão nova?',
+      message: 'O que você escreveu desde a última revisão salva será descartado.',
+      confirmLabel: 'Descartar o meu texto',
+      cancelLabel: 'Voltar',
+      intent: 'danger',
+    });
+    const workspaceId = this.workspaceId();
+    if (confirmed && workspaceId) await this.load(workspaceId, this.pageId());
   }
 
   /** Usado pelo canDeactivate da rota: confirma antes de sair com alterações não salvas. */
@@ -283,7 +356,7 @@ export class PageEditor {
     }
     const { page, revision } = result.data;
     this.loadError.set(null);
-    this.conflict.set(null);
+    this.remote.set(null);
     this.page.set(page);
     this.head.set(revision);
     this.dirty.set(false);
@@ -301,6 +374,45 @@ export class PageEditor {
     editor.on('transaction', () => this.version.update((v) => v + 1));
     editor.on('update', () => this.dirty.set(true));
     this.editor.set(editor);
+  }
+
+  /**
+   * Alguém salvou outra revisão? Sem alterações locais, a página só carrega a versão nova e avisa;
+   * com alterações, mostra quem salvou e o que mudou (nada é descartado sem a pessoa decidir).
+   */
+  private async checkRemote(): Promise<void> {
+    const workspaceId = this.workspaceId();
+    if (!workspaceId || !this.editor() || this.saving() || this.remote()) return;
+    if (document.visibilityState !== 'visible') return;
+    const result = await this.wiki.listRevisions(workspaceId, this.pageId());
+    const latest = result.data?.[0];
+    if (!latest || latest.id === this.head()?.id) return;
+    if (this.dirty()) {
+      await this.showRemote(workspaceId, false);
+      return;
+    }
+    await this.load(workspaceId, this.pageId());
+    this.snackbar.show(
+      `Página atualizada: revisão #${latest.number} de ${this.authorName(latest)}`,
+      {
+        intent: 'info',
+      },
+    );
+  }
+
+  private async showRemote(workspaceId: string, onSave: boolean): Promise<void> {
+    const pageId = this.pageId();
+    const base = this.head();
+    const [list, diff] = await Promise.all([
+      this.wiki.listRevisions(workspaceId, pageId),
+      this.wiki.diff(workspaceId, pageId, base?.id ?? null, null),
+    ]);
+    if (list.error !== undefined || diff.error !== undefined) {
+      this.snackbar.show(list.error ?? diff.error ?? '', { intent: 'danger' });
+      return;
+    }
+    const revisions = list.data.filter((revision) => revision.number > (base?.number ?? 0));
+    this.remote.set({ revisions, diff: diff.data, mine: null, onSave });
   }
 }
 
