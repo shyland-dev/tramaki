@@ -4,12 +4,13 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 
 ## Fase 0 — Fundação
 
-- [ ] Monorepo pnpm (`apps/web`, `apps/server`, `apps/collab`, `packages/shared`, `packages/db`)
-- [ ] TypeScript strict, ESLint, Prettier e scripts raiz (`dev`, `build`, `test`, `lint`)
-- [ ] Docker Compose de dev (Postgres) e Dockerfiles multi-arch
-- [ ] CI no GitHub Actions: lint, test e build em PR para `dev`
+- [x] Monorepo pnpm (`apps/web`, `apps/server`, `apps/collab`, `packages/shared`, `packages/db`)
+- [x] TypeScript strict, ESLint, Prettier e scripts raiz (`dev`, `build`, `test`, `lint`)
+- [x] Docker Compose de dev (Postgres) e Dockerfiles multi-arch
+- [x] CI no GitHub Actions: lint, test e build em PR para `dev`
 - [ ] LICENSE (AGPL-3.0), CLA, README, CONTRIBUTING, `.env.example`
 - [ ] Branches `prod`/`staging`/`dev` com rulesets
+- [ ] Landing page com SEO (`apps/landing`): Angular SSG, pt-BR e inglês, `tramaki.com` (ADR 0002)
 
 ## Fase 1 — MVP
 
@@ -34,6 +35,7 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 ## Fase 3 — Cloud (SaaS) no Raspberry Pi
 
 - [ ] `DEPLOY_MODE=cloud`: onboarding, limites por plano
+- [ ] Deploy da landing em `tramaki.com` (hospedagem definida com o Eduardo)
 - [ ] Deploy no Pi: Caddy, Postgres existente, runner self-hosted (portas e DNS definidos com o Eduardo)
 - [ ] Backups, monitoramento e rate limit
 - [ ] Billing (gateway via ADR)

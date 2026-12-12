@@ -25,6 +25,8 @@ Detalhes em `docs/ARCHITECTURE.md` (arquitetura e decisões) e `docs/ROADMAP.md`
 | Licença      | AGPL-3.0 + CLA para contribuições externas                                                                        |
 | Modelo cloud | SaaS hospedado (opção A). Sync self-host ↔ cloud fica para fase futura                                            |
 | Fórum        | Fora do escopo                                                                                                    |
+| Landing page | Angular 22 com SSG em `apps/landing`, pt-BR e inglês (ADR 0002)                                                   |
+| Domínio      | `tramaki.com` (landing e URLs canônicas)                                                                          |
 
 ## Regras de domínio (invariantes)
 
@@ -41,10 +43,12 @@ apps/
   web/        Angular PWA
   server/     NestJS: REST API, auth (Better Auth), MCP, promoções, busca
   collab/     Hocuspocus: sessões Yjs, persistência no Postgres
+  landing/    Landing page pública (Angular SSG, SEO, pt-BR e inglês)
 packages/
   shared/     tipos, schemas Zod, constantes (consumido por todos)
   db/         schema Drizzle, migrations, seeds
-docker/       Dockerfiles e compose (self-host e dev)
+docker/       Dockerfiles e config do nginx
+compose.yaml  self-host (web, server, collab, postgres); compose.dev.yaml: só o Postgres de dev
 docs/         ARCHITECTURE.md, ROADMAP.md, ADRs em docs/adr/
 ```
 
