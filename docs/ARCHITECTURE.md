@@ -87,6 +87,12 @@ Ver o ADR 0009.
 - **Leitura da Produção:** `GET .../pages/:pageId/production` (`production:read`) devolve a revisão publicada, quem aprovou e quando, com `ETag` (hash da revisão publicada, título e slug) e `Cache-Control: private, no-cache`; `If-None-Match` igual responde 304. `GET .../production` lista as páginas publicadas (selo na árvore).
 - **Web:** cada página tem três visões (`app-page-views`): Staging (editor, `/p/:id`), Produção (só leitura, `/p/:id/prod`) e Histórico (`/p/:id/history`: revisões com origem, autor, selo "Na Produção", diff com a anterior e o texto de qualquer versão). O texto só para leitura usa `app-document-view` (mesmo schema e tipografia do editor, classe global `.tramaki-sheet`).
 
+### Índice global (mapa)
+
+- `GET /api/workspaces/:id/index` (JSON) e `GET /api/workspaces/:id/index.md` (Markdown), com `staging:read`. Para cada página: caminho, resumo (primeiro parágrafo), assuntos (títulos internos, `outlineOf` no shared), ligações (cita e é citada por, de `page_link`), publicação e última mudança. A página usa o Staging atual: o rascunho da sessão mais recente, se for mais novo que a última revisão.
+- Os rótulos dos links passam pelo título atual antes do resumo. Ao fechar a sessão ao vivo, o server refaz `page_link` a partir do rascunho (`RevisionsService.syncLinks`), então "Mencionada em" e o índice não esperam a publicação.
+- Web: aba "Mapa" (árvore com subpáginas em `<details>`, busca por título, assunto e resumo, "Copiar para IA" e "Baixar index.md"). Na Fase 2 o mesmo índice vira resource MCP.
+
 ### Links entre páginas
 
 - Nó `pageLink` no schema do editor (`packages/shared/src/editor/page-link.ts`): guarda o id da página, então sobrevive a renomear e mover. No Markdown vira `[[Título]]`, como no Obsidian.

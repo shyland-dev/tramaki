@@ -21,7 +21,7 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] Sessões colaborativas: collab Hocuspocus, presença/cursores, abrem e fecham sozinhas e salvam o rascunho (ADR 0008)
 - [x] Promoção Staging → Produção com diff e aprovação (ADR 0009)
 - [x] Leitura da Produção (com ETag) e histórico de revisões
-- [ ] Índice global do workspace (mapa para pessoas e agentes)
+- [x] Índice global do workspace (mapa para pessoas e agentes)
 - [ ] PWA: instalável, app shell offline
 - [ ] Testes de domínio (promoção, permissões, escopo de workspace) e E2E dos fluxos principais
 
