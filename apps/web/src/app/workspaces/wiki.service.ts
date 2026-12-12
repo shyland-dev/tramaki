@@ -29,6 +29,16 @@ export class WikiService {
     return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/pages`);
   }
 
+  /** Todas as páginas do workspace (para sugerir links e achar links quebrados). */
+  listAllPages(workspaceId: string): Promise<Result<PageNode[]>> {
+    return call(`${base(workspaceId)}/pages`);
+  }
+
+  /** Páginas que citam esta (painel "Mencionada em"). */
+  backlinks(workspaceId: string, pageId: string): Promise<Result<PageNode[]>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/backlinks`);
+  }
+
   createPage(workspaceId: string, spaceId: string, input: PageCreate): Promise<Result<PageNode>> {
     return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/pages`, 'POST', input);
   }

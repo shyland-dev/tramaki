@@ -60,6 +60,14 @@ Workspace ─┬─ Member (user, role)
 - A frase de cada evento (`describeAudit`) fica em `packages/shared`, para web e agentes descreverem igual.
 - Tela "Atividade" do workspace e painel lateral "Atividade da página" no editor, com o diff de cada revisão.
 
+### Links entre páginas
+
+- Nó `pageLink` no schema do editor (`packages/shared/src/editor/page-link.ts`): guarda o id da página, então sobrevive a renomear e mover. No Markdown vira `[[Título]]`, como no Obsidian.
+- Ao salvar uma revisão, o server troca o rótulo de cada link pelo título atual (só páginas do mesmo workspace) e refaz a tabela `page_link` (origem → destino) na mesma transação. Link para página de outro workspace não entra na tabela nem recebe título.
+- `GET /api/workspaces/:id/pages/:pageId/backlinks` alimenta o painel "Mencionada em"; `GET /api/workspaces/:id/pages` lista todas as páginas (sugestões e links quebrados).
+- No editor: digitar `[[` (ou o botão da toolbar) abre a lista de páginas (`@tiptap/suggestion`, MIT). O link mostra o título atual, abre a página no clique e aparece riscado quando a página foi excluída.
+- A `page_link` é a base do índice global para agentes (#40).
+
 ### Papéis
 
 | Papel        | Ler Prod | Ler/editar Staging | Abrir sessão | Aprovar promoção | Gerenciar |
