@@ -1,1 +1,11 @@
 /* Estilos globais do app. Tokens, reset e tipografia vêm da @shyland-dev/ui (angular.json). */
+
+/*
+ * Celular em pé: diálogos "sm" (link, publicação, confirmações) ocupam a largura da tela,
+ * menos a margem da lib. Com 120 unidades eles ficavam estreitos e o texto quebrava a cada palavra.
+ */
+@media (max-aspect-ratio: 3/5) {
+  shy-dialog {
+    --shy-dialog-width: var(--shy-dynamic-width);
+  }
+}

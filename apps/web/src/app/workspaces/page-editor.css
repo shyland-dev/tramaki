@@ -187,7 +187,25 @@ app-page-editor .tiptap p.is-editor-empty:first-child::before {
   }
 
   app-page-editor .group + .group {
-    padding-inline-start: 0;
-    border-inline-start-width: 0;
+    padding-inline-start: var(--shy-space-2);
+  }
+
+  /*
+   * Toolbar numa linha só, com rolagem lateral: com os alvos de toque ela ocupava quatro linhas
+   * e empurrava o texto para baixo da dobra.
+   */
+  app-page-editor .toolbar,
+  app-page-editor .group {
+    flex-wrap: nowrap;
+  }
+
+  app-page-editor .toolbar {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  app-page-editor .group {
+    flex-shrink: 0;
   }
 }

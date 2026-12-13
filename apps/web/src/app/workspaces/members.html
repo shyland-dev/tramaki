@@ -51,17 +51,20 @@
       @if (lastLink(); as link) {
         <shy-alert intent="success" heading="Convite criado">
           Envie este link para a pessoa (vale 48 horas): <code class="link">{{ link }}</code>
-          <button
-            slot="action"
-            shyButton
-            type="button"
-            size="sm"
-            variant="outline"
-            intent="success"
-            (click)="copy(link)"
-          >
-            Copiar link
-          </button>
+          <!-- Abaixo do texto, e não no slot "action": ao lado, no celular, espremia a mensagem. -->
+          <div class="link-actions">
+            <button
+              shyButton
+              type="button"
+              size="sm"
+              variant="outline"
+              intent="success"
+              (click)="copy(link)"
+            >
+              <shy-icon slot="start" name="clipboard" />
+              Copiar link
+            </button>
+          </div>
         </shy-alert>
       }
       <form class="invite-form" [formGroup]="form" (ngSubmit)="invite()" novalidate>
