@@ -1,0 +1,17 @@
+packages:
+  - apps/*
+  - packages/*
+  - e2e
+
+# pnpm 12 bloqueia install scripts por padrão. Os pacotes abaixo funcionam sem eles
+# (os binários vêm por optionalDependencies).
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false
+
+# Versões liberadas antes do prazo mínimo de publicação (minimumReleaseAge).
+# @shyland-dev/ui 1.4.0 foi publicada pela SHYLAND DEV para o Angular 22; remover após 13/12/2026.
+minimumReleaseAgeExclude:
+  - '@shyland-dev/ui@1.4.0'

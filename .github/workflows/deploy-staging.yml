@@ -1,0 +1,143 @@
+# Deploy do staging no Raspberry Pi (issue #42), no modelo do pequenino e do home-dashboard:
+#   1. imagens linux/arm64 construídas aqui (runners do GitHub) e publicadas no GHCR só com a tag do SHA;
+#   2. o runner self-hosted do Pi (label pi-tramaki-staging, conta sem sudo) só faz pull e up (infra/deploy.sh);
+#   3. smoke pelo domínio: de fora da LAN/VPN, staging.tramaki.com tem que responder 403 com HTTPS válido.
+# Chamado pelo CI (job "Deploy staging") em push na branch staging, depois de todos os jobs verdes. Nunca em
+# pull_request: o runner é da casa.
+# Rollback: Actions → Deploy staging → Run workflow (na staging) com image_tag = SHA completo de uma versão
+# anterior; sem build, só o deploy da imagem já publicada. O botão só aparece quando este arquivo estiver na
+# branch padrão (prod); antes disso, o rollback é um novo PR na staging.
+# Segredo do Environment "staging": SMTP_PASSWORD (token tramaki-smtp, ADR 0010). Sem ele, o deploy.sh usa o
+# valor do .env do Pi, se houver.
+name: Deploy staging
+
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Rollback: SHA completo de uma imagem já publicada (vazio = build e deploy da staging)'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io/shyland-dev
+  # SHA a publicar/implantar: o informado no rollback ou o do push na staging.
+  SHA: ${{ inputs.image_tag || github.sha }}
+
+jobs:
+  guard:
+    name: Pode implantar?
+    runs-on: ubuntu-latest
+    # Chamado pelo CI, o evento é o do CI (push). Só a branch staging implanta.
+    if: >-
+      github.ref == 'refs/heads/staging' &&
+      (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    steps:
+      - name: Validar o SHA
+        run: |
+          case "$SHA" in
+            *[!0-9a-f]*|'') echo "image_tag deve ser um SHA hexadecimal" >&2; exit 1 ;;
+          esac
+          [ ${#SHA} -eq 40 ] || { echo "use o SHA completo (40 caracteres)" >&2; exit 1; }
+
+  images:
+    name: Imagem arm64 (${{ matrix.image }})
+    needs: [guard]
+    if: ${{ !inputs.image_tag }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - image: server
+            dockerfile: docker/node.Dockerfile
+            build-args: APP=server
+          - image: collab
+            dockerfile: docker/node.Dockerfile
+            build-args: APP=collab
+          - image: web
+            dockerfile: docker/web.Dockerfile
+            build-args: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Só a tag do SHA: o deploy nunca depende de tag mutável. A label source liga o pacote ao repo
+      # (o GITHUB_TOKEN do job no Pi consegue ler); a do projeto limita a limpeza no Pi.
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          build-args: ${{ matrix.build-args }}
+          platforms: linux/arm64
+          push: true
+          tags: ${{ env.REGISTRY }}/tramaki-${{ matrix.image }}:${{ env.SHA }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ env.SHA }}
+            com.tramaki.project=tramaki
+          cache-from: |
+            type=gha,scope=${{ matrix.image }}
+            type=gha,scope=arm64-${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=arm64-${{ matrix.image }}
+
+  deploy:
+    name: Deploy no Pi
+    needs: [guard, images]
+    if: ${{ !cancelled() && needs.guard.result == 'success' && needs.images.result != 'failure' }}
+    runs-on: [self-hosted, linux, ARM64, pi-tramaki-staging]
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: staging
+      url: https://staging.tramaki.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+      # Login só durante o job, com o token do próprio job (o post-step faz o logout): nada fixo no Pi.
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull e up
+        run: bash infra/deploy.sh
+        env:
+          IMAGE_TAG: ${{ env.SHA }}
+          # Variável do shell tem prioridade sobre o .env do Pi no compose.
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+
+  smoke:
+    name: Smoke HTTPS
+    needs: [deploy]
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: HTTPS válido e fechado fora da LAN/VPN
+        run: |
+          code=$(curl -sS --retry 6 --retry-delay 10 --retry-all-errors -o /dev/null -w '%{http_code}' https://staging.tramaki.com/ || true)
+          [ "$code" = 403 ] || { echo "staging.tramaki.com de fora da LAN devolveu $code (esperado 403)" >&2; exit 1; }
+          echo "smoke ok"

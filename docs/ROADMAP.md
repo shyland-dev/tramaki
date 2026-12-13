@@ -1,0 +1,51 @@
+# Roadmap — Tramaki
+
+Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por item. Branch `feature/<issue>`.
+
+## Fase 0 — Fundação
+
+- [x] Monorepo pnpm (`apps/web`, `apps/server`, `apps/collab`, `packages/shared`, `packages/db`)
+- [x] TypeScript strict, ESLint, Prettier e scripts raiz (`dev`, `build`, `test`, `lint`)
+- [x] Docker Compose de dev (Postgres) e Dockerfiles multi-arch
+- [x] CI no GitHub Actions: lint, test e build em PR para `dev`
+- [x] LICENSE (AGPL-3.0), CLA, README, CONTRIBUTING, `.env.example`
+- [x] Branches `prod`/`staging`/`dev` com rulesets
+- [x] Landing page com SEO (`apps/landing`): Angular SSG, pt-BR e inglês, `tramaki.com` (ADR 0002)
+
+## Fase 1 — MVP
+
+- [x] Auth: Better Auth (email/senha, GitHub, Google, Microsoft), telas de login e cadastro
+- [x] Workspaces, membros, convites e papéis
+- [x] Spaces e páginas (árvore, slug, soft delete)
+- [x] Editor Tiptap em Staging, com tabelas, links entre páginas e auditoria com diff
+- [x] Sessões colaborativas: collab Hocuspocus, presença/cursores, abrem e fecham sozinhas e salvam o rascunho (ADR 0008)
+- [x] Promoção Staging → Produção com diff e aprovação (ADR 0009)
+- [x] Leitura da Produção (com ETag) e histórico de revisões
+- [x] Índice global do workspace (mapa para pessoas e agentes)
+- [x] PWA: instalável, app shell offline
+- [x] Testes de domínio (promoção, permissões, escopo de workspace) e E2E dos fluxos principais
+
+## Fase 2 — IA e busca
+
+- [ ] Busca full-text
+- [ ] Plugin `mcp()` do Better Auth (OAuth 2.1 + CIMD) e endpoint `/mcp`
+- [ ] Tools e resources MCP, escopos e auditoria
+- [ ] Guia de conexão: Claude Code, ChatGPT, Cursor, Kiro
+- [ ] Produção offline na PWA (IndexedDB)
+
+## Fase 3 — Cloud (SaaS) no Raspberry Pi
+
+- [ ] `DEPLOY_MODE=cloud`: onboarding, limites por plano
+- [ ] Deploy da landing em `tramaki.com` (hospedagem definida com o Eduardo)
+- [ ] Deploy no Pi: Caddy, Postgres existente, runner self-hosted (portas e DNS definidos com o Eduardo)
+- [ ] Backups, monitoramento e rate limit
+- [ ] Billing (gateway via ADR)
+- [ ] Import/export Markdown (vault estilo Obsidian) e import do Notion
+
+## Fase 4 — Escala e sync
+
+- [ ] Sync self-host ↔ cloud (relay pago)
+- [ ] Edição offline de Staging (y-indexeddb)
+- [ ] Permissões por space, SSO (OIDC/SAML) como feature paga
+- [ ] Busca semântica (pgvector)
+- [ ] Migração da cloud para AWS/Cloudflare

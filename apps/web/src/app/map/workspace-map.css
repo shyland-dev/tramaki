@@ -1,0 +1,169 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-4);
+}
+
+.intro,
+.muted {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--shy-space-4);
+  row-gap: var(--shy-space-2);
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--shy-space-4);
+  row-gap: var(--shy-space-1);
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+}
+
+.totals strong {
+  color: var(--shy-color-text);
+}
+
+.actions {
+  display: flex;
+  column-gap: var(--shy-space-2);
+}
+
+.space {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-2);
+}
+
+.space-title {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+  margin-block-start: var(--shy-space-2);
+  margin-block-end: 0;
+}
+
+.tree,
+.flat {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-2);
+  margin-block-start: 0;
+  margin-block-end: 0;
+  padding-inline-start: 0;
+  list-style-type: none;
+}
+
+/* Subpáginas recuadas, com um fio jade ligando ao pai (a "árvore genealógica"). */
+.children .tree {
+  margin-block-start: var(--shy-space-2);
+  margin-inline-start: var(--shy-space-3);
+  padding-inline-start: var(--shy-space-4);
+  border-inline-start-width: var(--shy-border-width-strong);
+  border-inline-start-style: solid;
+  border-inline-start-color: var(--shy-color-primary-soft);
+}
+
+.children summary {
+  margin-block-start: var(--shy-space-1);
+  color: var(--shy-color-text-muted);
+  cursor: pointer;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-1);
+  padding-block-start: var(--shy-space-3);
+  padding-block-end: var(--shy-space-3);
+  padding-inline-start: var(--shy-space-4);
+  padding-inline-end: var(--shy-space-4);
+  border-block-start-width: var(--shy-border-width);
+  border-block-end-width: var(--shy-border-width);
+  border-inline-start-width: var(--shy-border-width);
+  border-inline-end-width: var(--shy-border-width);
+  border-block-start-style: solid;
+  border-block-end-style: solid;
+  border-inline-start-style: solid;
+  border-inline-end-style: solid;
+  border-block-start-color: var(--shy-color-border);
+  border-block-end-color: var(--shy-color-border);
+  border-inline-start-color: var(--shy-color-border);
+  border-inline-end-color: var(--shy-color-border);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  background-color: var(--shy-color-surface);
+}
+
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--shy-space-3);
+  row-gap: var(--shy-space-1);
+}
+
+.card-title {
+  color: var(--shy-color-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.path,
+.summary {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  overflow-wrap: anywhere;
+}
+
+.path {
+  color: var(--shy-color-text-muted);
+}
+
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--shy-space-1);
+  row-gap: var(--shy-space-1);
+  margin-block-start: 0;
+  margin-block-end: 0;
+  padding-inline-start: 0;
+  list-style-type: none;
+}
+
+.topics li {
+  padding-inline-start: var(--shy-space-2);
+  padding-inline-end: var(--shy-space-2);
+  border-start-start-radius: var(--shy-radius-full);
+  border-start-end-radius: var(--shy-radius-full);
+  border-end-start-radius: var(--shy-radius-full);
+  border-end-end-radius: var(--shy-radius-full);
+  background-color: var(--shy-color-surface-sunken);
+  color: var(--shy-color-text-muted);
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-1);
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+}
+
+.links a {
+  color: var(--shy-color-primary-text);
+}

@@ -1,0 +1,72 @@
+import { type DynamicModule, Module } from '@nestjs/common';
+import { AuthModule } from '@thallesp/nestjs-better-auth';
+import type { Db } from '@tramaki/db';
+import type { AuthConfig } from '@tramaki/shared';
+import type { Auth } from './auth/auth.js';
+import { AUTH_CONFIG } from './auth/auth-config.js';
+import { ActivityController } from './audit/activity.controller.js';
+import { AuditService } from './audit/audit.service.js';
+import { AuthConfigController } from './auth/auth-config.controller.js';
+import { MeController } from './auth/me.controller.js';
+import { DB } from './db/db.token.js';
+import { HealthController } from './health/health.controller.js';
+import { WikiController } from './pages/wiki.controller.js';
+import { WikiService } from './pages/wiki.service.js';
+import { ProductionController } from './promotions/production.controller.js';
+import { PromotionsController } from './promotions/promotions.controller.js';
+import { PromotionsService } from './promotions/promotions.service.js';
+import { RevisionsController } from './revisions/revisions.controller.js';
+import { RevisionsService } from './revisions/revisions.service.js';
+import { COLLAB_SECRET } from './sessions/collab-secret.js';
+import { SessionsController } from './sessions/sessions.controller.js';
+import { SessionsService } from './sessions/sessions.service.js';
+import { WorkspaceAccess } from './workspaces/workspace-access.service.js';
+import { WorkspaceIndexController } from './workspace-index/workspace-index.controller.js';
+import { WorkspaceIndexService } from './workspace-index/workspace-index.service.js';
+import { WorkspacesController } from './workspaces/workspaces.controller.js';
+
+export interface AppDeps {
+  auth: Auth;
+  authConfig: AuthConfig;
+  db: Db;
+  /** Segredo compartilhado com o collab (rotas internas). */
+  collabSecret: string;
+}
+
+@Module({})
+export class AppModule {
+  // O AuthModule registra um guard global: toda rota exige sessão, salvo @AllowAnonymous().
+  static forRoot({ auth, authConfig, db, collabSecret }: AppDeps): DynamicModule {
+    return {
+      module: AppModule,
+      // Documentos de revisão chegam a 1 MB e o Yjs ao finalizar sessão a 4 MB em base64
+      // (MAX_DOCUMENT_BYTES, MAX_SESSION_UPDATE_CHARS); o padrão do Express é 100 kB.
+      imports: [AuthModule.forRoot({ auth, bodyParser: { json: { limit: '5mb' } } })],
+      controllers: [
+        HealthController,
+        MeController,
+        AuthConfigController,
+        WorkspacesController,
+        WikiController,
+        RevisionsController,
+        ActivityController,
+        SessionsController,
+        PromotionsController,
+        ProductionController,
+        WorkspaceIndexController,
+      ],
+      providers: [
+        { provide: AUTH_CONFIG, useValue: authConfig },
+        { provide: DB, useValue: db },
+        { provide: COLLAB_SECRET, useValue: collabSecret },
+        WorkspaceAccess,
+        WikiService,
+        RevisionsService,
+        AuditService,
+        SessionsService,
+        PromotionsService,
+        WorkspaceIndexService,
+      ],
+    };
+  }
+}

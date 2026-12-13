@@ -1,0 +1,24 @@
+# Dev: só o Postgres. Os apps rodam no host com `pnpm dev`.
+# Uso: pnpm db:up / pnpm db:down
+name: tramaki-dev
+
+services:
+  postgres:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tramaki}
+      POSTGRES_DB: ${POSTGRES_DB:-tramaki}
+      # Senha padrão só para dev local; a porta fica presa ao 127.0.0.1.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tramaki}
+    ports:
+      - 127.0.0.1:${POSTGRES_PORT:-5433}:5432
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

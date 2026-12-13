@@ -1,0 +1,7 @@
+dist/
+.angular/
+coverage/
+pnpm-lock.yaml
+**/migrations/
+test-results/
+playwright-report/

@@ -1,0 +1,165 @@
+.page {
+  padding-block-start: var(--shy-space-6);
+  padding-block-end: var(--shy-space-8);
+}
+
+/* Banner de marca: monograma, nome, endereço e papel sobre o padrão de ícones. */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--shy-space-5);
+  row-gap: var(--shy-space-3);
+  padding-block-start: var(--shy-space-8);
+  padding-block-end: var(--shy-space-8);
+  padding-inline-start: var(--shy-space-8);
+  padding-inline-end: var(--shy-space-8);
+  border-start-start-radius: var(--shy-radius-2xl);
+  border-start-end-radius: var(--shy-radius-2xl);
+  border-end-start-radius: var(--shy-radius-2xl);
+  border-end-end-radius: var(--shy-radius-2xl);
+  box-shadow: var(--shy-shadow-2);
+}
+
+.monogram {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: calc(var(--shy-responsive-unit) * 20);
+  block-size: calc(var(--shy-responsive-unit) * 20);
+  border-width: var(--shy-border-width);
+  border-style: solid;
+  border-color: rgb(255 255 255 / 30%);
+  border-start-start-radius: var(--shy-radius-xl);
+  border-start-end-radius: var(--shy-radius-xl);
+  border-end-start-radius: var(--shy-radius-xl);
+  border-end-end-radius: var(--shy-radius-xl);
+  background-color: rgb(3 39 31 / 45%);
+  color: var(--tramaki-accent-300);
+  font-size: calc(var(--shy-responsive-unit) * 10);
+  font-weight: var(--shy-weight-bold);
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-inline-size: calc(var(--shy-responsive-unit) * 60);
+}
+
+.title h1 {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-1);
+}
+
+.slug {
+  color: var(--shy-primary-100);
+}
+
+.role {
+  padding-block-start: var(--shy-space-1);
+  padding-block-end: var(--shy-space-1);
+  padding-inline-start: var(--shy-space-3);
+  padding-inline-end: var(--shy-space-3);
+  border-start-start-radius: var(--shy-radius-full);
+  border-start-end-radius: var(--shy-radius-full);
+  border-end-start-radius: var(--shy-radius-full);
+  border-end-end-radius: var(--shy-radius-full);
+  background-color: var(--tramaki-accent);
+  color: var(--tramaki-on-accent);
+  font-weight: var(--shy-weight-bold);
+}
+
+.tabs {
+  display: flex;
+  column-gap: var(--shy-space-6);
+  margin-block-start: var(--shy-space-6);
+  margin-block-end: var(--shy-space-6);
+  border-block-end-width: var(--shy-border-width);
+  border-block-end-style: solid;
+  border-block-end-color: var(--shy-color-border);
+}
+
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+  padding-block-start: var(--shy-space-2);
+  padding-block-end: var(--shy-space-2);
+  color: var(--shy-color-text-muted);
+  text-decoration-line: none;
+  border-block-end-width: var(--shy-border-width-strong);
+  border-block-end-style: solid;
+  border-block-end-color: transparent;
+}
+
+/* Aba ativa: o fio jade → âmbar como sublinhado. */
+.tabs a.active {
+  color: var(--shy-color-text);
+  border-image-source: var(--tramaki-gradient-thread);
+  border-image-slice: 1;
+}
+
+/* Toque: abas com a altura mínima de alvo da lib (~44 px). */
+@media (pointer: coarse) {
+  .tabs a {
+    min-block-size: var(--shy-size-touch-target);
+  }
+}
+
+.tabs a:focus-visible {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+  outline-offset: var(--shy-focus-ring-offset);
+}
+
+/* Compacto (celular em pé): banner mais baixo, título menor e abas mais juntas. */
+@media (max-aspect-ratio: 3/5) {
+  .banner {
+    column-gap: var(--shy-space-3);
+    padding-block-start: var(--shy-space-5);
+    padding-block-end: var(--shy-space-5);
+    padding-inline-start: var(--shy-space-5);
+    padding-inline-end: var(--shy-space-5);
+  }
+
+  .monogram {
+    inline-size: calc(var(--shy-responsive-unit) * 14);
+    block-size: calc(var(--shy-responsive-unit) * 14);
+    font-size: calc(var(--shy-responsive-unit) * 7);
+  }
+
+  .title {
+    min-inline-size: 0;
+  }
+
+  .title h1 {
+    margin-block-end: 0;
+    font-size: var(--shy-text-xl);
+  }
+
+  /* O endereço é detalhe técnico e ocupa duas linhas no celular: fica só no desktop. */
+  .slug {
+    display: none;
+  }
+
+  /* Abas só com ícone (o nome fica no title e para leitor de tela), dividindo a largura toda:
+     cada uma vira um alvo de toque largo. */
+  .tabs {
+    column-gap: 0;
+  }
+
+  .tabs a {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    justify-content: center;
+  }
+
+  .tabs shy-icon {
+    --shy-icon-size: var(--shy-size-icon-lg);
+  }
+}

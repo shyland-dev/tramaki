@@ -1,0 +1,291 @@
+@if (loadError(); as message) {
+  <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
+}
+
+@if (page(); as pg) {
+  <header class="editor-header">
+    <a
+      shyButton
+      size="sm"
+      variant="ghost"
+      intent="neutral"
+      class="tramaki-compact back"
+      title="Voltar para as páginas"
+      [routerLink]="['/w', current.detail()?.slug]"
+      [queryParams]="{ space: pg.spaceId }"
+    >
+      <shy-icon slot="start" name="arrow-left" />
+      <span class="tramaki-wide-label">Voltar para as páginas</span>
+    </a>
+    <div class="heading">
+      <h2 class="shy-h4 page-title">{{ pg.title }}</h2>
+      <p class="status shy-small" aria-live="polite">
+        <shy-icon name="clock-history" />
+        <span>
+          {{ status() }}
+        </span>
+      </p>
+      <p class="publication shy-small" aria-live="polite">
+        @if (promotion(); as request) {
+          <shy-icon name="hourglass-split" />
+          <a [routerLink]="['/w', current.detail()?.slug, 'publish', request.id]">
+            Revisão #{{ request.revision.number }} aguardando aprovação para a Produção
+          </a>
+        } @else if (production(); as published) {
+          <shy-icon name="globe2" />
+          <a [routerLink]="['/w', current.detail()?.slug, 'p', pg.id, 'prod']">
+            Na Produção: revisão #{{ published.number }}
+          </a>
+        } @else {
+          <shy-icon name="globe2" />
+          <span>Ainda não publicada na Produção</span>
+        }
+      </p>
+    </div>
+    <button
+      shyButton
+      type="button"
+      variant="outline"
+      intent="neutral"
+      class="tramaki-compact"
+      title="Atividade desta página"
+      (click)="openActivity()"
+    >
+      <shy-icon slot="start" name="clock-history" />
+      <span class="tramaki-wide-label">Atividade</span>
+    </button>
+    @if (canRequest()) {
+      <button
+        shyButton
+        type="button"
+        class="tramaki-compact"
+        title="Enviar para produção"
+        (click)="openPublish()"
+      >
+        <shy-icon slot="start" name="send-check" />
+        <span class="tramaki-wide-label">Enviar para produção</span>
+      </button>
+    }
+    @if (!canWrite()) {
+      <span class="read-only shy-small"><shy-icon name="eye" /> Somente leitura</span>
+    }
+    <app-page-views
+      class="views"
+      [workspaceSlug]="current.detail()?.slug ?? ''"
+      [pageId]="pg.id"
+      active="staging"
+    />
+  </header>
+
+  @if (live(); as session) {
+    <app-live-bar [live]="session" />
+  }
+
+  @if (editor(); as instance) {
+    @if (canWrite() && live()) {
+      <!-- mousedown sem foco: o clique na toolbar não tira o cursor (nem a seleção) do editor. -->
+      <div class="toolbar" (mousedown)="$event.preventDefault()">
+        <div class="group" role="group" aria-label="Texto">
+          @for (action of marks; track action.icon) {
+            <button
+              shyIconButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              intent="neutral"
+              [label]="action.label"
+              [shyTooltip]="action.label"
+              [class.active]="isActive(action)"
+              [attr.aria-pressed]="isActive(action)"
+              (click)="run(action)"
+            >
+              <shy-icon [name]="action.icon" />
+            </button>
+          }
+          <button
+            shyIconButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            label="Link"
+            shyTooltip="Link"
+            [class.active]="instance.isActive('link')"
+            [attr.aria-pressed]="instance.isActive('link')"
+            (click)="openLink()"
+          >
+            <shy-icon name="link-45deg" />
+          </button>
+          <button
+            shyIconButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            label="Link para outra página ([[)"
+            shyTooltip="Link para outra página ([[)"
+            (click)="insertPageLink()"
+          >
+            <shy-icon name="file-earmark-arrow-up" />
+          </button>
+        </div>
+        <div class="group" role="group" aria-label="Blocos">
+          @for (action of blocks; track action.icon) {
+            <button
+              shyIconButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              intent="neutral"
+              [label]="action.label"
+              [shyTooltip]="action.label"
+              [class.active]="isActive(action)"
+              [attr.aria-pressed]="action.active ? isActive(action) : null"
+              (click)="run(action)"
+            >
+              <shy-icon [name]="action.icon" />
+            </button>
+          }
+          <button
+            shyIconButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            label="Tabela"
+            shyTooltip="Tabela"
+            [shyMenu]="tableMenu"
+            [class.active]="inTable()"
+          >
+            <shy-icon name="table" />
+          </button>
+        </div>
+        <div class="group" role="group" aria-label="Histórico de edição">
+          <button
+            shyIconButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            label="Desfazer (Ctrl+Z)"
+            shyTooltip="Desfazer (Ctrl+Z)"
+            [disabled]="!can('undo')"
+            (click)="undo()"
+          >
+            <shy-icon name="arrow-counterclockwise" />
+          </button>
+          <button
+            shyIconButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            label="Refazer (Ctrl+Shift+Z)"
+            shyTooltip="Refazer (Ctrl+Shift+Z)"
+            [disabled]="!can('redo')"
+            (click)="redo()"
+          >
+            <shy-icon name="arrow-clockwise" />
+          </button>
+        </div>
+      </div>
+    }
+    <tiptap-editor class="document" [editor]="instance" />
+    @if (current.detail(); as workspace) {
+      <app-page-backlinks
+        [pages]="backlinks()"
+        [spaces]="spaces()"
+        [workspaceSlug]="workspace.slug"
+      />
+    }
+  }
+  <!-- Fora do @if do editor: o plugin do [[ move este elemento para perto do cursor. -->
+  <app-page-link-menu
+    #linkMenu
+    [open]="!!linkSuggestion()"
+    [items]="linkSuggestion()?.items ?? []"
+    [query]="linkSuggestion()?.query ?? ''"
+    [active]="linkSuggestion()?.active ?? 0"
+    [spaces]="spaces()"
+    (pick)="pickLink($event)"
+  />
+} @else if (!loadError()) {
+  <shy-skeleton variant="text" />
+}
+
+<ng-template #linkDialog>
+  <shy-dialog heading="Link" size="sm" closeLabel="Fechar">
+    <form id="link-form" class="page-editor-link-form" (ngSubmit)="applyLink()">
+      <label class="shy-small" for="link-url">Endereço (deixe vazio para remover o link)</label>
+      <input
+        shyInput
+        id="link-url"
+        name="url"
+        type="text"
+        inputmode="url"
+        autocomplete="url"
+        placeholder="https://"
+        [(ngModel)]="linkUrl"
+      />
+    </form>
+    <div slot="footer">
+      <button shyButton type="submit" form="link-form">Aplicar</button>
+    </div>
+  </shy-dialog>
+</ng-template>
+
+<ng-template #publishDialog>
+  <shy-dialog heading="Enviar para produção" size="sm" closeLabel="Fechar">
+    <form id="publish-form" class="page-editor-link-form" (ngSubmit)="requestPromotion()">
+      <p class="shy-small publish-help">
+        O rascunho atual vira uma revisão e fica aguardando um revisor ler e aprovar. A Produção só
+        muda depois da aprovação.
+      </p>
+      @if (promotion(); as request) {
+        <shy-alert intent="info">
+          Já existe um pedido aberto (revisão #{{ request.revision.number }}). Se o texto mudou
+          desde então, este pedido substitui o anterior.
+        </shy-alert>
+      }
+      <label class="shy-small" for="publish-message">O que mudou? (opcional)</label>
+      <textarea
+        shyInput
+        id="publish-message"
+        name="message"
+        rows="4"
+        maxlength="2000"
+        placeholder="Ex.: atualizei os passos de instalação"
+        [(ngModel)]="promotionMessage"
+      ></textarea>
+    </form>
+    <div slot="footer">
+      <button shyButton type="submit" form="publish-form" [disabled]="requesting()">
+        <shy-icon slot="start" name="send-check" />
+        {{ requesting() ? 'Enviando…' : 'Pedir aprovação' }}
+      </button>
+    </div>
+  </shy-dialog>
+</ng-template>
+
+<ng-template #activityPanel>
+  <shy-drawer heading="Atividade da página" closeLabel="Fechar">
+    @if (current.detail(); as workspace) {
+      <app-activity-feed
+        [workspaceId]="workspace.id"
+        [workspaceSlug]="workspace.slug"
+        [pageId]="pageId()"
+      />
+    }
+  </shy-drawer>
+</ng-template>
+
+<ng-template #tableMenu>
+  <shy-menu>
+    @for (action of tableActions; track action.label) {
+      <button shyMenuItem [disabled]="action.inTable !== inTable()" (click)="runTable(action)">
+        <shy-icon slot="start" [name]="action.icon" />
+        {{ action.label }}
+      </button>
+    }
+  </shy-menu>
+</ng-template>

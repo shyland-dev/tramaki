@@ -1,0 +1,143 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import {
+  BadgeComponent,
+  ButtonComponent,
+  EmptyStateComponent,
+  IconComponent,
+  InputComponent,
+  SkeletonComponent,
+  SnackbarService,
+} from '@shyland-dev/ui';
+import {
+  buildPageTree,
+  type IndexPage,
+  type IndexSpace,
+  type TreeNode,
+  type WorkspaceIndex,
+} from '@tramaki/shared';
+import { CurrentWorkspace } from '../workspaces/current-workspace';
+import { WikiService } from '../workspaces/wiki.service';
+
+interface SpaceView {
+  space: IndexSpace;
+  tree: TreeNode<IndexPage>[];
+}
+
+// Aba "Mapa": o índice do workspace inteiro, como uma árvore genealógica. Cada página mostra o resumo,
+// os assuntos e as ligações. "Copiar para IA" leva o mesmo índice em Markdown para um agente.
+@Component({
+  selector: 'app-workspace-map',
+  imports: [
+    FormsModule,
+    NgTemplateOutlet,
+    RouterLink,
+    BadgeComponent,
+    ButtonComponent,
+    EmptyStateComponent,
+    IconComponent,
+    InputComponent,
+    SkeletonComponent,
+  ],
+  templateUrl: './workspace-map.html',
+  styleUrl: './workspace-map.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class WorkspaceMap {
+  protected readonly current = inject(CurrentWorkspace);
+  private readonly wiki = inject(WikiService);
+  private readonly snackbar = inject(SnackbarService);
+
+  protected readonly index = signal<WorkspaceIndex | null>(null);
+  protected readonly query = signal('');
+  protected readonly copying = signal(false);
+
+  protected readonly spaces = computed<SpaceView[]>(() =>
+    (this.index()?.spaces ?? []).map((space) => ({ space, tree: buildPageTree(space.pages) })),
+  );
+  private readonly titles = computed(
+    () =>
+      new Map(
+        (this.index()?.spaces ?? []).flatMap((space) => space.pages.map((p) => [p.id, p.title])),
+      ),
+  );
+  /** Com busca, a lista plana do que combina (título, caminho, resumo ou assuntos). */
+  protected readonly matches = computed<IndexPage[] | null>(() => {
+    const needle = fold(this.query().trim());
+    if (!needle) return null;
+    return (this.index()?.spaces ?? [])
+      .flatMap((space) => space.pages)
+      .filter((page) =>
+        fold(
+          [page.title, page.path, page.summary, ...page.headings.map((h) => h.text)].join(' '),
+        ).includes(needle),
+      );
+  });
+  protected readonly markdownUrl = computed(() => {
+    const id = this.current.detail()?.id;
+    return id ? this.wiki.indexMarkdownUrl(id) : null;
+  });
+
+  constructor() {
+    effect(() => {
+      const workspaceId = this.current.detail()?.id;
+      if (workspaceId) void this.load(workspaceId);
+    });
+  }
+
+  protected title(pageId: string): string {
+    return this.titles().get(pageId) ?? 'Página';
+  }
+
+  protected link(pageId: string): string[] {
+    return ['/w', this.current.detail()?.slug ?? '', 'p', pageId];
+  }
+
+  /** Copia o índice em Markdown: é só colar na conversa com o agente de IA. */
+  protected async copyForAi(): Promise<void> {
+    const workspaceId = this.current.detail()?.id;
+    if (!workspaceId || this.copying()) return;
+    this.copying.set(true);
+    const result = await this.wiki.indexMarkdown(workspaceId);
+    this.copying.set(false);
+    if (result.error !== undefined) {
+      this.snackbar.show(result.error, { intent: 'danger' });
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(result.data);
+      this.snackbar.show('Índice copiado. Cole na conversa com o agente de IA.', {
+        intent: 'success',
+      });
+    } catch {
+      this.snackbar.show('Não deu para copiar. Use "Baixar index.md".', { intent: 'danger' });
+    }
+  }
+
+  private async load(workspaceId: string): Promise<void> {
+    this.index.set(null);
+    const result = await this.wiki.index(workspaceId);
+    if (result.error !== undefined) {
+      this.snackbar.show(result.error, { intent: 'danger' });
+      return;
+    }
+    this.index.set(result.data);
+  }
+}
+
+/** Sem diferenciar maiúsculas nem acentos ("instalacao" acha "Instalação"). */
+function fold(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}

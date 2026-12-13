@@ -1,0 +1,94 @@
+@if (error(); as message) {
+  <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
+} @else {
+  <header class="header">
+    <div class="heading">
+      <h2 class="shy-h4 title">{{ page()?.title }}</h2>
+      <p class="meta shy-small">
+        Histórico de revisões. Cada revisão é imutável: nada é apagado nem reescrito.
+      </p>
+    </div>
+    <app-page-views
+      [workspaceSlug]="current.detail()?.slug ?? ''"
+      [pageId]="pageId()"
+      active="history"
+    />
+  </header>
+
+  @if (revisions(); as list) {
+    @if (list.length) {
+      <ol class="revisions">
+        @for (revision of list; track revision.id; let index = $index) {
+          <li class="revision">
+            <div class="row">
+              <strong class="number">#{{ revision.number }}</strong>
+              <span class="origin shy-small">{{ origins[revision.origin] }}</span>
+              @if (revision.id === productionId()) {
+                <shy-badge intent="success">Na Produção</shy-badge>
+              }
+            </div>
+            <p class="meta shy-small">
+              {{ revision.author?.name ?? 'Alguém' }} · {{ date(revision.createdAt) }}
+            </p>
+            <div class="actions">
+              <button
+                shyButton
+                type="button"
+                size="sm"
+                variant="link"
+                class="tramaki-touch"
+                [attr.aria-expanded]="isOpen(revision.id, 'diff')"
+                (click)="showDiff(index)"
+              >
+                {{ isOpen(revision.id, 'diff') ? 'Esconder o que mudou' : 'Ver o que mudou' }}
+              </button>
+              <button
+                shyButton
+                type="button"
+                size="sm"
+                variant="link"
+                class="tramaki-touch"
+                [attr.aria-expanded]="isOpen(revision.id, 'content')"
+                (click)="showContent(revision.id)"
+              >
+                {{ isOpen(revision.id, 'content') ? 'Esconder esta versão' : 'Ler esta versão' }}
+              </button>
+            </div>
+            @if (opened(); as open) {
+              @if (open.id === revision.id) {
+                @if (open.mode === 'diff') {
+                  @if (open.lines; as lines) {
+                    <app-revision-diff
+                      [lines]="lines"
+                      [label]="'O que a revisão #' + revision.number + ' mudou'"
+                    />
+                  } @else {
+                    <shy-skeleton variant="text" />
+                  }
+                } @else {
+                  @if (open.revision; as full) {
+                    <app-document-view
+                      [content]="full.content"
+                      [pages]="pages()"
+                      [workspaceSlug]="current.detail()?.slug ?? ''"
+                      [label]="'Revisão #' + full.number"
+                    />
+                  } @else {
+                    <shy-skeleton variant="text" />
+                  }
+                }
+              }
+            }
+          </li>
+        }
+      </ol>
+    } @else {
+      <shy-empty-state icon="list-ol" heading="Nenhuma revisão ainda">
+        A primeira revisão nasce quando alguém envia a página para a Produção.
+      </shy-empty-state>
+    }
+  } @else {
+    <shy-skeleton variant="text" />
+    <shy-skeleton variant="text" />
+  }
+}

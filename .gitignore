@@ -1,0 +1,28 @@
+# dependências
+node_modules/
+
+# builds
+dist/
+out-tsc/
+.angular/
+*.tsbuildinfo
+coverage/
+
+# ambiente (nunca commitar segredos)
+.env
+.env.*
+!.env.example
+
+# editores e SO
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+*.log
+
+# relatórios do Lighthouse CI
+.lighthouseci/
+
+# resultados do Playwright (e2e)
+test-results/
+playwright-report/

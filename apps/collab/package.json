@@ -1,0 +1,23 @@
+{
+  "name": "@tramaki/collab",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "node --watch src/main.ts",
+    "start": "node dist/main.js",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@hocuspocus/server": "^4.10.0",
+    "@tramaki/db": "workspace:*",
+    "@tramaki/shared": "workspace:*",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
+  }
+}

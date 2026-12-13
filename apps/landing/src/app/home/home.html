@@ -1,0 +1,169 @@
+@let c = content();
+<a class="skip-link" href="#main">{{ c.nav.skip }}</a>
+
+<header class="site-header">
+  <div class="shy-container header-inner">
+    <a class="brand" [attr.href]="c.path" aria-label="Tramaki"
+      ><img class="brand-mark" src="/brand/mark.svg" alt="" width="64" height="64" /><span
+        class="brand-word"
+        ><span class="tra">tra</span>maki</span
+      ></a
+    >
+    <nav class="nav" [attr.aria-label]="c.nav.label">
+      <a href="#how-it-works">{{ c.nav.how }}</a>
+      <a href="#features">{{ c.nav.features }}</a>
+      <a href="#plans">{{ c.nav.plans }}</a>
+      <a href="#faq">{{ c.nav.faq }}</a>
+    </nav>
+    <div class="header-actions">
+      <a
+        class="lang-link"
+        shyButton
+        variant="ghost"
+        intent="neutral"
+        size="sm"
+        [attr.href]="other().path"
+        [attr.hreflang]="other().lang"
+        [attr.lang]="other().lang"
+        >{{ c.nav.switchLang }}</a
+      >
+      <app-theme-switch [texts]="c.theme" />
+      <button
+        class="menu-button"
+        shyIconButton
+        type="button"
+        [label]="c.nav.menu"
+        aria-haspopup="dialog"
+        (click)="openMenu(menu)"
+      >
+        <shy-icon name="list" />
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- Painel lateral (abaixo de lg, quando a navegação do header some). -->
+<ng-template #menu let-ref="overlayRef">
+  <shy-drawer [heading]="c.nav.label" [closeLabel]="c.nav.closeMenu">
+    <nav class="menu-nav" [attr.aria-label]="c.nav.label">
+      @for (item of menuItems(); track item.id) {
+        <a [attr.href]="'#' + item.id" (click)="goTo($event, item.id, ref)">{{ item.label }}</a>
+      }
+      <a
+        [attr.href]="other().path"
+        [attr.hreflang]="other().lang"
+        [attr.lang]="other().lang"
+        (click)="ref.close()"
+        ><shy-icon name="translate" /> {{ c.nav.switchLang }}</a
+      >
+    </nav>
+    <p class="menu-section shy-small">{{ c.theme.group }}</p>
+    <app-theme-switch [texts]="c.theme" labels="always" />
+  </shy-drawer>
+</ng-template>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="shy-container hero-inner">
+      <shy-badge intent="primary" variant="outline">{{ c.hero.eyebrow }}</shy-badge>
+      <h1 id="hero-title" class="shy-display hero-title">
+        {{ c.hero.title }} <span class="highlight">{{ c.hero.highlight }}</span>
+      </h1>
+      <p class="shy-body-lg hero-text">{{ c.hero.text }}</p>
+      <div class="shy-cluster hero-actions">
+        <button shyButton size="lg" disabled aria-describedby="cta-hint">{{ c.hero.cta }}</button>
+        <a shyButton size="lg" variant="outline" intent="neutral" href="#how-it-works">{{
+          c.hero.secondary
+        }}</a>
+      </div>
+      <p id="cta-hint" class="shy-small muted">{{ c.hero.ctaHint }}</p>
+    </div>
+  </section>
+
+  <section id="how-it-works" class="section" aria-labelledby="how-title">
+    <div class="shy-container shy-stack section-inner">
+      <h2 id="how-title" class="shy-h2">{{ c.how.title }}</h2>
+      <p class="shy-body-lg muted lead">{{ c.how.text }}</p>
+      <ol class="steps">
+        @for (step of c.how.steps; track step.title; let i = $index) {
+          <li class="step">
+            <span class="step-number" aria-hidden="true">{{ i + 1 }}</span>
+            <h3 class="shy-h4">{{ step.title }}</h3>
+            <p class="muted">{{ step.text }}</p>
+          </li>
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section id="features" class="section section-alt" aria-labelledby="features-title">
+    <div class="shy-container shy-stack section-inner">
+      <h2 id="features-title" class="shy-h2">{{ c.features.title }}</h2>
+      <p class="shy-body-lg muted lead">{{ c.features.text }}</p>
+      <ul class="shy-grid features">
+        @for (feature of c.features.items; track feature.title) {
+          <li>
+            <shy-card class="feature">
+              <shy-icon class="feature-icon">{{ feature.icon }}</shy-icon>
+              <h3 class="shy-h5">{{ feature.title }}</h3>
+              <p class="muted">{{ feature.text }}</p>
+            </shy-card>
+          </li>
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section id="plans" class="section" aria-labelledby="plans-title">
+    <div class="shy-container shy-stack section-inner">
+      <h2 id="plans-title" class="shy-h2">{{ c.plans.title }}</h2>
+      <p class="shy-body-lg muted lead">{{ c.plans.text }}</p>
+      <div class="plans">
+        @for (plan of c.plans.items; track plan.name; let first = $first) {
+          <shy-card class="plan" [elevation]="first ? 2 : 1">
+            <div class="plan-head">
+              <h3 class="shy-h3">{{ plan.name }}</h3>
+              <shy-badge [intent]="first ? 'success' : 'neutral'">{{ plan.badge }}</shy-badge>
+            </div>
+            <p class="muted">{{ plan.text }}</p>
+            <ul class="plan-items">
+              @for (item of plan.items; track item) {
+                <li><shy-icon class="check">check-lg</shy-icon>{{ item }}</li>
+              }
+            </ul>
+          </shy-card>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" aria-labelledby="oss-title">
+    <div class="shy-container oss">
+      <shy-icon class="oss-icon">github</shy-icon>
+      <div class="shy-stack">
+        <h2 id="oss-title" class="shy-h3">{{ c.openSource.title }}</h2>
+        <p class="muted">{{ c.openSource.text }}</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="section" aria-labelledby="faq-title">
+    <div class="shy-container shy-stack section-inner faq">
+      <h2 id="faq-title" class="shy-h2">{{ c.faq.title }}</h2>
+      <shy-accordion multiple>
+        @for (item of c.faq.items; track item.question) {
+          <shy-accordion-item [label]="item.question">
+            <p>{{ item.answer }}</p>
+          </shy-accordion-item>
+        }
+      </shy-accordion>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="shy-container footer-inner">
+    <p><strong class="brand">Tramaki</strong> · {{ c.footer.tagline }}</p>
+    <p class="shy-small muted">© {{ year }} {{ c.footer.rights }} · {{ c.footer.license }}</p>
+  </div>
+</footer>

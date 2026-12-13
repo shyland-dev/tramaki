@@ -1,0 +1,246 @@
+import { Injectable } from '@angular/core';
+import type {
+  ActivityQuery,
+  CollabSession,
+  StagingDraft,
+  AuditEvent,
+  PageCreate,
+  PageNode,
+  Revision,
+  RevisionCreate,
+  RevisionDiff,
+  SessionDiff,
+  ProductionView,
+  PromotionCreate,
+  PromotionDecision,
+  PromotionDetail,
+  PromotionRequest,
+  PromotionStatus,
+  PublishedPage,
+  RevisionSummary,
+  Space,
+  SpaceCreate,
+  WorkspaceIndex,
+} from '@tramaki/shared';
+import { GENERIC_ERROR } from '../auth/auth-errors';
+import type { Result } from './workspace.service';
+
+/** Staging de uma página: revisão mais recente, rascunho, o que está publicado e o pedido aberto. */
+export interface StagingView {
+  page: PageNode;
+  revision: Revision | null;
+  draft: StagingDraft | null;
+  production: RevisionSummary | null;
+  promotion: PromotionRequest | null;
+}
+
+/** Cliente da API de spaces e páginas (/api/workspaces/:workspaceId/...). */
+@Injectable({ providedIn: 'root' })
+export class WikiService {
+  listSpaces(workspaceId: string): Promise<Result<Space[]>> {
+    return call(`${base(workspaceId)}/spaces`);
+  }
+
+  createSpace(workspaceId: string, input: SpaceCreate): Promise<Result<Space>> {
+    return call(`${base(workspaceId)}/spaces`, 'POST', input);
+  }
+
+  listPages(workspaceId: string, spaceId: string): Promise<Result<PageNode[]>> {
+    return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/pages`);
+  }
+
+  /** Todas as páginas do workspace (para sugerir links e achar links quebrados). */
+  listAllPages(workspaceId: string): Promise<Result<PageNode[]>> {
+    return call(`${base(workspaceId)}/pages`);
+  }
+
+  /** Páginas que citam esta (painel "Mencionada em"). */
+  backlinks(workspaceId: string, pageId: string): Promise<Result<PageNode[]>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/backlinks`);
+  }
+
+  /** Sessão ao vivo aberta na página (null se não houver). */
+  currentSession(
+    workspaceId: string,
+    pageId: string,
+  ): Promise<Result<{ session: CollabSession | null }>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/session`);
+  }
+
+  /** Abre a sessão ao vivo da página (ou devolve a que já está aberta). */
+  startSession(workspaceId: string, pageId: string): Promise<Result<CollabSession>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/session`, 'POST', {});
+  }
+
+  createPage(workspaceId: string, spaceId: string, input: PageCreate): Promise<Result<PageNode>> {
+    return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/pages`, 'POST', input);
+  }
+
+  deletePage(workspaceId: string, pageId: string): Promise<Result<null>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}`, 'DELETE');
+  }
+
+  /** Página com a revisão mais recente do Staging (null se ainda não houver). */
+  staging(workspaceId: string, pageId: string): Promise<Result<StagingView>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/staging`);
+  }
+
+  /** Pede a publicação do Staging atual (o rascunho vira revisão e abre o pedido). */
+  requestPromotion(
+    workspaceId: string,
+    pageId: string,
+    input: PromotionCreate,
+  ): Promise<Result<PromotionRequest>> {
+    return call(
+      `${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/promotions`,
+      'POST',
+      input,
+    );
+  }
+
+  promotions(
+    workspaceId: string,
+    query: { status: PromotionStatus | 'all'; pageId?: string },
+  ): Promise<Result<PromotionRequest[]>> {
+    const params = new URLSearchParams({ status: query.status });
+    if (query.pageId) params.set('pageId', query.pageId);
+    return call(`${base(workspaceId)}/promotions?${params}`);
+  }
+
+  promotion(workspaceId: string, promotionId: string): Promise<Result<PromotionDetail>> {
+    return call(`${base(workspaceId)}/promotions/${encodeURIComponent(promotionId)}`);
+  }
+
+  /** Aprova, recusa ou cancela um pedido de publicação. */
+  decidePromotion(
+    workspaceId: string,
+    promotionId: string,
+    decision: 'approve' | 'reject' | 'cancel',
+    input: PromotionDecision = {},
+  ): Promise<Result<PromotionDetail>> {
+    return call(
+      `${base(workspaceId)}/promotions/${encodeURIComponent(promotionId)}/${decision}`,
+      'POST',
+      input,
+    );
+  }
+
+  /** Versão oficial da página (o navegador revalida com ETag; 304 vira a resposta guardada). */
+  production(workspaceId: string, pageId: string): Promise<Result<ProductionView>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/production`);
+  }
+
+  /** Páginas publicadas na Produção (para marcar na árvore). */
+  publishedPages(workspaceId: string): Promise<Result<PublishedPage[]>> {
+    return call(`${base(workspaceId)}/production`);
+  }
+
+  /** Índice global do workspace (tela Mapa). */
+  index(workspaceId: string): Promise<Result<WorkspaceIndex>> {
+    return call(`${base(workspaceId)}/index`);
+  }
+
+  /** Endereço do índice em Markdown (`index.md`), para baixar ou copiar para um agente de IA. */
+  indexMarkdownUrl(workspaceId: string): string {
+    return `${base(workspaceId)}/index.md`;
+  }
+
+  async indexMarkdown(workspaceId: string): Promise<Result<string>> {
+    try {
+      const response = await fetch(this.indexMarkdownUrl(workspaceId));
+      if (!response.ok)
+        return { error: serverMessage(response.status, null), status: response.status };
+      return { data: await response.text() };
+    } catch {
+      return { error: OFFLINE_ERROR };
+    }
+  }
+
+  listRevisions(workspaceId: string, pageId: string): Promise<Result<RevisionSummary[]>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/revisions`);
+  }
+
+  /** Diff do Markdown entre revisões (`from` null = página vazia; `to` null = a mais recente). */
+  diff(
+    workspaceId: string,
+    pageId: string,
+    from: string | null,
+    to: string | null,
+  ): Promise<Result<RevisionDiff>> {
+    const query = new URLSearchParams();
+    if (from) query.set('from', from);
+    if (to) query.set('to', to);
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/diff?${query}`);
+  }
+
+  /** O que uma sessão ao vivo mudou (do início dela até o rascunho salvo). */
+  sessionDiff(workspaceId: string, sessionId: string): Promise<Result<SessionDiff>> {
+    return call(`${base(workspaceId)}/sessions/${encodeURIComponent(sessionId)}/diff`);
+  }
+
+  revision(workspaceId: string, pageId: string, revisionId: string): Promise<Result<Revision>> {
+    return call(
+      `${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/revisions/${encodeURIComponent(revisionId)}`,
+    );
+  }
+
+  /** Log de auditoria do workspace (ou da página, com `pageId`), mais recentes primeiro. */
+  activity(workspaceId: string, query: Partial<ActivityQuery>): Promise<Result<AuditEvent[]>> {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined) params.set(key, String(value));
+    }
+    return call(`${base(workspaceId)}/activity?${params}`);
+  }
+
+  /** Salvamento manual: gera uma revisão imutável. 409 se outra pessoa salvou antes. */
+  saveRevision(
+    workspaceId: string,
+    pageId: string,
+    input: RevisionCreate,
+  ): Promise<Result<Revision>> {
+    return call(
+      `${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/revisions`,
+      'POST',
+      input,
+    );
+  }
+}
+
+const base = (workspaceId: string) => `/api/workspaces/${encodeURIComponent(workspaceId)}`;
+
+// 400 e 409 trazem mensagens em pt-BR do server; os outros status viram mensagens simples daqui.
+async function call<T>(url: string, method = 'GET', body?: unknown): Promise<Result<T>> {
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (response.status === 204) return { data: null as T };
+    const payload = (await response.json().catch(() => null)) as unknown;
+    if (response.ok) return { data: payload as T };
+    return { error: serverMessage(response.status, payload), status: response.status };
+  } catch {
+    return { error: OFFLINE_ERROR };
+  }
+}
+
+/** Sem resposta do server (rede caiu, VPN desligada, server fora). */
+export const OFFLINE_ERROR = 'Sem conexão com o servidor. Confira a internet e tente de novo.';
+
+/** Mensagens para quem não é técnico: o que aconteceu e o que fazer. */
+const STATUS_MESSAGES: Record<number, string> = {
+  401: 'Sua sessão terminou. Recarregue a página e entre de novo.',
+  403: 'Você não tem permissão para isso neste workspace. Peça acesso a um admin.',
+  404: 'Não encontramos o que você procura. Pode ter sido excluído ou movido.',
+  413: 'O conteúdo ficou grande demais para salvar de uma vez. Divida em mais de uma página.',
+  429: 'Muitas tentativas seguidas. Espere um pouco e tente de novo.',
+};
+
+function serverMessage(status: number, payload: unknown): string {
+  if (status !== 400 && status !== 409) return STATUS_MESSAGES[status] ?? GENERIC_ERROR;
+  const message = (payload as { message?: unknown } | null)?.message;
+  if (Array.isArray(message) && typeof message[0] === 'string') return message[0];
+  return typeof message === 'string' ? message : GENERIC_ERROR;
+}

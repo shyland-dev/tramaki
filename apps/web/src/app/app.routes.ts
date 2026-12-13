@@ -1,0 +1,99 @@
+import type { Routes } from '@angular/router';
+import { authGuard, guestGuard } from './auth/guards';
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./auth/login').then((m) => m.Login),
+    title: 'Entrar · Tramaki',
+  },
+  {
+    path: 'signup',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./auth/signup').then((m) => m.Signup),
+    title: 'Criar conta · Tramaki',
+  },
+  {
+    path: 'offline',
+    loadComponent: () => import('./pwa/offline').then((m) => m.Offline),
+    title: 'Sem conexão · Tramaki',
+  },
+  {
+    path: '',
+    canActivate: [authGuard],
+    loadComponent: () => import('./shell/shell').then((m) => m.Shell),
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./home/home').then((m) => m.Home),
+        title: 'Tramaki',
+      },
+      {
+        path: 'invite/:id',
+        loadComponent: () => import('./workspaces/invite').then((m) => m.Invite),
+        title: 'Convite · Tramaki',
+      },
+      {
+        path: 'w/:slug',
+        loadComponent: () => import('./workspaces/workspace-layout').then((m) => m.WorkspaceLayout),
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('./workspaces/workspace-pages').then((m) => m.WorkspacePages),
+            title: 'Workspace · Tramaki',
+          },
+          {
+            path: 'p/:pageId',
+            loadComponent: () => import('./workspaces/page-editor').then((m) => m.PageEditor),
+            canDeactivate: [
+              (component: import('./workspaces/page-editor').PageEditor) =>
+                component.confirmLeave(),
+            ],
+            title: 'Página · Tramaki',
+          },
+          {
+            path: 'p/:pageId/prod',
+            loadComponent: () =>
+              import('./production/page-production').then((m) => m.PageProduction),
+            title: 'Produção · Tramaki',
+          },
+          {
+            path: 'p/:pageId/history',
+            loadComponent: () => import('./production/page-history').then((m) => m.PageHistory),
+            title: 'Histórico · Tramaki',
+          },
+          {
+            path: 'map',
+            loadComponent: () => import('./map/workspace-map').then((m) => m.WorkspaceMap),
+            title: 'Mapa · Tramaki',
+          },
+          {
+            path: 'activity',
+            loadComponent: () =>
+              import('./workspaces/workspace-activity').then((m) => m.WorkspaceActivity),
+            title: 'Atividade · Tramaki',
+          },
+          {
+            path: 'publish',
+            loadComponent: () => import('./promotions/promotion-list').then((m) => m.PromotionList),
+            title: 'Publicações · Tramaki',
+          },
+          {
+            path: 'publish/:promotionId',
+            loadComponent: () =>
+              import('./promotions/promotion-detail').then((m) => m.PromotionDetail),
+            title: 'Pedido de publicação · Tramaki',
+          },
+          {
+            path: 'members',
+            loadComponent: () => import('./workspaces/members').then((m) => m.Members),
+            title: 'Membros · Tramaki',
+          },
+        ],
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

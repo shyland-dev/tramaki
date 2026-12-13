@@ -1,0 +1,219 @@
+import { tryGetCurrentAuthEndpointContext } from '@better-auth/core/context';
+import { schema, type Db } from '@tramaki/db';
+import { workspaceSlugSchema } from '@tramaki/shared';
+import { APIError, betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { organization } from 'better-auth/plugins/organization';
+import { recordAudit, type Actor } from '../audit/audit.js';
+import type { Env } from '../config.js';
+import type { Mailer } from '../mail/mailer.js';
+import { workspaceAc, workspaceRoles } from './workspace-roles.js';
+
+// Providers sociais só entram quando o id e o segredo estão no ambiente.
+function socialProviders(env: Env) {
+  return {
+    ...(env.GITHUB_CLIENT_ID &&
+      env.GITHUB_CLIENT_SECRET && {
+        github: { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET },
+      }),
+    ...(env.GOOGLE_CLIENT_ID &&
+      env.GOOGLE_CLIENT_SECRET && {
+        google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
+      }),
+    ...(env.MICROSOFT_CLIENT_ID &&
+      env.MICROSOFT_CLIENT_SECRET && {
+        microsoft: {
+          clientId: env.MICROSOFT_CLIENT_ID,
+          clientSecret: env.MICROSOFT_CLIENT_SECRET,
+          tenantId: env.MICROSOFT_TENANT_ID ?? 'common',
+        },
+      }),
+  };
+}
+
+/** Quem fez a requisição atual do Better Auth (os hooks da organização não recebem a sessão). */
+function currentActor(fallback?: { id: string; name: string }): Actor {
+  const user = tryGetCurrentAuthEndpointContext()?.context.session?.user ?? fallback;
+  return user
+    ? { type: 'user', id: user.id, name: user.name }
+    : { type: 'system', id: null, name: 'Sistema' };
+}
+
+export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
+  // Membros, convites e o próprio workspace passam pelo plugin organization: a auditoria fica nos hooks.
+  const audit = (
+    input: Omit<Parameters<typeof recordAudit>[1], 'actor'>,
+    fallback?: { id: string; name: string },
+  ) => recordAudit(db, { ...input, actor: currentActor(fallback) });
+
+  return betterAuth({
+    appName: 'Tramaki',
+    baseURL: env.PUBLIC_URL,
+    basePath: '/api/auth',
+    secret: env.BETTER_AUTH_SECRET,
+    trustedOrigins: [env.PUBLIC_URL],
+    database: drizzleAdapter(db, { provider: 'pg', schema }),
+    emailAndPassword: {
+      enabled: true,
+      // Sem SMTP não há como confirmar o email (ADR 0004).
+      requireEmailVerification: Boolean(mailer),
+      ...(mailer && {
+        sendResetPassword: async ({ user, url }) => {
+          await mailer.send({
+            to: user.email,
+            subject: 'Tramaki: redefinir senha',
+            text: `Para criar uma senha nova, abra: ${url}\n\nSe você não pediu, ignore este email.`,
+          });
+        },
+      }),
+    },
+    ...(mailer && {
+      emailVerification: {
+        sendOnSignUp: true,
+        autoSignInAfterVerification: true,
+        sendVerificationEmail: async ({ user, url }) => {
+          await mailer.send({
+            to: user.email,
+            subject: 'Tramaki: confirme seu email',
+            text: `Para confirmar seu email, abra: ${url}`,
+          });
+        },
+      },
+    }),
+    socialProviders: socialProviders(env),
+    plugins: [
+      // Workspaces = organizations do Better Auth (ADR 0003), com tabelas e colunas renomeadas.
+      organization({
+        ac: workspaceAc,
+        roles: workspaceRoles,
+        creatorRole: 'owner',
+        schema: {
+          organization: { modelName: 'workspace' },
+          member: { fields: { organizationId: 'workspaceId' } },
+          invitation: { fields: { organizationId: 'workspaceId' } },
+          session: { fields: { activeOrganizationId: 'activeWorkspaceId' } },
+        },
+        organizationHooks: {
+          beforeCreateOrganization: async ({ organization: data }) => {
+            if (!workspaceSlugSchema.safeParse(data.slug).success) {
+              throw new APIError('BAD_REQUEST', {
+                message: 'Slug inválido',
+                code: 'INVALID_WORKSPACE_SLUG',
+              });
+            }
+          },
+          beforeUpdateOrganization: async ({ organization: data }) => {
+            if (data.slug !== undefined && !workspaceSlugSchema.safeParse(data.slug).success) {
+              throw new APIError('BAD_REQUEST', {
+                message: 'Slug inválido',
+                code: 'INVALID_WORKSPACE_SLUG',
+              });
+            }
+          },
+          // Owner só existe pela criação do workspace (ASSIGNABLE_ROLES).
+          beforeCreateInvitation: async ({ invitation }) => {
+            if (invitation.role === 'owner') {
+              throw new APIError('FORBIDDEN', {
+                message: 'Convite como owner não é permitido',
+                code: 'OWNER_NOT_ASSIGNABLE',
+              });
+            }
+          },
+          beforeUpdateMemberRole: async ({ newRole }) => {
+            if (newRole === 'owner') {
+              throw new APIError('FORBIDDEN', {
+                message: 'Não é possível tornar alguém owner',
+                code: 'OWNER_NOT_ASSIGNABLE',
+              });
+            }
+          },
+          afterCreateOrganization: async ({ organization: created, user }) => {
+            await audit(
+              {
+                workspaceId: created.id,
+                action: 'workspace.created',
+                target: { type: 'workspace', id: created.id, label: created.name },
+              },
+              user,
+            );
+          },
+          afterUpdateOrganization: async ({ organization: updated }) => {
+            if (!updated) return;
+            await audit({
+              workspaceId: updated.id,
+              action: 'workspace.updated',
+              target: { type: 'workspace', id: updated.id, label: updated.name },
+            });
+          },
+          afterCreateInvitation: async ({ invitation }) => {
+            await audit({
+              workspaceId: invitation.organizationId,
+              action: 'invitation.created',
+              target: { type: 'invitation', id: invitation.id, label: invitation.email },
+              data: { role: invitation.role },
+            });
+          },
+          afterCancelInvitation: async ({ invitation }) => {
+            await audit({
+              workspaceId: invitation.organizationId,
+              action: 'invitation.canceled',
+              target: { type: 'invitation', id: invitation.id, label: invitation.email },
+            });
+          },
+          afterRejectInvitation: async ({ invitation, user }) => {
+            await audit(
+              {
+                workspaceId: invitation.organizationId,
+                action: 'invitation.rejected',
+                target: { type: 'invitation', id: invitation.id, label: invitation.email },
+              },
+              user,
+            );
+          },
+          afterAcceptInvitation: async ({ invitation, member, user }) => {
+            await audit(
+              {
+                workspaceId: invitation.organizationId,
+                action: 'member.joined',
+                target: { type: 'member', id: member.id, label: user.name },
+                data: { role: member.role, email: user.email },
+              },
+              user,
+            );
+          },
+          afterUpdateMemberRole: async ({ member, previousRole, user }) => {
+            await audit({
+              workspaceId: member.organizationId,
+              action: 'member.role_changed',
+              target: { type: 'member', id: member.id, label: user.name },
+              data: { from: previousRole, to: member.role },
+            });
+          },
+          afterRemoveMember: async ({ member, user }) => {
+            // Sair do workspace também passa por aqui: o ator é o próprio membro.
+            const actor = currentActor();
+            await recordAudit(db, {
+              workspaceId: member.organizationId,
+              actor,
+              action: actor.id === user.id ? 'member.left' : 'member.removed',
+              target: { type: 'member', id: member.id, label: user.name },
+              data: { role: member.role },
+            });
+          },
+        },
+        // Sem SMTP o convite não é enviado: o admin copia o link na tela de membros (ADR 0004).
+        ...(mailer && {
+          sendInvitationEmail: async ({ id, email, inviter, organization: workspace }) => {
+            await mailer.send({
+              to: email,
+              subject: `Tramaki: convite para ${workspace.name}`,
+              text: `${inviter.user.name} convidou você para o workspace ${workspace.name}.\n\nPara aceitar, abra: ${env.PUBLIC_URL}/invite/${id}`,
+            });
+          },
+        }),
+      }),
+    ],
+  });
+}
+
+export type Auth = ReturnType<typeof createAuth>;

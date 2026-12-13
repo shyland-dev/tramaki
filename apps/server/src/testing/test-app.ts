@@ -1,0 +1,90 @@
+import { randomBytes } from 'node:crypto';
+import type { INestApplication } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { createDb, type Db } from '@tramaki/db';
+import { AppModule } from '../app.module.js';
+import { createAuth } from '../auth/auth.js';
+import { authConfig } from '../auth/auth-config.js';
+import { loadEnv } from '../config.js';
+
+export const ORIGIN = 'http://localhost';
+/** Segredo do collab nos testes (a rota interna de fechar sessão é testada com ele). */
+export const TEST_COLLAB_SECRET = randomBytes(32).toString('hex');
+export const hasDatabase = Boolean(process.env.DATABASE_URL);
+
+export interface TestApp {
+  app: INestApplication;
+  db: Db;
+  url: string;
+  /** Requisição JSON com Origin confiável e, se passado, o cookie de sessão. */
+  request(
+    method: string,
+    path: string,
+    options?: { body?: unknown; cookie?: string },
+  ): Promise<Response>;
+  /** Cria um usuário com email único e devolve o cookie da sessão. */
+  signUp(name?: string, email?: string): Promise<{ cookie: string; email: string; userId: string }>;
+  close(): Promise<void>;
+}
+
+export const uniqueEmail = (prefix = 'user') =>
+  `${prefix}-${randomBytes(6).toString('hex')}@example.com`;
+
+// Sobe o server inteiro numa porta livre, com o Postgres de DATABASE_URL.
+// As migrations são aplicadas uma vez no globalSetup (src/testing/global-setup.ts).
+export async function createTestApp(): Promise<TestApp> {
+  const env = loadEnv({
+    ...process.env,
+    BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
+    COLLAB_SECRET: TEST_COLLAB_SECRET,
+    PUBLIC_URL: ORIGIN,
+  });
+  const db = createDb(env.DATABASE_URL);
+  const auth = createAuth(env, db, undefined);
+  const app = await NestFactory.create(
+    AppModule.forRoot({
+      auth,
+      authConfig: authConfig(env, false),
+      db,
+      collabSecret: env.COLLAB_SECRET,
+    }),
+    {
+      bodyParser: false,
+      logger: false,
+    },
+  );
+  app.setGlobalPrefix('api');
+  await app.listen(0);
+  const url = (await app.getUrl()).replace('[::1]', 'localhost');
+
+  const request: TestApp['request'] = (method, path, { body, cookie } = {}) =>
+    fetch(`${url}${path}`, {
+      method,
+      headers: {
+        Origin: ORIGIN,
+        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(cookie && { cookie }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+
+  return {
+    app,
+    db,
+    url,
+    request,
+    async signUp(name = 'Pessoa', email = uniqueEmail()) {
+      const response = await request('POST', '/api/auth/sign-up/email', {
+        body: { name, email, password: 'senha-segura-123' },
+      });
+      if (!response.ok) throw new Error(`sign-up falhou: ${response.status}`);
+      const cookie = response.headers
+        .getSetCookie()
+        .map((c) => c.split(';')[0])
+        .join('; ');
+      const { user } = (await response.json()) as { user: { id: string } };
+      return { cookie, email, userId: user.id };
+    },
+    close: () => app.close(),
+  };
+}

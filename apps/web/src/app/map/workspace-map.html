@@ -1,0 +1,161 @@
+@if (index(); as data) {
+  <p class="intro">
+    O mapa de tudo neste workspace: cada página com o resumo, os assuntos e as ligações. Use "Copiar
+    para IA" para dar o contexto inteiro a um agente.
+  </p>
+
+  <div class="toolbar">
+    <p class="totals shy-small">
+      <span
+        ><strong>{{ data.totals.spaces }}</strong> spaces</span
+      >
+      <span
+        ><strong>{{ data.totals.pages }}</strong> páginas</span
+      >
+      <span
+        ><strong>{{ data.totals.links }}</strong> ligações</span
+      >
+      <span
+        ><strong>{{ data.totals.published }}</strong> na Produção</span
+      >
+    </p>
+    <div class="actions">
+      <button
+        shyButton
+        type="button"
+        class="tramaki-compact"
+        title="Copiar o índice em Markdown para um agente de IA"
+        [disabled]="copying()"
+        (click)="copyForAi()"
+      >
+        <shy-icon slot="start" name="robot" />
+        <span class="tramaki-wide-label">Copiar para IA</span>
+      </button>
+      @if (markdownUrl(); as url) {
+        <a
+          shyButton
+          variant="outline"
+          intent="neutral"
+          class="tramaki-compact"
+          title="Baixar index.md"
+          [href]="url"
+          download="index.md"
+        >
+          <shy-icon slot="start" name="download" />
+          <span class="tramaki-wide-label">Baixar index.md</span>
+        </a>
+      }
+    </div>
+  </div>
+
+  <label class="shy-sr-only" for="map-search">Buscar no mapa</label>
+  <input
+    shyInput
+    id="map-search"
+    type="search"
+    placeholder="Buscar páginas e assuntos"
+    [ngModel]="query()"
+    (ngModelChange)="query.set($event)"
+  />
+
+  @if (matches(); as found) {
+    <p class="shy-small muted" aria-live="polite">
+      {{ found.length }} {{ found.length === 1 ? 'página encontrada' : 'páginas encontradas' }}
+    </p>
+    <ul class="flat">
+      @for (page of found; track page.id) {
+        <li>
+          <ng-container *ngTemplateOutlet="card; context: { $implicit: page, showPath: true }" />
+        </li>
+      }
+    </ul>
+  } @else if (spaces().length) {
+    @for (view of spaces(); track view.space.id) {
+      <section class="space" [attr.aria-label]="'Space ' + view.space.name">
+        <h2 class="space-title shy-h5"><shy-icon name="folder2-open" /> {{ view.space.name }}</h2>
+        @if (view.space.description) {
+          <p class="shy-small muted">{{ view.space.description }}</p>
+        }
+        @if (view.tree.length) {
+          <ul class="tree">
+            <ng-container *ngTemplateOutlet="nodes; context: { $implicit: view.tree }" />
+          </ul>
+        } @else {
+          <p class="shy-small muted">Sem páginas.</p>
+        }
+      </section>
+    }
+  } @else {
+    <shy-empty-state icon="diagram-3" heading="O mapa está vazio">
+      Crie um space e as primeiras páginas na aba Páginas.
+    </shy-empty-state>
+  }
+} @else {
+  <shy-skeleton variant="text" />
+  <shy-skeleton variant="text" />
+}
+
+<ng-template #nodes let-list>
+  @for (node of list; track node.id) {
+    <li class="node">
+      <ng-container *ngTemplateOutlet="card; context: { $implicit: node, showPath: false }" />
+      @if (node.children.length) {
+        <details class="children" open>
+          <summary class="shy-small">
+            {{ node.children.length }}
+            {{ node.children.length === 1 ? 'subpágina' : 'subpáginas' }}
+          </summary>
+          <ul class="tree">
+            <ng-container *ngTemplateOutlet="nodes; context: { $implicit: node.children }" />
+          </ul>
+        </details>
+      }
+    </li>
+  }
+</ng-template>
+
+<ng-template #card let-page let-showPath="showPath">
+  <article class="card">
+    <header class="card-header">
+      <a class="card-title tramaki-touch" [routerLink]="link(page.id)">{{ page.title }}</a>
+      @if (page.production; as production) {
+        <shy-badge intent="success" size="sm">Produção #{{ production.revisionNumber }}</shy-badge>
+      } @else {
+        <shy-badge size="sm">Só rascunho</shy-badge>
+      }
+    </header>
+    @if (showPath) {
+      <p class="path shy-small">{{ page.path }}</p>
+    }
+    <p class="summary">{{ page.summary || 'Página vazia.' }}</p>
+    @if (page.headings.length) {
+      <ul class="topics" aria-label="Assuntos">
+        @for (heading of page.headings; track $index) {
+          <li class="shy-small">{{ heading.text }}</li>
+        }
+      </ul>
+    }
+    @if (page.linksTo.length || page.linkedFrom.length) {
+      <p class="links shy-small">
+        @if (page.linksTo.length) {
+          <span>
+            <shy-icon name="box-arrow-up-right" />
+            Cita:
+            @for (id of page.linksTo; track id; let last = $last) {
+              <a [routerLink]="link(id)">{{ title(id) }}</a>{{ last ? '' : ', ' }}
+            }
+          </span>
+        }
+        @if (page.linkedFrom.length) {
+          <span>
+            <shy-icon name="link-45deg" />
+            Citada por:
+            @for (id of page.linkedFrom; track id; let last = $last) {
+              <a [routerLink]="link(id)">{{ title(id) }}</a>{{ last ? '' : ', ' }}
+            }
+          </span>
+        }
+      </p>
+    }
+  </article>
+</ng-template>

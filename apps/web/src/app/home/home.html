@@ -1,0 +1,85 @@
+<section class="shy-container page">
+  <header class="banner tramaki-hero">
+    <p class="eyebrow">Sua wiki</p>
+    <h1 class="shy-h2">Olá, {{ auth.user()?.name }}</h1>
+    <p class="subtitle">Escolha um workspace para continuar de onde parou.</p>
+  </header>
+
+  <div class="heading">
+    <h2 class="shy-h4">Seus workspaces</h2>
+    @if (list()?.length && !showForm()) {
+      <button shyButton type="button" variant="soft" (click)="showForm.set(true)">
+        <shy-icon slot="start" name="plus-lg" />
+        Criar novo workspace
+      </button>
+    }
+  </div>
+
+  @if (loadError(); as message) {
+    <shy-alert intent="danger">{{ message }}</shy-alert>
+  } @else if (list() === null) {
+    <shy-skeleton variant="rect" />
+  } @else if (empty() && !showForm()) {
+    <shy-empty-state icon="journal-text" heading="Nenhum workspace ainda">
+      Um workspace reúne pessoas, spaces e páginas da wiki.
+      <button slot="action" shyButton type="button" (click)="showForm.set(true)">
+        Criar workspace
+      </button>
+    </shy-empty-state>
+  } @else {
+    <ul class="shy-grid list">
+      @for (workspace of list(); track workspace.id) {
+        <li>
+          <a class="workspace" [routerLink]="['/w', workspace.slug]">
+            <span class="monogram" aria-hidden="true">{{ initial(workspace.name) }}</span>
+            <span class="info">
+              <span class="name">{{ workspace.name }}</span>
+              <span class="slug shy-small">/w/{{ workspace.slug }}</span>
+            </span>
+            <shy-icon class="arrow" name="arrow-right" />
+          </a>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (showForm()) {
+    <shy-card class="create" [elevation]="2">
+      <h2 slot="header" class="shy-h5">Novo workspace</h2>
+      @if (createError(); as message) {
+        <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
+      }
+      <form class="shy-stack" [formGroup]="form" (ngSubmit)="create()" novalidate>
+        <shy-form-field label="Nome" error="Informe o nome (até 80 caracteres).">
+          <input shyInput type="text" formControlName="name" required maxlength="80" />
+        </shy-form-field>
+        <shy-form-field
+          label="Endereço"
+          hint="Aparece na URL: /w/endereco"
+          error="Use de 2 a 48 caracteres: letras minúsculas, números e hífens."
+        >
+          <input
+            shyInput
+            type="text"
+            formControlName="slug"
+            required
+            maxlength="48"
+            (input)="onSlugInput()"
+          />
+        </shy-form-field>
+        <div class="shy-cluster actions">
+          <button
+            shyButton
+            type="button"
+            variant="ghost"
+            intent="neutral"
+            (click)="showForm.set(false)"
+          >
+            Cancelar
+          </button>
+          <button shyButton type="submit" [loading]="creating()">Criar</button>
+        </div>
+      </form>
+    </shy-card>
+  }
+</section>

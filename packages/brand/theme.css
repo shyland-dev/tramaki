@@ -1,0 +1,191 @@
+/*
+ * Identidade visual do Tramaki, direção "Fio de Jade" (issue #33).
+ * Carregar DEPOIS de @shyland-dev/ui/styles/index.css: sobrescreve as escalas primitivas da lib
+ * (os componentes seguem usando os tokens semânticos) e adiciona os tokens --tramaki-*.
+ * Contraste conferido (WCAG AA): branco sobre primary-600 4.76:1; primary-400 sobre o fundo escuro 9.25:1.
+ */
+:root {
+  /* Jade: cor principal. */
+  --shy-primary-50: #ecfdf8;
+  --shy-primary-100: #cff8ec;
+  --shy-primary-200: #a3efd9;
+  --shy-primary-300: #69dfc1;
+  --shy-primary-400: #2fc9a4;
+  --shy-primary-500: #13ab89;
+  --shy-primary-600: #0a826a;
+  --shy-primary-700: #0a6a57;
+  --shy-primary-800: #0b5547;
+  --shy-primary-900: #0b463b;
+  --shy-primary-950: #03271f;
+
+  /* Neutros levemente esverdeados, para a interface inteira respirar a mesma cor. */
+  --shy-neutral-50: #f5faf8;
+  --shy-neutral-100: #e8f1ee;
+  --shy-neutral-200: #d3dfdb;
+  --shy-neutral-300: #bccac5;
+  --shy-neutral-400: #97a6a1;
+  --shy-neutral-500: #74837e;
+  --shy-neutral-600: #586661;
+  --shy-neutral-700: #434f4b;
+  --shy-neutral-800: #27312e;
+  --shy-neutral-850: #1c2522;
+  --shy-neutral-900: #121a18;
+  --shy-neutral-950: #060f0d;
+
+  /* Âmbar: destaque (o "fio" que atravessa a trama). */
+  --tramaki-accent-200: #ffe2b0;
+  --tramaki-accent-300: #ffd27a;
+  --tramaki-accent-400: #ffb23e;
+  --tramaki-accent-500: #f59a0b;
+  --tramaki-accent-700: #a35c00;
+  --tramaki-accent: var(--tramaki-accent-400);
+  --tramaki-on-accent: var(--shy-neutral-950);
+  --tramaki-accent-text: var(--tramaki-accent-400);
+
+  --shy-gradient-brand: linear-gradient(
+    135deg,
+    var(--shy-primary-600) 0%,
+    var(--shy-primary-800) 100%
+  );
+  /* Fundo das áreas de marca (login, banners): jade profundo puxando para o âmbar no canto. */
+  --tramaki-gradient-hero: linear-gradient(
+    150deg,
+    #043a30 0%,
+    var(--shy-primary-700) 50%,
+    var(--shy-primary-500) 85%,
+    var(--tramaki-accent-500) 130%
+  );
+  /* O "fio": linha jade → âmbar usada como assinatura sob cabeçalhos. */
+  --tramaki-gradient-thread: linear-gradient(
+    90deg,
+    var(--shy-primary-400) 0%,
+    var(--shy-primary-300) 55%,
+    var(--tramaki-accent-400) 100%
+  );
+  /* Versão do fio para texto (título com gradiente): mais escura no tema claro. */
+  --tramaki-gradient-ink: var(--tramaki-gradient-thread);
+  --tramaki-thread-size: calc(var(--shy-responsive-unit) * 1);
+  /* Padrão de ícones da @shyland-dev/ui (gerado por scripts/build-pattern.mjs). */
+  --tramaki-pattern: url('/brand/pattern.svg');
+  --tramaki-pattern-width: calc(var(--shy-responsive-unit) * 144);
+  --tramaki-pattern-height: calc(var(--shy-responsive-unit) * 72);
+}
+
+:root[data-theme='light'] {
+  --tramaki-accent-text: var(--tramaki-accent-700);
+  --tramaki-gradient-ink: linear-gradient(
+    90deg,
+    var(--shy-primary-600) 0%,
+    var(--shy-primary-700) 55%,
+    var(--tramaki-accent-700) 100%
+  );
+}
+
+/* Área de marca: gradiente jade com o padrão de ícones por cima. Texto sempre claro. */
+.tramaki-hero {
+  background-color: var(--shy-primary-800);
+  background-image: var(--tramaki-pattern), var(--tramaki-gradient-hero);
+  background-size:
+    var(--tramaki-pattern-width) var(--tramaki-pattern-height),
+    100% 100%;
+  background-repeat: repeat, no-repeat;
+  background-position:
+    0 0,
+    0 0;
+  color: #fff;
+}
+
+/* Títulos e textos dentro da área de marca herdam o branco, nos dois temas. */
+.tramaki-hero :is(h1, h2, h3, h4, h5, h6, p) {
+  color: inherit;
+}
+
+/* Assinatura: o fio jade → âmbar sob um título. */
+.tramaki-thread {
+  display: block;
+  inline-size: 100%;
+  block-size: var(--tramaki-thread-size);
+  border-start-start-radius: var(--shy-radius-full);
+  border-start-end-radius: var(--shy-radius-full);
+  border-end-start-radius: var(--shy-radius-full);
+  border-end-end-radius: var(--shy-radius-full);
+  background-image: var(--tramaki-gradient-thread);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tramaki-hero {
+    animation-name: tramaki-drift;
+    animation-duration: 90s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+}
+
+/* O padrão desliza devagar na diagonal, como um tecido em movimento. */
+@keyframes tramaki-drift {
+  from {
+    background-position:
+      0 0,
+      0 0;
+  }
+  to {
+    background-position:
+      var(--tramaki-pattern-width) var(--tramaki-pattern-height),
+      0 0;
+  }
+}
+
+/*
+ * Telas compactas (celular em pé, proporção até 3:5): botões só com ícone.
+ * O texto continua no DOM (só para leitor de tela), então segue sendo o nome acessível do botão.
+ * Tablet, notebook e desktop mostram o texto. Sem px: a consulta usa só a proporção da tela.
+ */
+@media (max-aspect-ratio: 3/5) {
+  .tramaki-wide-label {
+    position: absolute;
+    inline-size: calc(var(--shy-responsive-unit) * 0.5);
+    block-size: calc(var(--shy-responsive-unit) * 0.5);
+    margin-block-start: calc(var(--shy-responsive-unit) * -0.5);
+    margin-block-end: calc(var(--shy-responsive-unit) * -0.5);
+    margin-inline-start: calc(var(--shy-responsive-unit) * -0.5);
+    margin-inline-end: calc(var(--shy-responsive-unit) * -0.5);
+    padding-block-start: 0;
+    padding-block-end: 0;
+    padding-inline-start: 0;
+    padding-inline-end: 0;
+    overflow-x: hidden;
+    overflow-y: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  /* Botão com ícone e .tramaki-wide-label: vira quadrado no modo compacto. */
+  .tramaki-compact {
+    --shy-button-pad-x: var(--shy-space-3);
+    --shy-button-gap: 0;
+  }
+}
+
+/*
+ * Alvo de toque: links e botões "link" que são itens de lista ou ações de uma linha (não links no
+ * meio do texto) ganham a altura mínima de toque da lib (~44 px) quando o ponteiro é o dedo.
+ * No mouse nada muda.
+ */
+@media (pointer: coarse) {
+  /* O seletor com [data-variant] vence o `min-block-size: 0` que a lib põe no botão "link". */
+  .tramaki-touch,
+  [shyButton].tramaki-touch[data-variant] {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--shy-size-touch-target);
+  }
+
+  /* Botão ou link só com ícone (modo compacto): quadrado com o alvo mínimo de toque. */
+  .tramaki-compact,
+  [shyButton].tramaki-compact[data-size] {
+    justify-content: center;
+    min-inline-size: var(--shy-size-touch-target);
+    min-block-size: var(--shy-size-touch-target);
+  }
+}

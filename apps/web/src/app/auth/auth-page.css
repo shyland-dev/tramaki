@@ -1,0 +1,39 @@
+/* Conteúdo das telas de login e cadastro (a moldura fica em auth-frame.css). */
+:host {
+  display: block;
+}
+
+shy-alert {
+  margin-block-end: var(--shy-space-4);
+}
+
+h1 {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-2);
+}
+
+.thread {
+  inline-size: calc(var(--shy-responsive-unit) * 24);
+  margin-block-end: var(--shy-space-3);
+}
+
+.lead {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-8);
+  color: var(--shy-color-text-muted);
+}
+
+form {
+  --shy-stack-gap: var(--shy-space-4);
+}
+
+.divider {
+  margin-block-start: var(--shy-space-6);
+  margin-block-end: var(--shy-space-6);
+}
+
+.switch {
+  margin-block-start: var(--shy-space-8);
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+}

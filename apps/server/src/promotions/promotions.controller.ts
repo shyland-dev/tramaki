@@ -1,0 +1,102 @@
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
+import {
+  can,
+  promotionCreateSchema,
+  promotionDecisionSchema,
+  promotionListQuerySchema,
+  type PromotionDetail,
+  type PromotionRequest,
+} from '@tramaki/shared';
+import { userActor } from '../audit/audit.js';
+import { parseBody } from '../common/validation.js';
+import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
+import { PromotionsService } from './promotions.service.js';
+
+// Pedidos de publicação (Staging → Produção). Quem lê o Staging vê os pedidos; quem edita pede; só
+// reviewer/admin/owner aprova ou recusa (regra 1). Quem pediu pode cancelar o próprio pedido.
+@Controller('workspaces/:workspaceId')
+export class PromotionsController {
+  constructor(
+    private readonly access: WorkspaceAccess,
+    private readonly promotions: PromotionsService,
+  ) {}
+
+  @Get('promotions')
+  async list(
+    @Session() session: UserSession,
+    @Param('workspaceId') workspaceId: string,
+    @Query() raw: unknown,
+  ): Promise<PromotionRequest[]> {
+    await this.access.require(session.user.id, workspaceId, 'staging:read');
+    return this.promotions.list(workspaceId, parseBody(promotionListQuerySchema, raw));
+  }
+
+  @Get('promotions/:promotionId')
+  async get(
+    @Session() session: UserSession,
+    @Param('workspaceId') workspaceId: string,
+    @Param('promotionId') promotionId: string,
+  ): Promise<PromotionDetail> {
+    await this.access.require(session.user.id, workspaceId, 'staging:read');
+    return this.promotions.get(workspaceId, promotionId);
+  }
+
+  @Post('pages/:pageId/promotions')
+  async request(
+    @Session() session: UserSession,
+    @Param('workspaceId') workspaceId: string,
+    @Param('pageId') pageId: string,
+    @Body() body: unknown,
+  ): Promise<PromotionRequest> {
+    await this.access.require(session.user.id, workspaceId, 'promotion:request');
+    const input = parseBody(promotionCreateSchema, body ?? {});
+    return this.promotions.request(workspaceId, pageId, userActor(session.user), input.message);
+  }
+
+  @Post('promotions/:promotionId/approve')
+  @HttpCode(200)
+  async approve(
+    @Session() session: UserSession,
+    @Param('workspaceId') workspaceId: string,
+    @Param('promotionId') promotionId: string,
+    @Body() body: unknown,
+  ): Promise<PromotionDetail> {
+    await this.access.require(session.user.id, workspaceId, 'promotion:approve');
+    const input = parseBody(promotionDecisionSchema, body ?? {});
+    return this.promotions.approve(
+      workspaceId,
+      promotionId,
+      userActor(session.user),
+      input.comment,
+    );
+  }
+
+  @Post('promotions/:promotionId/reject')
+  @HttpCode(200)
+  async reject(
+    @Session() session: UserSession,
+    @Param('workspaceId') workspaceId: string,
+    @Param('promotionId') promotionId: string,
+    @Body() body: unknown,
+  ): Promise<PromotionDetail> {
+    await this.access.require(session.user.id, workspaceId, 'promotion:approve');
+    const input = parseBody(promotionDecisionSchema, body ?? {});
+    return this.promotions.reject(workspaceId, promotionId, userActor(session.user), input.comment);
+  }
+
+  @Post('promotions/:promotionId/cancel')
+  @HttpCode(200)
+  async cancel(
+    @Session() session: UserSession,
+    @Param('workspaceId') workspaceId: string,
+    @Param('promotionId') promotionId: string,
+  ): Promise<PromotionDetail> {
+    const role = await this.access.require(session.user.id, workspaceId, 'promotion:request');
+    const requester = await this.promotions.requesterOf(workspaceId, promotionId);
+    // Cancelar o pedido de outra pessoa é decisão de revisor.
+    if (requester !== session.user.id && !can(role, 'promotion:approve'))
+      await this.access.require(session.user.id, workspaceId, 'promotion:approve');
+    return this.promotions.cancel(workspaceId, promotionId, userActor(session.user));
+  }
+}

@@ -1,0 +1,203 @@
+@if (error(); as message) {
+  <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
+}
+
+@if (spaces(); as list) {
+  <div class="layout">
+    <nav class="spaces" aria-label="Spaces">
+      <h2 class="shy-h6 label">Spaces</h2>
+      <ul class="space-list">
+        @for (space of list; track space.id) {
+          <li>
+            <button
+              type="button"
+              class="space tramaki-touch"
+              [class.active]="space.id === selectedId()"
+              [attr.aria-current]="space.id === selectedId() ? 'true' : null"
+              (click)="select(space)"
+            >
+              {{ space.name }}
+            </button>
+          </li>
+        }
+      </ul>
+      @if (canWrite()) {
+        @if (creatingSpace()) {
+          <form class="inline-form" (ngSubmit)="createSpace()">
+            <input
+              shyInput
+              name="spaceName"
+              [(ngModel)]="spaceName"
+              placeholder="Nome do space"
+              aria-label="Nome do space"
+              maxlength="80"
+            />
+            <button shyButton class="tramaki-compact" type="submit" size="sm" [loading]="busy()">
+              <shy-icon slot="start" name="check-lg" />
+              <span class="tramaki-wide-label">Criar space</span>
+            </button>
+            <button
+              shyButton
+              class="tramaki-compact"
+              type="button"
+              size="sm"
+              variant="ghost"
+              intent="neutral"
+              (click)="creatingSpace.set(false)"
+            >
+              <shy-icon slot="start" name="x-lg" />
+              <span class="tramaki-wide-label">Cancelar</span>
+            </button>
+          </form>
+        } @else {
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            variant="outline"
+            class="tramaki-compact"
+            title="Criar novo space"
+            (click)="creatingSpace.set(true)"
+          >
+            <shy-icon slot="start" name="folder-plus" />
+            <span class="tramaki-wide-label">Criar novo space</span>
+          </button>
+        }
+      }
+    </nav>
+
+    <section class="pages" aria-live="polite">
+      @if (selected(); as space) {
+        <h2 class="shy-h4 space-title">{{ space.name }}</h2>
+        @if (space.description) {
+          <p class="muted">{{ space.description }}</p>
+        }
+        @if (canWrite()) {
+          <form class="inline-form" (ngSubmit)="createPage(null)">
+            <input
+              shyInput
+              name="rootTitle"
+              [(ngModel)]="rootTitle"
+              placeholder="Título da nova página"
+              aria-label="Título da nova página"
+              maxlength="160"
+            />
+            <button shyButton class="tramaki-compact" type="submit" size="sm" [loading]="busy()">
+              <shy-icon slot="start" name="file-earmark-plus" />
+              <span class="tramaki-wide-label">Criar página</span>
+            </button>
+          </form>
+        }
+        @if (pages() === null) {
+          <shy-skeleton variant="text" />
+        } @else if (tree().length) {
+          <ul class="tree" [attr.aria-label]="'Páginas de ' + space.name">
+            <ng-container
+              [ngTemplateOutlet]="nodes"
+              [ngTemplateOutletContext]="{ $implicit: tree() }"
+            />
+          </ul>
+        } @else {
+          <shy-empty-state icon="journal-text" heading="Nenhuma página neste space">
+            @if (canWrite()) {
+              Crie a primeira página acima.
+            } @else {
+              Ainda não há páginas.
+            }
+          </shy-empty-state>
+        }
+      } @else {
+        <shy-empty-state icon="journal-text" heading="Nenhum space ainda">
+          @if (canWrite()) {
+            Spaces agrupam páginas por assunto. Crie o primeiro em "Novo space".
+          } @else {
+            Quem edita o workspace ainda não criou spaces.
+          }
+        </shy-empty-state>
+      }
+    </section>
+  </div>
+} @else if (!error()) {
+  <shy-skeleton variant="text" />
+}
+
+<ng-template #nodes let-list>
+  @for (page of list; track page.id) {
+    <li class="node">
+      <div class="row">
+        <a
+          class="title tramaki-touch"
+          [routerLink]="['/w', current.detail()?.slug, 'p', page.id]"
+          >{{ page.title }}</a
+        >
+        <span class="slug shy-small">/{{ page.slug }}</span>
+        @if (published().get(page.id); as number) {
+          <a
+            class="published shy-small tramaki-touch tramaki-compact"
+            [routerLink]="['/w', current.detail()?.slug, 'p', page.id, 'prod']"
+            [attr.title]="'Na Produção: revisão #' + number"
+          >
+            <shy-icon name="globe2" />
+            <span class="tramaki-wide-label">Na Produção</span>
+          </a>
+        }
+        @if (canWrite()) {
+          <span class="actions">
+            <button
+              shyButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              intent="neutral"
+              class="tramaki-compact"
+              [attr.aria-label]="'Nova subpágina em ' + page.title"
+              [attr.title]="'Nova subpágina em ' + page.title"
+              (click)="startChild(page)"
+            >
+              <shy-icon slot="start" name="plus-lg" />
+              <span class="tramaki-wide-label">Nova subpágina</span>
+            </button>
+            <button
+              shyButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              intent="danger"
+              class="tramaki-compact"
+              [attr.aria-label]="'Excluir página ' + page.title"
+              [attr.title]="'Excluir página ' + page.title"
+              (click)="remove(page)"
+            >
+              <shy-icon slot="start" name="trash3" />
+              <span class="tramaki-wide-label">Excluir página</span>
+            </button>
+          </span>
+        }
+      </div>
+      @if (addingUnder() === page.id) {
+        <form class="inline-form child-form" (ngSubmit)="createPage(page.id)">
+          <input
+            shyInput
+            name="childTitle"
+            [(ngModel)]="childTitle"
+            placeholder="Título da subpágina"
+            [attr.aria-label]="'Título da subpágina de ' + page.title"
+            maxlength="160"
+          />
+          <button shyButton class="tramaki-compact" type="submit" size="sm" [loading]="busy()">
+            <shy-icon slot="start" name="check-lg" />
+            <span class="tramaki-wide-label">Criar subpágina</span>
+          </button>
+        </form>
+      }
+      @if (page.children.length) {
+        <ul class="tree">
+          <ng-container
+            [ngTemplateOutlet]="nodes"
+            [ngTemplateOutletContext]="{ $implicit: page.children }"
+          />
+        </ul>
+      }
+    </li>
+  }
+</ng-template>

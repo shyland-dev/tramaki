@@ -1,0 +1,82 @@
+.account {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-3);
+  padding-block-end: var(--shy-space-4);
+  margin-block-end: var(--shy-space-4);
+  border-block-end-width: var(--shy-border-width);
+  border-block-end-style: solid;
+  border-block-end-color: var(--shy-color-border);
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.name {
+  font-weight: var(--shy-weight-bold);
+}
+
+.email {
+  overflow-x: hidden;
+  color: var(--shy-color-text-muted);
+  text-overflow: ellipsis;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-1);
+}
+
+.section {
+  margin-block-start: var(--shy-space-6);
+  margin-block-end: var(--shy-space-2);
+  color: var(--shy-color-text-muted);
+  font-weight: var(--shy-weight-bold);
+  letter-spacing: calc(var(--shy-responsive-unit) * 0.4);
+  text-transform: uppercase;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-3);
+  min-block-size: var(--shy-size-touch-target);
+  padding-inline-start: var(--shy-space-3);
+  padding-inline-end: var(--shy-space-3);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  color: var(--shy-color-text);
+  text-decoration-line: none;
+}
+
+.link:hover {
+  background-color: var(--shy-color-surface-raised);
+}
+
+.link:focus-visible {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+  outline-offset: var(--shy-focus-ring-offset);
+}
+
+.monogram {
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--shy-responsive-unit) * 9);
+  block-size: calc(var(--shy-responsive-unit) * 9);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  background-image: var(--tramaki-gradient-hero);
+  color: #fff;
+  font-size: var(--shy-text-sm);
+  font-weight: var(--shy-weight-bold);
+}

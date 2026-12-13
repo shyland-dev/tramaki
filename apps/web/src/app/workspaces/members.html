@@ -1,0 +1,121 @@
+@if (current.detail(); as workspace) {
+  <h2 class="shy-h4">Membros ({{ workspace.members.length }})</h2>
+  <ul class="members">
+    @for (member of workspace.members; track member.id) {
+      <li class="member">
+        <shy-avatar [name]="member.user.name" [src]="member.user.image ?? undefined" />
+        <span class="who">
+          <span
+            >{{ member.user.name }}
+            @if (isSelf(member)) {
+              (você)
+            }
+          </span>
+          <span class="email shy-small">{{ member.user.email }}</span>
+        </span>
+        @if (manage() && member.role !== 'owner' && !isSelf(member)) {
+          <shy-select
+            class="role-select"
+            [options]="roleOptions"
+            [value]="member.role"
+            (valueChange)="changeRole(member, $event)"
+            [label]="'Papel de ' + member.user.name"
+          />
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="danger"
+            class="tramaki-compact"
+            [attr.aria-label]="'Remover ' + member.user.name"
+            [attr.title]="'Remover ' + member.user.name"
+            (click)="remove(member)"
+          >
+            <shy-icon slot="start" name="person-x" />
+            <span class="tramaki-wide-label">Remover do workspace</span>
+          </button>
+        } @else {
+          <span class="role shy-small">{{ roleLabel(member.role) }}</span>
+        }
+      </li>
+    }
+  </ul>
+
+  @if (manage()) {
+    <shy-card class="invite" [elevation]="1">
+      <h2 slot="header" class="shy-h5">Convidar pessoa</h2>
+      @if (inviteError(); as message) {
+        <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
+      }
+      @if (lastLink(); as link) {
+        <shy-alert intent="success" heading="Convite criado">
+          Envie este link para a pessoa (vale 48 horas): <code class="link">{{ link }}</code>
+          <button
+            slot="action"
+            shyButton
+            type="button"
+            size="sm"
+            variant="outline"
+            intent="success"
+            (click)="copy(link)"
+          >
+            Copiar link
+          </button>
+        </shy-alert>
+      }
+      <form class="invite-form" [formGroup]="form" (ngSubmit)="invite()" novalidate>
+        <shy-form-field class="email-field" label="Email" error="Informe um email válido.">
+          <input shyInput type="email" formControlName="email" autocomplete="off" required />
+        </shy-form-field>
+        <shy-form-field label="Papel">
+          <shy-select [options]="roleOptions" formControlName="role" />
+        </shy-form-field>
+        <button shyButton type="submit" [loading]="inviting()">
+          <shy-icon slot="start" name="send" />
+          Convidar
+        </button>
+      </form>
+    </shy-card>
+
+    @if (pending().length) {
+      <h2 class="shy-h5">Convites pendentes</h2>
+      <ul class="members">
+        @for (invitation of pending(); track invitation.id) {
+          <li class="member">
+            <span class="who">
+              <span>{{ invitation.email }}</span>
+              <span class="email shy-small">{{ roleLabel(invitation.role) }}</span>
+            </span>
+            <button
+              shyButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              intent="neutral"
+              class="tramaki-compact"
+              [attr.title]="'Copiar link do convite de ' + invitation.email"
+              (click)="copy(link(invitation.id))"
+            >
+              <shy-icon slot="start" name="clipboard" />
+              <span class="tramaki-wide-label">Copiar link do convite</span>
+            </button>
+            <button
+              shyButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              intent="danger"
+              class="tramaki-compact"
+              [attr.title]="'Cancelar convite de ' + invitation.email"
+              (click)="cancel(invitation.id)"
+            >
+              <shy-icon slot="start" name="x-lg" />
+              <span class="tramaki-wide-label">Cancelar convite</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  }
+}

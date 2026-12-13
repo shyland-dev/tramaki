@@ -1,0 +1,80 @@
+h2 {
+  margin-block-start: var(--shy-space-6);
+  margin-block-end: var(--shy-space-3);
+}
+
+.members {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-2);
+  padding-inline-start: 0;
+  margin-block-start: 0;
+  margin-block-end: 0;
+  list-style-type: none;
+}
+
+.member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--shy-space-3);
+  row-gap: var(--shy-space-2);
+  padding-block-start: var(--shy-space-3);
+  padding-block-end: var(--shy-space-3);
+  padding-inline-start: var(--shy-space-3);
+  padding-inline-end: var(--shy-space-3);
+  border-width: var(--shy-border-width);
+  border-style: solid;
+  border-color: var(--shy-color-border);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-inline-size: calc(var(--shy-responsive-unit) * 80);
+}
+
+.email,
+.role {
+  color: var(--shy-color-text-muted);
+}
+
+.role-select {
+  inline-size: calc(var(--shy-responsive-unit) * 70);
+}
+
+.invite {
+  display: block;
+  margin-block-start: var(--shy-space-8);
+}
+
+.invite h2 {
+  margin-block-start: 0;
+  margin-block-end: 0;
+}
+
+.invite-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  column-gap: var(--shy-space-3);
+  row-gap: var(--shy-space-3);
+  margin-block-start: var(--shy-space-4);
+}
+
+.email-field {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: calc(var(--shy-responsive-unit) * 120);
+}
+
+.link {
+  overflow-wrap: anywhere;
+}

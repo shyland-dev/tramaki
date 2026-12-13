@@ -1,0 +1,69 @@
+.header {
+  display: flex;
+  flex-grow: 1;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--shy-space-6);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  text-decoration-line: none;
+}
+
+/* Toque: o logo também é um alvo (volta ao início). */
+@media (pointer: coarse) {
+  .brand {
+    min-block-size: var(--shy-size-touch-target);
+  }
+}
+
+.brand:focus-visible {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+  outline-offset: var(--shy-focus-ring-offset);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-5);
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+}
+
+.user-name {
+  white-space: nowrap;
+}
+
+.menu-button {
+  display: none;
+}
+
+/* Tablet em pé: só o avatar (o nome fica no title), para o cabeçalho caber numa linha. */
+@media (max-aspect-ratio: 4/5) {
+  .user-name {
+    display: none;
+  }
+}
+
+/* Compacto (celular em pé): conta e sair vão para o painel do hambúrguer; o tema fica só com ícones. */
+@media (max-aspect-ratio: 3/5) {
+  .header-actions {
+    column-gap: var(--shy-space-2);
+  }
+
+  .wide {
+    display: none;
+  }
+
+  .menu-button {
+    display: inline-flex;
+  }
+}

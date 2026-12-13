@@ -1,0 +1,163 @@
+# CI: lint, formatação, testes e build em todo PR, E2E (Playwright), Lighthouse da landing e build das imagens Docker multi-arch.
+# Em push na staging (merge do PR dev → staging), com tudo verde, chama o deploy do staging no Pi.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, staging, prod]
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  # Só PR cancela a execução anterior: um push na staging nunca interrompe um deploy no meio.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    name: Lint, test e build
+    runs-on: ubuntu-latest
+    # Postgres para os testes de integração (server, regras de domínio).
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_USER: tramaki
+          POSTGRES_PASSWORD: tramaki
+          POSTGRES_DB: tramaki
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tramaki -d tramaki"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://tramaki:tramaki@localhost:5432/tramaki
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Usa a versão do campo packageManager do package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm test
+      - run: pnpm build
+
+      # Deploy do staging (infra/): compose válido com o .env de exemplo e scripts sem avisos do shellcheck.
+      - name: Infra do staging
+        run: |
+          IMAGE_TAG=0000000000000000000000000000000000000000 docker compose -f infra/compose.staging.yaml --env-file infra/env.staging.example config -q
+          shellcheck infra/*.sh
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_USER: tramaki
+          POSTGRES_PASSWORD: tramaki
+          POSTGRES_DB: tramaki
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tramaki -d tramaki"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://tramaki:tramaki@localhost:5432/tramaki
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      # O Playwright sobe o server e o collab a partir do dist, e o web pelo ng serve.
+      - run: pnpm build:packages
+      - run: pnpm --filter @tramaki/server --filter @tramaki/collab build
+      - run: pnpm --filter @tramaki/e2e exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-test-results
+          path: e2e/test-results/
+          retention-days: 7
+
+  lighthouse:
+    name: Lighthouse (landing)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --filter @tramaki/landing
+      - run: pnpm --filter @tramaki/landing build
+      # Mínimo de 95 em performance, acessibilidade, boas práticas e SEO (lighthouserc.json).
+      # Usa o Chrome que já vem no runner ubuntu-latest.
+      - run: pnpm --filter @tramaki/landing lighthouse
+
+  docker:
+    name: Imagem ${{ matrix.image }} (amd64 + arm64)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: server
+            dockerfile: docker/node.Dockerfile
+            build-args: APP=server
+          - image: collab
+            dockerfile: docker/node.Dockerfile
+            build-args: APP=collab
+          - image: web
+            dockerfile: docker/web.Dockerfile
+            build-args: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Só valida o build; publicar imagens fica para o deploy (Fase 3).
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          build-args: ${{ matrix.build-args }}
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  # Deploy do staging (issue #42). Reutilizável e chamado daqui, e não por workflow_run: o workflow_run
+  # só dispara com o arquivo na branch padrão (prod), e assim o deploy espera os jobs acima ficarem verdes.
+  deploy-staging:
+    name: Deploy staging
+    needs: [quality, e2e, lighthouse, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/deploy-staging.yml
+    secrets: inherit

@@ -1,0 +1,134 @@
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import {
+  AlertComponent,
+  BadgeComponent,
+  ButtonComponent,
+  EmptyStateComponent,
+  SkeletonComponent,
+  SnackbarService,
+} from '@shyland-dev/ui';
+import {
+  REVISION_ORIGIN_LABELS,
+  type DiffLine,
+  type PageNode,
+  type Revision,
+  type RevisionSummary,
+} from '@tramaki/shared';
+import { formatDate } from '../promotions/promotion-format';
+import { RevisionDiffView } from '../revisions/revision-diff';
+import { CurrentWorkspace } from '../workspaces/current-workspace';
+import { WikiService } from '../workspaces/wiki.service';
+import { DocumentView } from './document-view';
+import { PageViews } from './page-views';
+
+type Opened =
+  | { id: string; mode: 'diff'; lines: DiffLine[] | null }
+  | { id: string; mode: 'content'; revision: Revision | null };
+
+// /w/:slug/p/:pageId/history: todas as revisões da página (imutáveis), de onde vieram, quem fez, qual
+// está na Produção, o que cada uma mudou e o texto completo de qualquer versão.
+@Component({
+  selector: 'app-page-history',
+  imports: [
+    DocumentView,
+    PageViews,
+    RevisionDiffView,
+    AlertComponent,
+    BadgeComponent,
+    ButtonComponent,
+    EmptyStateComponent,
+    SkeletonComponent,
+  ],
+  templateUrl: './page-history.html',
+  styleUrl: './page-history.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PageHistory {
+  protected readonly current = inject(CurrentWorkspace);
+  private readonly wiki = inject(WikiService);
+  private readonly snackbar = inject(SnackbarService);
+
+  /** Vem da rota (`withComponentInputBinding`). */
+  readonly pageId = input.required<string>();
+
+  protected readonly page = signal<PageNode | null>(null);
+  protected readonly revisions = signal<RevisionSummary[] | null>(null);
+  protected readonly productionId = signal<string | null>(null);
+  protected readonly pages = signal<PageNode[]>([]);
+  protected readonly opened = signal<Opened | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly origins = REVISION_ORIGIN_LABELS;
+
+  constructor() {
+    effect(() => {
+      const workspaceId = this.current.detail()?.id;
+      const pageId = this.pageId();
+      if (workspaceId) void this.load(workspaceId, pageId);
+    });
+  }
+
+  protected date(iso: string): string {
+    return formatDate(iso);
+  }
+
+  /** Abre (ou fecha) o diff com a revisão anterior. */
+  protected async showDiff(index: number): Promise<void> {
+    const list = this.revisions() ?? [];
+    const revision = list[index]!;
+    if (this.isOpen(revision.id, 'diff')) return this.opened.set(null);
+    this.opened.set({ id: revision.id, mode: 'diff', lines: null });
+    const previous = list[index + 1] ?? null;
+    const result = await this.wiki.diff(
+      this.current.detail()!.id,
+      this.pageId(),
+      previous?.id ?? null,
+      revision.id,
+    );
+    if (result.error !== undefined) {
+      this.opened.set(null);
+      this.snackbar.show(result.error, { intent: 'danger' });
+      return;
+    }
+    if (this.isOpen(revision.id, 'diff'))
+      this.opened.set({ id: revision.id, mode: 'diff', lines: result.data.lines });
+  }
+
+  /** Abre (ou fecha) o texto completo desta versão. */
+  protected async showContent(revisionId: string): Promise<void> {
+    if (this.isOpen(revisionId, 'content')) return this.opened.set(null);
+    this.opened.set({ id: revisionId, mode: 'content', revision: null });
+    const result = await this.wiki.revision(this.current.detail()!.id, this.pageId(), revisionId);
+    if (result.error !== undefined) {
+      this.opened.set(null);
+      this.snackbar.show(result.error, { intent: 'danger' });
+      return;
+    }
+    if (this.isOpen(revisionId, 'content'))
+      this.opened.set({ id: revisionId, mode: 'content', revision: result.data });
+  }
+
+  protected isOpen(revisionId: string, mode: Opened['mode']): boolean {
+    const opened = this.opened();
+    return opened?.id === revisionId && opened.mode === mode;
+  }
+
+  private async load(workspaceId: string, pageId: string): Promise<void> {
+    this.revisions.set(null);
+    this.opened.set(null);
+    const [staging, revisions, pages] = await Promise.all([
+      this.wiki.staging(workspaceId, pageId),
+      this.wiki.listRevisions(workspaceId, pageId),
+      this.wiki.listAllPages(workspaceId),
+    ]);
+    const failed = staging.error ?? revisions.error;
+    if (failed !== undefined) {
+      this.error.set(failed);
+      return;
+    }
+    this.error.set(null);
+    this.page.set(staging.data!.page);
+    this.productionId.set(staging.data!.production?.id ?? null);
+    this.pages.set(pages.data ?? []);
+    this.revisions.set(revisions.data!);
+  }
+}

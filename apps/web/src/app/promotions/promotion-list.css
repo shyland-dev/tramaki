@@ -1,0 +1,88 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-4);
+}
+
+.intro {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--shy-space-2);
+  row-gap: var(--shy-space-2);
+}
+
+.requests {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-3);
+  margin-block-start: 0;
+  margin-block-end: 0;
+  padding-inline-start: 0;
+  list-style-type: none;
+}
+
+/* Cada pedido é um cartão clicável inteiro (alvo grande no celular). */
+.request {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-1);
+  padding-block-start: var(--shy-space-4);
+  padding-block-end: var(--shy-space-4);
+  padding-inline-start: var(--shy-space-5);
+  padding-inline-end: var(--shy-space-5);
+  border-block-start-width: var(--shy-border-width);
+  border-block-end-width: var(--shy-border-width);
+  border-inline-start-width: var(--shy-border-width);
+  border-inline-end-width: var(--shy-border-width);
+  border-block-start-style: solid;
+  border-block-end-style: solid;
+  border-inline-start-style: solid;
+  border-inline-end-style: solid;
+  border-block-start-color: var(--shy-color-border);
+  border-block-end-color: var(--shy-color-border);
+  border-inline-start-color: var(--shy-color-border);
+  border-inline-end-color: var(--shy-color-border);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  background-color: var(--shy-color-surface);
+  color: var(--shy-color-text);
+  text-decoration-line: none;
+}
+
+.request:hover,
+.request:focus-visible {
+  border-block-start-color: var(--shy-color-primary);
+  border-block-end-color: var(--shy-color-primary);
+  border-inline-start-color: var(--shy-color-primary);
+  border-inline-end-color: var(--shy-color-primary);
+}
+
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--shy-space-3);
+  row-gap: var(--shy-space-1);
+}
+
+.page {
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--shy-color-text-muted);
+}
+
+.message {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
