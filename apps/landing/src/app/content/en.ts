@@ -40,8 +40,8 @@ export const EN: LandingContent = {
         text: 'Open a collaborative session on a Staging page and edit live with your team, with cursors and presence.',
       },
       {
-        title: 'Create a revision',
-        text: 'When the session ends, Tramaki stores an immutable revision. Nothing is lost and the full history is kept.',
+        title: 'Request publishing',
+        text: 'The draft saves itself. When you request publishing, it becomes an immutable revision: nothing is lost and the full history is kept.',
       },
       {
         title: 'Review and promote',
