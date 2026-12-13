@@ -25,6 +25,7 @@ readonly CADDY_SOURCE=infra/caddy/tramaki-staging.caddy
 readonly PI_IP=${PI_IP:-192.168.0.112}
 readonly DOMAINS=(staging.tramaki.com app.staging.tramaki.com)
 readonly APP_SUBNET=172.30.104.0/24
+readonly PUBLIC_SUBNET=172.30.105.0/24
 readonly PORTS=(8104 8105)
 readonly PG_ADMIN_USER=${PG_ADMIN_USER:-admin}
 readonly DB_NAME=tramaki_staging
@@ -433,13 +434,18 @@ check_general() {
   done
   local subnets
   subnets=$(docker network ls -q | xargs -r docker network inspect --format '{{.Name}} {{range .IPAM.Config}}{{.Subnet}} {{end}}')
-  # Sem grep -q no fim do pipe: com pipefail, a saída antecipada daria falso negativo.
-  # shellcheck disable=SC2143
-  if [[ -n $(grep -v "^${PROJECT}_app " <<<"$subnets" | grep -F "${APP_SUBNET%.0/24}.") ]]; then
-    warn "subnet $APP_SUBNET já usada por outra rede docker"
-  else
-    ok "subnet $APP_SUBNET livre (ou já é a do app)"
-  fi
+  local net subnet
+  for net in app public; do
+    subnet=$APP_SUBNET
+    [[ $net == public ]] && subnet=$PUBLIC_SUBNET
+    # Sem grep -q no fim do pipe: com pipefail, a saída antecipada daria falso negativo.
+    # shellcheck disable=SC2143
+    if [[ -n $(grep -v "^${PROJECT}_${net} " <<<"$subnets" | grep -F "${subnet%.0/24}.") ]]; then
+      warn "subnet $subnet já usada por outra rede docker"
+    else
+      ok "subnet $subnet livre (ou já é a da rede $net)"
+    fi
+  done
   if docker network inspect postgres_default >/dev/null 2>&1; then
     ok "rede postgres_default existe"
   else
