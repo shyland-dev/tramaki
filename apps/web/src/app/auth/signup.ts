@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  type OnInit,
+  signal,
+} from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -11,6 +18,7 @@ import {
 import type { SocialProvider } from '@tramaki/shared';
 import { AuthFrame } from './auth-frame';
 import { AuthService } from './auth.service';
+import { safeRedirect } from './guards';
 import { SocialButtons } from './social-buttons';
 
 /** Mínimo padrão do Better Auth. */
@@ -33,9 +41,14 @@ export const MIN_PASSWORD = 8;
   styleUrl: './auth-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Signup {
+export class Signup implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+
+  /** Query param `?redirect=` (ex.: volta para o convite depois do cadastro). */
+  readonly redirect = input<string>();
+  /** Query param `?email=` (vem do convite), pré-preenche o campo. */
+  readonly email = input<string>();
 
   protected readonly minPassword = MIN_PASSWORD;
   protected readonly form = inject(NonNullableFormBuilder).group({
@@ -56,6 +69,15 @@ export class Signup {
     void this.auth.config().then((config) => this.providers.set(config.socialProviders));
   }
 
+  ngOnInit(): void {
+    const email = this.email();
+    if (email) this.form.controls.email.setValue(email);
+  }
+
+  protected target(): string {
+    return safeRedirect(this.redirect());
+  }
+
   protected async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -64,14 +86,14 @@ export class Signup {
     this.submitting.set(true);
     this.error.set(null);
     const { name, email, password } = this.form.getRawValue();
-    const result = await this.auth.signUp(name.trim(), email, password);
+    const result = await this.auth.signUp(name.trim(), email, password, this.target());
     this.submitting.set(false);
     if (result.error) {
       this.error.set(result.error);
     } else if (result.verifyEmail) {
       this.verifyEmailSentTo.set(email);
     } else {
-      await this.router.navigateByUrl('/');
+      await this.router.navigateByUrl(this.target());
     }
   }
 }

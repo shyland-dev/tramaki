@@ -33,6 +33,13 @@
   }
 
   <p class="switch shy-small">
-    Ainda não tem conta? <a shyButton variant="link" routerLink="/signup">Criar conta</a>
+    Ainda não tem conta?
+    <a
+      shyButton
+      variant="link"
+      routerLink="/signup"
+      [queryParams]="{ redirect: redirect(), email: email() }"
+      >Criar conta</a
+    >
   </p>
 </app-auth-frame>

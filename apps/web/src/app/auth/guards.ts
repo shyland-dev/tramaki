@@ -16,15 +16,18 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   });
 };
 
-// Login e cadastro: quem já está logado vai direto para o app.
-export const guestGuard: CanActivateFn = async () => {
+// Login e cadastro: quem já está logado vai direto para o app (ou para o `?redirect=`).
+export const guestGuard: CanActivateFn = async (route) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   const session = await auth.ensureSession();
-  return session && session !== 'offline' ? router.createUrlTree(['/']) : true;
+  if (!session || session === 'offline') return true;
+  return router.parseUrl(safeRedirect(route.queryParamMap.get('redirect')));
 };
 
 /** Só aceita caminhos internos, para o redirect não virar open redirect. */
 export function safeRedirect(value: string | null | undefined): string {
-  return value && value.startsWith('/') && !value.startsWith('//') ? value : '/';
+  return value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\')
+    ? value
+    : '/';
 }
