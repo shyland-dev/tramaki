@@ -113,7 +113,16 @@ test.describe.serial('fluxo principal', () => {
     await page.goto(`${pageUrl}/prod`);
     await expect(page.getByText('Baixe o instalador e execute como administrador.')).toBeVisible();
     await expect(page.getByText('Requer 8 GB de RAM.')).toBeVisible();
+    await expect(page.getByText('Versão oficial', { exact: true })).toBeVisible();
     await page.goto(`${pageUrl}/history`);
     await expect(page.getByText('Na Produção')).toBeVisible();
+  });
+
+  test('sugerir edição a partir da Produção abre o rascunho no Staging', async () => {
+    const { page } = ana;
+    await page.goto(`${pageUrl}/prod`);
+    await page.getByRole('link', { name: 'Sugerir edição' }).click();
+    await expect(page).toHaveURL(pageUrl);
+    await expect(page.getByText('Ao vivo')).toBeVisible();
   });
 });
