@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <mask id="bar"><rect width="64" height="64" fill="#fff"/><rect x="24" y="8" width="16" height="50" rx="8"/></mask>
+    <mask id="stem"><rect width="64" height="64" fill="#fff"/><rect x="13" y="33" width="38" height="13" rx="6.5"/></mask>
+  </defs>
+  <!-- Ícone "maskable" da PWA: fundo sangrado e marca dentro da zona segura (círculo de 80%). -->
+  <rect width="64" height="64" fill="#0b463b"/>
+  <g transform="translate(32 33) scale(0.72) translate(-32 -33)">
+    <rect x="9" y="12" width="46" height="10" rx="5" fill="#2fc9a4" mask="url(#bar)"/>
+    <rect x="27" y="12" width="10" height="42" rx="5" fill="#ffb23e" mask="url(#stem)"/>
+    <rect x="16" y="36" width="32" height="7" rx="3.5" fill="#a3efd9"/>
+  </g>
+</svg>

@@ -52,6 +52,21 @@ describe('guards', () => {
     expect(await runGuard(authGuard)).toBe(true);
     expect(router.serializeUrl((await runGuard(guestGuard)) as UrlTree)).toBe('/');
   });
+
+  it('sem rede ou com o server fora, authGuard vai para "Sem conexão" e não marca como deslogado', async () => {
+    for (const sessionFailure of ['throw', { status: 0 }, { status: 502 }] as const) {
+      TestBed.resetTestingModule();
+      const { router, auth } = setup(fakeAuthClient({ sessionFailure }));
+      const result = await runGuard(authGuard, '/w/docs');
+      expect(router.serializeUrl(result as UrlTree)).toBe('/offline?redirect=%2Fw%2Fdocs');
+      expect(auth.user()).toBeUndefined();
+    }
+  });
+
+  it('401 do server continua sendo "sem sessão"', async () => {
+    const { router } = setup(fakeAuthClient({ sessionFailure: { status: 401 } }));
+    expect(router.serializeUrl((await runGuard(authGuard)) as UrlTree)).toBe('/login');
+  });
 });
 
 describe('AuthService', () => {

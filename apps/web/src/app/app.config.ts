@@ -1,5 +1,10 @@
-import { type ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  type ApplicationConfig,
+  isDevMode,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
 import { provideShyIcons } from '@shyland-dev/ui';
 import {
   iconArrowBarDown,
@@ -64,6 +69,7 @@ import {
   iconTypeH3,
   iconTypeItalic,
   iconTypeStrikethrough,
+  iconWifiOff,
   iconXCircle,
   iconXLg,
 } from '@shyland-dev/ui/icons';
@@ -73,6 +79,11 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
+    // PWA: app shell em cache. Só no build de produção (no `ng serve` o worker atrapalharia o reload).
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
     // Só os ícones usados no app; o catálogo completo fica fora do bundle.
     provideShyIcons(
       iconArrowBarDown,
@@ -137,6 +148,7 @@ export const appConfig: ApplicationConfig = {
       iconTypeH3,
       iconTypeItalic,
       iconTypeStrikethrough,
+      iconWifiOff,
       iconXCircle,
       iconXLg,
     ),

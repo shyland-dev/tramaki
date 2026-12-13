@@ -145,7 +145,11 @@ Ver o ADR 0009.
 
 ## 7. PWA e offline
 
-- `@angular/service-worker` para o app shell.
+- `@angular/service-worker` para o app shell, só no build de produção (`ngsw-config.json`). O JS, o CSS, o `index.html`, o manifesto e `/brand` são baixados na instalação; fontes e imagens entram no cache no primeiro uso. `/api` e `/collab` ficam fora da navegação do worker.
+- Manifesto em `apps/web/public/manifest.webmanifest`, com ícones PNG (192, 512 e maskable 512) e `apple-touch-icon` em `packages/brand/assets`, gerados a partir do `favicon.svg` e do `icon-maskable.svg` (render no Chromium).
+- O nginx serve `ngsw-worker.js`, `ngsw.json`, `safety-worker.js` e o manifesto com `no-cache`; sem isso o app não perceberia um deploy novo.
+- Versão nova: aviso "Atualizar" (recarrega na hora que a pessoa escolher). Queda de rede: aviso fixo até a conexão voltar.
+- Sem rede ao abrir, o `authGuard` manda para a tela "Sem conexão" (`/offline`) em vez do login: falha de rede ou 5xx não é "deslogado".
 - Produção disponível offline (IndexedDB) nos spaces marcados.
 - Sessões exigem conexão no MVP. Edição offline de Staging com `y-indexeddb` fica para fase futura.
 

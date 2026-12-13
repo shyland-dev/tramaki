@@ -23,15 +23,20 @@ export class AuthService {
   /** `undefined` enquanto a sessão não foi carregada; `null` sem sessão. */
   readonly user = signal<CurrentUser | null | undefined>(undefined);
 
-  /** Carrega a sessão uma vez (os guards chamam antes de cada navegação). */
-  async ensureSession(): Promise<CurrentUser | null> {
+  /**
+   * Carrega a sessão uma vez (os guards chamam antes de cada navegação). Sem resposta do server
+   * (sem rede ou server fora), devolve `'offline'` e não grava nada: isso não é "deslogado", e a
+   * próxima navegação tenta de novo.
+   */
+  async ensureSession(): Promise<CurrentUser | null | 'offline'> {
     const current = this.user();
     if (current !== undefined) return current;
     try {
-      const { data } = await this.client.getSession();
+      const { data, error } = await this.client.getSession();
+      if (error && unreachable(error.status)) return 'offline';
       this.user.set(data?.user ?? null);
     } catch {
-      this.user.set(null);
+      return 'offline';
     }
     return this.user() ?? null;
   }
@@ -85,4 +90,9 @@ export class AuthService {
     await this.client.signOut();
     this.user.set(null);
   }
+}
+
+/** Sem status HTTP (falha de rede) ou erro do próprio server: a sessão não pôde ser conferida. */
+function unreachable(status: number | undefined): boolean {
+  return !status || status >= 500;
 }
