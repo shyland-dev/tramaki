@@ -92,16 +92,17 @@ pnpm --filter @tramaki/landing lighthouse   # precisa de Chrome; exige nota mín
 
 ## Self-host
 
+Guia completo, com domínio próprio, HTTPS, backup e atualização: [docs/self-host.md](docs/self-host.md) ([English](docs/self-host.en.md)).
+
 ```zsh
 cp .env.example .env
-# Defina no .env: POSTGRES_PASSWORD (openssl rand -hex 24), BETTER_AUTH_SECRET e COLLAB_SECRET (openssl rand -hex 32 cada)
-# e PUBLIC_URL (endereço pelo qual o Tramaki é acessado)
-docker compose up -d --build
+# Defina no .env: TRAMAKI_VERSION, PUBLIC_URL (https://wiki.empresa.com), POSTGRES_PASSWORD (openssl rand -hex 24),
+# BETTER_AUTH_SECRET e COLLAB_SECRET (openssl rand -hex 32 cada)
+docker compose up -d                                          # atrás do seu proxy reverso
+docker compose -f compose.yaml -f compose.caddy.yaml up -d    # ou com HTTPS automático (TRAMAKI_DOMAIN no .env)
 ```
 
-O web usa a porta de `WEB_PORT` (8080 se a variável não existir; o `.env.example` traz 4200, a mesma do dev). Imagens para `linux/amd64` e `linux/arm64`.
-
-O server aplica as migrations do banco ao subir. Login social e email (SMTP) são opcionais: veja o `.env.example`.
+As imagens (`linux/amd64` e `linux/arm64`) vêm do GHCR, publicadas a cada release (ADR 0011). Para compilar do código: `docker compose -f compose.yaml -f compose.build.yaml up -d --build`.
 
 ## Documentação
 

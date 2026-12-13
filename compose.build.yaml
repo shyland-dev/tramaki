@@ -1,0 +1,22 @@
+# Compila as imagens a partir do código, em vez de baixar do GHCR (desenvolvimento ou versão sem release).
+# Uso: docker compose -f compose.yaml -f compose.build.yaml up -d --build
+services:
+  server:
+    image: tramaki-server:local
+    build:
+      context: .
+      dockerfile: docker/node.Dockerfile
+      args:
+        APP: server
+  collab:
+    image: tramaki-collab:local
+    build:
+      context: .
+      dockerfile: docker/node.Dockerfile
+      args:
+        APP: collab
+  web:
+    image: tramaki-web:local
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile

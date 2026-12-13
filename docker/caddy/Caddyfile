@@ -1,0 +1,6 @@
+# Usado pelo compose.caddy.yaml. O Caddy emite e renova o certificado sozinho.
+# O WebSocket do /collab passa pelo reverse_proxy sem config extra.
+{$TRAMAKI_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:80
+}
