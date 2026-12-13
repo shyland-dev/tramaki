@@ -4,3 +4,4 @@ export * from './extensions.ts';
 export * from './markdown.ts';
 export * from './page-link.ts';
 export * from './yjs.ts';
+export * from './outline.ts';

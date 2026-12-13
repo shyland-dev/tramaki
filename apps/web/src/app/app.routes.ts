@@ -60,6 +60,11 @@ export const routes: Routes = [
             title: 'Histórico · Tramaki',
           },
           {
+            path: 'map',
+            loadComponent: () => import('./map/workspace-map').then((m) => m.WorkspaceMap),
+            title: 'Mapa · Tramaki',
+          },
+          {
             path: 'activity',
             loadComponent: () =>
               import('./workspaces/workspace-activity').then((m) => m.WorkspaceActivity),

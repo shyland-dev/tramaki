@@ -58,19 +58,19 @@ export interface PageNode {
   position: number;
 }
 
-export interface PageTreeNode extends PageNode {
-  children: PageTreeNode[];
-}
+/** Nó da árvore: a página (com o que mais ela carregar, ex.: dados do índice) e os filhos. */
+export type TreeNode<T extends PageNode> = T & { children: TreeNode<T>[] };
+export type PageTreeNode = TreeNode<PageNode>;
 
 /** Monta a árvore a partir da lista plana; filhos de pais ausentes sobem para a raiz. */
-export function buildPageTree(pages: PageNode[]): PageTreeNode[] {
-  const nodes = new Map(pages.map((p) => [p.id, { ...p, children: [] as PageTreeNode[] }]));
-  const roots: PageTreeNode[] = [];
+export function buildPageTree<T extends PageNode>(pages: T[]): TreeNode<T>[] {
+  const nodes = new Map(pages.map((p) => [p.id, { ...p, children: [] as TreeNode<T>[] }]));
+  const roots: TreeNode<T>[] = [];
   for (const node of nodes.values()) {
     const parent = node.parentId ? nodes.get(node.parentId) : undefined;
     (parent ? parent.children : roots).push(node);
   }
-  const sort = (list: PageTreeNode[]) => {
+  const sort = (list: TreeNode<T>[]) => {
     list.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title, 'pt-BR'));
     for (const n of list) sort(n.children);
   };

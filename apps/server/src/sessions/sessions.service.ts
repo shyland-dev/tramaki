@@ -231,6 +231,7 @@ export class SessionsService {
         editorIds: collabSession.editorIds,
         startMd: collabSession.startMd,
         contentMd: collabSession.contentMd,
+        contentJson: collabSession.contentJson,
       });
     if (!claimed) return { changed: false };
     const { workspaceId, pageId } = claimed;
@@ -240,6 +241,9 @@ export class SessionsService {
     const changed = added + removed > 0;
     const editors = await this.people(claimed.editorIds);
     const page = await this.wiki.getPage(workspaceId, pageId).catch(() => null);
+    // Links do rascunho já valem para "Mencionada em" e para o índice, sem esperar a publicação.
+    if (changed && claimed.contentJson && page)
+      await this.revisions.syncLinks(workspaceId, pageId, claimed.contentJson);
     await recordAudit(this.db, {
       workspaceId,
       actor: { type: 'system', id: null, name: 'Sessão ao vivo' },

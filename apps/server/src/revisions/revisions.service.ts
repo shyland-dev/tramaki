@@ -23,7 +23,7 @@ import {
   toMarkdown,
   withPageLinkLabels,
 } from '@tramaki/shared/editor';
-import { recordAudit, type Actor } from '../audit/audit.js';
+import { recordAudit, type Actor, type DbOrTx } from '../audit/audit.js';
 import { DB } from '../db/db.token.js';
 import { WikiService } from '../pages/wiki.service.js';
 
@@ -133,6 +133,35 @@ export class RevisionsService {
     return { ...toSummary(row), content: row.content as DocumentJson, contentMd: row.contentMd };
   }
 
+  /**
+   * Refaz os links da página a partir de um documento (ex.: o rascunho salvo ao fechar a sessão ao
+   * vivo), para os backlinks e o índice refletirem o Staging sem esperar uma revisão.
+   */
+  async syncLinks(workspaceId: string, pageId: string, content: unknown): Promise<void> {
+    let parsed: ReturnType<typeof parseDocument>;
+    try {
+      parsed = parseDocument(content);
+    } catch {
+      return;
+    }
+    const targets = await this.linkTargets(workspaceId, parsed);
+    await this.db.transaction((tx) => writeLinks(tx, workspaceId, pageId, targets));
+  }
+
+  /**
+   * Páginas citadas pelo documento. Só valem páginas deste workspace (nunca vaza título de outro). O
+   * rótulo vira o título atual; link para página excluída fica com o rótulo antigo (quebrado no editor).
+   */
+  private async linkTargets(workspaceId: string, doc: ReturnType<typeof parseDocument>) {
+    const linkIds = collectPageLinks(doc);
+    return linkIds.length
+      ? this.db
+          .select({ id: page.id, title: page.title, deletedAt: page.deletedAt })
+          .from(page)
+          .where(and(eq(page.workspaceId, workspaceId), inArray(page.id, linkIds)))
+      : [];
+  }
+
   async create(input: {
     workspaceId: string;
     pageId: string;
@@ -149,15 +178,7 @@ export class RevisionsService {
     } catch {
       throw new BadRequestException('Documento inválido para o editor.');
     }
-    // Links: só valem páginas deste workspace (nunca vaza título de outro). O rótulo vira o título atual;
-    // link para página excluída fica com o rótulo antigo e aparece como quebrado no editor.
-    const linkIds = collectPageLinks(parsed);
-    const targets = linkIds.length
-      ? await this.db
-          .select({ id: page.id, title: page.title, deletedAt: page.deletedAt })
-          .from(page)
-          .where(and(eq(page.workspaceId, input.workspaceId), inArray(page.id, linkIds)))
-      : [];
+    const targets = await this.linkTargets(input.workspaceId, parsed);
     const content = withPageLinkLabels(
       parsed,
       new Map(targets.filter((t) => !t.deletedAt).map((t) => [t.id, t.title])),
@@ -211,17 +232,7 @@ export class RevisionsService {
         contentMd,
         createdBy: input.actor.id,
       });
-      // Links da página refeitos a partir desta revisão (inclui alvos excluídos, que voltam se restaurados).
-      await tx.delete(pageLink).where(eq(pageLink.sourcePageId, input.pageId));
-      const linked = targets.filter((target) => target.id !== input.pageId);
-      if (linked.length)
-        await tx.insert(pageLink).values(
-          linked.map((target) => ({
-            workspaceId: input.workspaceId,
-            sourcePageId: input.pageId,
-            targetPageId: target.id,
-          })),
-        );
+      await writeLinks(tx, input.workspaceId, input.pageId, targets);
       // Na mesma transação: não existe revisão sem o evento, nem evento sem a revisão.
       const lines = diffMarkdown(head?.contentMd ?? '', contentMd);
       await recordAudit(tx, {
@@ -243,4 +254,21 @@ export class RevisionsService {
     });
     return (await this.get(input.workspaceId, input.pageId, id))!;
   }
+}
+
+/** Links da página refeitos (inclui alvos excluídos, que voltam se restaurados; sem link para si mesma). */
+async function writeLinks(
+  tx: DbOrTx,
+  workspaceId: string,
+  pageId: string,
+  targets: { id: string }[],
+): Promise<void> {
+  await tx.delete(pageLink).where(eq(pageLink.sourcePageId, pageId));
+  const linked = targets.filter((target) => target.id !== pageId);
+  if (linked.length)
+    await tx
+      .insert(pageLink)
+      .values(
+        linked.map((target) => ({ workspaceId, sourcePageId: pageId, targetPageId: target.id })),
+      );
 }
