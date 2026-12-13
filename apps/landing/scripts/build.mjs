@@ -1,7 +1,7 @@
-// Build da landing: injeta a URL canônica do site, faz preload da fonte e gera sitemap.xml e robots.txt.
+// Build da landing: injeta a URL canônica do site e gera sitemap.xml e robots.txt.
 // A URL vem de SITE_URL (padrão https://tramaki.com), sem barra no fim.
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PAGES } from './pages.mjs';
 
@@ -19,16 +19,6 @@ if (result.status !== 0) process.exit(result.status ?? 1);
 const outDir = join(import.meta.dirname, '..', 'dist', 'landing', 'browser');
 const today = new Date().toISOString().slice(0, 10);
 const url = (path) => `${siteUrl}${path}`;
-
-// A fonte da lib usa font-display: swap; sem preload ela chega tarde e desloca o hero (CLS).
-const fonts = readdirSync(join(outDir, 'media')).filter((f) => f.endsWith('.woff2'));
-const preload = fonts
-  .map((f) => `<link rel="preload" href="/media/${f}" as="font" type="font/woff2" crossorigin>`)
-  .join('');
-for (const page of PAGES) {
-  const file = join(outDir, page.path, 'index.html');
-  writeFileSync(file, readFileSync(file, 'utf8').replace('</head>', `${preload}</head>`));
-}
 
 // Cada página lista as versões nos outros idiomas (hreflang), como pede o Google.
 const alternates = PAGES.map(
