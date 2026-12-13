@@ -116,7 +116,7 @@ check_env() {
   fi
   if [[ -f $ENV_FILE ]]; then
     ok ".env existe ($(stat -c '%U %a' "$ENV_FILE"))"
-    if grep -q '__GERADO__' "$ENV_FILE"; then warn ".env com valores __GERADO__ pendentes"; fi
+    if grep -q '^[A-Z_]*=__GERADO__$' "$ENV_FILE"; then warn ".env com valores __GERADO__ pendentes"; fi
   else
     todo ".env não existe"
   fi
