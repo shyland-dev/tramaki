@@ -46,6 +46,7 @@ pnpm lint
 pnpm format:check
 pnpm test
 pnpm build
+pnpm test:e2e   # se mexeu em fluxo de tela; ver "Testes E2E" no README
 ```
 
 Na descrição do PR, explique o que muda, justifique qualquer dependência nova e diga como validar.
