@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { GENERIC_ERROR } from '../auth/auth-errors';
-import { WikiService } from './wiki.service';
+import { OFFLINE_ERROR, WikiService } from './wiki.service';
 
 describe('WikiService', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -31,6 +31,19 @@ describe('WikiService', () => {
     expect((await service.createPage('w1', 's1', { title: '' })).error).toBe('Informe o título.');
     respond(500, { message: 'detalhe interno' });
     expect((await service.listSpaces('w1')).error).toBe(GENERIC_ERROR);
+  });
+
+  it('explica 403, 404 e falta de rede em linguagem simples', async () => {
+    const service = TestBed.inject(WikiService);
+    respond(403, { message: 'Forbidden' });
+    expect((await service.listSpaces('w1')).error).toContain('não tem permissão');
+    respond(404, { message: 'Not Found' });
+    expect((await service.listSpaces('w1')).error).toContain('Não encontramos');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))),
+    );
+    expect((await service.listSpaces('w1')).error).toBe(OFFLINE_ERROR);
   });
 
   it('exclusão (204) devolve sucesso sem corpo', async () => {

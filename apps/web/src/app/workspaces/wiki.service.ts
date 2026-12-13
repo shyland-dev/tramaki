@@ -148,10 +148,11 @@ export class WikiService {
   async indexMarkdown(workspaceId: string): Promise<Result<string>> {
     try {
       const response = await fetch(this.indexMarkdownUrl(workspaceId));
-      if (!response.ok) return { error: GENERIC_ERROR, status: response.status };
+      if (!response.ok)
+        return { error: serverMessage(response.status, null), status: response.status };
       return { data: await response.text() };
     } catch {
-      return { error: GENERIC_ERROR };
+      return { error: OFFLINE_ERROR };
     }
   }
 
@@ -208,7 +209,7 @@ export class WikiService {
 
 const base = (workspaceId: string) => `/api/workspaces/${encodeURIComponent(workspaceId)}`;
 
-// 400 e 409 trazem mensagens em pt-BR do server; o resto vira a mensagem genérica.
+// 400 e 409 trazem mensagens em pt-BR do server; os outros status viram mensagens simples daqui.
 async function call<T>(url: string, method = 'GET', body?: unknown): Promise<Result<T>> {
   try {
     const response = await fetch(url, {
@@ -221,12 +222,24 @@ async function call<T>(url: string, method = 'GET', body?: unknown): Promise<Res
     if (response.ok) return { data: payload as T };
     return { error: serverMessage(response.status, payload), status: response.status };
   } catch {
-    return { error: GENERIC_ERROR };
+    return { error: OFFLINE_ERROR };
   }
 }
 
+/** Sem resposta do server (rede caiu, VPN desligada, server fora). */
+export const OFFLINE_ERROR = 'Sem conexão com o servidor. Confira a internet e tente de novo.';
+
+/** Mensagens para quem não é técnico: o que aconteceu e o que fazer. */
+const STATUS_MESSAGES: Record<number, string> = {
+  401: 'Sua sessão terminou. Recarregue a página e entre de novo.',
+  403: 'Você não tem permissão para isso neste workspace. Peça acesso a um admin.',
+  404: 'Não encontramos o que você procura. Pode ter sido excluído ou movido.',
+  413: 'O conteúdo ficou grande demais para salvar de uma vez. Divida em mais de uma página.',
+  429: 'Muitas tentativas seguidas. Espere um pouco e tente de novo.',
+};
+
 function serverMessage(status: number, payload: unknown): string {
-  if (status !== 400 && status !== 409) return GENERIC_ERROR;
+  if (status !== 400 && status !== 409) return STATUS_MESSAGES[status] ?? GENERIC_ERROR;
   const message = (payload as { message?: unknown } | null)?.message;
   if (Array.isArray(message) && typeof message[0] === 'string') return message[0];
   return typeof message === 'string' ? message : GENERIC_ERROR;
