@@ -1,0 +1,108 @@
+# Staging no Raspberry Pi (issue #42). Três containers: server, collab e web.
+# As imagens arm64 vêm do GHCR, publicadas pelo workflow "Deploy staging" com a tag do SHA (IMAGE_TAG).
+# O Postgres é o que já roda no Pi (rede externa postgres_default): nunca subir outro aqui.
+# Só o web fica exposto, em 127.0.0.1:8104; o nginx dele encaminha /api ao server e /collab ao collab.
+#
+# No Pi (pelo infra/deploy.sh): IMAGE_TAG=<sha> docker compose -f compose.yaml --project-directory /opt/tramaki-staging up
+name: tramaki-staging
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  # Logs enxutos, em arquivo pequeno com rotação.
+  logging:
+    driver: local
+    options:
+      max-size: 2m
+      max-file: '2'
+
+x-database-url: &database-url postgres://${DB_USER:?defina DB_USER no .env}:${DB_PASSWORD:?defina DB_PASSWORD no .env}@${DB_HOST:-postgres}:5432/${DB_NAME:?defina DB_NAME no .env}
+
+services:
+  server:
+    <<: *hardening
+    image: ${TRAMAKI_REGISTRY:-ghcr.io/shyland-dev}/tramaki-server:${IMAGE_TAG:?defina IMAGE_TAG}
+    environment:
+      SERVER_PORT: 3000
+      DATABASE_URL: *database-url
+      PUBLIC_URL: ${PUBLIC_URL:?defina PUBLIC_URL no .env}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?defina BETTER_AUTH_SECRET no .env}
+      COLLAB_SECRET: ${COLLAB_SECRET:?defina COLLAB_SECRET no .env}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_SECURE: ${SMTP_SECURE:-true}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/health']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      app: {}
+      postgres: {}
+    mem_limit: 384m
+
+  collab:
+    <<: *hardening
+    image: ${TRAMAKI_REGISTRY:-ghcr.io/shyland-dev}/tramaki-collab:${IMAGE_TAG:?defina IMAGE_TAG}
+    environment:
+      COLLAB_PORT: 1234
+      DATABASE_URL: *database-url
+      COLLAB_SERVER_URL: http://server:3000
+      COLLAB_SECRET: ${COLLAB_SECRET:?defina COLLAB_SECRET no .env}
+      COLLAB_CLOSE_DELAY_SECONDS: ${COLLAB_CLOSE_DELAY_SECONDS:-30}
+      COLLAB_SWEEP_MINUTES: ${COLLAB_SWEEP_MINUTES:-10}
+    networks:
+      app: {}
+      postgres: {}
+    depends_on:
+      server:
+        condition: service_healthy
+    mem_limit: 256m
+
+  web:
+    <<: *hardening
+    image: ${TRAMAKI_REGISTRY:-ghcr.io/shyland-dev}/tramaki-web:${IMAGE_TAG:?defina IMAGE_TAG}
+    # O nginx precisa gravar cache e pid, e trocar para o usuário nginx nos workers.
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
+    cap_add: [CHOWN, SETUID, SETGID]
+    ports:
+      - '127.0.0.1:${WEB_PORT:-8104}:80'
+    networks:
+      app:
+        # Rede do gateway padrão e da porta publicada.
+        gw_priority: 1
+    depends_on:
+      server:
+        condition: service_healthy
+      collab:
+        condition: service_started
+    mem_limit: 64m
+
+networks:
+  app:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.104.0/24
+          gateway: 172.30.104.1
+  postgres:
+    external: true
+    name: ${POSTGRES_NETWORK:-postgres_default}
