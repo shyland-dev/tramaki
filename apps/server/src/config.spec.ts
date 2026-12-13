@@ -27,6 +27,13 @@ describe('loadEnv', () => {
     }
   });
 
+  it('lê TRUSTED_PROXIES como lista', () => {
+    expect(loadEnv(base).TRUSTED_PROXIES).toEqual([]);
+    expect(
+      loadEnv({ ...base, TRUSTED_PROXIES: ' 127.0.0.1, 172.30.104.0/24 ,' }).TRUSTED_PROXIES,
+    ).toEqual(['127.0.0.1', '172.30.104.0/24']);
+  });
+
   it('exige DATABASE_URL', () => {
     expect(() => loadEnv({ BETTER_AUTH_SECRET: base.BETTER_AUTH_SECRET })).toThrow(/DATABASE_URL/);
   });
