@@ -40,8 +40,8 @@ export const PT_BR: LandingContent = {
         text: 'Abra uma sessão colaborativa numa página de Staging e edite com o time ao vivo, com cursores e presença.',
       },
       {
-        title: 'Gere uma revisão',
-        text: 'Ao finalizar a sessão, o Tramaki grava uma revisão imutável. Nada se perde e todo histórico fica disponível.',
+        title: 'Peça a publicação',
+        text: 'O rascunho fica salvo sozinho. Ao pedir a publicação, ele vira uma revisão imutável: nada se perde e todo o histórico fica disponível.',
       },
       {
         title: 'Revise e promova',
