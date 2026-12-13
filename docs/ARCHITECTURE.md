@@ -115,6 +115,7 @@ Ver o ADR 0009.
 - Escopo: toda rota de domínio fica sob `/api/workspaces/:workspaceId/...` e passa pelo `WorkspaceAccess` do server. Quem não é membro recebe 404; membro sem permissão, 403.
 - Spaces e páginas: a árvore usa `parent_id` (filhos de página excluída somem junto). O slug é único entre os itens não excluídos do space (índice único parcial), então excluir libera o slug. "Excluir" é soft delete (`deleted_at`) da página e de toda a subárvore; excluir um space exige `workspace:manage`.
 - Workspaces, membros e convites usam o plugin `organization` do Better Auth (ADR 0003). Sem SMTP, o admin copia o link do convite (`/invite/:id`, válido por 48 horas).
+- Email por SMTP opcional (ADR 0004). Na cloud, o envio usa o SMTP do Cloudflare Email Service a partir de `noreply@tramaki.com` (ADR 0010).
 
 ## 3. Fluxos principais
 
