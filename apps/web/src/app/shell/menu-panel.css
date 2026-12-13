@@ -32,7 +32,7 @@ nav {
 }
 
 .section {
-  margin-block-start: var(--shy-space-6);
+  margin-block-start: calc(var(--shy-responsive-unit) * 12);
   margin-block-end: var(--shy-space-2);
   color: var(--shy-color-text-muted);
   font-weight: var(--shy-weight-bold);
@@ -79,4 +79,8 @@ nav {
   color: #fff;
   font-size: var(--shy-text-sm);
   font-weight: var(--shy-weight-bold);
+}
+
+.install {
+  margin-block-start: calc(var(--shy-responsive-unit) * 12);
 }

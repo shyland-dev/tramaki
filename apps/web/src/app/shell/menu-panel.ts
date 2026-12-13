@@ -8,6 +8,7 @@ import {
   ShyOverlayRef,
 } from '@shyland-dev/ui';
 import { AuthService } from '../auth/auth.service';
+import { PwaInstall } from '../pwa/pwa-install';
 import { ThemeSwitch } from '../brand/theme-switch';
 import { WorkspaceService, type WorkspaceSummary } from '../workspaces/workspace.service';
 
@@ -49,6 +50,20 @@ import { WorkspaceService, type WorkspaceSummary } from '../workspaces/workspace
         }
       </nav>
 
+      @if (pwaInstall.mode()) {
+        <button
+          shyButton
+          type="button"
+          variant="soft"
+          class="install"
+          [block]="true"
+          (click)="install()"
+        >
+          <shy-icon slot="start" name="download" />
+          Instalar o app
+        </button>
+      }
+
       <p class="section shy-small">Tema</p>
       <app-theme-switch labels="always" />
 
@@ -73,12 +88,18 @@ export class MenuPanel {
   private readonly ref = inject(ShyOverlayRef);
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
+  protected readonly pwaInstall = inject(PwaInstall);
   protected readonly workspaces = signal<WorkspaceSummary[]>([]);
 
   constructor() {
     void inject(WorkspaceService)
       .list()
       .then((result) => this.workspaces.set(result.data ?? []));
+  }
+
+  protected async install(): Promise<void> {
+    await this.ref.close();
+    await this.pwaInstall.install();
   }
 
   protected close(): void {

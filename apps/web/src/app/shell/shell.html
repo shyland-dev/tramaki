@@ -3,6 +3,20 @@
     <a class="brand" routerLink="/" aria-label="Tramaki, início"><app-logo /></a>
     <div class="header-actions">
       <app-theme-switch />
+      @if (pwaInstall.mode()) {
+        <button
+          class="wide"
+          shyButton
+          type="button"
+          variant="ghost"
+          intent="neutral"
+          size="sm"
+          (click)="pwaInstall.install()"
+        >
+          <shy-icon slot="start" name="download" />
+          Instalar app
+        </button>
+      }
       @if (auth.user(); as user) {
         <span class="user wide" [attr.title]="user.name">
           <shy-avatar [name]="user.name" [src]="user.image ?? undefined" size="sm" />
