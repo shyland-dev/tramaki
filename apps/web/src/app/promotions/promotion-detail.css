@@ -81,8 +81,15 @@
 }
 
 @media (max-aspect-ratio: 3/5) {
+  /* Celular: "Voltar" e o status na primeira linha; o título com a largura toda embaixo. */
   .back {
     flex-basis: auto;
+    margin-inline-end: auto;
+  }
+
+  .heading {
+    order: 1;
+    flex-basis: 100%;
   }
 
   /* Botões de decisão ocupam a largura toda: alvo grande para o dedo. */
