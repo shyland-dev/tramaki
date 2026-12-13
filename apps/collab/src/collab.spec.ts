@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { authorize, touchEditor } from './collab.ts';
+import { authorize, createCollab, touchEditor } from './collab.ts';
 
 const access = {
   sessionId: 's1',
@@ -40,5 +40,35 @@ describe('touchEditor', () => {
     expect(touchEditor([], 'ana')).toEqual(['ana']);
     expect(touchEditor(['ana', 'bia'], 'ana')).toEqual(['bia', 'ana']);
     expect(touchEditor(['ana', 'bia'], 'bia')).toEqual(['ana', 'bia']);
+  });
+});
+
+describe('sweep', () => {
+  it('agenda o fechamento das sessões sem ninguém, sem reiniciar o prazo das já agendadas', async () => {
+    vi.useFakeTimers();
+    const rows = [{ id: 's1' }, { id: 's2' }];
+    const db = { select: () => ({ from: () => ({ where: async () => rows }) }) };
+    const fetch = vi.fn(async () => new Response(null, { status: 204 }));
+    const { sweep } = createCollab({
+      db: db as never,
+      serverUrl: 'http://server:3000',
+      secret: 'x'.repeat(32),
+      port: 0,
+      closeDelayMs: 1000,
+      fetch,
+    });
+    expect(await sweep()).toBe(2);
+    await vi.advanceTimersByTimeAsync(600);
+    // Segunda varredura no meio do prazo: as duas já estão agendadas e não ganham prazo novo.
+    expect(await sweep()).toBe(0);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledWith(
+      'http://server:3000/api/internal/collab/sessions/s1/close',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    // Fechadas, saem da agenda: se o banco ainda as listasse, voltariam a ser agendadas.
+    expect(await sweep()).toBe(2);
+    vi.useRealTimers();
   });
 });
