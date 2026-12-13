@@ -36,6 +36,7 @@
                 type="button"
                 size="sm"
                 variant="link"
+                class="tramaki-touch"
                 [attr.aria-expanded]="isOpen(revision.id, 'diff')"
                 (click)="showDiff(index)"
               >
@@ -46,6 +47,7 @@
                 type="button"
                 size="sm"
                 variant="link"
+                class="tramaki-touch"
                 [attr.aria-expanded]="isOpen(revision.id, 'content')"
                 (click)="showContent(revision.id)"
               >

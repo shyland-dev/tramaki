@@ -62,6 +62,14 @@
   outline-offset: var(--shy-focus-ring-offset);
 }
 
+/* Toque: cada opção com o alvo mínimo da lib (~44 px). */
+@media (pointer: coarse) {
+  .option {
+    min-block-size: var(--shy-size-touch-target);
+    min-inline-size: var(--shy-size-touch-target);
+  }
+}
+
 /* Compacto: só o ícone, botão redondo. */
 @media (max-aspect-ratio: 3/5) {
   .option {

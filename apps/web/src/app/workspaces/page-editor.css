@@ -165,8 +165,20 @@ app-page-editor .tiptap p.is-editor-empty:first-child::before {
 
 /* Celular em retrato: folha sem moldura larga, para ganhar espaço de texto. */
 @media (max-aspect-ratio: 3/5) {
+  /* Celular: "Voltar" à esquerda e os botões à direita na primeira linha; o título ganha a
+     largura toda na linha de baixo (antes ele ficava espremido e quebrava no meio da palavra). */
   app-page-editor .back {
     flex-basis: auto;
+    margin-inline-end: auto;
+  }
+
+  app-page-editor .heading {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  app-page-editor .views {
+    order: 2;
   }
 
   app-page-editor .tiptap {

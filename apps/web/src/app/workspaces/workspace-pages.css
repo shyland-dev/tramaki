@@ -151,3 +151,10 @@
   color: var(--shy-color-success-text);
   text-decoration-line: none;
 }
+
+/* Celular em pé: o endereço da página é detalhe técnico e quebra a linha; fica só em telas largas. */
+@media (max-aspect-ratio: 3/5) {
+  .slug {
+    display: none;
+  }
+}

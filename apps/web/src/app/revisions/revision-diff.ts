@@ -10,7 +10,8 @@ import type { DiffLine } from '@tramaki/shared';
       <span class="removed">−{{ removed() }} {{ removed() === 1 ? 'linha' : 'linhas' }}</span>
     </p>
     @if (changed()) {
-      <ol class="lines" [attr.aria-label]="label()">
+      <!-- Rolável: tabindex para quem usa só teclado conseguir rolar o diff. -->
+      <ol class="lines" tabindex="0" [attr.aria-label]="label()">
         @for (line of lines(); track $index) {
           <li [class]="line.type">
             <span class="sign" aria-hidden="true">{{ signs[line.type] }}</span>

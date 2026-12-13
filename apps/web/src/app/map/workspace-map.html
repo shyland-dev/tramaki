@@ -72,7 +72,7 @@
   } @else if (spaces().length) {
     @for (view of spaces(); track view.space.id) {
       <section class="space" [attr.aria-label]="'Space ' + view.space.name">
-        <h3 class="space-title shy-h5"><shy-icon name="folder2-open" /> {{ view.space.name }}</h3>
+        <h2 class="space-title shy-h5"><shy-icon name="folder2-open" /> {{ view.space.name }}</h2>
         @if (view.space.description) {
           <p class="shy-small muted">{{ view.space.description }}</p>
         }
@@ -117,7 +117,7 @@
 <ng-template #card let-page let-showPath="showPath">
   <article class="card">
     <header class="card-header">
-      <a class="card-title" [routerLink]="link(page.id)">{{ page.title }}</a>
+      <a class="card-title tramaki-touch" [routerLink]="link(page.id)">{{ page.title }}</a>
       @if (page.production; as production) {
         <shy-badge intent="success" size="sm">Produção #{{ production.revisionNumber }}</shy-badge>
       } @else {
