@@ -131,7 +131,10 @@
   padding-inline-end: var(--shy-space-1);
   background-color: var(--shy-color-primary-soft);
   color: var(--shy-color-on-primary-soft);
-  text-decoration-line: none;
+  /* Sublinhado além da cor: quem não distingue cores também reconhece o link (WCAG 1.4.1). */
+  text-decoration-line: underline;
+  text-decoration-thickness: calc(var(--shy-responsive-unit) * 0.5);
+  text-underline-offset: calc(var(--shy-responsive-unit) * 1);
   border-start-start-radius: var(--shy-radius-sm);
   border-start-end-radius: var(--shy-radius-sm);
   border-end-start-radius: var(--shy-radius-sm);
@@ -140,7 +143,7 @@
 }
 
 .tramaki-document .tramaki-page-link:hover {
-  text-decoration-line: underline;
+  text-decoration-thickness: calc(var(--shy-responsive-unit) * 1);
 }
 
 .tramaki-document .tramaki-page-link.ProseMirror-selectednode {
