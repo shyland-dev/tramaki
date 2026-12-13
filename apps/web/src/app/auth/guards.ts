@@ -5,11 +5,13 @@ import { AuthService } from './auth.service';
 // inject() só vale antes do primeiro await (contexto de injeção).
 
 // Rotas do app: sem sessão, vai para o login e volta para onde estava depois.
+// Sem rede, vai para a tela "Sem conexão", que volta para a rota quando a rede voltar.
 export const authGuard: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  if (await auth.ensureSession()) return true;
-  return router.createUrlTree(['/login'], {
+  const session = await auth.ensureSession();
+  if (session && session !== 'offline') return true;
+  return router.createUrlTree([session === 'offline' ? '/offline' : '/login'], {
     queryParams: state.url && state.url !== '/' ? { redirect: state.url } : {},
   });
 };
@@ -18,7 +20,8 @@ export const authGuard: CanActivateFn = async (_route, state) => {
 export const guestGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  return (await auth.ensureSession()) ? router.createUrlTree(['/']) : true;
+  const session = await auth.ensureSession();
+  return session && session !== 'offline' ? router.createUrlTree(['/']) : true;
 };
 
 /** Só aceita caminhos internos, para o redirect não virar open redirect. */

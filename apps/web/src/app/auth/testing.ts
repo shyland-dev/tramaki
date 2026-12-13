@@ -6,13 +6,20 @@ type Result = { data: unknown; error: { code?: string; status?: number } | null 
 export function fakeAuthClient(
   overrides: {
     session?: { user: { id: string; name: string; email: string } } | null;
+    /** Simula falha ao conferir a sessão: `throw` (sem rede) ou um erro com status. */
+    sessionFailure?: 'throw' | { status?: number };
     signIn?: Result;
     signUp?: Result;
   } = {},
 ) {
   const calls: string[] = [];
   const client = {
-    getSession: async () => ({ data: overrides.session ?? null, error: null }),
+    getSession: async () => {
+      const failure = overrides.sessionFailure;
+      if (failure === 'throw') throw new TypeError('Failed to fetch');
+      if (failure) return { data: null, error: failure };
+      return { data: overrides.session ?? null, error: null };
+    },
     signIn: {
       email: async () => {
         calls.push('signIn');

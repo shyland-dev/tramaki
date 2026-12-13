@@ -15,6 +15,11 @@ export const routes: Routes = [
     title: 'Criar conta · Tramaki',
   },
   {
+    path: 'offline',
+    loadComponent: () => import('./pwa/offline').then((m) => m.Offline),
+    title: 'Sem conexão · Tramaki',
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () => import('./shell/shell').then((m) => m.Shell),
