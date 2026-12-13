@@ -1,65 +1,154 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { AlertComponent, ButtonComponent, CardComponent, SkeletonComponent } from '@shyland-dev/ui';
-import { isRole, ROLE_LABELS } from '@tramaki/shared';
+import { AlertComponent, ButtonComponent, SkeletonComponent } from '@shyland-dev/ui';
+import { type InvitationPreview, isRole, ROLE_LABELS } from '@tramaki/shared';
+import { AuthFrame } from '../auth/auth-frame';
 import { AuthService } from '../auth/auth.service';
-import { type InvitationDetail, WorkspaceService } from './workspace.service';
+import { WorkspaceService } from './workspace.service';
 
-// /invite/:id: quem foi convidado aceita ou recusa (precisa estar logado com o email do convite).
+/** O que a tela mostra, conforme o convite e a sessão. */
+export type InviteView =
+  'loading' | 'missing' | 'expired' | 'closed' | 'guest' | 'other-account' | 'ready';
+
+export function inviteView(
+  preview: InvitationPreview | null | undefined,
+  userEmail: string | null | undefined,
+): InviteView {
+  if (preview === undefined) return 'loading';
+  if (preview === null) return 'missing';
+  if (preview.state !== 'pending') return preview.state;
+  if (!userEmail) return 'guest';
+  return userEmail.toLowerCase() === preview.email.toLowerCase() ? 'ready' : 'other-account';
+}
+
+// /invite/:id é pública: quem não tem conta é levado a criar uma e volta aqui já aceitando
+// (`?accept=1`). Aceitar continua exigindo sessão com o email do convite.
 @Component({
   selector: 'app-invite',
-  imports: [RouterLink, AlertComponent, ButtonComponent, CardComponent, SkeletonComponent],
+  imports: [RouterLink, AlertComponent, ButtonComponent, SkeletonComponent, AuthFrame],
   template: `
-    <section class="shy-container page">
-      <shy-card [elevation]="2">
-        <h1 slot="header" class="shy-h4">Convite</h1>
-        @if (error(); as message) {
-          <shy-alert intent="warning">{{ message }}</shy-alert>
-          <p><a shyButton variant="link" routerLink="/">Ir para o início</a></p>
-        } @else if (invitation(); as inv) {
-          <p>
-            Você foi convidado para o workspace <strong>{{ inv.organizationName }}</strong> como
-            <strong>{{ roleLabel(inv.role) }}</strong>.
-          </p>
-          <p class="muted shy-small">
-            Convite para {{ inv.email }}, enviado por {{ inv.inviterEmail }}.
-          </p>
-          <div class="shy-cluster actions">
-            <button
-              shyButton
-              type="button"
-              variant="ghost"
-              intent="neutral"
-              [disabled]="busy()"
-              (click)="reject()"
-            >
-              Recusar
-            </button>
-            <button shyButton type="button" [loading]="busy()" (click)="accept(inv)">
-              Aceitar
-            </button>
-          </div>
-        } @else {
+    <app-auth-frame>
+      <h1 class="shy-h2">Convite</h1>
+      <span class="tramaki-thread thread" aria-hidden="true"></span>
+
+      @if (preview(); as inv) {
+        <p class="lead">
+          <strong>{{ inv.inviterName }}</strong> convidou você para o workspace
+          <strong>{{ inv.workspaceName }}</strong> como <strong>{{ roleLabel(inv.role) }}</strong>.
+        </p>
+      }
+
+      @if (error(); as message) {
+        <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
+      }
+
+      @switch (view()) {
+        @case ('loading') {
           <shy-skeleton variant="text" />
         }
-      </shy-card>
-    </section>
+        @case ('missing') {
+          <shy-alert intent="warning">Convite não encontrado. Confira o link recebido.</shy-alert>
+          <p><a shyButton variant="link" routerLink="/">Ir para o início</a></p>
+        }
+        @case ('expired') {
+          <shy-alert intent="warning">
+            Este convite expirou. Peça um novo a quem convidou você.
+          </shy-alert>
+          <p><a shyButton variant="link" routerLink="/">Ir para o início</a></p>
+        }
+        @case ('closed') {
+          <shy-alert intent="info">Este convite já foi usado ou cancelado.</shy-alert>
+          <p><a shyButton variant="link" routerLink="/">Ir para o início</a></p>
+        }
+        @case ('guest') {
+          @if (preview(); as inv) {
+            <p class="muted shy-small">Convite para {{ inv.email }}.</p>
+            <div class="shy-stack actions">
+              @if (inv.accountExists) {
+                <a shyButton [block]="true" routerLink="/login" [queryParams]="authParams(inv)">
+                  Entrar para aceitar
+                </a>
+              } @else {
+                <a shyButton [block]="true" routerLink="/signup" [queryParams]="authParams(inv)">
+                  Criar conta e aceitar
+                </a>
+              }
+            </div>
+            <p class="switch shy-small">
+              @if (inv.accountExists) {
+                Ainda não tem conta?
+                <a shyButton variant="link" routerLink="/signup" [queryParams]="authParams(inv)">
+                  Criar conta
+                </a>
+              } @else {
+                Já tem conta?
+                <a shyButton variant="link" routerLink="/login" [queryParams]="authParams(inv)">
+                  Entrar
+                </a>
+              }
+            </p>
+          }
+        }
+        @case ('other-account') {
+          @if (preview(); as inv) {
+            <shy-alert intent="warning">
+              O convite é para {{ inv.email }}, mas você entrou como {{ userEmail() }}.
+            </shy-alert>
+            <div class="shy-stack actions">
+              <button shyButton type="button" [block]="true" (click)="switchAccount()">
+                Sair e entrar como {{ inv.email }}
+              </button>
+              <a shyButton variant="ghost" intent="neutral" [block]="true" routerLink="/">
+                Voltar ao início
+              </a>
+            </div>
+          }
+        }
+        @case ('ready') {
+          @if (preview(); as inv) {
+            <div class="shy-stack actions">
+              <button
+                shyButton
+                type="button"
+                [block]="true"
+                [loading]="busy()"
+                (click)="acceptInvitation(inv)"
+              >
+                Aceitar convite
+              </button>
+              <button
+                shyButton
+                type="button"
+                variant="ghost"
+                intent="neutral"
+                [block]="true"
+                [disabled]="busy()"
+                (click)="reject()"
+              >
+                Recusar
+              </button>
+            </div>
+          }
+        }
+      }
+    </app-auth-frame>
   `,
+  styleUrl: '../auth/auth-page.css',
   styles: `
-    .page {
-      max-inline-size: calc(var(--shy-responsive-unit) * 260);
-      padding-block-start: var(--shy-space-10);
-      padding-block-end: var(--shy-space-10);
-    }
-    h1 {
-      margin-block-start: 0;
-      margin-block-end: 0;
-    }
     .muted {
       color: var(--shy-color-text-muted);
     }
     .actions {
-      --shy-cluster-justify: flex-end;
+      --shy-stack-gap: var(--shy-space-3);
+      margin-block-start: var(--shy-space-6);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,37 +159,57 @@ export class Invite {
   private readonly auth = inject(AuthService);
 
   readonly id = input.required<string>();
-  protected readonly invitation = signal<InvitationDetail | null>(null);
+  /** Query param `?accept=1`: volta do cadastro/login e aceita sozinho. */
+  readonly accept = input<string>();
+
+  /** undefined = carregando; null = não encontrado. */
+  protected readonly preview = signal<InvitationPreview | null | undefined>(undefined);
+  protected readonly sessionChecked = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
+
+  protected readonly userEmail = computed(() => this.auth.user()?.email ?? null);
+  protected readonly view = computed<InviteView>(() =>
+    this.sessionChecked() ? inviteView(this.preview(), this.userEmail()) : 'loading',
+  );
 
   constructor() {
     effect(() => void this.load(this.id()));
   }
 
   private async load(id: string): Promise<void> {
-    const result = await this.service.invitation(id);
-    if (result.error !== undefined) {
-      const email = this.auth.user()?.email;
-      this.error.set(email ? `${result.error} Você está logado como ${email}.` : result.error);
-    } else this.invitation.set(result.data);
+    const [preview] = await Promise.all([this.service.preview(id), this.auth.ensureSession()]);
+    this.preview.set(preview);
+    this.sessionChecked.set(true);
+    if (preview && this.accept() === '1' && this.view() === 'ready')
+      await this.acceptInvitation(preview);
   }
 
-  protected roleLabel(role: string | null): string {
-    return isRole(role) ? ROLE_LABELS[role] : (role ?? '');
+  protected roleLabel(role: string): string {
+    return isRole(role) ? ROLE_LABELS[role] : role;
   }
 
-  protected async accept(invitation: InvitationDetail): Promise<void> {
+  /** Cadastro/login pré-preenchem o email e voltam para cá aceitando. */
+  protected authParams(inv: InvitationPreview): Record<string, string> {
+    return { email: inv.email, redirect: `/invite/${inv.id}?accept=1` };
+  }
+
+  protected async acceptInvitation(inv: InvitationPreview): Promise<void> {
     this.busy.set(true);
-    const result = await this.service.accept(invitation.id);
+    this.error.set(null);
+    const result = await this.service.accept(inv.id);
     this.busy.set(false);
     if (result.error !== undefined) this.error.set(result.error);
-    else await this.router.navigate(['/w', invitation.organizationSlug]);
+    else await this.router.navigate(['/w', inv.workspaceSlug]);
   }
 
   protected async reject(): Promise<void> {
     this.busy.set(true);
     await this.service.reject(this.id());
     await this.router.navigateByUrl('/');
+  }
+
+  protected async switchAccount(): Promise<void> {
+    await this.auth.signOut();
   }
 }

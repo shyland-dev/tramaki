@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router, type UrlTree } from '@angular/router';
+import { convertToParamMap, provideRouter, Router, type UrlTree } from '@angular/router';
 import { AUTH_CLIENT } from './auth-client';
 import { authErrorMessage, GENERIC_ERROR } from './auth-errors';
 import { AuthService } from './auth.service';
@@ -15,10 +15,10 @@ function setup(fake = fakeAuthClient()) {
   return { auth: TestBed.inject(AuthService), router: TestBed.inject(Router), calls: fake.calls };
 }
 
-const runGuard = (guard: typeof authGuard, url = '/') =>
-  TestBed.runInInjectionContext(() => guard({} as never, { url } as never)) as Promise<
-    boolean | UrlTree
-  >;
+const runGuard = (guard: typeof authGuard, url = '/', query: Record<string, string> = {}) =>
+  TestBed.runInInjectionContext(() =>
+    guard({ queryParamMap: convertToParamMap(query) } as never, { url } as never),
+  ) as Promise<boolean | UrlTree>;
 
 describe('authErrorMessage', () => {
   it('traduz códigos conhecidos e cai na mensagem genérica', () => {
@@ -35,6 +35,7 @@ describe('safeRedirect', () => {
   it('aceita só caminhos internos', () => {
     expect(safeRedirect('/pages/1')).toBe('/pages/1');
     expect(safeRedirect('//evil.example')).toBe('/');
+    expect(safeRedirect('/\\evil.example')).toBe('/');
     expect(safeRedirect('https://evil.example')).toBe('/');
     expect(safeRedirect(undefined)).toBe('/');
   });
@@ -51,6 +52,14 @@ describe('guards', () => {
     const { router } = setup(fakeAuthClient({ session: { user: ana } }));
     expect(await runGuard(authGuard)).toBe(true);
     expect(router.serializeUrl((await runGuard(guestGuard)) as UrlTree)).toBe('/');
+  });
+
+  it('guestGuard com sessão respeita o ?redirect= interno (volta do convite)', async () => {
+    const { router } = setup(fakeAuthClient({ session: { user: ana } }));
+    const back = await runGuard(guestGuard, '/signup', { redirect: '/invite/i1?accept=1' });
+    expect(router.serializeUrl(back as UrlTree)).toBe('/invite/i1?accept=1');
+    const evil = await runGuard(guestGuard, '/login', { redirect: '//evil.example' });
+    expect(router.serializeUrl(evil as UrlTree)).toBe('/');
   });
 
   it('sem rede ou com o server fora, authGuard vai para "Sem conexão" e não marca como deslogado', async () => {

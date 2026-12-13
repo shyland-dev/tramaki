@@ -32,3 +32,23 @@ export interface WorkspaceAccess {
   role: Role;
   permissions: Permission[];
 }
+
+/** Situação de um convite visto de fora (link público). */
+export type InvitationState = 'pending' | 'expired' | 'closed';
+
+/**
+ * Resposta pública de GET /api/invitations/:id: o mínimo para a tela de convite
+ * sugerir "criar conta" ou "entrar" antes de existir sessão.
+ */
+export interface InvitationPreview {
+  id: string;
+  workspaceName: string;
+  /** Para ir direto ao workspace depois de aceitar. */
+  workspaceSlug: string;
+  email: string;
+  role: string;
+  inviterName: string;
+  /** Já existe conta com o email do convite (mostra "Entrar" em vez de "Criar conta"). */
+  accountExists: boolean;
+  state: InvitationState;
+}

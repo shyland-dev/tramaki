@@ -63,12 +63,14 @@ export class AuthService {
     name: string,
     email: string,
     password: string,
+    callbackURL = '/',
   ): Promise<AuthResult & { verifyEmail?: boolean }> {
+    // callbackURL: para onde o link de confirmação do email leva, já logado.
     const { data, error } = await this.client.signUp.email({
       name,
       email,
       password,
-      callbackURL: '/',
+      callbackURL,
     });
     if (error) return { error: authErrorMessage(error) };
     if (!data.token) return { verifyEmail: true };
