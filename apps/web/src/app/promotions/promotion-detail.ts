@@ -18,6 +18,7 @@ import {
   InputComponent,
   SkeletonComponent,
   SnackbarService,
+  TooltipDirective,
 } from '@shyland-dev/ui';
 import { PROMOTION_STATUS_LABELS, type PromotionDetail as Detail } from '@tramaki/shared';
 import { AuthService } from '../auth/auth.service';
@@ -42,6 +43,7 @@ type Decision = 'approve' | 'reject' | 'cancel';
     IconComponent,
     InputComponent,
     SkeletonComponent,
+    TooltipDirective,
   ],
   templateUrl: './promotion-detail.html',
   styleUrl: './promotion-detail.css',

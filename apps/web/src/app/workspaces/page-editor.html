@@ -10,7 +10,7 @@
       variant="ghost"
       intent="neutral"
       class="tramaki-compact back"
-      title="Voltar para as páginas"
+      shyTooltip="Voltar para a lista de páginas"
       [routerLink]="['/w', current.detail()?.slug]"
       [queryParams]="{ space: pg.spaceId }"
     >
@@ -48,7 +48,7 @@
       variant="outline"
       intent="neutral"
       class="tramaki-compact"
-      title="Atividade desta página"
+      shyTooltip="Histórico de mudanças desta página: quem fez e quando"
       (click)="openActivity()"
     >
       <shy-icon slot="start" name="clock-history" />
@@ -59,7 +59,7 @@
         shyButton
         type="button"
         class="tramaki-compact"
-        title="Enviar para produção"
+        shyTooltip="Pede a um revisor que aprove este rascunho como versão oficial (Produção)"
         (click)="openPublish()"
       >
         <shy-icon slot="start" name="send-check" />
@@ -214,7 +214,7 @@
 }
 
 <ng-template #linkDialog let-ref="overlayRef">
-  <shy-dialog heading="Link" size="sm" closeLabel="Fechar" (dismissed)="ref.close()">
+  <shy-dialog heading="Link" closeLabel="Fechar" (dismissed)="ref.close()">
     <form id="link-form" class="page-editor-link-form" (ngSubmit)="applyLink()">
       <label class="shy-small" for="link-url">Endereço (deixe vazio para remover o link)</label>
       <input
@@ -237,7 +237,7 @@
 <ng-template #publishDialog let-ref="overlayRef">
   <shy-dialog
     heading="Enviar para produção"
-    size="sm"
+    size="lg"
     closeLabel="Fechar"
     (dismissed)="ref.close()"
   >

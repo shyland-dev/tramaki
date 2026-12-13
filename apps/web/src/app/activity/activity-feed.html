@@ -9,7 +9,7 @@
         [intent]="category() === filter.value ? 'primary' : 'neutral'"
         class="tramaki-compact"
         [attr.aria-pressed]="category() === filter.value"
-        [attr.title]="filter.label"
+        [shyTooltip]="'Mostrar: ' + filter.label"
         (click)="setCategory(filter.value)"
       >
         <shy-icon slot="start" [name]="filter.icon" />

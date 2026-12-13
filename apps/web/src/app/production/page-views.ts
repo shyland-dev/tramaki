@@ -1,20 +1,38 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IconComponent } from '@shyland-dev/ui';
+import { IconComponent, TooltipDirective } from '@shyland-dev/ui';
 
 export type PageViewKind = 'staging' | 'production' | 'history';
 
-const VIEWS: { kind: PageViewKind; label: string; icon: string; path: string[] }[] = [
-  { kind: 'staging', label: 'Staging (rascunho)', icon: 'pencil-square', path: [] },
-  { kind: 'production', label: 'Produção (oficial)', icon: 'globe2', path: ['prod'] },
-  { kind: 'history', label: 'Histórico', icon: 'list-ol', path: ['history'] },
+const VIEWS: { kind: PageViewKind; label: string; hint: string; icon: string; path: string[] }[] = [
+  {
+    kind: 'staging',
+    label: 'Staging (rascunho)',
+    hint: 'Rascunho editável, ao vivo com a equipe',
+    icon: 'pencil-square',
+    path: [],
+  },
+  {
+    kind: 'production',
+    label: 'Produção (oficial)',
+    hint: 'Versão oficial, revisada e aprovada (só leitura)',
+    icon: 'globe2',
+    path: ['prod'],
+  },
+  {
+    kind: 'history',
+    label: 'Histórico',
+    hint: 'Todas as revisões da página e o que mudou em cada uma',
+    icon: 'list-ol',
+    path: ['history'],
+  },
 ];
 
 // As três visões de uma página: o rascunho em edição, a versão oficial e o histórico de revisões.
 // No celular ficam só os ícones (o nome vai no title e para leitor de tela).
 @Component({
   selector: 'app-page-views',
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, TooltipDirective],
   template: `
     <nav class="views" aria-label="Visões da página">
       @for (view of views; track view.kind) {
@@ -22,7 +40,7 @@ const VIEWS: { kind: PageViewKind; label: string; icon: string; path: string[] }
           [routerLink]="['/w', workspaceSlug(), 'p', pageId(), ...view.path]"
           [class.active]="active() === view.kind"
           [attr.aria-current]="active() === view.kind ? 'page' : null"
-          [attr.title]="view.label"
+          [shyTooltip]="view.hint"
         >
           <shy-icon [name]="view.icon" />
           <span class="tramaki-wide-label">{{ view.label }}</span>

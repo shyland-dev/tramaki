@@ -64,7 +64,7 @@ app-page-editor .publication shy-icon {
 /* Toolbar fixa no topo enquanto o texto rola. */
 app-page-editor .toolbar {
   position: sticky;
-  inset-block-start: 0;
+  inset-block-start: var(--tramaki-header-offset);
   z-index: var(--shy-z-sticky);
   display: flex;
   flex-wrap: wrap;

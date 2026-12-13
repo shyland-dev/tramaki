@@ -10,6 +10,7 @@ import {
   IconComponent,
   InputComponent,
   SkeletonComponent,
+  TooltipDirective,
 } from '@shyland-dev/ui';
 import { slugify, workspaceSlugSchema } from '@tramaki/shared';
 import { AuthService } from '../auth/auth.service';
@@ -29,6 +30,7 @@ import { WorkspaceService, type WorkspaceSummary } from '../workspaces/workspace
     IconComponent,
     InputComponent,
     SkeletonComponent,
+    TooltipDirective,
   ],
   templateUrl: './home.html',
   styleUrl: './home.css',

@@ -8,7 +8,7 @@
       variant="ghost"
       intent="neutral"
       class="tramaki-compact back"
-      title="Voltar para as publicações"
+      shyTooltip="Voltar para a lista de publicações"
       [routerLink]="['/w', current.detail()?.slug, 'publish']"
     >
       <shy-icon slot="start" name="arrow-left" />
@@ -85,6 +85,7 @@
             type="button"
             intent="success"
             [disabled]="!!busy() || item.outdated"
+            shyTooltip="A revisão vira a versão oficial da página na Produção"
             (click)="decide('approve')"
           >
             <shy-icon slot="start" name="check2-circle" />
@@ -96,6 +97,7 @@
             variant="outline"
             intent="danger"
             [disabled]="!!busy()"
+            shyTooltip="O pedido é fechado e a Produção continua como está"
             (click)="decide('reject')"
           >
             <shy-icon slot="start" name="x-circle" />
@@ -109,6 +111,7 @@
             variant="ghost"
             intent="neutral"
             [disabled]="!!busy()"
+            shyTooltip="Retira o pedido; o rascunho continua no Staging"
             (click)="decide('cancel')"
           >
             <shy-icon slot="start" name="slash-circle" />

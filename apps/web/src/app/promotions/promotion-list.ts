@@ -7,6 +7,7 @@ import {
   IconComponent,
   SkeletonComponent,
   SnackbarService,
+  TooltipDirective,
 } from '@shyland-dev/ui';
 import { PROMOTION_STATUS_LABELS, type PromotionRequest } from '@tramaki/shared';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
@@ -25,6 +26,7 @@ type Filter = 'open' | 'all';
     EmptyStateComponent,
     IconComponent,
     SkeletonComponent,
+    TooltipDirective,
   ],
   template: `
     <p class="intro">
@@ -44,7 +46,7 @@ type Filter = 'open' | 'all';
           [intent]="filter() === option.value ? 'primary' : 'neutral'"
           class="tramaki-compact"
           [attr.aria-pressed]="filter() === option.value"
-          [attr.title]="option.label"
+          [shyTooltip]="'Mostrar: ' + option.label"
           (click)="filter.set(option.value)"
         >
           <shy-icon slot="start" [name]="option.icon" />

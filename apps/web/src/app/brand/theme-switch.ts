@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { IconComponent, ThemeService, type ShyThemeMode } from '@shyland-dev/ui';
+import { IconComponent, ThemeService, type ShyThemeMode, TooltipDirective } from '@shyland-dev/ui';
 
 const OPTIONS: { mode: ShyThemeMode; label: string; icon: string }[] = [
   { mode: 'light', label: 'Claro', icon: 'sun' },
@@ -14,7 +14,7 @@ const OPTIONS: { mode: ShyThemeMode; label: string; icon: string }[] = [
  */
 @Component({
   selector: 'app-theme-switch',
-  imports: [IconComponent],
+  imports: [IconComponent, TooltipDirective],
   template: `
     <div class="group" role="radiogroup" aria-label="Tema">
       @for (option of options; track option.mode) {
@@ -24,7 +24,7 @@ const OPTIONS: { mode: ShyThemeMode; label: string; icon: string }[] = [
           role="radio"
           [attr.aria-checked]="theme.mode() === option.mode"
           [tabindex]="theme.mode() === option.mode ? 0 : -1"
-          [attr.title]="option.label"
+          [shyTooltip]="'Tema: ' + option.label"
           (click)="theme.setMode(option.mode)"
           (keydown)="onKeydown($event)"
         >
