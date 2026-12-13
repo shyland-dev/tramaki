@@ -214,7 +214,7 @@
 }
 
 <ng-template #linkDialog let-ref="overlayRef">
-  <shy-dialog heading="Link" size="sm" closeLabel="Fechar" (dismissed)="ref.close()">
+  <shy-dialog heading="Link" closeLabel="Fechar" (dismissed)="ref.close()">
     <form id="link-form" class="page-editor-link-form" (ngSubmit)="applyLink()">
       <label class="shy-small" for="link-url">Endereço (deixe vazio para remover o link)</label>
       <input
@@ -237,7 +237,7 @@
 <ng-template #publishDialog let-ref="overlayRef">
   <shy-dialog
     heading="Enviar para produção"
-    size="sm"
+    size="lg"
     closeLabel="Fechar"
     (dismissed)="ref.close()"
   >
