@@ -45,6 +45,8 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
+      # Caddy (host, chega pelo gateway da rede app) e nginx do web: o IP do cliente vem do X-Forwarded-For.
+      TRUSTED_PROXIES: 127.0.0.1,172.30.104.0/24
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/health']
       interval: 10s
