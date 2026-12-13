@@ -23,6 +23,7 @@ server e collab (rede tramaki-staging_app 172.30.104.0/24 + postgres_default) �
 ```
 
 - Banco: só o database e a role `tramaki_staging` (só LOGIN, dona do database, `CONNECT` revogado de `PUBLIC`) no Postgres que já existe. O `pg_dumpall` diário já cobre. O server aplica as migrations ao subir.
+- IP do cliente: o Caddy põe o IP real no `X-Forwarded-For` e o nginx do web acrescenta o do gateway. O server confia em `TRUSTED_PROXIES=127.0.0.1,172.30.104.0/24` e usa o último IP que não é proxy (rate limit do login e do reset por aparelho).
 - Containers com sistema de arquivos só leitura, sem capabilities (o nginx do web recebe só `CHOWN`, `SETUID` e `SETGID`), `no-new-privileges`, limite de memória e logs pequenos (`local`, 2 × 2 MB).
 - No Pi-hole, `staging.tramaki.com` aponta para o IP do Pi na LAN: o tráfego vai direto e o Caddy vê o IP real do aparelho. Na Cloudflare, o registro `A` aponta para o IP público da casa, **DNS only**, para o Caddy emitir o certificado por HTTP-01.
 
