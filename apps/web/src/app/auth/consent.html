@@ -1,0 +1,53 @@
+<app-auth-frame>
+  <h1 class="shy-h2">Conectar agente</h1>
+  <span class="tramaki-thread thread" aria-hidden="true"></span>
+  <p class="lead">
+    <strong>{{ clientName() }}</strong> quer acessar o Tramaki em seu nome.
+    @if (clientHost(); as host) {
+      <span class="host">({{ host }})</span>
+    }
+  </p>
+
+  @if (error(); as message) {
+    <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
+  }
+
+  <p class="shy-small asks">O agente vai poder:</p>
+  <ul class="scopes">
+    @for (line of scopes(); track line.scope) {
+      <li><shy-icon name="check-lg" /> {{ line.label }}</li>
+    }
+  </ul>
+
+  <shy-alert intent="info" class="rule">
+    Agentes nunca mudam a Produção: eles só pedem a publicação, e uma pessoa revisa.
+  </shy-alert>
+
+  <div class="actions">
+    <button
+      shyButton
+      type="button"
+      [block]="true"
+      [loading]="submitting() === 'accept'"
+      [disabled]="submitting() !== null"
+      (click)="decide(true)"
+    >
+      Permitir acesso
+    </button>
+    <button
+      shyButton
+      type="button"
+      variant="ghost"
+      [block]="true"
+      [loading]="submitting() === 'deny'"
+      [disabled]="submitting() !== null"
+      (click)="decide(false)"
+    >
+      Recusar
+    </button>
+  </div>
+
+  @if (user(); as me) {
+    <p class="switch shy-small">Conectado como {{ me.email }}.</p>
+  }
+</app-auth-frame>

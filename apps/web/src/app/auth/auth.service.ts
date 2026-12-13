@@ -15,6 +15,11 @@ export interface AuthResult {
   error?: string;
 }
 
+/** No fluxo OAuth de um agente MCP, o login devolve para onde seguir (consentimento ou o app). */
+export interface SignInResult extends AuthResult {
+  continueTo?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly client = inject(AUTH_CLIENT);
@@ -51,9 +56,12 @@ export class AuthService {
     return this.configRequest;
   }
 
-  async signIn(email: string, password: string): Promise<AuthResult> {
+  async signIn(email: string, password: string): Promise<SignInResult> {
     const { data, error } = await this.client.signIn.email({ email, password });
     if (error) return { error: authErrorMessage(error) };
+    // Com a query assinada do OAuth, o server responde com o próximo passo em vez do usuário.
+    const next = data as unknown as { redirect?: boolean; url?: string };
+    if (next.redirect && next.url) return { continueTo: next.url };
     this.user.set(data.user);
     return {};
   }
