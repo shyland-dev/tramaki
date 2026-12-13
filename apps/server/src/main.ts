@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { createAuth } from './auth/auth.js';
 import { authConfig } from './auth/auth-config.js';
+import { mountOAuthDiscovery } from './auth/oauth-discovery.js';
 import { loadEnv } from './config.js';
 import { createMailer } from './mail/mailer.js';
 
@@ -26,5 +27,6 @@ const app = await NestFactory.create(
   },
 );
 app.setGlobalPrefix('api');
+mountOAuthDiscovery(app, auth);
 app.enableShutdownHooks();
 await app.listen(env.SERVER_PORT);

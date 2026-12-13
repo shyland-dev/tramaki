@@ -5,6 +5,7 @@ import { createDb, type Db } from '@tramaki/db';
 import { AppModule } from '../app.module.js';
 import { createAuth } from '../auth/auth.js';
 import { authConfig } from '../auth/auth-config.js';
+import { mountOAuthDiscovery } from '../auth/oauth-discovery.js';
 import { loadEnv } from '../config.js';
 
 export const ORIGIN = 'http://localhost';
@@ -54,6 +55,7 @@ export async function createTestApp(): Promise<TestApp> {
     },
   );
   app.setGlobalPrefix('api');
+  mountOAuthDiscovery(app, auth);
   await app.listen(0);
   const url = (await app.getUrl()).replace('[::1]', 'localhost');
 
