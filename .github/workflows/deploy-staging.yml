@@ -2,17 +2,17 @@
 #   1. imagens linux/arm64 construídas aqui (runners do GitHub) e publicadas no GHCR só com a tag do SHA;
 #   2. o runner self-hosted do Pi (label pi-tramaki-staging, conta sem sudo) só faz pull e up (infra/deploy.sh);
 #   3. smoke pelo domínio: de fora da LAN/VPN, staging.tramaki.com tem que responder 403 com HTTPS válido.
-# Roda depois do CI verde em push na branch staging. Nunca em pull_request: o runner é da casa.
+# Chamado pelo CI (job "Deploy staging") em push na branch staging, depois de todos os jobs verdes. Nunca em
+# pull_request: o runner é da casa.
 # Rollback: Actions → Deploy staging → Run workflow (na staging) com image_tag = SHA completo de uma versão
-# anterior; nesse caso não há build, só o deploy da imagem já publicada.
-# Segredo do Environment "staging": SMTP_PASSWORD (token tramaki-smtp, ADR 0010). Sem ele, o staging não envia email.
+# anterior; sem build, só o deploy da imagem já publicada. O botão só aparece quando este arquivo estiver na
+# branch padrão (prod); antes disso, o rollback é um novo PR na staging.
+# Segredo do Environment "staging": SMTP_PASSWORD (token tramaki-smtp, ADR 0010). Sem ele, o deploy.sh usa o
+# valor do .env do Pi, se houver.
 name: Deploy staging
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [staging]
+  workflow_call:
   workflow_dispatch:
     inputs:
       image_tag:
@@ -30,16 +30,17 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io/shyland-dev
-  # SHA a publicar/implantar: o do CI que disparou, o informado no rollback ou o da staging.
-  SHA: ${{ inputs.image_tag || github.event.workflow_run.head_sha || github.sha }}
+  # SHA a publicar/implantar: o informado no rollback ou o do push na staging.
+  SHA: ${{ inputs.image_tag || github.sha }}
 
 jobs:
   guard:
     name: Pode implantar?
     runs-on: ubuntu-latest
+    # Chamado pelo CI, o evento é o do CI (push). Só a branch staging implanta.
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/staging') ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      github.ref == 'refs/heads/staging' &&
+      (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     steps:
       - name: Validar o SHA
         run: |
@@ -51,7 +52,7 @@ jobs:
   images:
     name: Imagem arm64 (${{ matrix.image }})
     needs: [guard]
-    if: ${{ inputs.image_tag == '' }}
+    if: ${{ !inputs.image_tag }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:

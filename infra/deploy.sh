@@ -46,6 +46,9 @@ start() {
 [[ -r $APP_DIR/.env ]] || die "$APP_DIR/.env não encontrado (rode o bootstrap no Pi)."
 install -m 640 "$(dirname "${BASH_SOURCE[0]}")/compose.staging.yaml" "$APP_DIR/compose.yaml"
 export IMAGE_TAG
+# SMTP_PASSWORD vem do segredo do Environment "staging". Vazio (segredo não criado), sai do ambiente para o
+# compose usar o valor do .env do Pi: variável do shell, mesmo vazia, ganharia do .env.
+[[ -n ${SMTP_PASSWORD:-} ]] || unset SMTP_PASSWORD
 previous=$(cat "$CURRENT_FILE" 2>/dev/null || true)
 
 log "pull $IMAGE_TAG"
