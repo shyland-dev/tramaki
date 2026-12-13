@@ -76,7 +76,7 @@
   align-items: center;
   justify-content: space-between;
   column-gap: var(--shy-space-8);
-  min-block-size: calc(var(--shy-responsive-unit) * 64);
+  min-block-size: calc(var(--shy-responsive-unit) * 36);
 }
 
 .nav {
@@ -144,14 +144,41 @@
   text-transform: uppercase;
 }
 
-// Compacto (celular em pé): o idioma vai para o painel.
+// Compacto (celular em pé): idioma e tema vão para o painel; marca e hambúrguer maiores, header mais baixo.
 @media (max-aspect-ratio: 3/5) {
+  .header-inner {
+    min-block-size: calc(var(--shy-responsive-unit) * 32);
+  }
+
+  .section {
+    scroll-margin-block-start: calc(var(--shy-responsive-unit) * 32);
+  }
+
+  .brand-mark {
+    inline-size: calc(var(--shy-responsive-unit) * 20);
+    block-size: calc(var(--shy-responsive-unit) * 20);
+  }
+
   .header-actions {
     column-gap: var(--shy-space-2);
   }
 
-  .lang-link {
+  .lang-link,
+  .header-theme {
     display: none;
+  }
+
+  .menu-button {
+    --shy-icon-size: calc(var(--shy-responsive-unit) * 14);
+  }
+
+  .hero {
+    padding-block-start: var(--shy-space-12);
+    padding-block-end: var(--shy-space-12);
+  }
+
+  .hero-title {
+    font-size: var(--shy-text-4xl);
   }
 }
 
@@ -229,7 +256,7 @@
 .section {
   padding-block-start: var(--shy-space-20);
   padding-block-end: var(--shy-space-20);
-  scroll-margin-block-start: calc(var(--shy-responsive-unit) * 64);
+  scroll-margin-block-start: calc(var(--shy-responsive-unit) * 36);
 }
 
 .section-alt {
@@ -274,8 +301,15 @@
 
 .step {
   display: flex;
+  align-items: flex-start;
+  column-gap: var(--shy-space-4);
+}
+
+.step-body {
+  display: flex;
   flex-direction: column;
-  row-gap: var(--shy-space-3);
+  row-gap: var(--shy-space-2);
+  min-inline-size: 0;
 
   h3,
   p {
@@ -286,6 +320,7 @@
 
 .step-number {
   display: inline-grid;
+  flex-shrink: 0;
   align-content: center;
   justify-content: center;
   inline-size: var(--shy-size-control-lg);
@@ -314,10 +349,24 @@
   flex-grow: 1;
   flex-shrink: 1;
   flex-basis: auto;
+}
 
-  h3,
+.feature-row {
+  display: flex;
+  align-items: flex-start;
+  column-gap: var(--shy-space-4);
+}
+
+.feature-body {
+  min-inline-size: 0;
+
+  h3 {
+    margin-block-start: 0;
+    margin-block-end: 0;
+  }
+
   p {
-    margin-block-start: var(--shy-space-3);
+    margin-block-start: var(--shy-space-2);
     margin-block-end: 0;
   }
 }
@@ -325,6 +374,7 @@
 .feature-icon {
   --shy-icon-size: var(--shy-size-icon-lg);
 
+  flex-shrink: 0;
   color: var(--shy-color-primary-text);
 }
 
