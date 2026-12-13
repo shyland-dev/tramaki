@@ -1,12 +1,12 @@
 # Infra do staging (Raspberry Pi)
 
-Tudo o que muda no Pi para o staging (`https://staging.tramaki.com`, issue #42) está aqui, versionado. A sessão do Claude Code no Pi só executa estes scripts, e só com autorização do Eduardo dada direto nela. Do PC não há SSH para o Pi. O código continua portável: nada daqui é usado pelo self-host (`compose.yaml` na raiz).
+Tudo o que muda no Pi para o staging (issues #42 e #69) está aqui: a landing pública em `https://staging.tramaki.com` e o app, só LAN/VPN, em `https://app.staging.tramaki.com`. Está, versionado. A sessão do Claude Code no Pi só executa estes scripts, e só com autorização do Eduardo dada direto nela. Do PC não há SSH para o Pi. O código continua portável: nada daqui é usado pelo self-host (`compose.yaml` na raiz).
 
 | Arquivo                                   | Para quê                                                                                                      |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `bootstrap.sh`                            | Preparação única do Pi (root): conta de deploy, `.env`, banco, Caddy, DNS local, runner                       |
 | `deploy.sh`                               | Deploy pelo runner (sem sudo): pull das imagens do GHCR, troca dos containers, checagem e volta sozinha       |
-| `compose.staging.yaml`                    | `server`, `collab` e `web`; só o web exposto, em `127.0.0.1:8104`                                             |
+| `compose.staging.yaml`                    | `server`, `collab`, `web` (`127.0.0.1:8104`) e `landing` (`127.0.0.1:8105`)                                   |
 | `env.staging.example`                     | Modelo do `/opt/tramaki-staging/.env`                                                                         |
 | `caddy/tramaki-staging.caddy`             | Bloco do Caddy (vai para `/etc/caddy/conf.d/`)                                                                |
 | `../.github/workflows/deploy-staging.yml` | Imagens arm64 no GHCR → deploy no Pi → smoke HTTPS, chamado pelo CI no push da `staging` (ou rollback manual) |
@@ -14,7 +14,10 @@ Tudo o que muda no Pi para o staging (`https://staging.tramaki.com`, issue #42) 
 ## Como fica no Pi
 
 ```text
-LAN / VPN ──443──▶ Caddy (host) ── staging.tramaki.com (só 192.168.0.0/24 e 10.8.0.0/24; resto 403)
+Internet ──443──▶ Caddy (host) ── staging.tramaki.com (pública, X-Robots-Tag noindex)
+                                      └─ /* ─▶ 127.0.0.1:8105 (nginx da landing, HTML estático)
+
+LAN / VPN ──443──▶ Caddy (host) ── app.staging.tramaki.com (só 192.168.0.0/24 e 10.8.0.0/24; resto 403)
                                       └─ /* ─▶ 127.0.0.1:8104 (nginx do web)
                                                  ├─ /api/*   ─▶ server:3000
                                                  └─ /collab  ─▶ collab:1234 (WebSocket)
@@ -25,7 +28,8 @@ server e collab (rede tramaki-staging_app 172.30.104.0/24 + postgres_default) �
 - Banco: só o database e a role `tramaki_staging` (só LOGIN, dona do database, `CONNECT` revogado de `PUBLIC`) no Postgres que já existe. O `pg_dumpall` diário já cobre. O server aplica as migrations ao subir.
 - IP do cliente: o Caddy põe o IP real no `X-Forwarded-For` e o nginx do web acrescenta o do gateway. O server confia em `TRUSTED_PROXIES=127.0.0.1,172.30.104.0/24` e usa o último IP que não é proxy (rate limit do login e do reset por aparelho).
 - Containers com sistema de arquivos só leitura, sem capabilities (o nginx do web recebe só `CHOWN`, `SETUID` e `SETGID`), `no-new-privileges`, limite de memória e logs pequenos (`local`, 2 × 2 MB).
-- No Pi-hole, `staging.tramaki.com` aponta para o IP do Pi na LAN: o tráfego vai direto e o Caddy vê o IP real do aparelho. Na Cloudflare, o registro `A` aponta para o IP público da casa, **DNS only**, para o Caddy emitir o certificado por HTTP-01.
+- A landing roda numa rede própria (`tramaki-staging_public`), sem acesso ao server, ao collab nem ao banco.
+- No Pi-hole, `staging.tramaki.com` e `app.staging.tramaki.com` apontam para o IP do Pi na LAN: o tráfego vai direto e o Caddy vê o IP real do aparelho. Na Cloudflare, os dois registros `A` apontam para o IP público da casa, **DNS only**, para o Caddy emitir o certificado por HTTP-01.
 
 ## Bootstrap (uma vez, como root)
 
@@ -51,10 +55,24 @@ sudo bash infra/bootstrap.sh rollback caddy   # desfaz uma etapa
 
 PR `dev` → `staging` com merge → **CI** no push da `staging` → com todos os jobs verdes, o job **Deploy staging** chama `deploy-staging.yml` (workflow reutilizável; não usa `workflow_run`, que só dispara com o arquivo na branch padrão `prod`):
 
-1. **Imagens** (runners do GitHub): build `linux/arm64` de `server`, `collab` e `web` e push para o GHCR (`ghcr.io/shyland-dev/tramaki-*`), só com a tag do SHA.
-2. **Deploy no Pi** (runner `pi-tramaki-staging`, conta `tramaki-deploy` sem sudo): login no GHCR com o token do próprio job (sai no fim; nada fixo no Pi) e `infra/deploy.sh` (pull, `up --wait`, checagem do app, de `/api/health` e de `/api/auth-config`). Se a versão nova não ficar saudável, volta sozinho para a última (`/opt/tramaki-staging/deployed-tag`).
-3. **Smoke HTTPS** (runners do GitHub): de fora da LAN/VPN, `staging.tramaki.com` precisa responder 403 com certificado válido.
+1. **Imagens** (runners do GitHub): build `linux/arm64` de `server`, `collab`, `web` e `landing` (com `SITE_URL=https://staging.tramaki.com`) e push para o GHCR (`ghcr.io/shyland-dev/tramaki-*`), só com a tag do SHA.
+2. **Deploy no Pi** (runner `pi-tramaki-staging`, conta `tramaki-deploy` sem sudo): login no GHCR com o token do próprio job (sai no fim; nada fixo no Pi) e `infra/deploy.sh` (pull, `up --wait`, checagem do app, de `/api/health`, de `/api/auth-config` e das duas páginas da landing). Se a versão nova não ficar saudável, volta sozinho para a última (`/opt/tramaki-staging/deployed-tag`).
+3. **Smoke HTTPS** (runners do GitHub): de fora da LAN/VPN e com certificado válido, `staging.tramaki.com` (e `/en/`) responde 200 e `app.staging.tramaki.com` responde 403.
 
 **Email:** o token `tramaki-smtp` (ADR 0010) fica no segredo `SMTP_PASSWORD` do Environment `staging` do GitHub. O job de deploy passa o valor ao compose, e ele vale mais que o `.env` do Pi. Se o segredo não existir, o `deploy.sh` usa o valor do `.env`, se houver. Sem nenhum dos dois, o staging sobe, mas não envia email.
 
 **Rollback manual:** Actions → Deploy staging → Run workflow (na `staging`) com `image_tag` = SHA completo de uma versão anterior. Sem build: só o deploy da imagem já publicada. Migrations só andam para frente. O botão só aparece quando o workflow estiver na branch padrão (`prod`); até lá, o rollback é um PR na `staging` que reverte a mudança.
+
+## Mudança para landing + app (issue #69)
+
+Ordem para não deixar nada fora do ar por muito tempo:
+
+1. **DNS na Cloudflare:** registro `A` `app.staging.tramaki.com` → IP público da casa, **DNS only** (o mesmo do `staging`).
+2. **Release `dev` → `staging`:** o deploy sobe o container `landing` em `127.0.0.1:8105`. O smoke falha até o passo 3 (o Caddy ainda manda `staging.tramaki.com` para o app, com 403 de fora).
+3. **No Pi (root, com autorização do Eduardo):**
+   - no `/opt/tramaki-staging/.env`, trocar `PUBLIC_URL` para `https://app.staging.tramaki.com` (é a origem confiável do Better Auth e a base dos links nos emails);
+   - `sudo bash infra/bootstrap.sh apply caddy dns` (o `dns_ready` confere os dois A records; o Pi-hole ganha o nome novo);
+   - recriar o server com o `.env` novo: `sudo -u tramaki-deploy env IMAGE_TAG=$(cat /opt/tramaki-staging/deployed-tag) docker compose -f /opt/tramaki-staging/compose.yaml --project-directory /opt/tramaki-staging up -d`.
+4. **Reexecutar o smoke** do último deploy (Actions → Re-run failed jobs).
+
+Quem já estava logado em `staging.tramaki.com` precisa entrar de novo em `app.staging.tramaki.com` (o cookie é por domínio). Links de convite antigos apontam para o domínio antigo, que agora mostra a landing: basta reenviar o convite.

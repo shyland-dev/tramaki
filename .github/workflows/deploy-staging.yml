@@ -1,12 +1,14 @@
 # Deploy do staging no Raspberry Pi (issue #42), no modelo do pequenino e do home-dashboard:
 #   1. imagens linux/arm64 construídas aqui (runners do GitHub) e publicadas no GHCR só com a tag do SHA;
 #   2. o runner self-hosted do Pi (label pi-tramaki-staging, conta sem sudo) só faz pull e up (infra/deploy.sh);
-#   3. smoke pelo domínio: de fora da LAN/VPN, staging.tramaki.com tem que responder 403 com HTTPS válido.
+#   3. smoke pelos domínios, de fora da LAN/VPN e com HTTPS válido: a landing (staging.tramaki.com) responde 200
+#      e o app (app.staging.tramaki.com) responde 403.
 # Chamado pelo CI (job "Deploy staging") em push na branch staging, depois de todos os jobs verdes. Nunca em
 # pull_request: o runner é da casa.
 # Rollback: Actions → Deploy staging → Run workflow (na staging) com image_tag = SHA completo de uma versão
-# anterior; sem build, só o deploy da imagem já publicada. O botão só aparece quando este arquivo estiver na
-# branch padrão (prod); antes disso, o rollback é um novo PR na staging.
+# anterior; sem build, só o deploy da imagem já publicada (a imagem da landing só existe a partir da #69).
+# O botão só aparece quando este arquivo estiver na branch padrão (prod); antes disso, o rollback é um novo PR
+# na staging.
 # Segredo do Environment "staging": SMTP_PASSWORD (token tramaki-smtp, ADR 0010). Sem ele, o deploy.sh usa o
 # valor do .env do Pi, se houver.
 name: Deploy staging
@@ -71,6 +73,10 @@ jobs:
           - image: web
             dockerfile: docker/web.Dockerfile
             build-args: ''
+          # A landing do staging (pública) aponta as URLs canônicas para o próprio staging.
+          - image: landing
+            dockerfile: docker/landing.Dockerfile
+            build-args: SITE_URL=https://staging.tramaki.com
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -112,7 +118,7 @@ jobs:
       packages: read
     environment:
       name: staging
-      url: https://staging.tramaki.com
+      url: https://app.staging.tramaki.com
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -136,8 +142,14 @@ jobs:
     if: ${{ !cancelled() && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - name: HTTPS válido e fechado fora da LAN/VPN
+      - name: Landing pública e app fechado fora da LAN/VPN, com HTTPS válido
         run: |
-          code=$(curl -sS --retry 6 --retry-delay 10 --retry-all-errors -o /dev/null -w '%{http_code}' https://staging.tramaki.com/ || true)
-          [ "$code" = 403 ] || { echo "staging.tramaki.com de fora da LAN devolveu $code (esperado 403)" >&2; exit 1; }
+          check() {
+            local url=$1 want=$2 code
+            code=$(curl -sS --retry 6 --retry-delay 10 --retry-all-errors -o /dev/null -w '%{http_code}' "$url" || true)
+            [ "$code" = "$want" ] || { echo "$url de fora da LAN devolveu $code (esperado $want)" >&2; return 1; }
+          }
+          check https://staging.tramaki.com/ 200
+          check https://staging.tramaki.com/en/ 200
+          check https://app.staging.tramaki.com/ 403
           echo "smoke ok"
