@@ -39,6 +39,8 @@ h2 {
   flex-shrink: 1;
   flex-basis: 0;
   min-inline-size: calc(var(--shy-responsive-unit) * 80);
+  /* Emails longos quebram dentro da linha em vez de alargar a página no celular. */
+  overflow-wrap: anywhere;
 }
 
 .email,
@@ -77,4 +79,15 @@ h2 {
 
 .link {
   overflow-wrap: anywhere;
+}
+
+.link-actions {
+  margin-block-start: var(--shy-space-3);
+}
+
+/* Celular em pé: o nome/email ocupa a linha toda e as ações ficam embaixo, sem cobrir o texto. */
+@media (max-aspect-ratio: 3/5) {
+  .who {
+    min-inline-size: 0;
+  }
 }

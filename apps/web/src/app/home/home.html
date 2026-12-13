@@ -8,9 +8,16 @@
   <div class="heading">
     <h2 class="shy-h4">Seus workspaces</h2>
     @if (list()?.length && !showForm()) {
-      <button shyButton type="button" variant="soft" (click)="showForm.set(true)">
+      <button
+        shyButton
+        type="button"
+        variant="soft"
+        class="tramaki-compact"
+        title="Criar novo workspace"
+        (click)="showForm.set(true)"
+      >
         <shy-icon slot="start" name="plus-lg" />
-        Criar novo workspace
+        <span class="tramaki-wide-label">Criar novo workspace</span>
       </button>
     }
   </div>
