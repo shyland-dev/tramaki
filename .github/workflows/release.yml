@@ -1,0 +1,89 @@
+# Imagens do self-host (issue #80, ADR 0011): a cada tag vX.Y.Z, publica server, collab e web no GHCR para
+# linux/amd64 e linux/arm64.
+#   vX.Y.Z       → tags X.Y.Z, X.Y e latest
+#   vX.Y.Z-algo  → só a tag X.Y.Z-algo (pré-release não mexe em X.Y nem em latest)
+# O compose.yaml da raiz baixa ghcr.io/shyland-dev/tramaki-<app>:${TRAMAKI_VERSION:-latest}.
+# As imagens por SHA do staging (deploy-staging.yml) ficam nos mesmos pacotes e não são afetadas.
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io/shyland-dev
+
+jobs:
+  images:
+    name: Imagem ${{ matrix.image }} (amd64 + arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - image: server
+            dockerfile: docker/node.Dockerfile
+            build-args: APP=server
+          - image: collab
+            dockerfile: docker/node.Dockerfile
+            build-args: APP=collab
+          - image: web
+            dockerfile: docker/web.Dockerfile
+            build-args: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Tags da imagem
+        id: tags
+        env:
+          TAG: ${{ github.ref_name }}
+          IMAGE: ${{ env.REGISTRY }}/tramaki-${{ matrix.image }}
+        run: |
+          version="${TAG#v}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "tag fora do padrão vX.Y.Z[-pre]: $TAG" >&2
+            exit 1
+          fi
+          tags="${IMAGE}:${version}"
+          case "$version" in
+            *-*) ;; # pré-release: só a tag exata
+            *) tags="${tags},${IMAGE}:${version%.*},${IMAGE}:latest" ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "list=$tags" >> "$GITHUB_OUTPUT"
+          echo "$tags"
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          build-args: ${{ matrix.build-args }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.list }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.tags.outputs.version }}
+            org.opencontainers.image.licenses=AGPL-3.0-only
+            com.tramaki.project=tramaki
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=release-${{ matrix.image }}

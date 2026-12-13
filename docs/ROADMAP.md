@@ -25,6 +25,7 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] PWA: instalável, app shell offline
 - [x] Testes de domínio (promoção, permissões, escopo de workspace) e E2E dos fluxos principais
 - [x] Staging no Raspberry Pi: deploy contínuo pelo runner self-hosted, email pela Cloudflare (ADR 0010), landing pública e app só na LAN/VPN
+- [x] Self-host com domínio próprio: imagens versionadas no GHCR, Caddy opcional e guia (ADR 0011)
 
 ## Fase 2 — IA e busca
 
