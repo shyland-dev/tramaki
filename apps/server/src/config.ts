@@ -33,6 +33,17 @@ const envSchema = z.object({
   SMTP_USER: optional,
   SMTP_PASSWORD: optional,
   SMTP_FROM: optional,
+
+  // Proxies na frente do server (IPs ou CIDRs, separados por vírgula). Com eles, o IP do cliente sai do
+  // X-Forwarded-For (rate limit do login e do reset). Vazio: só vale um X-Forwarded-For de um IP só.
+  TRUSTED_PROXIES: optional.transform((value) =>
+    value
+      ? value
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean)
+      : [],
+  ),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -52,6 +52,10 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
     basePath: '/api/auth',
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins: [env.PUBLIC_URL],
+    // Atrás de proxies (Caddy → nginx do web), o IP do cliente é o último do X-Forwarded-For que não é proxy.
+    ...(env.TRUSTED_PROXIES.length > 0 && {
+      advanced: { ipAddress: { trustedProxies: env.TRUSTED_PROXIES } },
+    }),
     database: drizzleAdapter(db, { provider: 'pg', schema }),
     emailAndPassword: {
       enabled: true,
