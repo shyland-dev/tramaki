@@ -63,12 +63,21 @@ h2 {
 }
 
 .invite-form {
+  /* O select da lib usa a altura "lg" por padrão; aqui fica igual ao input e ao botão. */
+  --shy-select-height: calc(var(--shy-size-control-md) - var(--shy-border-width) * 2);
+
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  /* Pelo topo: a mensagem de erro embaixo do email não desalinha os outros campos. */
+  align-items: flex-start;
   column-gap: var(--shy-space-3);
   row-gap: var(--shy-space-3);
   margin-block-start: var(--shy-space-4);
+}
+
+/* O botão não tem rótulo: desce a altura do rótulo dos campos (texto sm + espaço do form-field). */
+.invite-form > button {
+  margin-block-start: calc(var(--shy-text-sm) * var(--shy-leading-snug) + var(--shy-space-2));
 }
 
 .email-field {
