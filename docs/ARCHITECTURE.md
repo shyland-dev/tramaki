@@ -128,6 +128,7 @@ Ver o ADR 0009.
 
 - **Better Auth** com email/senha e social providers: GitHub, Google e Microsoft.
 - **Plugin `mcp()`** (junto do plugin JWT): transforma o server em OAuth 2.1 authorization server e protected resource para clientes MCP. Ele suporta o perfil da spec 2026-07-28 quando combinado com Client ID Metadata Documents (`@better-auth/cimd`). Não registrar também `oauthProvider()` no mesmo app.
+- Clientes MCP só por CIMD (sem DCR), só `authorization_code` com PKCE e `refresh_token`. Login e consentimento são telas do web (`/login` e `/consent`); os metadados ficam em `/.well-known/oauth-*` na raiz. O MCP só liga com HTTPS (ou `localhost`). Ver ADR 0012.
 - Integração NestJS: `@thallesp/nestjs-better-auth`, que funciona só com Express (não usar Fastify).
 - No self-host, os providers sociais são opcionais e ativados por variável de ambiente. Sem configuração, só email/senha.
 
