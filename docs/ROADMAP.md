@@ -22,7 +22,7 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] Promoção Staging → Produção com diff e aprovação (ADR 0009)
 - [x] Leitura da Produção (com ETag) e histórico de revisões
 - [x] Índice global do workspace (mapa para pessoas e agentes)
-- [ ] PWA: instalável, app shell offline
+- [x] PWA: instalável, app shell offline
 - [ ] Testes de domínio (promoção, permissões, escopo de workspace) e E2E dos fluxos principais
 
 ## Fase 2 — IA e busca
