@@ -167,16 +167,25 @@ export function createCollab(options: CollabOptions) {
   return {
     server,
     /**
-     * Ao subir: sessões que ficaram abertas (queda ou restart do collab) não têm ninguém conectado.
-     * Ganham o mesmo prazo; se ninguém voltar, fecham e viram revisão.
+     * Sessões abertas sem ninguém conectado: ganham o prazo normal e fecham como rascunho (sem
+     * revisão, ADR 0008). Roda ao subir (queda ou restart do collab) e de tempos em tempos, para
+     * pegar a sessão que o web abriu sem nunca conectar e a que esgotou as tentativas de fechar.
+     * Não mexe em quem tem conexão nem em quem já tem o fechamento agendado.
      */
     async sweep(): Promise<number> {
       const open = await db
         .select({ id: collabSession.id })
         .from(collabSession)
         .where(eq(collabSession.status, 'open'));
-      for (const { id } of open) scheduleClose(sessionDocumentName(id));
-      return open.length;
+      const idle = open
+        .map(({ id }) => sessionDocumentName(id))
+        .filter(
+          (name) =>
+            !closeTimers.has(name) &&
+            (server.hocuspocus.documents.get(name)?.getConnectionsCount() ?? 0) === 0,
+        );
+      for (const name of idle) scheduleClose(name);
+      return idle.length;
     },
   };
 }

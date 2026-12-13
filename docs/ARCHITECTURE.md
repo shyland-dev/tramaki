@@ -72,7 +72,7 @@ Ver o ADR 0008.
   - No `onAuthenticate`, o collab repassa o cookie ao server (`GET /api/collab/sessions/:id/access`), que decide quem entra.
   - Grava com debounce (2 s; no máximo 10 s), só enquanto a sessão está aberta: o Yjs, o JSON e o Markdown (`yUpdatesToDocument` e `toMarkdown`) e quem editou.
 - **Tempo real:** as edições de todos se juntam pelo Yjs (sem conflito nem "descartar"), com presença (avatares) e cursor com o nome de cada pessoa (`@tiptap/extension-collaboration` e `-caret`, MIT).
-- **Fechar (automático):** quando a última conexão cai, o collab espera `COLLAB_CLOSE_DELAY_SECONDS` (padrão 30 s; reconectar cancela) e chama `POST /api/internal/collab/sessions/:id/close` com o header `x-tramaki-collab-secret` (`COLLAB_SECRET`, o mesmo no server e no collab). Fechar **não** gera revisão. Ao subir, o collab fecha as sessões que ficaram abertas.
+- **Fechar (automático):** quando a última conexão cai, o collab espera `COLLAB_CLOSE_DELAY_SECONDS` (padrão 30 s; reconectar cancela) e chama `POST /api/internal/collab/sessions/:id/close` com o header `x-tramaki-collab-secret` (`COLLAB_SECRET`, o mesmo no server e no collab). Fechar **não** gera revisão. Ao subir e a cada `COLLAB_SWEEP_MINUTES` (padrão 10), o collab varre as sessões abertas sem ninguém conectado e sem fechamento agendado (queda do collab, falha ao fechar ou sessão aberta sem conexão) e fecha do mesmo jeito.
 - **Salvamento manual com sessão aberta:** `409 session_open`. A edição entra pela sessão.
 - **Auditoria:** `session.started` e `session.finalized` (ator de sistema "Sessão ao vivo", com quem editou e as linhas mudadas). O diff da sessão fica em `GET /api/workspaces/:id/sessions/:id/diff` e aparece no feed de atividade.
 
