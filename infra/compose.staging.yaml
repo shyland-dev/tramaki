@@ -121,8 +121,14 @@ networks:
       config:
         - subnet: 172.30.104.0/24
           gateway: 172.30.104.1
+  # Subnet fixa, como a do app: sem ela o Docker pega o próximo pool padrão, que no Pi está acabando
+  # (depois de 172.x vem 192.168.0.0/20, que colide com a LAN).
   public:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.105.0/24
+          gateway: 172.30.105.1
   postgres:
     external: true
     name: ${POSTGRES_NETWORK:-postgres_default}

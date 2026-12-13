@@ -28,7 +28,7 @@ server e collab (rede tramaki-staging_app 172.30.104.0/24 + postgres_default) �
 - Banco: só o database e a role `tramaki_staging` (só LOGIN, dona do database, `CONNECT` revogado de `PUBLIC`) no Postgres que já existe. O `pg_dumpall` diário já cobre. O server aplica as migrations ao subir.
 - IP do cliente: o Caddy põe o IP real no `X-Forwarded-For` e o nginx do web acrescenta o do gateway. O server confia em `TRUSTED_PROXIES=127.0.0.1,172.30.104.0/24` e usa o último IP que não é proxy (rate limit do login e do reset por aparelho).
 - Containers com sistema de arquivos só leitura, sem capabilities (o nginx do web recebe só `CHOWN`, `SETUID` e `SETGID`), `no-new-privileges`, limite de memória e logs pequenos (`local`, 2 × 2 MB).
-- A landing roda numa rede própria (`tramaki-staging_public`), sem acesso ao server, ao collab nem ao banco.
+- A landing roda numa rede própria (`tramaki-staging_public`, `172.30.105.0/24` fixa, como a do app), sem acesso ao server, ao collab nem ao banco.
 - No Pi-hole, `staging.tramaki.com` e `app.staging.tramaki.com` apontam para o IP do Pi na LAN: o tráfego vai direto e o Caddy vê o IP real do aparelho. Na Cloudflare, os dois registros `A` apontam para o IP público da casa, **DNS only**, para o Caddy emitir o certificado por HTTP-01.
 
 ## Bootstrap (uma vez, como root)
@@ -71,8 +71,7 @@ Ordem para não deixar nada fora do ar por muito tempo:
 2. **Release `dev` → `staging`:** o deploy sobe o container `landing` em `127.0.0.1:8105`. O smoke falha até o passo 3 (o Caddy ainda manda `staging.tramaki.com` para o app, com 403 de fora).
 3. **No Pi (root, com autorização do Eduardo):**
    - no `/opt/tramaki-staging/.env`, trocar `PUBLIC_URL` para `https://app.staging.tramaki.com` (é a origem confiável do Better Auth e a base dos links nos emails);
-   - `sudo bash infra/bootstrap.sh apply caddy dns` (o `dns_ready` confere os dois A records; o Pi-hole ganha o nome novo);
-   - recriar o server com o `.env` novo: `sudo -u tramaki-deploy env IMAGE_TAG=$(cat /opt/tramaki-staging/deployed-tag) docker compose -f /opt/tramaki-staging/compose.yaml --project-directory /opt/tramaki-staging up -d`.
-4. **Reexecutar o smoke** do último deploy (Actions → Re-run failed jobs).
+   - `sudo bash infra/bootstrap.sh apply caddy dns` (o `dns_ready` confere os dois A records; o Pi-hole ganha o nome novo).
+4. **Reexecutar o deploy pelo Actions** (no run do CI da `staging`: Re-run all jobs, ou só "Deploy no Pi" e "Smoke HTTPS"). O job recria o server com o `PUBLIC_URL` novo e passa o segredo `SMTP_PASSWORD`; um `docker compose up -d` manual no Pi subiria o server sem ele (o `.env` do Pi não guarda o token) e o staging ficaria sem email. O smoke roda no fim.
 
 Quem já estava logado em `staging.tramaki.com` precisa entrar de novo em `app.staging.tramaki.com` (o cookie é por domínio). Links de convite antigos apontam para o domínio antigo, que agora mostra a landing: basta reenviar o convite.
