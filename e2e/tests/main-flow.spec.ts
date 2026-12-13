@@ -50,6 +50,25 @@ test.describe.serial('fluxo principal', () => {
     await expect(page.locator('.ProseMirror')).toContainText('execute como administrador');
   });
 
+  test('o X fecha os painéis do editor (link, publicação e atividade)', async () => {
+    const { page } = ana;
+    const panels = [
+      { open: page.getByRole('button', { name: 'Link', exact: true }), heading: 'Link' },
+      {
+        open: page.getByRole('button', { name: 'Enviar para produção' }),
+        heading: 'Enviar para produção',
+      },
+      { open: page.getByRole('button', { name: 'Atividade' }), heading: 'Atividade da página' },
+    ];
+    for (const { open, heading } of panels) {
+      await open.click();
+      const panel = page.getByRole('dialog', { name: heading });
+      await expect(panel).toBeVisible();
+      await panel.getByRole('button', { name: 'Fechar' }).click();
+      await expect(panel).toBeHidden();
+    }
+  });
+
   test('sessão a dois: cada um vê o texto e a presença do outro', async ({ browser }) => {
     const leo = await signUp(browser, 'Leo Costa');
     await addMember(ana, leo, workspace.id, 'editor');

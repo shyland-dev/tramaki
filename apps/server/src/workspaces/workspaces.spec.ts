@@ -130,4 +130,35 @@ describe.skipIf(!hasDatabase)('workspaces, convites e papéis (integração)', (
     });
     expect(update.status).toBe(403);
   });
+
+  it('mostra o convite sem sessão e diz se a conta já existe', async () => {
+    const email = `novo-${randomBytes(4).toString('hex')}@example.com`;
+    const invite = await t.request('POST', '/api/auth/organization/invite-member', {
+      cookie: owner.cookie,
+      body: { email, role: 'editor', organizationId: workspaceId },
+    });
+    const { id } = (await invite.json()) as { id: string };
+
+    const preview = await t.request('GET', `/api/invitations/${id}`);
+    expect(preview.status).toBe(200);
+    expect(await preview.json()).toMatchObject({
+      id,
+      email,
+      role: 'editor',
+      workspaceName: 'Docs',
+      inviterName: 'Dona',
+      accountExists: false,
+      state: 'pending',
+    });
+
+    await t.signUp('Nova', email);
+    const after = (await (await t.request('GET', `/api/invitations/${id}`)).json()) as {
+      accountExists: boolean;
+    };
+    expect(after.accountExists).toBe(true);
+  });
+
+  it('convite inexistente responde 404', async () => {
+    expect((await t.request('GET', '/api/invitations/nao-existe')).status).toBe(404);
+  });
 });

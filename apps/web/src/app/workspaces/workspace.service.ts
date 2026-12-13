@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import type { AssignableRole, WorkspaceAccess } from '@tramaki/shared';
+import type { AssignableRole, InvitationPreview, WorkspaceAccess } from '@tramaki/shared';
 import { AUTH_CLIENT } from '../auth/auth-client';
 import { GENERIC_ERROR } from '../auth/auth-errors';
 
@@ -27,15 +27,6 @@ export interface WorkspaceInvitation {
 export interface WorkspaceDetail extends WorkspaceSummary {
   members: WorkspaceMember[];
   invitations: WorkspaceInvitation[];
-}
-
-export interface InvitationDetail {
-  id: string;
-  email: string;
-  role: string | null;
-  organizationName: string;
-  organizationSlug: string;
-  inviterEmail: string;
 }
 
 /** Resultado padrão: `error` em pt-BR quando falha (`status` HTTP quando o server respondeu). */
@@ -135,9 +126,14 @@ export class WorkspaceService {
     return error ? fail(error) : { data: true };
   }
 
-  async invitation(id: string): Promise<Result<InvitationDetail>> {
-    const { data, error } = await this.org.getInvitation({ query: { id } });
-    return error || !data ? fail(error) : { data: data as InvitationDetail };
+  /** Resumo público do convite (funciona sem sessão). */
+  async preview(id: string): Promise<InvitationPreview | null> {
+    try {
+      const response = await fetch(`/api/invitations/${encodeURIComponent(id)}`);
+      return response.ok ? ((await response.json()) as InvitationPreview) : null;
+    } catch {
+      return null;
+    }
   }
 
   async accept(id: string): Promise<Result<true>> {

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  type OnInit,
+  signal,
+} from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -31,12 +38,14 @@ import { SocialButtons } from './social-buttons';
   styleUrl: './auth-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Login {
+export class Login implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   /** Query param `?redirect=` (rota de origem), ligado pelo router. */
   readonly redirect = input<string>();
+  /** Query param `?email=` (vem do convite), pré-preenche o campo. */
+  readonly email = input<string>();
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],
@@ -48,6 +57,11 @@ export class Login {
 
   constructor() {
     void this.auth.config().then((config) => this.providers.set(config.socialProviders));
+  }
+
+  ngOnInit(): void {
+    const email = this.email();
+    if (email) this.form.controls.email.setValue(email);
   }
 
   protected target(): string {

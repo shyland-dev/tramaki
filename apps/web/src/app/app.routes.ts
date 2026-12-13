@@ -15,6 +15,12 @@ export const routes: Routes = [
     title: 'Criar conta · Tramaki',
   },
   {
+    // Pública: quem ainda não tem conta vê o convite e é levado ao cadastro.
+    path: 'invite/:id',
+    loadComponent: () => import('./workspaces/invite').then((m) => m.Invite),
+    title: 'Convite · Tramaki',
+  },
+  {
     path: 'offline',
     loadComponent: () => import('./pwa/offline').then((m) => m.Offline),
     title: 'Sem conexão · Tramaki',
@@ -28,11 +34,6 @@ export const routes: Routes = [
         path: '',
         loadComponent: () => import('./home/home').then((m) => m.Home),
         title: 'Tramaki',
-      },
-      {
-        path: 'invite/:id',
-        loadComponent: () => import('./workspaces/invite').then((m) => m.Invite),
-        title: 'Convite · Tramaki',
       },
       {
         path: 'w/:slug',

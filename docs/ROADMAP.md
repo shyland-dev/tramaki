@@ -24,6 +24,7 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] Índice global do workspace (mapa para pessoas e agentes)
 - [x] PWA: instalável, app shell offline
 - [x] Testes de domínio (promoção, permissões, escopo de workspace) e E2E dos fluxos principais
+- [x] Staging no Raspberry Pi: deploy contínuo pelo runner self-hosted, email pela Cloudflare (ADR 0010), landing pública e app só na LAN/VPN
 
 ## Fase 2 — IA e busca
 

@@ -97,6 +97,7 @@
   flex-grow: 1;
   flex-shrink: 1;
   flex-basis: calc(var(--shy-responsive-unit) * 50);
+  min-inline-size: 0;
 }
 
 .tree .tree {
@@ -108,7 +109,7 @@
 
 .row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   column-gap: var(--shy-space-2);
   min-block-size: calc(var(--shy-responsive-unit) * 10);
@@ -116,6 +117,9 @@
 }
 
 .title {
+  flex-shrink: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   color: var(--shy-color-text);
   font-weight: 500;
   text-decoration-line: none;
@@ -134,6 +138,7 @@
 
 .actions {
   display: flex;
+  flex-shrink: 0;
   column-gap: var(--shy-space-1);
   margin-inline-start: auto;
 }
@@ -156,5 +161,20 @@
 @media (max-aspect-ratio: 3/5) {
   .slug {
     display: none;
+  }
+
+  /* A lista de spaces ocupa a largura toda: o campo "Nome do space" mostra o texto inteiro. */
+  .spaces {
+    flex-grow: 1;
+    flex-basis: 100%;
+  }
+
+  /* Formulário numa linha só: campo flexível e botões quadrados ao lado. */
+  .inline-form {
+    flex-wrap: nowrap;
+  }
+
+  .inline-form input {
+    flex-basis: 0;
   }
 }

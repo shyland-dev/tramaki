@@ -44,11 +44,22 @@
 
     @if (providers().length) {
       <shy-divider class="divider" />
-      <app-social-buttons [providers]="providers()" (failed)="error.set($event)" />
+      <app-social-buttons
+        [providers]="providers()"
+        [redirect]="target()"
+        (failed)="error.set($event)"
+      />
     }
   }
 
   <p class="switch shy-small">
-    Já tem conta? <a shyButton variant="link" routerLink="/login">Entrar</a>
+    Já tem conta?
+    <a
+      shyButton
+      variant="link"
+      routerLink="/login"
+      [queryParams]="{ redirect: redirect(), email: email() }"
+      >Entrar</a
+    >
   </p>
 </app-auth-frame>

@@ -1,7 +1,8 @@
-# Staging no Raspberry Pi (issue #42). Três containers: server, collab e web.
+# Staging no Raspberry Pi (issues #42 e #69). Quatro containers: server, collab, web e landing.
 # As imagens arm64 vêm do GHCR, publicadas pelo workflow "Deploy staging" com a tag do SHA (IMAGE_TAG).
 # O Postgres é o que já roda no Pi (rede externa postgres_default): nunca subir outro aqui.
-# Só o web fica exposto, em 127.0.0.1:8104; o nginx dele encaminha /api ao server e /collab ao collab.
+# O web (app, app.staging.tramaki.com) fica em 127.0.0.1:8104; o nginx dele encaminha /api ao server e
+# /collab ao collab. A landing (staging.tramaki.com, pública) fica em 127.0.0.1:8105, sem acesso à API.
 #
 # No Pi (pelo infra/deploy.sh): IMAGE_TAG=<sha> docker compose -f compose.yaml --project-directory /opt/tramaki-staging up
 name: tramaki-staging
@@ -98,6 +99,21 @@ services:
         condition: service_started
     mem_limit: 64m
 
+  # Landing pública: HTML estático, sem banco nem API. Rede própria, sem acesso aos outros containers.
+  landing:
+    <<: *hardening
+    image: ${TRAMAKI_REGISTRY:-ghcr.io/shyland-dev}/tramaki-landing:${IMAGE_TAG:?defina IMAGE_TAG}
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
+    cap_add: [CHOWN, SETUID, SETGID]
+    ports:
+      - '127.0.0.1:${LANDING_PORT:-8105}:80'
+    networks:
+      public: {}
+    mem_limit: 32m
+
 networks:
   app:
     driver: bridge
@@ -105,6 +121,8 @@ networks:
       config:
         - subnet: 172.30.104.0/24
           gateway: 172.30.104.1
+  public:
+    driver: bridge
   postgres:
     external: true
     name: ${POSTGRES_NETWORK:-postgres_default}

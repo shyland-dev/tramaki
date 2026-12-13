@@ -12,6 +12,7 @@ set -euo pipefail
 readonly APP_DIR=${TRAMAKI_APP_DIR:-/opt/tramaki-staging}
 readonly CURRENT_FILE=$APP_DIR/deployed-tag
 readonly WEB_URL=http://127.0.0.1:${WEB_PORT:-8104}
+readonly LANDING_URL=http://127.0.0.1:${LANDING_PORT:-8105}
 
 compose() { docker compose -f "$APP_DIR/compose.yaml" --project-directory "$APP_DIR" "$@"; }
 log() { printf '\n== %s ==\n' "$*"; }
@@ -27,6 +28,9 @@ healthy() {
   body=$(curl -fsS -m 5 "$WEB_URL/api/health") || return 1
   [[ $body == *'"status":"ok"'* ]] || return 1
   curl -fsS -m 5 -o /dev/null "$WEB_URL/api/auth-config" || return 1
+  # Landing (staging.tramaki.com): as duas páginas pré-renderizadas.
+  curl -fsS -m 5 -o /dev/null "$LANDING_URL/" || return 1
+  curl -fsS -m 5 -o /dev/null "$LANDING_URL/en/" || return 1
 }
 
 wait_healthy() {
@@ -59,7 +63,7 @@ if start; then
   printf '%s\n' "$IMAGE_TAG" >"$CURRENT_FILE"
   echo "deploy ok: $IMAGE_TAG"
 else
-  compose logs --tail 30 server collab web >&2 || true
+  compose logs --tail 30 server collab web landing >&2 || true
   if [[ -n $previous && $previous != "$IMAGE_TAG" ]]; then
     log "voltando para $previous"
     export IMAGE_TAG=$previous
