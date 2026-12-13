@@ -64,9 +64,22 @@ Scripts da raiz:
 | `pnpm dev`               | Carrega o `.env` e sobe os apps em modo watch                                                                    |
 | `pnpm build`             | Build de todos os pacotes                                                                                        |
 | `pnpm test`              | Testes (Vitest). Os de integração rodam com `DATABASE_URL` definida (ex.: `set -a; . ./.env; set +a; pnpm test`) |
+| `pnpm test:e2e`          | E2E (Playwright) dos fluxos principais e acessibilidade (axe). Precisa de `pnpm build` antes; ver abaixo         |
 | `pnpm lint`              | ESLint                                                                                                           |
 | `pnpm format`            | Prettier (`format:check` só verifica)                                                                            |
 | `pnpm db:up` / `db:down` | Sobe ou derruba o Postgres de dev                                                                                |
+
+### Testes E2E
+
+Ficam em `e2e/` (Playwright). O próprio Playwright sobe o server e o collab a partir do `dist` e o web pelo `ng serve`, em portas separadas das do dev (`E2E_WEB_PORT`, `E2E_SERVER_PORT` e `E2E_COLLAB_PORT`; padrão 4400, 3400 e 1400) e com segredos gerados na hora. O banco vem de `DATABASE_URL`.
+
+```zsh
+pnpm build:packages && pnpm --filter @tramaki/server --filter @tramaki/collab build
+pnpm --filter @tramaki/e2e exec playwright install chromium   # só na primeira vez
+set -a; . ./.env; set +a; pnpm test:e2e
+```
+
+Os testes cobrem cadastro, criação de workspace, space e página, edição ao vivo (o rascunho persiste), sessão a dois, pedido de publicação, aprovação por um revisor, leitura da Produção e do histórico, e o axe nas telas principais no desktop e no celular com toque.
 
 ### Landing page
 

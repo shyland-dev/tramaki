@@ -16,7 +16,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:up": "docker compose -f compose.dev.yaml up -d --wait",
-    "db:down": "docker compose -f compose.dev.yaml down"
+    "db:down": "docker compose -f compose.dev.yaml down",
+    "test:e2e": "pnpm --filter @tramaki/e2e test:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

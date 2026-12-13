@@ -1,0 +1,100 @@
+import { expect, test } from '@playwright/test';
+import { addMember, type Person, signUp, stamp } from './helpers.ts';
+
+// Fluxo principal de ponta a ponta: cadastro → workspace → página → sessão ao vivo a dois →
+// pedido de publicação → aprovação por um revisor → leitura da Produção.
+test.describe.serial('fluxo principal', () => {
+  let ana: Person;
+  let workspace: { id: string; slug: string };
+  let pageUrl: string;
+
+  test.afterAll(async () => {
+    await ana?.page.context().close();
+  });
+
+  test('cadastro e criação do workspace', async ({ browser }) => {
+    ana = await signUp(browser, 'Ana Lima');
+    const { page } = ana;
+    await page.getByRole('button', { name: 'Criar workspace' }).click();
+    await page.getByLabel('Nome').fill(`Manual ${stamp}`);
+    await expect(page.getByLabel('Endereço')).toHaveValue(`manual-${stamp}`);
+    await page.getByRole('button', { name: 'Criar', exact: true }).click();
+    await expect(page).toHaveURL(`/w/manual-${stamp}`);
+    await expect(page.getByRole('heading', { name: `Manual ${stamp}` })).toBeVisible();
+    const list = await ana.api<{ id: string; slug: string }[]>('/api/auth/organization/list');
+    workspace = list.find((item) => item.slug === `manual-${stamp}`)!;
+  });
+
+  test('criar space e página', async () => {
+    const { page } = ana;
+    await page.getByRole('button', { name: 'Criar novo space' }).click();
+    await page.getByLabel('Nome do space').fill('Guia');
+    await page.getByRole('button', { name: 'Criar space' }).click();
+    await expect(page.getByRole('heading', { name: 'Guia' })).toBeVisible();
+    await page.getByLabel('Título da nova página').fill('Instalação');
+    await page.getByRole('button', { name: 'Criar página' }).click();
+    await page.getByRole('link', { name: 'Instalação', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Instalação' })).toBeVisible();
+    pageUrl = new URL(page.url()).pathname;
+  });
+
+  test('editar ao vivo e o rascunho fica salvo', async () => {
+    const { page } = ana;
+    await expect(page.getByText('Ao vivo')).toBeVisible();
+    const editor = page.locator('.ProseMirror');
+    await editor.click();
+    await page.keyboard.type('Baixe o instalador e execute como administrador.');
+    // O collab grava o rascunho alguns segundos depois da última tecla.
+    await page.waitForTimeout(4_000);
+    await page.reload();
+    await expect(page.locator('.ProseMirror')).toContainText('execute como administrador');
+  });
+
+  test('sessão a dois: cada um vê o texto e a presença do outro', async ({ browser }) => {
+    const leo = await signUp(browser, 'Leo Costa');
+    await addMember(ana, leo, workspace.id, 'editor');
+    await leo.page.goto(pageUrl);
+    await expect(leo.page.getByText('Ao vivo')).toBeVisible();
+    await expect(ana.page.getByText('Leo Costa', { exact: true })).toBeAttached();
+    await expect(leo.page.getByText('Ana Lima', { exact: true })).toBeAttached();
+
+    await leo.page.locator('.ProseMirror').click();
+    await leo.page.keyboard.press('Control+End');
+    await leo.page.keyboard.press('Enter');
+    await leo.page.keyboard.type('Requer 8 GB de RAM.');
+    await expect(ana.page.locator('.ProseMirror')).toContainText('Requer 8 GB de RAM.');
+    await leo.page.context().close();
+  });
+
+  test('pedir publicação e um revisor aprova', async ({ browser }) => {
+    const { page } = ana;
+    await page.getByRole('button', { name: 'Enviar para produção' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Enviar para produção' });
+    await dialog.getByLabel('O que mudou? (opcional)').fill('Primeira versão do guia');
+    await dialog.getByRole('button', { name: 'Pedir aprovação' }).click();
+    await expect(page.getByText(/aguardando aprovação para a Produção/)).toBeVisible();
+
+    const bia = await signUp(browser, 'Bia Reis');
+    await addMember(ana, bia, workspace.id, 'reviewer');
+    await bia.page.goto(`/w/${workspace.slug}/publish`);
+    await bia.page.getByRole('link', { name: /Instalação/ }).click();
+    await expect(bia.page.getByText('Primeira versão do guia')).toBeVisible();
+    await expect(bia.page.locator('li.added').first()).toContainText('execute como administrador');
+    await bia.page.getByRole('button', { name: 'Aprovar e publicar' }).click();
+    await bia.page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Aprovar e publicar' })
+      .click();
+    await expect(bia.page.getByText(/Publicado: a revisão #1 está na Produção/)).toBeVisible();
+    await bia.page.context().close();
+  });
+
+  test('ler a Produção e o histórico', async () => {
+    const { page } = ana;
+    await page.goto(`${pageUrl}/prod`);
+    await expect(page.getByText('Baixe o instalador e execute como administrador.')).toBeVisible();
+    await expect(page.getByText('Requer 8 GB de RAM.')).toBeVisible();
+    await page.goto(`${pageUrl}/history`);
+    await expect(page.getByText('Na Produção')).toBeVisible();
+  });
+});

@@ -22,3 +22,7 @@ coverage/
 
 # relatórios do Lighthouse CI
 .lighthouseci/
+
+# resultados do Playwright (e2e)
+test-results/
+playwright-report/

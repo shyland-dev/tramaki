@@ -7,7 +7,14 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/.angular/**', '**/coverage/**', '**/migrations/**'],
+    ignores: [
+      '**/dist/**',
+      '**/.angular/**',
+      '**/coverage/**',
+      '**/migrations/**',
+      '**/test-results/**',
+      '**/playwright-report/**',
+    ],
   },
   {
     files: ['**/*.{js,ts}'],
