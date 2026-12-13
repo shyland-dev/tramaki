@@ -4,7 +4,8 @@ import { type Page, expect, test } from '@playwright/test';
 import { type Person, signUp, stamp } from './helpers.ts';
 
 // Acessibilidade (axe-core, WCAG 2.1 A/AA) nas telas principais, no desktop e no celular com toque.
-// Falha em violações sérias ou críticas; as moderadas aparecem no relatório, sem quebrar.
+// Falha em violações sérias ou críticas e em conteúdo mais largo que a tela; as moderadas aparecem no
+// relatório, sem quebrar.
 const axeSource = readFileSync(
   createRequire(import.meta.url).resolve('axe-core/axe.min.js'),
   'utf8',
@@ -81,7 +82,15 @@ test.describe('acessibilidade', () => {
     const request = await ana.api<{ id: string }>(`${W}/pages/${page.id}/promotions`, 'POST', {
       message: 'Primeira versão',
     });
+    // Email longo de propósito: no celular ele não pode alargar a página.
+    await ana.api('/api/auth/organization/invite-member', 'POST', {
+      email: `convidado.com.um.email.bem.comprido.${stamp}@example.com`,
+      role: 'editor',
+      organizationId: ws.id,
+    });
     Object.assign(screens, {
+      início: '/',
+      membros: `/w/${slug}/members`,
       páginas: `/w/${slug}`,
       editor: `/w/${slug}/p/${page.id}`,
       produção: `/w/${slug}/p/${page.id}/prod`,
@@ -115,6 +124,11 @@ test.describe('acessibilidade', () => {
           (v) => v.impact === 'serious' || v.impact === 'critical',
         );
         serious.push(...describe(blocking).map((line) => `${name}: ${line}`));
+        // Nada pode passar da largura da tela (rolagem lateral, botões cortados).
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        if (overflow > 0) serious.push(`${name}: conteúdo passa ${overflow} px da largura da tela`);
         const minor = violations.filter((v) => !blocking.includes(v));
         if (minor.length)
           test.info().annotations.push({
