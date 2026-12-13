@@ -42,6 +42,27 @@ describe('Landing', () => {
     expect(faq.mainEntity).toHaveLength(EN.faq.items.length);
   });
 
+  it('o X do menu lateral fecha o painel', async () => {
+    // O jsdom não implementa <dialog>; a lib usa show()/close().
+    const proto = HTMLDialogElement.prototype as Partial<HTMLDialogElement>;
+    proto.show ??= function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    proto.close ??= function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+    };
+    const fixture = await render(PT_BR);
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('.menu-button')?.click();
+    await fixture.whenStable();
+    const close = document.querySelector<HTMLButtonElement>('shy-drawer button.close');
+    expect(close).not.toBeNull();
+    close?.click();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await fixture.whenStable();
+    expect(document.querySelector('shy-drawer')).toBeNull();
+  });
+
   it('pt-BR e inglês têm a mesma estrutura de conteúdo', () => {
     expect(EN.how.steps.length).toBe(PT_BR.how.steps.length);
     expect(EN.features.items.map((f) => f.icon)).toEqual(PT_BR.features.items.map((f) => f.icon));

@@ -44,7 +44,7 @@
 
 <!-- Painel lateral (abaixo de lg, quando a navegação do header some). -->
 <ng-template #menu let-ref="overlayRef">
-  <shy-drawer [heading]="c.nav.label" [closeLabel]="c.nav.closeMenu">
+  <shy-drawer [heading]="c.nav.label" [closeLabel]="c.nav.closeMenu" (dismissed)="ref.close()">
     <nav class="menu-nav" [attr.aria-label]="c.nav.label">
       @for (item of menuItems(); track item.id) {
         <a [attr.href]="'#' + item.id" (click)="goTo($event, item.id, ref)">{{ item.label }}</a>
