@@ -1,5 +1,8 @@
-# Self-host: sobe web, server, collab e postgres com `docker compose up`.
+# Self-host: sobe web, server, collab e postgres com `docker compose up -d`, usando as imagens publicadas no GHCR
+# (versão em TRAMAKI_VERSION). Guia completo: docs/self-host.md.
 # As variáveis vêm do .env na raiz (ver .env.example).
+# Para compilar as imagens a partir do código: docker compose -f compose.yaml -f compose.build.yaml up -d --build
+# Com HTTPS automático (Caddy): docker compose -f compose.yaml -f compose.caddy.yaml up -d
 name: tramaki
 
 services:
@@ -19,11 +22,7 @@ services:
       retries: 10
 
   server:
-    build:
-      context: .
-      dockerfile: docker/node.Dockerfile
-      args:
-        APP: server
+    image: ghcr.io/shyland-dev/tramaki-server:${TRAMAKI_VERSION:-latest}
     restart: unless-stopped
     environment:
       SERVER_PORT: 3000
@@ -44,19 +43,15 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
-      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
-    ports:
-      - ${SERVER_PORT:-3000}:3000
+      # O server só recebe tráfego pelo nginx do web (não publica porta). Faixas privadas = nginx e o proxy
+      # reverso na frente; o rate limit usa o primeiro IP público do X-Forwarded-For.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
     depends_on:
       postgres:
         condition: service_healthy
 
   collab:
-    build:
-      context: .
-      dockerfile: docker/node.Dockerfile
-      args:
-        APP: collab
+    image: ghcr.io/shyland-dev/tramaki-collab:${TRAMAKI_VERSION:-latest}
     restart: unless-stopped
     environment:
       COLLAB_PORT: 1234
@@ -66,8 +61,6 @@ services:
       COLLAB_SECRET: ${COLLAB_SECRET:?defina COLLAB_SECRET no .env}
       COLLAB_CLOSE_DELAY_SECONDS: ${COLLAB_CLOSE_DELAY_SECONDS:-30}
       COLLAB_SWEEP_MINUTES: ${COLLAB_SWEEP_MINUTES:-10}
-    ports:
-      - ${COLLAB_PORT:-1234}:1234
     depends_on:
       postgres:
         condition: service_healthy
@@ -75,12 +68,12 @@ services:
         condition: service_started
 
   web:
-    build:
-      context: .
-      dockerfile: docker/web.Dockerfile
+    image: ghcr.io/shyland-dev/tramaki-web:${TRAMAKI_VERSION:-latest}
     restart: unless-stopped
+    # Única porta publicada: o nginx do web serve o app e encaminha /api e /collab.
+    # Com um proxy reverso no mesmo host, use WEB_BIND=127.0.0.1 para não expor a porta na rede.
     ports:
-      - ${WEB_PORT:-8080}:80
+      - ${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8080}:80
     depends_on:
       - server
       - collab
