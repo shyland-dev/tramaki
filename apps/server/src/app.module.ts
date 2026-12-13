@@ -23,6 +23,7 @@ import { SessionsService } from './sessions/sessions.service.js';
 import { WorkspaceAccess } from './workspaces/workspace-access.service.js';
 import { WorkspaceIndexController } from './workspace-index/workspace-index.controller.js';
 import { WorkspaceIndexService } from './workspace-index/workspace-index.service.js';
+import { InvitationsController } from './workspaces/invitations.controller.js';
 import { WorkspacesController } from './workspaces/workspaces.controller.js';
 
 export interface AppDeps {
@@ -47,6 +48,7 @@ export class AppModule {
         MeController,
         AuthConfigController,
         WorkspacesController,
+        InvitationsController,
         WikiController,
         RevisionsController,
         ActivityController,
