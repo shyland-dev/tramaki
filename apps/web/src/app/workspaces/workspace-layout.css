@@ -163,3 +163,28 @@
     --shy-icon-size: var(--shy-size-icon-lg);
   }
 }
+
+/* Celular em pé: o selo do papel vai para baixo do nome, sem espremer o título. */
+@media (max-aspect-ratio: 3/5) {
+  .banner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-block-start: var(--shy-space-6);
+    padding-block-end: var(--shy-space-6);
+    padding-inline-start: var(--shy-space-6);
+    padding-inline-end: var(--shy-space-6);
+  }
+
+  .title {
+    min-inline-size: 0;
+  }
+
+  .title h1 {
+    overflow-wrap: anywhere;
+  }
+
+  .role {
+    grid-column-start: 2;
+    justify-self: start;
+  }
+}
