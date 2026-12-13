@@ -40,6 +40,8 @@ export class DocumentView {
   readonly pages = input<PageNode[]>([]);
   readonly workspaceSlug = input.required<string>();
   readonly label = input('Conteúdo da página');
+  /** Versão oficial (Produção): folha com o fio da marca no topo. */
+  readonly official = input(false);
 
   protected readonly editor = signal<Editor | null>(null);
 
@@ -64,7 +66,10 @@ export class DocumentView {
           content: this.content() as JSONContent,
           editable: false,
           editorProps: {
-            attributes: { class: 'tramaki-document tramaki-sheet', 'aria-label': this.label() },
+            attributes: {
+              class: `tramaki-document tramaki-sheet${this.official() ? ' tramaki-sheet--official' : ''}`,
+              'aria-label': this.label(),
+            },
           },
         }),
       );

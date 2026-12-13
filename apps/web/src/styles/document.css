@@ -233,3 +233,21 @@
     padding-inline-end: var(--shy-space-3);
   }
 }
+
+/*
+ * Versão oficial (Produção): o fio da marca (jade → âmbar) no topo da folha e um pouco de elevação.
+ * O gradiente fica na borda (border-box) e a cor da superfície por cima (padding-box).
+ */
+.tramaki-sheet--official {
+  border-block-start-width: calc(var(--shy-responsive-unit) * 2);
+  border-block-start-color: transparent;
+  border-block-end-color: transparent;
+  border-inline-start-color: transparent;
+  border-inline-end-color: transparent;
+  background-image:
+    linear-gradient(var(--shy-color-surface), var(--shy-color-surface)),
+    var(--tramaki-gradient-thread);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  box-shadow: var(--shy-shadow-2);
+}
