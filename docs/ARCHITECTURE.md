@@ -157,7 +157,7 @@ Ver o ADR 0009.
 ## 8. Self-host vs Cloud
 
 - O código é o mesmo. `DEPLOY_MODE=selfhost|cloud` controla billing, limites e onboarding.
-- Self-host: um `docker-compose.yml` com `web` (nginx servindo o build), `server`, `collab` e `postgres`. Precisa rodar sem internet, exceto pelos OAuth providers opcionais.
+- Self-host: `compose.yaml` com `web` (nginx servindo o build), `server`, `collab` e `postgres`, usando as imagens versionadas do GHCR (ADR 0011). Só o web publica porta; HTTPS pelo proxy do cliente ou pelo `compose.caddy.yaml`. Guia em `docs/self-host.md`. Precisa rodar sem internet, exceto pelos OAuth providers opcionais (e o pull das imagens).
 - Cloud: multi-tenant (um workspace por cliente, isolado por `workspace_id`), billing numa fase posterior (gateway a definir via ADR).
 - Imagens multi-arch (`linux/amd64` e `linux/arm64`), porque a cloud começa num Raspberry Pi 5.
 

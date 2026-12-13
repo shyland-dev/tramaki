@@ -1,0 +1,183 @@
+# Self-hosting Tramaki
+
+[Português](self-host.md)
+
+This guide runs Tramaki on your own server, under your company's domain (e.g. `https://wiki.company.com`), without building anything: ready-made images live in the GitHub Container Registry (GHCR), for `linux/amd64` and `linux/arm64`. Decision in [ADR 0011](adr/0011-imagens-do-self-host.md) (Portuguese).
+
+## 1. Requirements
+
+- A Linux server with Docker 24+ and the Compose plugin (`docker compose version`).
+- 1 GB of free RAM is enough for a small team (Postgres, server, collab and web).
+- A domain or subdomain you control (e.g. `wiki.company.com`).
+- For HTTPS with Caddy: ports 80 and 443 open to the internet.
+
+## 2. Get the files
+
+You don't need the source code, only the compose files. The simplest way is to clone the version you want:
+
+```sh
+git clone --depth 1 --branch v1.0.0 https://github.com/shyland-dev/tramaki.git
+cd tramaki
+```
+
+Replace `v1.0.0` with the version you will run (see _Releases_ on GitHub).
+
+## 3. Configure `.env`
+
+```sh
+cp .env.example .env
+```
+
+Edit `.env`. The minimum for self-hosting:
+
+| Variable             | Value                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------- |
+| `TRAMAKI_VERSION`    | Image version, e.g. `1.0.0` (or `1.0` to get 1.0.x fixes)                                         |
+| `PUBLIC_URL`         | The final address, with `https://` and no trailing slash: `https://wiki.company.com`              |
+| `POSTGRES_PASSWORD`  | Generate with `openssl rand -hex 24`                                                              |
+| `BETTER_AUTH_SECRET` | Generate with `openssl rand -hex 32`                                                              |
+| `COLLAB_SECRET`      | Generate with `openssl rand -hex 32` (different from the previous one)                            |
+| `WEB_PORT`           | App port on the server. `.env.example` ships `4200` (the dev port); the examples below use `8080` |
+
+Keep the secrets safe: without `BETTER_AUTH_SECRET` everyone has to sign in again, and without `POSTGRES_PASSWORD` you can't reach the database. Never commit `.env` to a repository.
+
+## 4. Domain
+
+In your domain's DNS, create a record pointing to the server:
+
+- `A` `wiki.company.com` → the server's IPv4 (and `AAAA` if it has IPv6).
+
+Wait until the name resolves (`dig +short wiki.company.com`) before going on: the HTTPS certificate depends on it.
+
+## 5. Start with HTTPS
+
+Tramaki needs HTTPS (session cookies and the PWA). Pick one option.
+
+### Option A: no proxy on the server (Caddy included)
+
+`compose.caddy.yaml` adds [Caddy](https://caddyserver.com), which issues and renews the Let's Encrypt certificate by itself. In `.env`:
+
+```sh
+TRAMAKI_DOMAIN=wiki.company.com
+```
+
+Then start:
+
+```sh
+docker compose -f compose.yaml -f compose.caddy.yaml up -d
+```
+
+### Option B: you already have a reverse proxy
+
+Start only Tramaki and point your proxy to the web port. With the proxy on the same server, set `WEB_BIND=127.0.0.1` in `.env` so the port isn't exposed to the network.
+
+```sh
+docker compose up -d
+```
+
+Caddy installed on the server (`/etc/caddy/Caddyfile`):
+
+```caddy
+wiki.company.com {
+	reverse_proxy 127.0.0.1:8080
+}
+```
+
+nginx (you handle the certificate, e.g. with certbot). `/collab` uses WebSocket:
+
+```nginx
+server {
+  listen 443 ssl;
+  server_name wiki.company.com;
+  # ssl_certificate ... ; ssl_certificate_key ... ;
+
+  location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 1h;
+  }
+}
+```
+
+With Traefik, a router to the `web` service on container port 80 is enough; WebSocket works with no extra config.
+
+If the proxy runs on another machine with a public IP, add its IP to `TRUSTED_PROXIES` (the default already trusts private ranges). That way the login rate limit uses each person's real IP.
+
+### Check
+
+```sh
+docker compose ps              # everything "running" or "healthy"
+curl -s https://wiki.company.com/api/health
+```
+
+Open `https://wiki.company.com`, create your account and then your team's workspace (its creator becomes the owner). Everyone else joins by invitation.
+
+## 6. Optional
+
+### Sign in with GitHub, Google or Microsoft
+
+Create an OAuth app with the provider and fill `*_CLIENT_ID` and `*_CLIENT_SECRET` in `.env`. Callback URLs:
+
+```
+https://wiki.company.com/api/auth/callback/github
+https://wiki.company.com/api/auth/callback/google
+https://wiki.company.com/api/auth/callback/microsoft
+```
+
+Each button only shows up when both id and secret are set.
+
+### Email (SMTP)
+
+With `SMTP_HOST` and `SMTP_FROM` (plus user and password if your server needs them), Tramaki sends invitations, email confirmation and password resets. Without SMTP everything works, but there is no email confirmation or "forgot password".
+
+After changing `.env`, apply it with `docker compose up -d` (add `-f compose.caddy.yaml` if you use option A).
+
+## 7. Backup
+
+All content lives in Postgres. Dump it regularly (e.g. a daily cron job) and keep the dumps off the server:
+
+```sh
+docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > tramaki-$(date +%F).dump
+```
+
+Keep a safe copy of `.env` too.
+
+### Restore
+
+```sh
+docker compose stop server collab
+docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < tramaki-YYYY-MM-DD.dump
+docker compose start server collab
+```
+
+## 8. Update
+
+1. Take a backup (section 7).
+2. Change `TRAMAKI_VERSION` in `.env` (e.g. `1.1.0`). If you use `1.0` or `latest`, there's nothing to change.
+3. Pull and start:
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+The server applies database migrations on startup. Read the release notes before a major version jump (e.g. 1.x → 2.x).
+
+### Rolling back
+
+Migrations are not reverted. To go back, restore the backup taken before the update (section 7) and set the previous version in `TRAMAKI_VERSION`.
+
+## 9. Build from source
+
+For an unreleased version or your own changes:
+
+```sh
+docker compose -f compose.yaml -f compose.build.yaml up -d --build
+```
+
+Under the AGPL-3.0, anyone offering a modified Tramaki as a service must publish the source code.
