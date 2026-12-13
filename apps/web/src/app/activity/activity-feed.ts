@@ -15,6 +15,7 @@ import {
   IconComponent,
   SkeletonComponent,
   SnackbarService,
+  TooltipDirective,
 } from '@shyland-dev/ui';
 import { describeAudit, type AuditCategory, type AuditEvent, type DiffLine } from '@tramaki/shared';
 import { RevisionDiffView } from '../revisions/revision-diff';
@@ -67,6 +68,7 @@ interface DayGroup {
     EmptyStateComponent,
     IconComponent,
     SkeletonComponent,
+    TooltipDirective,
   ],
   templateUrl: './activity-feed.html',
   styleUrl: './activity-feed.css',

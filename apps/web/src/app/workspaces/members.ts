@@ -17,6 +17,7 @@ import {
   SelectComponent,
   type ShySelectOption,
   SnackbarService,
+  TooltipDirective,
 } from '@shyland-dev/ui';
 import { ASSIGNABLE_ROLES, type AssignableRole, isRole, ROLE_LABELS } from '@tramaki/shared';
 import { AuthService } from '../auth/auth.service';
@@ -37,6 +38,7 @@ import { invitationLink, WorkspaceService, type WorkspaceMember } from './worksp
     IconComponent,
     InputComponent,
     SelectComponent,
+    TooltipDirective,
   ],
   templateUrl: './members.html',
   styleUrl: './members.css',

@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { AlertComponent, ButtonComponent, IconComponent, SkeletonComponent } from '@shyland-dev/ui';
+import {
+  AlertComponent,
+  ButtonComponent,
+  IconComponent,
+  SkeletonComponent,
+  TooltipDirective,
+} from '@shyland-dev/ui';
 import { ROLE_LABELS, type Role } from '@tramaki/shared';
 import { CurrentWorkspace } from './current-workspace';
 
@@ -15,6 +21,7 @@ import { CurrentWorkspace } from './current-workspace';
     ButtonComponent,
     IconComponent,
     SkeletonComponent,
+    TooltipDirective,
   ],
   providers: [CurrentWorkspace],
   template: `
@@ -44,28 +51,31 @@ import { CurrentWorkspace } from './current-workspace';
             [routerLink]="['/w', workspace.slug]"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
-            title="Páginas"
+            shyTooltip="Spaces e páginas do workspace"
             ><shy-icon name="journal-text" /> <span class="tramaki-wide-label">Páginas</span></a
           >
-          <a [routerLink]="['/w', workspace.slug, 'map']" routerLinkActive="active" title="Mapa"
+          <a
+            [routerLink]="['/w', workspace.slug, 'map']"
+            routerLinkActive="active"
+            shyTooltip="Índice de todas as páginas, para pessoas e agentes de IA"
             ><shy-icon name="diagram-3" /> <span class="tramaki-wide-label">Mapa</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'activity']"
             routerLinkActive="active"
-            title="Atividade"
+            shyTooltip="Quem mudou o quê e quando"
             ><shy-icon name="clock-history" /> <span class="tramaki-wide-label">Atividade</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'publish']"
             routerLinkActive="active"
-            title="Publicações"
+            shyTooltip="Pedidos de aprovação para a Produção"
             ><shy-icon name="send-check" /> <span class="tramaki-wide-label">Publicações</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'members']"
             routerLinkActive="active"
-            title="Membros"
+            shyTooltip="Pessoas, papéis e convites"
             ><shy-icon name="people" /> <span class="tramaki-wide-label">Membros</span></a
           >
         </nav>

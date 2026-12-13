@@ -24,7 +24,7 @@
         shyButton
         type="button"
         class="tramaki-compact"
-        title="Copiar o índice em Markdown para um agente de IA"
+        shyTooltip="Copia o índice do workspace em Markdown, para colar num agente de IA"
         [disabled]="copying()"
         (click)="copyForAi()"
       >
@@ -37,7 +37,7 @@
           variant="outline"
           intent="neutral"
           class="tramaki-compact"
-          title="Baixar index.md"
+          shyTooltip="Baixa o índice do workspace como index.md"
           [href]="url"
           download="index.md"
         >

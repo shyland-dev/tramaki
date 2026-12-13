@@ -18,6 +18,7 @@ import {
   InputComponent,
   SkeletonComponent,
   SnackbarService,
+  TooltipDirective,
 } from '@shyland-dev/ui';
 import { buildPageTree, type PageNode, type PageTreeNode, type Space } from '@tramaki/shared';
 import { CurrentWorkspace } from './current-workspace';
@@ -36,6 +37,7 @@ import { WikiService } from './wiki.service';
     IconComponent,
     InputComponent,
     SkeletonComponent,
+    TooltipDirective,
   ],
   templateUrl: './workspace-pages.html',
   styleUrl: './workspace-pages.css',

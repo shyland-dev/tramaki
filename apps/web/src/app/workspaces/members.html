@@ -29,7 +29,7 @@
             intent="danger"
             class="tramaki-compact"
             [attr.aria-label]="'Remover ' + member.user.name"
-            [attr.title]="'Remover ' + member.user.name"
+            [shyTooltip]="'Remover ' + member.user.name + ' do workspace'"
             (click)="remove(member)"
           >
             <shy-icon slot="start" name="person-x" />
@@ -97,7 +97,7 @@
               variant="ghost"
               intent="neutral"
               class="tramaki-compact"
-              [attr.title]="'Copiar link do convite de ' + invitation.email"
+              [shyTooltip]="'Copiar link do convite de ' + invitation.email"
               (click)="copy(link(invitation.id))"
             >
               <shy-icon slot="start" name="clipboard" />
@@ -110,7 +110,9 @@
               variant="ghost"
               intent="danger"
               class="tramaki-compact"
-              [attr.title]="'Cancelar convite de ' + invitation.email"
+              [shyTooltip]="
+                'Cancelar convite de ' + invitation.email + ' (o link para de funcionar)'
+              "
               (click)="cancel(invitation.id)"
             >
               <shy-icon slot="start" name="x-lg" />
