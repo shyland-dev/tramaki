@@ -17,6 +17,7 @@ import {
   InputComponent,
   SkeletonComponent,
   SnackbarService,
+  TooltipDirective,
 } from '@shyland-dev/ui';
 import {
   buildPageTree,
@@ -47,6 +48,7 @@ interface SpaceView {
     IconComponent,
     InputComponent,
     SkeletonComponent,
+    TooltipDirective,
   ],
   templateUrl: './workspace-map.html',
   styleUrl: './workspace-map.css',
