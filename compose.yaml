@@ -64,6 +64,7 @@ services:
       COLLAB_SERVER_URL: http://server:3000
       COLLAB_SECRET: ${COLLAB_SECRET:?defina COLLAB_SECRET no .env}
       COLLAB_CLOSE_DELAY_SECONDS: ${COLLAB_CLOSE_DELAY_SECONDS:-30}
+      COLLAB_SWEEP_MINUTES: ${COLLAB_SWEEP_MINUTES:-10}
     ports:
       - ${COLLAB_PORT:-1234}:1234
     depends_on:
