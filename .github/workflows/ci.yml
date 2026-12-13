@@ -1,9 +1,12 @@
 # CI: lint, formatação, testes e build em todo PR, E2E (Playwright), Lighthouse da landing e build das imagens Docker multi-arch.
+# Em push na staging (merge do PR dev → staging), com tudo verde, chama o deploy do staging no Pi.
 name: CI
 
 on:
   pull_request:
     branches: [dev, staging, prod]
+  push:
+    branches: [staging]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +14,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Só PR cancela a execução anterior: um push na staging nunca interrompe um deploy no meio.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality:
@@ -145,3 +149,15 @@ jobs:
           push: false
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  # Deploy do staging (issue #42). Reutilizável e chamado daqui, e não por workflow_run: o workflow_run
+  # só dispara com o arquivo na branch padrão (prod), e assim o deploy espera os jobs acima ficarem verdes.
+  deploy-staging:
+    name: Deploy staging
+    needs: [quality, e2e, lighthouse, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/deploy-staging.yml
+    secrets: inherit
