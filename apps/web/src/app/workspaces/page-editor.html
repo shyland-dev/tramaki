@@ -213,8 +213,8 @@
   <shy-skeleton variant="text" />
 }
 
-<ng-template #linkDialog>
-  <shy-dialog heading="Link" size="sm" closeLabel="Fechar">
+<ng-template #linkDialog let-ref="overlayRef">
+  <shy-dialog heading="Link" size="sm" closeLabel="Fechar" (dismissed)="ref.close()">
     <form id="link-form" class="page-editor-link-form" (ngSubmit)="applyLink()">
       <label class="shy-small" for="link-url">Endereço (deixe vazio para remover o link)</label>
       <input
@@ -234,8 +234,13 @@
   </shy-dialog>
 </ng-template>
 
-<ng-template #publishDialog>
-  <shy-dialog heading="Enviar para produção" size="sm" closeLabel="Fechar">
+<ng-template #publishDialog let-ref="overlayRef">
+  <shy-dialog
+    heading="Enviar para produção"
+    size="sm"
+    closeLabel="Fechar"
+    (dismissed)="ref.close()"
+  >
     <form id="publish-form" class="page-editor-link-form" (ngSubmit)="requestPromotion()">
       <p class="shy-small publish-help">
         O rascunho atual vira uma revisão e fica aguardando um revisor ler e aprovar. A Produção só
@@ -267,8 +272,8 @@
   </shy-dialog>
 </ng-template>
 
-<ng-template #activityPanel>
-  <shy-drawer heading="Atividade da página" closeLabel="Fechar">
+<ng-template #activityPanel let-ref="overlayRef">
+  <shy-drawer heading="Atividade da página" closeLabel="Fechar" (dismissed)="ref.close()">
     @if (current.detail(); as workspace) {
       <app-activity-feed
         [workspaceId]="workspace.id"
