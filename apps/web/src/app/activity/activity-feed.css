@@ -72,6 +72,10 @@
 }
 
 /* Texto corrido: avatar e nome ficam na mesma linha da frase e quebram junto com ela. */
+.line strong {
+  color: var(--shy-color-primary-text);
+}
+
 .line shy-avatar {
   margin-inline-end: var(--shy-space-1);
   vertical-align: middle;
