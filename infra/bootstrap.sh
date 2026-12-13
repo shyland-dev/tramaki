@@ -127,11 +127,14 @@ apply_env() {
   install -d -m 750 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$APP_DIR"
   if [[ ! -f $ENV_FILE ]]; then
     # Cada __GERADO__ vira um segredo próprio (hex). Nada é exibido.
-    umask 077
-    sed -e "s/^DB_PASSWORD=__GERADO__$/DB_PASSWORD=$(openssl rand -hex 24)/" \
-      -e "s/^BETTER_AUTH_SECRET=__GERADO__$/BETTER_AUTH_SECRET=$(openssl rand -hex 32)/" \
-      -e "s/^COLLAB_SECRET=__GERADO__$/COLLAB_SECRET=$(openssl rand -hex 32)/" \
-      "$REPO_DIR/infra/env.staging.example" >"$ENV_FILE"
+    # umask só no subshell: não vaza para as etapas seguintes (runner, unit do systemd).
+    (
+      umask 077
+      sed -e "s/^DB_PASSWORD=__GERADO__$/DB_PASSWORD=$(openssl rand -hex 24)/" \
+        -e "s/^BETTER_AUTH_SECRET=__GERADO__$/BETTER_AUTH_SECRET=$(openssl rand -hex 32)/" \
+        -e "s/^COLLAB_SECRET=__GERADO__$/COLLAB_SECRET=$(openssl rand -hex 32)/" \
+        "$REPO_DIR/infra/env.staging.example" >"$ENV_FILE"
+    )
     ok ".env criado com segredos gerados (não exibidos)"
   else
     ok ".env já existe (mantido)"
@@ -203,7 +206,36 @@ EOF
 }
 
 # ---------------------------------------------------------------- caddy
+public_a() {
+  # Registro A público do domínio, pelo resolvedor da Cloudflare (o Pi-hole responde o IP da LAN).
+  dig +short A "$1" @1.1.1.1 2>/dev/null | grep -E '^[0-9]+(\.[0-9]+){3}$' | head -n 1 || true
+}
+
+dns_ready() {
+  # O HTTP-01 só passa com o A record público (DNS only) apontando para um IP que não é da LAN.
+  # Sem isso o Caddy fica falhando no ACME e pode bater no limite de validações do Let's Encrypt.
+  local domain ip ready=0
+  command -v dig >/dev/null || {
+    warn "dig não instalado: confira o A record público à mão antes do apply caddy"
+    return 1
+  }
+  for domain in "${DOMAINS[@]}"; do
+    ip=$(public_a "$domain")
+    if [[ -z $ip ]]; then
+      warn "$domain sem registro A público"
+      ready=1
+    elif [[ $ip =~ ^(10|127)\. || $ip =~ ^192\.168\. || $ip =~ ^172\.(1[6-9]|2[0-9]|3[01])\. ]]; then
+      warn "$domain aponta para IP privado ($ip)"
+      ready=1
+    else
+      ok "$domain → $ip (público)"
+    fi
+  done
+  return "$ready"
+}
+
 check_caddy() {
+  dns_ready || true
   if [[ -f $CADDY_TARGET ]]; then
     if cmp -s "$CADDY_TARGET" "$REPO_DIR/$CADDY_SOURCE"; then
       ok "$CADDY_TARGET instalado e igual ao do repo"
@@ -219,6 +251,8 @@ check_caddy() {
 
 apply_caddy() {
   local backup=''
+  [[ -n ${SKIP_DNS_CHECK:-} ]] || dns_ready ||
+    die "A record público não está pronto; Caddy não alterado (SKIP_DNS_CHECK=1 pula a checagem)."
   if [[ -f $CADDY_TARGET ]]; then
     cmp -s "$CADDY_TARGET" "$REPO_DIR/$CADDY_SOURCE" && {
       ok "Caddy já atualizado"
