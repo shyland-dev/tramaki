@@ -1,0 +1,15 @@
+{
+  "name": "@tramaki/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Testes E2E (Playwright) dos fluxos principais: cadastro, páginas, sessão ao vivo, publicação e acessibilidade.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "axe-core": "^4.11.0"
+  }
+}
