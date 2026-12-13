@@ -51,6 +51,12 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+      # Deploy do staging (infra/): compose válido com o .env de exemplo e scripts sem avisos do shellcheck.
+      - name: Infra do staging
+        run: |
+          IMAGE_TAG=0000000000000000000000000000000000000000 docker compose -f infra/compose.staging.yaml --env-file infra/env.staging.example config -q
+          shellcheck infra/*.sh
+
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-latest
