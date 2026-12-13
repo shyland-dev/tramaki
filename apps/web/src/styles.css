@@ -1,6 +1,31 @@
 /* Estilos globais do app. Tokens, reset e tipografia vêm da @shyland-dev/ui (angular.json). */
 
 /*
+ * Header do app fixo no topo durante a rolagem (desktop e tablet). No celular em pé ele rola junto,
+ * para sobrar tela. --tramaki-header-offset é a altura dele: o que também gruda no topo (ex.: toolbar
+ * do editor) fica logo abaixo.
+ */
+:root {
+  --tramaki-header-offset: calc(var(--shy-size-control-lg) + var(--shy-safe-area-top));
+}
+
+shy-app-shell > .header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--shy-z-sticky);
+}
+
+@media (max-aspect-ratio: 3/5) {
+  :root {
+    --tramaki-header-offset: 0;
+  }
+
+  shy-app-shell > .header {
+    position: static;
+  }
+}
+
+/*
  * Celular em pé: diálogos "sm" (link, publicação, confirmações) ocupam a largura da tela,
  * menos a margem da lib. Com 120 unidades eles ficavam estreitos e o texto quebrava a cada palavra.
  */
