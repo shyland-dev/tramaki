@@ -1,0 +1,14 @@
+# Staging do Tramaki: instalado pelo infra/bootstrap.sh em /etc/caddy/conf.d/tramaki-staging.caddy.
+# Certificado por HTTP-01 (padrão do Caddy). O snippet security_headers vem do Caddyfile principal.
+# Só LAN e VPN (wg-easy); fora disso, 403. O WebSocket do /collab passa pelo reverse_proxy sem config extra.
+staging.tramaki.com {
+	import security_headers
+
+	@lan remote_ip 192.168.0.0/24 10.8.0.0/24
+	handle @lan {
+		reverse_proxy 127.0.0.1:8104
+	}
+	handle {
+		respond 403
+	}
+}
