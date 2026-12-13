@@ -11,7 +11,7 @@
           <li>
             <button
               type="button"
-              class="space"
+              class="space tramaki-touch"
               [class.active]="space.id === selectedId()"
               [attr.aria-current]="space.id === selectedId() ? 'true' : null"
               (click)="select(space)"
@@ -125,13 +125,15 @@
   @for (page of list; track page.id) {
     <li class="node">
       <div class="row">
-        <a class="title" [routerLink]="['/w', current.detail()?.slug, 'p', page.id]">{{
-          page.title
-        }}</a>
+        <a
+          class="title tramaki-touch"
+          [routerLink]="['/w', current.detail()?.slug, 'p', page.id]"
+          >{{ page.title }}</a
+        >
         <span class="slug shy-small">/{{ page.slug }}</span>
         @if (published().get(page.id); as number) {
           <a
-            class="published shy-small"
+            class="published shy-small tramaki-touch tramaki-compact"
             [routerLink]="['/w', current.detail()?.slug, 'p', page.id, 'prod']"
             [attr.title]="'Na Produção: revisão #' + number"
           >

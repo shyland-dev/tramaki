@@ -166,3 +166,26 @@
     --shy-button-gap: 0;
   }
 }
+
+/*
+ * Alvo de toque: links e botões "link" que são itens de lista ou ações de uma linha (não links no
+ * meio do texto) ganham a altura mínima de toque da lib (~44 px) quando o ponteiro é o dedo.
+ * No mouse nada muda.
+ */
+@media (pointer: coarse) {
+  /* O seletor com [data-variant] vence o `min-block-size: 0` que a lib põe no botão "link". */
+  .tramaki-touch,
+  [shyButton].tramaki-touch[data-variant] {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--shy-size-touch-target);
+  }
+
+  /* Botão ou link só com ícone (modo compacto): quadrado com o alvo mínimo de toque. */
+  .tramaki-compact,
+  [shyButton].tramaki-compact[data-size] {
+    justify-content: center;
+    min-inline-size: var(--shy-size-touch-target);
+    min-block-size: var(--shy-size-touch-target);
+  }
+}

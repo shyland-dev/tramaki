@@ -4,7 +4,7 @@
     <div class="header-actions">
       <app-theme-switch />
       @if (auth.user(); as user) {
-        <span class="user wide">
+        <span class="user wide" [attr.title]="user.name">
           <shy-avatar [name]="user.name" [src]="user.image ?? undefined" size="sm" />
           <span class="user-name shy-small">{{ user.name }}</span>
         </span>

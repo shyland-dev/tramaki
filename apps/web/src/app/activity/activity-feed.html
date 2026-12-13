@@ -25,7 +25,7 @@
 } @else if (groups().length) {
   @for (group of groups(); track group.label) {
     <section class="day" [attr.aria-label]="group.label">
-      <h3 class="day-title shy-small">{{ group.label }}</h3>
+      <h2 class="day-title shy-small">{{ group.label }}</h2>
       <ol class="events">
         @for (event of group.events; track event.id) {
           <li class="event">
@@ -46,7 +46,7 @@
                   <span class="removed">−{{ count.removed }}</span>
                 }
                 @if (pageLink(event); as link) {
-                  <a [routerLink]="link" class="open">Abrir página</a>
+                  <a [routerLink]="link" class="open tramaki-touch">Abrir página</a>
                 }
               </p>
               @if (lines(event)) {
@@ -55,6 +55,7 @@
                   type="button"
                   size="sm"
                   variant="link"
+                  class="tramaki-touch"
                   [attr.aria-expanded]="!!diffs()[event.id]"
                   (click)="toggleDiff(event)"
                 >

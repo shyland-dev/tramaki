@@ -63,6 +63,15 @@ const VIEWS: { kind: PageViewKind; label: string; icon: string; path: string[] }
       text-decoration-line: none;
     }
 
+    /* Toque: alvo mínimo da lib (~44 px), também no modo só ícone. */
+    @media (pointer: coarse) {
+      a {
+        justify-content: center;
+        min-inline-size: var(--shy-size-touch-target);
+        min-block-size: var(--shy-size-touch-target);
+      }
+    }
+
     a:hover {
       color: var(--shy-color-text);
     }

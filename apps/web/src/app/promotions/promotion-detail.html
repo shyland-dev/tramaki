@@ -122,7 +122,10 @@
     </section>
   }
 
-  <a class="open-page" [routerLink]="['/w', current.detail()?.slug, 'p', item.pageId]">
+  <a
+    class="open-page tramaki-touch"
+    [routerLink]="['/w', current.detail()?.slug, 'p', item.pageId]"
+  >
     <shy-icon name="journal-text" /> Abrir a página no Staging
   </a>
 } @else {
