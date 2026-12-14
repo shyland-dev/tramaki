@@ -38,6 +38,29 @@ shy-app-shell > footer.footer.footer {
 }
 
 /*
+ * Toque com o teclado aberto (#149): com foco num campo de texto ou no editor, o rodapé (versão e build)
+ * sai da tela para sobrar espaço para o texto. Ele volta quando o foco sai do campo.
+ */
+@media (pointer: coarse) {
+  shy-app-shell:has(
+      :is(
+        input:not(
+          [type='checkbox'],
+          [type='radio'],
+          [type='button'],
+          [type='submit'],
+          [type='file']
+        ),
+        textarea,
+        [contenteditable='true']
+      ):focus
+    )
+    > footer.footer.footer {
+    display: none;
+  }
+}
+
+/*
  * Celular em pé: diálogos "sm" (link, publicação, confirmações) ocupam a largura da tela,
  * menos a margem da lib. Com 120 unidades eles ficavam estreitos e o texto quebrava a cada palavra.
  */

@@ -4,7 +4,14 @@
     <meta charset="utf-8" />
     <title>Tramaki</title>
     <base href="/" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--
+      interactive-widget=resizes-content (#149): no Android, o teclado encolhe o layout em vez de só a área
+      visível; assim o header e o rodapé fixos continuam nas bordas da tela com o teclado aberto.
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+    />
     <meta name="theme-color" content="#060f0d" />
     <link rel="icon" type="image/svg+xml" href="brand/favicon.svg" />
     <link rel="apple-touch-icon" href="brand/apple-touch-icon.png" />
