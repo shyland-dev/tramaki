@@ -1,0 +1,164 @@
+:host {
+  display: block;
+}
+
+/* Área do grafo: boa parte da altura da tela, com fundo da folha e borda. */
+.graph {
+  position: relative;
+  block-size: calc(var(--shy-dynamic-height-unit) * 65);
+  min-block-size: calc(var(--shy-responsive-unit) * 160);
+  border-width: var(--shy-border-width);
+  border-style: solid;
+  border-color: var(--shy-color-border);
+  border-start-start-radius: var(--shy-radius-xl);
+  border-start-end-radius: var(--shy-radius-xl);
+  border-end-start-radius: var(--shy-radius-xl);
+  border-end-end-radius: var(--shy-radius-xl);
+  background-color: var(--shy-color-surface-sunken);
+  overflow-x: hidden;
+  overflow-y: hidden;
+}
+
+/* touch-action none: o navegador não rola nem dá zoom na página enquanto o dedo move o grafo. */
+.canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.canvas:active {
+  cursor: grabbing;
+}
+
+.link {
+  stroke: var(--shy-color-border-strong);
+  stroke-width: 1.5;
+  transition-property: opacity, stroke;
+  transition-duration: 150ms;
+}
+
+.link.parent {
+  stroke-dasharray: 4 4;
+  opacity: 0.6;
+}
+
+.link.active {
+  stroke: var(--shy-color-primary);
+  stroke-width: 2.5;
+  opacity: 1;
+}
+
+.link.dim {
+  opacity: 0.15;
+}
+
+.node {
+  cursor: pointer;
+  transition-property: opacity;
+  transition-duration: 150ms;
+}
+
+.node.dim {
+  opacity: 0.25;
+}
+
+.node:focus {
+  outline-style: none;
+}
+
+.dot {
+  stroke: var(--shy-color-bg);
+  stroke-width: 2;
+}
+
+.node:focus-visible .dot,
+.node:hover .dot {
+  stroke: var(--shy-color-text);
+}
+
+/* Anel verde = página publicada. */
+.ring {
+  fill: none;
+  stroke: var(--shy-color-success-text);
+  stroke-width: 2;
+}
+
+.label {
+  fill: var(--shy-color-text);
+  font-size: var(--shy-text-xs);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--shy-color-surface-sunken);
+  stroke-width: 3;
+  pointer-events: none;
+}
+
+.controls {
+  position: absolute;
+  inset-block-start: var(--shy-space-3);
+  inset-inline-end: var(--shy-space-3);
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-1);
+}
+
+.controls button {
+  background-color: var(--shy-color-surface);
+}
+
+.legend {
+  position: absolute;
+  inset-block-end: var(--shy-space-3);
+  inset-inline-start: var(--shy-space-3);
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--shy-space-3);
+  row-gap: var(--shy-space-1);
+  max-inline-size: calc(100% - var(--shy-space-6));
+  margin-block-start: 0;
+  margin-block-end: 0;
+  padding-block-start: var(--shy-space-1);
+  padding-block-end: var(--shy-space-1);
+  padding-inline-start: var(--shy-space-2);
+  padding-inline-end: var(--shy-space-2);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  background-color: var(--shy-color-surface);
+  font-size: var(--shy-text-xs);
+  list-style-type: none;
+  pointer-events: none;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--shy-space-1);
+}
+
+.swatch {
+  display: inline-block;
+  inline-size: calc(var(--shy-responsive-unit) * 4);
+  block-size: calc(var(--shy-responsive-unit) * 4);
+  border-start-start-radius: var(--shy-radius-full);
+  border-start-end-radius: var(--shy-radius-full);
+  border-end-start-radius: var(--shy-radius-full);
+  border-end-end-radius: var(--shy-radius-full);
+}
+
+.swatch--ring {
+  border-width: var(--shy-border-width-strong);
+  border-style: solid;
+  border-color: var(--shy-color-success-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link,
+  .node {
+    transition-duration: 0ms;
+  }
+}

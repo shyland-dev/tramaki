@@ -1,0 +1,103 @@
+@let data = graph();
+<!-- frame() a cada tick do d3-force: as posições abaixo são relidas. -->
+@let tick = frame();
+<div class="graph" [attr.data-tick]="tick">
+  <svg
+    #svg
+    class="canvas"
+    role="img"
+    [attr.aria-label]="
+      'Grafo com ' + data.nodes.length + ' páginas e ' + data.links.length + ' ligações'
+    "
+    (wheel)="onWheel($event)"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="onPointerUp($event)"
+  >
+    <g [attr.transform]="transform()">
+      @for (link of data.links; track $index) {
+        <line
+          class="link"
+          [class.parent]="link.kind === 'parent'"
+          [class.active]="linkActive(link)"
+          [class.dim]="!!hovered() && !linkActive(link)"
+          [attr.x1]="linkEnd(link, 'source').x"
+          [attr.y1]="linkEnd(link, 'source').y"
+          [attr.x2]="linkEnd(link, 'target').x"
+          [attr.y2]="linkEnd(link, 'target').y"
+        />
+      }
+      @for (node of data.nodes; track node.id) {
+        <g
+          class="node"
+          role="link"
+          tabindex="0"
+          [attr.data-node]="node.id"
+          [attr.aria-label]="'Abrir ' + node.title"
+          [class.dim]="dimmed(node.id)"
+          [attr.transform]="'translate(' + (node.x ?? 0) + ' ' + (node.y ?? 0) + ')'"
+          (pointerenter)="hovered.set(node.id)"
+          (pointerleave)="hovered.set(null)"
+          (focus)="hovered.set(node.id)"
+          (blur)="hovered.set(null)"
+          (keydown.enter)="open(node)"
+        >
+          @if (node.published) {
+            <circle class="ring" [attr.r]="radius(node) + 4" />
+          }
+          <circle class="dot" [attr.r]="radius(node)" [style.fill]="node.color" />
+          @if (showLabels() || hovered() === node.id || (neighbors()?.has(node.id) ?? false)) {
+            <text class="label" [attr.y]="radius(node) + 14">{{ label(node) }}</text>
+          }
+        </g>
+      }
+    </g>
+  </svg>
+
+  <div class="controls" role="group" aria-label="Zoom do grafo">
+    <button
+      shyIconButton
+      type="button"
+      size="sm"
+      variant="outline"
+      intent="neutral"
+      label="Aproximar"
+      shyTooltip="Aproximar"
+      (click)="zoomBy(1.3)"
+    >
+      <shy-icon name="plus-lg" />
+    </button>
+    <button
+      shyIconButton
+      type="button"
+      size="sm"
+      variant="outline"
+      intent="neutral"
+      label="Afastar"
+      shyTooltip="Afastar"
+      (click)="zoomBy(1 / 1.3)"
+    >
+      <shy-icon name="dash-lg" />
+    </button>
+    <button
+      shyIconButton
+      type="button"
+      size="sm"
+      variant="outline"
+      intent="neutral"
+      label="Enquadrar tudo"
+      shyTooltip="Enquadrar tudo"
+      (click)="fit()"
+    >
+      <shy-icon name="arrows-fullscreen" />
+    </button>
+  </div>
+
+  <ul class="legend" aria-label="Spaces">
+    @for (item of data.legend; track item.id) {
+      <li><span class="swatch" [style.background-color]="item.color"></span>{{ item.name }}</li>
+    }
+    <li><span class="swatch swatch--ring"></span>Publicada</li>
+  </ul>
+</div>
