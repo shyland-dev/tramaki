@@ -46,6 +46,13 @@ const workspaceArg = z
   .string()
   .min(1)
   .describe('Slug do workspace (veja list_workspaces), ex.: "docs"');
+/**
+ * `version` do Staging de uma página que ainda não tem conteúdo (nem revisão nem rascunho). É o mesmo
+ * token no read_page e no update_page; nunca coincide com o id de uma revisão (UUID) nem de um
+ * rascunho (`draft-...`).
+ */
+export const EMPTY_VERSION = 'empty';
+
 const pageIdArg = z.string().min(1).describe('Id da página (veja get_workspace_map)');
 const markdownArg = z
   .string()
@@ -113,7 +120,11 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
         run(async () => {
           const ws = await workspace(slug, 'staging:read');
           const index = await s.index.build(ws.id);
-          return indexToMarkdown(index, (pageId) => `page:${pageId}`);
+          return indexToMarkdown(
+            index,
+            (pageId) => `page:${pageId}`,
+            (spaceId) => `space:${spaceId}`,
+          );
         }),
     );
 
@@ -149,7 +160,7 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
           const current = await stagingContent(s, ws.id, pageId);
           return [
             `# ${current.page.title}`,
-            `stage: staging · version: ${current.version ?? 'vazia'}${current.liveSession ? ' · sessão ao vivo aberta (só leitura para agentes)' : ''}`,
+            `stage: staging · version: ${current.version}${current.liveSession ? ' · sessão ao vivo aberta (só leitura para agentes)' : ''}`,
             '',
             current.contentMd || '(Página vazia.)',
           ].join('\n');
@@ -281,17 +292,28 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
             );
           if (current.version !== version)
             throw new HttpException(
-              `A página mudou desde a sua leitura (version atual: ${current.version ?? 'vazia'}). Leia de novo com read_page.`,
+              `A página mudou desde a sua leitura (version enviada: ${version}; version atual: ${current.version}). Leia de novo com read_page.`,
               409,
             );
-          const saved = await s.revisions.create({
-            workspaceId: ws.id,
-            pageId,
-            actor: agent.actor,
-            origin: 'mcp',
-            content: await toDocument(s, ws.id, markdown),
-            baseRevisionId: current.headRevisionId,
-          });
+          // A trava de verdade é a do RevisionsService (select ... for update): se outra escrita criou
+          // uma revisão depois da leitura acima, a gravação é recusada com stale_revision.
+          const saved = await s.revisions
+            .create({
+              workspaceId: ws.id,
+              pageId,
+              actor: agent.actor,
+              origin: 'mcp',
+              content: await toDocument(s, ws.id, markdown),
+              baseRevisionId: current.headRevisionId,
+            })
+            .catch((error: unknown) => {
+              const latest = staleLatest(error);
+              if (!latest) throw error;
+              throw new HttpException(
+                `A página mudou desde a sua leitura (version enviada: ${version}; version atual: ${latest}). Leia de novo com read_page.`,
+                409,
+              );
+            });
           return `Staging atualizado: revisão ${saved.number} (version: ${saved.id}).`;
         }),
     );
@@ -340,7 +362,7 @@ export async function stagingContent(s: ToolServices, workspaceId: string, pageI
     headRevisionId: head?.id ?? null,
     // Sessão recém-aberta ainda pode não ter rascunho: a sessão aberta é que conta.
     liveSession: live !== null,
-    version: draftIsNewer ? `draft-${draft.sessionId}` : (head?.id ?? null),
+    version: draftIsNewer ? `draft-${draft.sessionId}` : (head?.id ?? EMPTY_VERSION),
     contentMd: draftIsNewer ? draft.contentMd : (head?.contentMd ?? ''),
   };
 }
@@ -373,6 +395,15 @@ async function run(work: () => Promise<string>): Promise<ToolResult> {
       };
     throw error;
   }
+}
+
+/** Id da revisão atual quando o erro é o conflito de revisão (stale_revision) do RevisionsService. */
+function staleLatest(error: unknown): string | null {
+  if (!(error instanceof HttpException)) return null;
+  const body = error.getResponse() as { code?: unknown; latest?: { id?: unknown } };
+  return body?.code === 'stale_revision' && typeof body.latest?.id === 'string'
+    ? body.latest.id
+    : null;
 }
 
 function message(error: HttpException): string {

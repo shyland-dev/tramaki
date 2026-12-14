@@ -2,7 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { and, desc, eq, schema } from '@tramaki/db';
 import type { PageNode, PromotionRequest } from '@tramaki/shared';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { RevisionsService } from '../revisions/revisions.service.js';
+import { EMPTY_VERSION } from './mcp-tools.js';
 import { connectAgent, registerAgentClient } from '../testing/agent.js';
 import { createTestApp, hasDatabase, type TestApp } from '../testing/test-app.js';
 
@@ -118,9 +120,10 @@ describe.skipIf(!hasDatabase)('MCP (integração)', () => {
     ).toContain('revisão 1 · manual · Dona');
 
     expect((await call(client, 'list_workspaces', {})).output).toContain(`slug: ${slug}`);
-    expect((await call(client, 'get_workspace_map', { workspace: slug })).output).toContain(
-      guide.id,
-    );
+    const map = (await call(client, 'get_workspace_map', { workspace: slug })).output;
+    expect(map).toContain(guide.id);
+    // O create_page exige o spaceId: o mapa mostra o id de cada space.
+    expect(map).toContain(`## Guia (space:${spaceId})`);
     const production = await call(client, 'read_page', {
       workspace: slug,
       pageId: guide.id,
@@ -147,6 +150,7 @@ describe.skipIf(!hasDatabase)('MCP (integração)', () => {
     });
     expect(stale.isError).toBe(true);
     expect(stale.output).toContain('mudou desde a sua leitura');
+    expect(stale.output).toContain(`version atual: ${await versionOf(client, guide.id)}`);
 
     const updated = await call(client, 'update_page', {
       workspace: slug,
@@ -223,6 +227,84 @@ describe.skipIf(!hasDatabase)('MCP (integração)', () => {
       .from(schema.pageLink)
       .where(eq(schema.pageLink.sourcePageId, pageId));
     expect(link?.targetPageId).toBe(guide.id);
+  });
+
+  describe('página vazia (sem revisão nem rascunho)', () => {
+    const emptyPage = async () =>
+      (await (
+        await post(`/spaces/${spaceId}/pages`, { title: `Vazia ${suffix()}` })
+      ).json()) as PageNode;
+    const revisions = (pageId: string) =>
+      t.db.select().from(schema.revision).where(eq(schema.revision.pageId, pageId));
+    const personWrites = (pageId: string) =>
+      post(`/pages/${pageId}/revisions`, {
+        content: { type: 'doc', content: [{ type: 'paragraph', content: [text('Da pessoa')] }] },
+        baseRevisionId: null,
+      });
+
+    it('o version lido aceita a escrita e cria a primeira revisão mcp', async () => {
+      const page = await emptyPage();
+      const client = await agent('wiki:read wiki:draft');
+      expect(await versionOf(client, page.id)).toBe(EMPTY_VERSION);
+
+      const updated = await call(client, 'update_page', {
+        workspace: slug,
+        pageId: page.id,
+        version: EMPTY_VERSION,
+        markdown: 'Primeiro texto.',
+      });
+      expect(updated).toMatchObject({ isError: false });
+      expect(updated.output).toContain('revisão 1');
+      const rows = await revisions(page.id);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ number: 1, origin: 'mcp', contentMd: 'Primeiro texto.\n' });
+    });
+
+    it('se outra escrita criou a revisão depois da leitura, dá conflito com a version atual', async () => {
+      const page = await emptyPage();
+      const client = await agent('wiki:read wiki:draft');
+      const version = await versionOf(client, page.id);
+      await personWrites(page.id);
+      const [created] = await revisions(page.id);
+
+      const refused = await call(client, 'update_page', {
+        workspace: slug,
+        pageId: page.id,
+        version,
+        markdown: 'x',
+      });
+      expect(refused.isError).toBe(true);
+      expect(refused.output).toContain(
+        `version enviada: ${EMPTY_VERSION}; version atual: ${created!.id}`,
+      );
+      expect(await revisions(page.id)).toHaveLength(1);
+    });
+
+    it('a trava na gravação pega a escrita que entra entre a checagem e o insert', async () => {
+      const page = await emptyPage();
+      const client = await agent('wiki:read wiki:draft');
+      const service = t.app.get(RevisionsService);
+      const original = service.create.bind(service);
+      // Simula a corrida: a pessoa salva logo antes da gravação do agente.
+      const spy = vi.spyOn(service, 'create').mockImplementationOnce(async (input) => {
+        await personWrites(page.id);
+        return original(input);
+      });
+      try {
+        const refused = await call(client, 'update_page', {
+          workspace: slug,
+          pageId: page.id,
+          version: EMPTY_VERSION,
+          markdown: 'x',
+        });
+        const [created] = await revisions(page.id);
+        expect(refused.isError).toBe(true);
+        expect(refused.output).toContain(`version atual: ${created!.id}`);
+        expect(await revisions(page.id)).toHaveLength(1);
+      } finally {
+        spy.mockRestore();
+      }
+    });
   });
 
   it('com sessão ao vivo aberta, o agente só lê', async () => {
