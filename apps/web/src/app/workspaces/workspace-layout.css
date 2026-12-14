@@ -74,7 +74,7 @@
 
 .tabs {
   display: flex;
-  column-gap: var(--shy-space-6);
+  column-gap: var(--shy-space-8);
   margin-block-start: var(--shy-space-6);
   margin-block-end: var(--shy-space-6);
   border-block-end-width: var(--shy-border-width);
@@ -85,7 +85,7 @@
 .tabs a {
   display: inline-flex;
   align-items: center;
-  column-gap: var(--shy-space-2);
+  column-gap: var(--tramaki-icon-gap);
   padding-block-start: var(--shy-space-2);
   padding-block-end: var(--shy-space-2);
   color: var(--shy-color-text-muted);
