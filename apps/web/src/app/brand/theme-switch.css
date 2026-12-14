@@ -23,7 +23,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  column-gap: var(--shy-space-2);
+  column-gap: var(--tramaki-icon-gap);
   min-block-size: var(--shy-size-control-sm);
   min-inline-size: var(--shy-size-control-sm);
   padding-block-start: 0;
@@ -81,7 +81,7 @@
   :host(.always) .option {
     padding-inline-start: var(--shy-space-4);
     padding-inline-end: var(--shy-space-4);
-    column-gap: var(--shy-space-2);
+    column-gap: var(--tramaki-icon-gap);
   }
 }
 

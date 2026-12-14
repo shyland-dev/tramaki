@@ -41,7 +41,7 @@ app-page-editor .publication,
 app-page-editor .read-only {
   display: flex;
   align-items: baseline;
-  column-gap: var(--shy-space-1);
+  column-gap: var(--tramaki-icon-gap);
   margin-block-start: 0;
   margin-block-end: 0;
   color: var(--shy-color-text-muted);
@@ -214,5 +214,34 @@ app-page-editor .tiptap p.is-editor-empty:first-child::before {
 
   app-page-editor .group {
     flex-shrink: 0;
+  }
+}
+
+/*
+ * Toque (#120): botões da toolbar com o alvo mínimo de toque e mais espaço entre eles. Para a
+ * toolbar fixa não virar três linhas no celular, ela fica numa linha só que rola para o lado.
+ */
+@media (pointer: coarse) {
+  app-page-editor .toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  app-page-editor .group {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    column-gap: var(--shy-space-2);
+  }
+
+  app-page-editor .toolbar [shyIconButton] {
+    min-inline-size: var(--shy-size-touch-target);
+    min-block-size: var(--shy-size-touch-target);
+  }
+
+  app-page-editor .toolbar .code-language shy-select {
+    --shy-select-height: var(--shy-size-touch-target);
   }
 }

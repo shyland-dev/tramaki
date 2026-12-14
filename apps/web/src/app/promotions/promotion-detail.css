@@ -76,7 +76,7 @@
 .open-page {
   display: inline-flex;
   align-items: center;
-  column-gap: var(--shy-space-1);
+  column-gap: var(--tramaki-icon-gap);
   color: var(--shy-color-primary-text);
 }
 

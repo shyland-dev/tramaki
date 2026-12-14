@@ -84,6 +84,23 @@
   color: var(--shy-color-text-muted);
 }
 
+/*
+ * Linha da árvore (#120): quem encolhe primeiro é o endereço (com reticências), para o título não
+ * quebrar a cada palavra numa coluna estreita no desktop.
+ */
+.row .title {
+  min-inline-size: min(60%, calc(var(--shy-responsive-unit) * 120));
+}
+
+.row .slug {
+  flex-shrink: 100;
+  min-inline-size: 0;
+  overflow-x: hidden;
+  overflow-y: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .inline-form {
   display: flex;
   flex-wrap: wrap;
@@ -111,7 +128,7 @@
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  column-gap: var(--shy-space-2);
+  column-gap: var(--shy-space-3);
   min-block-size: calc(var(--shy-responsive-unit) * 10);
   padding-inline-start: var(--shy-space-2);
 }
@@ -139,7 +156,7 @@
 .actions {
   display: flex;
   flex-shrink: 0;
-  column-gap: var(--shy-space-1);
+  column-gap: var(--shy-space-3);
   margin-inline-start: auto;
 }
 
@@ -152,7 +169,7 @@
 .published {
   display: inline-flex;
   align-items: center;
-  column-gap: var(--shy-space-1);
+  column-gap: var(--tramaki-icon-gap);
   color: var(--shy-color-success-text);
   text-decoration-line: none;
 }
