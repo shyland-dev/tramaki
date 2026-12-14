@@ -195,3 +195,9 @@
     flex-basis: 0;
   }
 }
+
+/* "Excluir página" no menu ⋯ (#126): em vermelho, para não ser confundido com as outras ações. */
+.danger {
+  --shy-menu-item-fg: var(--shy-color-danger-text);
+  --shy-menu-item-hover-fg: var(--shy-color-danger-text);
+}
