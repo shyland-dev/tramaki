@@ -137,6 +137,10 @@ Com `SMTP_HOST` e `SMTP_FROM` (e usuário e senha, se o servidor pedir), o Trama
 
 Depois de mudar o `.env`, aplique com `docker compose up -d` (com o `-f compose.caddy.yaml`, se usar a opção A).
 
+### Agentes de IA (MCP)
+
+Com HTTPS, o servidor MCP já vem ligado em `https://wiki.empresa.com/mcp`. Como conectar Claude Code, ChatGPT, Cursor e Kiro: [mcp.md](mcp.md).
+
 ## 7. Backup
 
 Todo o conteúdo fica no Postgres. Faça um dump periódico (ex.: num cron diário) e guarde fora do servidor:

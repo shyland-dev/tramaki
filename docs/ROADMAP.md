@@ -32,7 +32,7 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] Busca full-text
 - [x] Plugin `mcp()` do Better Auth (OAuth 2.1 + CIMD) e endpoint `/mcp`
 - [x] Tools MCP, escopos e auditoria (resources `tramaki://` ficam para depois)
-- [ ] Guia de conexão: Claude Code, ChatGPT, Cursor, Kiro
+- [x] Guia de conexão: Claude Code, ChatGPT, Cursor, Kiro (aba Agentes e `docs/mcp.md`)
 - [ ] Produção offline na PWA (IndexedDB)
 
 ## Fase 3 — Cloud (SaaS) no Raspberry Pi

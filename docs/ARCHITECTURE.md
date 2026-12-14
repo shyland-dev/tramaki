@@ -135,10 +135,11 @@ Ver o ADR 0009.
 ## 5. MCP
 
 - Endpoint `POST /mcp` (Streamable HTTP), stateless, alvo spec 2026-07-28 (clientes 2025 pelo fallback stateless do SDK). Token OAuth validado pelo `requireMcpAuth`; origem de browser diferente da `PUBLIC_URL` recebe 403. Ver ADR 0013.
-- **Tools:** `list_workspaces`, `get_workspace_map`, `read_page` (stage: staging|production), `list_revisions`, `create_page`, `update_page` (exige o `version` lido) e `request_publication`. Busca (`search_pages`) com a busca full-text.
+- **Tools:** `list_workspaces`, `get_workspace_map`, `read_page` (stage: staging|production), `list_revisions`, `create_page`, `update_page` (exige o `version` lido) e `request_publication`. `search_pages` usa a busca full-text (seção 6).
 - O agente lê e escreve Markdown (`fromMarkdown`/`toMarkdown`); `[[Título]]` liga páginas.
 - Escopos OAuth: `wiki:read`, `wiki:draft`, `promotion:request`. Não existe escopo nem tool para aprovar promoção ou editar a Produção.
 - Com sessão ao vivo aberta, o agente só lê. Toda escrita vira revisão `origin=mcp` com auditoria do ator `agent`.
+- **Apps conectados:** a aba Agentes do workspace mostra a URL do MCP, o passo a passo por cliente (`docs/mcp.md`) e os apps que a pessoa autorizou. Desconectar apaga o consentimento e os tokens; o `/mcp` exige consentimento vigente, então o corte vale na hora, mesmo com o JWT ainda dentro da validade.
 - Rate limit por token na exposição pública; resources `tramaki://` ficam para depois.
 
 ## 6. Busca
