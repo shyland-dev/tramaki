@@ -32,6 +32,7 @@ import {
   MenuComponent,
   MenuDirective,
   MenuItemComponent,
+  SelectComponent,
   SkeletonComponent,
   SnackbarService,
   TooltipDirective,
@@ -46,11 +47,17 @@ import {
   type Space,
   type StagingDraft,
 } from '@tramaki/shared';
-import { EMPTY_DOCUMENT, createEditorExtensions, editorExtensions } from '@tramaki/shared/editor';
+import { EMPTY_DOCUMENT, createEditorExtensions } from '@tramaki/shared/editor';
 import type { SuggestionProps } from '@tiptap/suggestion';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { ActivityFeed } from '../activity/activity-feed';
 import { AuthService } from '../auth/auth.service';
+import {
+  AUTO_LANGUAGE,
+  CODE_LANGUAGES,
+  highlightedCodeBlock,
+  PasteJsonAsCode,
+} from './code-highlight';
 import { CurrentWorkspace } from './current-workspace';
 import { PageViews } from '../production/page-views';
 import { LiveBar } from './live-bar';
@@ -235,6 +242,7 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSt
     MenuComponent,
     MenuDirective,
     MenuItemComponent,
+    SelectComponent,
     SkeletonComponent,
     TooltipDirective,
   ],
@@ -352,6 +360,25 @@ export class PageEditor {
   protected inTable(): boolean {
     this.version();
     return this.editor()?.isActive('table') ?? false;
+  }
+
+  protected readonly codeLanguages = CODE_LANGUAGES;
+
+  /** Cursor num bloco de código? (mostra o seletor de linguagem) */
+  protected inCodeBlock(): boolean {
+    this.version();
+    return this.editor()?.isActive('codeBlock') ?? false;
+  }
+
+  protected codeLanguage(): string {
+    this.version();
+    const language = this.editor()?.getAttributes('codeBlock')['language'];
+    return typeof language === 'string' && language ? language : AUTO_LANGUAGE;
+  }
+
+  protected setCodeLanguage(value: unknown): void {
+    const language = typeof value === 'string' && value !== AUTO_LANGUAGE ? value : null;
+    this.editor()?.chain().focus().updateAttributes('codeBlock', { language }).run();
   }
 
   protected runTable(action: TableAction): void {
@@ -521,11 +548,15 @@ export class PageEditor {
           })
         : null;
     this.live.set(live);
-    const base = live ? createEditorExtensions({ undoRedo: false }) : editorExtensions;
+    const base = createEditorExtensions({
+      undoRedo: live ? false : undefined,
+      codeBlock: highlightedCodeBlock,
+    });
     const editor = new Editor({
       extensions: [
         ...(live?.extensions() ?? []),
         ...base.map((extension) => (extension.name === 'pageLink' ? this.pageLinks() : extension)),
+        PasteJsonAsCode,
         Placeholder.configure({
           placeholder: 'Comece a escrever… (digite [[ para citar outra página)',
         }),

@@ -11,7 +11,8 @@ import {
 import { Router } from '@angular/router';
 import { Editor, type JSONContent } from '@tiptap/core';
 import type { DocumentJson, PageNode } from '@tramaki/shared';
-import { editorExtensions } from '@tramaki/shared/editor';
+import { createEditorExtensions } from '@tramaki/shared/editor';
+import { highlightedCodeBlock } from '../workspaces/code-highlight';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { pageLinkExtension } from '../workspaces/page-links';
 
@@ -54,14 +55,15 @@ export class DocumentView {
       untracked(() => this.editor())?.destroy();
       this.editor.set(
         new Editor({
-          extensions: editorExtensions.map((extension) =>
-            extension.name === 'pageLink'
-              ? pageLinkExtension({
-                  page: (id) => byId.get(id),
-                  href: (id) => this.router.serializeUrl(this.router.createUrlTree(link(id))),
-                  open: (id) => void this.router.navigate(link(id)),
-                })
-              : extension,
+          extensions: createEditorExtensions({ codeBlock: highlightedCodeBlock }).map(
+            (extension) =>
+              extension.name === 'pageLink'
+                ? pageLinkExtension({
+                    page: (id) => byId.get(id),
+                    href: (id) => this.router.serializeUrl(this.router.createUrlTree(link(id))),
+                    open: (id) => void this.router.navigate(link(id)),
+                  })
+                : extension,
           ),
           content: this.content() as JSONContent,
           editable: false,
