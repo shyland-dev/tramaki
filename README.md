@@ -92,6 +92,12 @@ pnpm --filter @tramaki/landing lighthouse   # precisa de Chrome; exige nota mín
 
 ## Self-host
 
+Sem domínio e sem email, com Cloudflare Tunnel, em um comando:
+
+```sh
+bash scripts/self-host-tunnel.sh
+```
+
 Guia completo, com domínio próprio, HTTPS, backup e atualização: [docs/self-host.md](docs/self-host.md) ([English](docs/self-host.en.md)).
 
 ```zsh

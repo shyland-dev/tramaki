@@ -1,0 +1,12 @@
+# Self-host sem domínio: um "quick tunnel" da Cloudflare dá ao app um endereço HTTPS público
+# (https://<aleatório>.trycloudflare.com), sem conta e sem abrir portas no roteador.
+# Normalmente é usado pelo scripts/self-host-tunnel.sh, que lê a URL e acerta o PUBLIC_URL.
+# Uso manual: docker compose -f compose.yaml -f compose.tunnel.yaml up -d
+# A URL muda sempre que o container do tunnel reinicia: aí o PUBLIC_URL precisa ser atualizado.
+services:
+  tunnel:
+    image: cloudflare/cloudflared:${CLOUDFLARED_VERSION:-latest}
+    restart: unless-stopped
+    # Sem depends_on: o script sobe o tunnel antes do app para descobrir a URL. Até o web subir, o
+    # tunnel responde 502, e isso é esperado.
+    command: tunnel --no-autoupdate --url http://web:80

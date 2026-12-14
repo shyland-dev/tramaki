@@ -4,6 +4,34 @@
 
 Este guia sobe o Tramaki no seu servidor, no domínio da sua empresa (ex.: `https://wiki.empresa.com`), sem compilar nada: as imagens prontas ficam no GitHub Container Registry (GHCR), para `linux/amd64` e `linux/arm64`. Decisão em [ADR 0011](adr/0011-imagens-do-self-host.md).
 
+## Sem domínio e sem email: Cloudflare Tunnel em um comando
+
+Para testar ou usar sozinho, sem domínio, sem SMTP e sem abrir portas no roteador, use o script interativo. Ele abre um _quick tunnel_ gratuito da Cloudflare (`https://<aleatório>.trycloudflare.com`, sem conta), monta o `.env`, sobe o Tramaki com o endereço certo e confere se está no ar.
+
+Precisa só de Docker com o plugin Compose e de `curl` ou `wget`. Funciona no Linux, no macOS, no WSL e no Git Bash do Windows (com o Docker Desktop aberto).
+
+```sh
+git clone https://github.com/shyland-dev/tramaki.git
+cd tramaki
+bash scripts/self-host-tunnel.sh          # pergunta versão e porta; Enter aceita o padrão
+```
+
+O script:
+
+- gera os segredos no `.env` (com permissão 600) e preserva os que já existem; antes de mudar um `.env` existente, salva um backup em `.env.bak-<data>`;
+- deixa você escolher a versão (as releases do GitHub ou `build`, para compilar o código da pasta) e uma porta livre;
+- prende a porta a esta máquina (`WEB_BIND=127.0.0.1`): o acesso de fora entra só pelo tunnel;
+- grava a URL do tunnel em `PUBLIC_URL`, condição para o login e o MCP funcionarem.
+
+Outros comandos: `status` (containers e endereço), `url` (só o endereço), `stop` (para tudo e mantém os dados) e `--yes` (sem perguntas). Depois da primeira vez, `docker compose ps`, `logs` e `down` já incluem o tunnel, sem precisar de `-f`.
+
+Limitações deste modo:
+
+- **O endereço muda** sempre que o tunnel reinicia (ex.: depois de reiniciar o computador). Rode o script de novo, que ele acerta o `PUBLIC_URL`. O `status` avisa quando estão diferentes.
+- **O cadastro é aberto:** quem tiver o endereço consegue criar uma conta. Sem convite, a pessoa não vê os seus workspaces.
+- **Sem email:** não há confirmação de cadastro nem "esqueci a senha". Para convidar alguém, copie o link em Membros.
+- O _quick tunnel_ é gratuito, sem garantia de disponibilidade: serve para testes e uso pessoal. Para uma equipe, siga o guia abaixo com um domínio. Na Cloudflare isso pode ser um _named tunnel_, apontando para `http://127.0.0.1:<WEB_PORT>`.
+
 ## 1. Requisitos
 
 - Um servidor Linux com Docker 24+ e o plugin Compose (`docker compose version`).
