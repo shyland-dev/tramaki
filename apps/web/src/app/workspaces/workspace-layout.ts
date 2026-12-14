@@ -52,43 +52,47 @@ import { CurrentWorkspace } from './current-workspace';
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
             shyTooltip="Spaces e páginas do workspace"
-            ><shy-icon name="journal-text" /> <span class="tramaki-wide-label">Páginas</span></a
+            ><shy-icon name="journal-text" /> <span class="tab-label">Páginas</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'search']"
             routerLinkActive="active"
             shyTooltip="Buscar por título e conteúdo no Staging ou na Produção"
-            ><shy-icon name="search" /> <span class="tramaki-wide-label">Busca</span></a
+            ><shy-icon name="search" /> <span class="tab-label">Busca</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'map']"
             routerLinkActive="active"
             shyTooltip="Índice de todas as páginas, para pessoas e agentes de IA"
-            ><shy-icon name="diagram-3" /> <span class="tramaki-wide-label">Mapa</span></a
+            ><shy-icon name="diagram-3" /> <span class="tab-label">Mapa</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'activity']"
             routerLinkActive="active"
             shyTooltip="Quem mudou o quê e quando"
-            ><shy-icon name="clock-history" /> <span class="tramaki-wide-label">Atividade</span></a
+            ><shy-icon name="clock-history" /> <span class="tab-label">Atividade</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'publish']"
             routerLinkActive="active"
             shyTooltip="Pedidos de aprovação para a Produção"
-            ><shy-icon name="send-check" /> <span class="tramaki-wide-label">Publicações</span></a
+            ><shy-icon name="send-check" />
+            <span class="tab-label"
+              ><span class="tab-full">Publicações</span
+              ><span class="tab-short" aria-hidden="true">Publicar</span></span
+            ></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'agents']"
             routerLinkActive="active"
             shyTooltip="Conectar Claude Code, ChatGPT, Cursor e outros agentes de IA"
-            ><shy-icon name="robot" /> <span class="tramaki-wide-label">Agentes</span></a
+            ><shy-icon name="robot" /> <span class="tab-label">Agentes</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'members']"
             routerLinkActive="active"
             shyTooltip="Pessoas, papéis e convites"
-            ><shy-icon name="people" /> <span class="tramaki-wide-label">Membros</span></a
+            ><shy-icon name="people" /> <span class="tab-label">Membros</span></a
           >
         </nav>
         <router-outlet />
