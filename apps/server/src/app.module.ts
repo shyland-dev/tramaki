@@ -10,6 +10,7 @@ import { AuthConfigController } from './auth/auth-config.controller.js';
 import { MeController } from './auth/me.controller.js';
 import { DB } from './db/db.token.js';
 import { GITHUB_APP, type GitHubApp } from './integrations/github-app.js';
+import { BITBUCKET, type Bitbucket } from './integrations/bitbucket.js';
 import { JIRA, type Jira } from './integrations/jira.js';
 import {
   INTEGRATION_SECRET,
@@ -60,6 +61,8 @@ export interface AppDeps {
   githubApp: GitHubApp | null;
   /** App OAuth do Jira (null sem configuração). */
   jira: Jira | null;
+  /** Consumer OAuth do Bitbucket (null sem configuração). */
+  bitbucket: Bitbucket | null;
   /** Segredo que assina o `state` das integrações e deriva a chave dos refresh tokens. */
   integrationSecret: string;
 }
@@ -76,6 +79,7 @@ export class AppModule {
     updates,
     githubApp,
     jira,
+    bitbucket,
     integrationSecret,
   }: AppDeps): DynamicModule {
     return {
@@ -113,6 +117,7 @@ export class AppModule {
         { provide: UPDATE_CONFIG, useValue: updates },
         { provide: GITHUB_APP, useValue: githubApp },
         { provide: JIRA, useValue: jira },
+        { provide: BITBUCKET, useValue: bitbucket },
         { provide: INTEGRATION_SECRET, useValue: integrationSecret },
         IntegrationsService,
         UpdatesService,

@@ -34,6 +34,9 @@ const envSchema = z.object({
   // Jira Cloud (ADR 0019): app OAuth 2.0 (3LO) da Atlassian. Sem as duas, a integração some.
   JIRA_CLIENT_ID: optional,
   JIRA_CLIENT_SECRET: optional,
+  // Bitbucket Cloud (ADR 0019): consumer OAuth do workspace do Bitbucket. Sem as duas, some.
+  BITBUCKET_CLIENT_ID: optional,
+  BITBUCKET_CLIENT_SECRET: optional,
 
   SMTP_HOST: optional,
   SMTP_PORT: z.coerce.number().int().positive().default(587),

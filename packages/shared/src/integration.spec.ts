@@ -29,6 +29,20 @@ describe('parseIntegrationUrl', () => {
     });
   });
 
+  it('reconhece PRs do Bitbucket Cloud, inclusive com a aba aberta', () => {
+    expect(
+      parseIntegrationUrl('https://bitbucket.org/acme/api/pull-requests/42/diff#chg-x'),
+    ).toEqual({
+      provider: 'bitbucket',
+      kind: 'pull',
+      owner: 'acme',
+      repo: 'api',
+      number: 42,
+      ref: 'acme/api#42',
+      url: 'https://bitbucket.org/acme/api/pull-requests/42',
+    });
+  });
+
   it('ignora o que não casa com os padrões dos provedores', () => {
     for (const value of [
       'https://github.com/a/b',
@@ -40,6 +54,8 @@ describe('parseIntegrationUrl', () => {
       'https://acme.atlassian.net/browse/app-1',
       'https://acme.atlassian.net.evil.com/browse/APP-1',
       'https://jira.empresa.com/browse/APP-1',
+      'https://bitbucket.org/acme/api/issues/3',
+      'https://bitbucket.org.evil.com/acme/api/pull-requests/3',
     ]) {
       expect(parseIntegrationUrl(value), value).toBeNull();
     }

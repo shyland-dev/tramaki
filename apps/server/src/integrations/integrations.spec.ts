@@ -75,6 +75,7 @@ describe.skipIf(!hasDatabase)('integração com o GitHub (ADR 0019)', () => {
     expect(await list(editor.cookie)).toEqual([
       { provider: 'github', available: true, connection: null },
       { provider: 'jira', available: false, connection: null },
+      { provider: 'bitbucket', available: false, connection: null },
     ]);
   });
 

@@ -59,6 +59,19 @@ const COPY: Record<IntegrationProvider, ProviderCopy> = {
     denied:
       'Não deu para conectar: a autorização foi negada na Atlassian, ou você não administra este workspace.',
   },
+  bitbucket: {
+    icon: 'git',
+    accountLabel: 'Conta',
+    connected:
+      'Quem lê as páginas vê o título, o estado e o autor dos PRs dos repositórios que a conta conectada enxerga, inclusive privados.',
+    idle: 'Autorize com a sua conta do Bitbucket. O Tramaki só lê pull requests, com o acesso dessa conta.',
+    unavailable:
+      'Este servidor não tem o app do Bitbucket configurado. No self-host, veja o passo a passo em docs/self-host.md.',
+    disconnect:
+      'Os links de PRs do Bitbucket voltam a ser links simples. Para revogar o acesso de vez, remova o app em "Configurações pessoais → Apps autorizados" no Bitbucket.',
+    denied:
+      'Não deu para conectar: a autorização foi negada no Bitbucket, ou você não administra este workspace.',
+  },
 };
 
 /** Mensagem da volta da conexão (`?github=...`, `?jira=...`). */
@@ -77,7 +90,7 @@ function resultMessage(
 }
 
 /**
- * Aba "Integrações" (ADR 0019): provedores externos do workspace (GitHub e Jira) e, abaixo, a
+ * Aba "Integrações" (ADR 0019): provedores externos do workspace (GitHub, Jira e Bitbucket) e, abaixo, a
  * conexão de agentes de IA, que antes era a aba Agentes.
  */
 @Component({

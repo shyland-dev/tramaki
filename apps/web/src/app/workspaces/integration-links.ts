@@ -6,7 +6,7 @@ import {
 import { Extension } from '@tiptap/core';
 import { IntegrationLink } from '@tramaki/shared/editor';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
-import { iconGithub, iconKanban } from '@shyland-dev/ui/icons';
+import { iconGit, iconGithub, iconKanban } from '@shyland-dev/ui/icons';
 
 /** O que o cartão precisa da aplicação: os detalhes da issue/PR (null = sem resposta do server). */
 export interface IntegrationLinkHooks {
@@ -25,6 +25,7 @@ const STATE_LABELS: Record<string, string> = {
 const ICONS: Record<IntegrationProvider, string> = {
   github: iconGithub.svg,
   jira: iconKanban.svg,
+  bitbucket: iconGit.svg,
 };
 
 /** Hooks a partir da API: sem workspace aberto (ou erro), o cartão fica só com o link. */
