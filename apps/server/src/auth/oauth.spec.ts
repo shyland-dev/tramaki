@@ -30,9 +30,6 @@ describe.skipIf(!hasDatabase)('OAuth para clientes MCP (integração)', () => {
 
   beforeAll(async () => {
     t = await createTestApp();
-    // Cada app de teste usa um BETTER_AUTH_SECRET novo: a chave JWKS de outra execução
-    // não decifra mais (ela é cifrada com o segredo).
-    await t.db.delete(schema.jwks);
   });
   afterAll(() => t?.close());
 
