@@ -30,8 +30,8 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 ## Fase 2 — IA e busca
 
 - [ ] Busca full-text
-- [ ] Plugin `mcp()` do Better Auth (OAuth 2.1 + CIMD) e endpoint `/mcp`
-- [ ] Tools e resources MCP, escopos e auditoria
+- [x] Plugin `mcp()` do Better Auth (OAuth 2.1 + CIMD) e endpoint `/mcp`
+- [x] Tools MCP, escopos e auditoria (resources `tramaki://` ficam para depois)
 - [ ] Guia de conexão: Claude Code, ChatGPT, Cursor, Kiro
 - [ ] Produção offline na PWA (IndexedDB)
 

@@ -134,11 +134,12 @@ Ver o ADR 0009.
 
 ## 5. MCP
 
-- Endpoint único `POST /mcp` (Streamable HTTP), stateless: sem sessão de protocolo, headers `Mcp-Method`/`Mcp-Name` obrigatórios. Validar o header `Origin`.
-- **Tools iniciais:** `search_pages`, `read_page` (stage: production|staging), `list_spaces`, `list_pages`, `create_draft`, `update_draft`, `open_promotion_request`.
-- **Resources:** `tramaki://{workspace}/{space}/{slug}?stage=production`.
-- Escopos OAuth: `wiki:read`, `wiki:draft`, `promotion:request`. Não existe escopo para aprovar promoção.
-- Rate limit por token, com auditoria de toda escrita.
+- Endpoint `POST /mcp` (Streamable HTTP), stateless, alvo spec 2026-07-28 (clientes 2025 pelo fallback stateless do SDK). Token OAuth validado pelo `requireMcpAuth`; origem de browser diferente da `PUBLIC_URL` recebe 403. Ver ADR 0013.
+- **Tools:** `list_workspaces`, `get_workspace_map`, `read_page` (stage: staging|production), `list_revisions`, `create_page`, `update_page` (exige o `version` lido) e `request_publication`. Busca (`search_pages`) com a busca full-text.
+- O agente lê e escreve Markdown (`fromMarkdown`/`toMarkdown`); `[[Título]]` liga páginas.
+- Escopos OAuth: `wiki:read`, `wiki:draft`, `promotion:request`. Não existe escopo nem tool para aprovar promoção ou editar a Produção.
+- Com sessão ao vivo aberta, o agente só lê. Toda escrita vira revisão `origin=mcp` com auditoria do ator `agent`.
+- Rate limit por token na exposição pública; resources `tramaki://` ficam para depois.
 
 ## 6. Busca
 

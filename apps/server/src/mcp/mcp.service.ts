@@ -1,0 +1,122 @@
+import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
+import { requireMcpAuth } from '@better-auth/mcp';
+import { createMcpHandler, McpServer, type McpHttpHandler } from '@modelcontextprotocol/server';
+import { eq, schema, type Db } from '@tramaki/db';
+import { MCP_SCOPES } from '@tramaki/shared';
+import { mcpResource, type Auth } from '../auth/auth.js';
+import { AuditService } from '../audit/audit.service.js';
+import { DB } from '../db/db.token.js';
+import { WikiService } from '../pages/wiki.service.js';
+import { PromotionsService } from '../promotions/promotions.service.js';
+import { RevisionsService } from '../revisions/revisions.service.js';
+import { SessionsService } from '../sessions/sessions.service.js';
+import { WorkspaceIndexService } from '../workspace-index/workspace-index.service.js';
+import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
+import { type Agent, registerTools, type ToolServices } from './mcp-tools.js';
+import { AUTH } from './mcp.token.js';
+
+/**
+ * Servidor MCP (Streamable HTTP, stateless, ADR 0013). O token OAuth é validado pelo
+ * `requireMcpAuth` (assinatura, emissor, audiência = /mcp); cada requisição monta um McpServer
+ * com as tools dos scopes concedidos, agindo em nome da pessoa dona do token.
+ */
+@Injectable()
+export class McpService implements OnApplicationShutdown {
+  /** `undefined` quando o MCP está desligado (PUBLIC_URL sem HTTPS). */
+  readonly resource: string | undefined;
+  /** Origem pública do app: requisições de browser de outra origem são recusadas. */
+  readonly origin: string;
+  private readonly handler: McpHttpHandler;
+  private readonly protectedFetch: (request: Request) => Promise<Response>;
+  private readonly services: ToolServices;
+
+  constructor(
+    @Inject(AUTH) auth: Auth,
+    @Inject(DB) private readonly db: Db,
+    access: WorkspaceAccess,
+    wiki: WikiService,
+    revisions: RevisionsService,
+    sessions: SessionsService,
+    promotions: PromotionsService,
+    index: WorkspaceIndexService,
+    audit: AuditService,
+  ) {
+    const publicUrl = String(auth.options.baseURL);
+    this.resource = mcpResource({ PUBLIC_URL: publicUrl });
+    this.origin = new URL(publicUrl).origin;
+    this.services = { db, access, wiki, revisions, sessions, promotions, index, audit };
+    // Modo `auto`: resposta JSON, ou SSE só se uma tool mandar mensagens antes do resultado.
+    this.handler = createMcpHandler((ctx) => this.server(ctx.authInfo?.extra?.['agent'] as Agent));
+    this.protectedFetch = requireMcpAuth(
+      auth,
+      async (request, claims) =>
+        this.handler.fetch(request, {
+          authInfo: {
+            token: '',
+            clientId: String(claims['azp']),
+            scopes: scopesOf(claims['scope']),
+            extra: {
+              agent: await this.agent(String(claims.sub), String(claims['azp']), claims['scope']),
+            },
+          },
+        }),
+      { resource: this.resource, challengeScopes: Object.keys(MCP_SCOPES) },
+    );
+  }
+
+  fetch(request: Request): Promise<Response> {
+    return this.protectedFetch(request);
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    await this.handler.close();
+  }
+
+  private server(agent: Agent): McpServer {
+    const server = new McpServer(
+      { name: 'tramaki', version: '0.1.0' },
+      {
+        instructions:
+          'Tramaki é uma wiki com duas camadas: Staging (rascunho) e Produção (oficial, revisada). ' +
+          'Comece por list_workspaces e get_workspace_map. Você escreve só no Staging; para publicar, ' +
+          'peça com request_publication e uma pessoa revisa.',
+      },
+    );
+    registerTools(server, agent, this.services);
+    return server;
+  }
+
+  /** Ator do agente: o nome do app (CIMD) e da pessoa, para a auditoria e as revisões. */
+  private async agent(userId: string, clientId: string, scope: unknown): Promise<Agent> {
+    const [[person], [client]] = await Promise.all([
+      this.db
+        .select({ name: schema.user.name })
+        .from(schema.user)
+        .where(eq(schema.user.id, userId))
+        .limit(1),
+      this.db
+        .select({ name: schema.oauthClient.name })
+        .from(schema.oauthClient)
+        .where(eq(schema.oauthClient.clientId, clientId))
+        .limit(1),
+    ]);
+    const app = client?.name || hostOf(clientId) || 'Agente';
+    return {
+      userId,
+      actor: { type: 'agent', id: userId, name: `${app} (por ${person?.name ?? 'alguém'})` },
+      scopes: new Set(scopesOf(scope)),
+    };
+  }
+}
+
+function scopesOf(scope: unknown): string[] {
+  return typeof scope === 'string' ? scope.split(' ').filter(Boolean) : [];
+}
+
+function hostOf(clientId: string): string | null {
+  try {
+    return new URL(clientId).host;
+  } catch {
+    return null;
+  }
+}
