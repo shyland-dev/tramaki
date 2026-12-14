@@ -92,13 +92,29 @@
   border-block-start-color: var(--shy-color-border);
 }
 
-/* Tabelas: rolam na horizontal dentro da folha quando não cabem (celular). */
-.tramaki-document table {
-  display: block;
+/*
+ * Tabelas (#156): ocupam a largura da folha e rolam na horizontal dentro dela quando não cabem
+ * (celular ou colunas largas). O .tableWrapper é o node view do TableKit.
+ */
+.tramaki-document .tableWrapper {
   max-inline-size: 100%;
   margin-block-start: 0;
   margin-block-end: var(--shy-space-3);
+  overflow-x: auto;
+}
+
+.tramaki-document table {
+  inline-size: 100%;
+  margin-block-start: 0;
+  margin-block-end: 0;
   border-collapse: collapse;
+  table-layout: fixed;
+}
+
+/* Fora do editor (ex.: HTML exportado), sem o wrapper: a própria tabela rola. */
+.tramaki-document > table {
+  display: block;
+  margin-block-end: var(--shy-space-3);
   overflow-x: auto;
 }
 
@@ -114,6 +130,22 @@
   border-color: var(--shy-color-border-strong);
   text-align: start;
   vertical-align: top;
+}
+
+/* Alça para arrastar a largura da coluna (só no editor de quem edita, #156). */
+.tramaki-document .column-resize-handle {
+  position: absolute;
+  inset-block-start: 0;
+  inset-block-end: 0;
+  inset-inline-end: calc(var(--shy-border-width) * -2);
+  z-index: var(--shy-z-raised);
+  inline-size: calc(var(--shy-border-width) * 4);
+  background-color: var(--shy-color-primary);
+  pointer-events: none;
+}
+
+.tramaki-document.resize-cursor {
+  cursor: col-resize;
 }
 
 .tramaki-document th {

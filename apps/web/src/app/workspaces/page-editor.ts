@@ -59,6 +59,7 @@ import {
   PasteJsonAsCode,
 } from './code-highlight';
 import { CurrentWorkspace } from './current-workspace';
+import { TableColumnResizing } from './table-resize';
 import { TapBelowToAddLine } from './tap-below';
 import { PageViews } from '../production/page-views';
 import { PageExport } from './page-export';
@@ -564,6 +565,7 @@ export class PageEditor {
         ...base.map((extension) => (extension.name === 'pageLink' ? this.pageLinks() : extension)),
         PasteJsonAsCode,
         TapBelowToAddLine,
+        ...(writer && live ? [TableColumnResizing] : []),
         Placeholder.configure({
           placeholder: 'Comece a escrever… (digite [[ para citar outra página)',
         }),
