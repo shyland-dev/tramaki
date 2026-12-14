@@ -1,0 +1,2 @@
+# Scripts shell sempre com LF: com CRLF (core.autocrlf no Windows) o bash quebra.
+*.sh text eol=lf
