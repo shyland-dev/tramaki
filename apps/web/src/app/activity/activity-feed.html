@@ -1,5 +1,7 @@
+@let t = i18n.t().activity;
+
 @if (!pageId()) {
-  <div class="filters" role="group" aria-label="Filtrar atividade">
+  <div class="filters" role="group" [attr.aria-label]="t.filter">
     @for (filter of filters(); track filter.value) {
       <button
         shyButton
@@ -9,7 +11,7 @@
         [intent]="category() === filter.value ? 'primary' : 'neutral'"
         class="tramaki-compact"
         [attr.aria-pressed]="category() === filter.value"
-        [shyTooltip]="'Mostrar: ' + filter.label"
+        [shyTooltip]="t.show(filter.label)"
         (click)="setCategory(filter.value)"
       >
         <shy-icon slot="start" [name]="filter.icon" />
@@ -50,12 +52,12 @@
             <div class="body">
               <p class="line">
                 @if (event.actor.type === 'system') {
-                  <span class="chip chip--system shy-small">Automático</span>
+                  <span class="chip chip--system shy-small">{{ t.automatic }}</span>
                   {{ describeSystem(event) }}
                 } @else {
                   <strong>{{ event.actor.name }}</strong>
                   @if (event.actor.type === 'agent') {
-                    <span class="chip chip--agent shy-small">Agente de IA · MCP</span>
+                    <span class="chip chip--agent shy-small">{{ t.agent }}</span>
                   }
                   {{ describe(event) }}
                 }
@@ -67,7 +69,7 @@
                   <span class="removed">−{{ count.removed }}</span>
                 }
                 @if (pageLink(event); as link) {
-                  <a [routerLink]="link" class="open tramaki-touch">Abrir página</a>
+                  <a [routerLink]="link" class="open tramaki-touch">{{ t.openPage }}</a>
                 }
                 @if (lines(event)) {
                   <button
@@ -79,7 +81,7 @@
                     [attr.aria-expanded]="!!diffs()[event.id]"
                     (click)="toggleDiff(event)"
                   >
-                    {{ diffs()[event.id] ? 'Esconder o que mudou' : 'Ver o que mudou' }}
+                    {{ diffs()[event.id] ? t.hideDiff : t.showDiff }}
                   </button>
                 }
               </p>
@@ -88,7 +90,7 @@
                   @if (diff === 'loading') {
                     <shy-skeleton variant="text" />
                   } @else {
-                    <app-revision-diff [lines]="diff" label="O que mudou nesta revisão" />
+                    <app-revision-diff [lines]="diff" [label]="t.diffLabel" />
                   }
                 }
               }
@@ -108,11 +110,11 @@
       [loading]="loadingMore()"
       (click)="loadMore()"
     >
-      Carregar mais
+      {{ t.loadMore }}
     </button>
   }
 } @else {
-  <shy-empty-state icon="clock-history" heading="Nenhuma atividade ainda">
-    O que for feito aqui (páginas criadas, revisões salvas, membros) aparece nesta lista.
+  <shy-empty-state icon="clock-history" [heading]="t.empty">
+    {{ t.emptyHint }}
   </shy-empty-state>
 }

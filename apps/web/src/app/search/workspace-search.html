@@ -1,16 +1,18 @@
+@let t = i18n.t().search;
+
 <div class="toolbar">
-  <label class="shy-sr-only" for="workspace-search">Buscar no workspace</label>
+  <label class="shy-sr-only" for="workspace-search">{{ t.label }}</label>
   <input
     shyInput
     id="workspace-search"
     type="search"
     class="field"
-    placeholder="Buscar por título ou conteúdo"
+    [placeholder]="t.placeholder"
     autocomplete="off"
     [ngModel]="text()"
     (ngModelChange)="type($event)"
   />
-  <div class="stages" role="group" aria-label="Camada da busca">
+  <div class="stages" role="group" [attr.aria-label]="t.layer">
     <button
       shyButton
       type="button"
@@ -18,12 +20,12 @@
       class="tramaki-compact"
       [variant]="layer() === 'staging' ? 'soft' : 'ghost'"
       [attr.aria-pressed]="layer() === 'staging'"
-      aria-label="Buscar nos rascunhos"
-      shyTooltip="Buscar no rascunho atual das páginas"
+      [attr.aria-label]="t.inDrafts"
+      [shyTooltip]="t.inDraftsHint"
       (click)="setStage('staging')"
     >
       <shy-icon slot="start" name="pencil-square" />
-      <span class="tramaki-wide-label">Rascunho</span>
+      <span class="tramaki-wide-label">{{ t.draft }}</span>
     </button>
     <button
       shyButton
@@ -32,12 +34,12 @@
       class="tramaki-compact"
       [variant]="layer() === 'production' ? 'soft' : 'ghost'"
       [attr.aria-pressed]="layer() === 'production'"
-      aria-label="Buscar no que está publicado"
-      shyTooltip="Buscar só no que já foi aprovado e publicado"
+      [attr.aria-label]="t.inPublished"
+      [shyTooltip]="t.inPublishedHint"
       (click)="setStage('production')"
     >
       <shy-icon slot="start" name="patch-check-fill" />
-      <span class="tramaki-wide-label">Publicado</span>
+      <span class="tramaki-wide-label">{{ t.published }}</span>
     </button>
   </div>
 </div>
@@ -49,8 +51,7 @@
   <shy-skeleton variant="text" />
 } @else if (hits(); as found) {
   <p class="muted shy-small" aria-live="polite">
-    {{ found.length }} {{ found.length === 1 ? 'página encontrada' : 'páginas encontradas' }}
-    {{ layer() === 'production' ? 'no que está publicado' : 'nos rascunhos' }}
+    {{ t.found(found.length, layer() === 'production') }}
   </p>
   @if (found.length) {
     <ul class="results">
@@ -60,7 +61,7 @@
             <header class="card-header">
               <a class="card-title tramaki-touch" [routerLink]="link(hit)">{{ hit.title }}</a>
               @if (layer() === 'production') {
-                <shy-badge intent="success" size="sm">Publicada</shy-badge>
+                <shy-badge intent="success" size="sm">{{ t.publishedBadge }}</shy-badge>
               }
             </header>
             @if (hit.snippet) {
@@ -79,12 +80,12 @@
       }
     </ul>
   } @else {
-    <shy-empty-state icon="search" heading="Nada encontrado">
-      Tente outras palavras{{ layer() === 'staging' ? ' ou busque no que está publicado' : '' }}.
+    <shy-empty-state icon="search" [heading]="t.nothing">
+      {{ layer() === 'staging' ? t.tryPublished : t.tryOther }}
     </shy-empty-state>
   }
 } @else {
   <p class="muted shy-small">
-    Digite ao menos 2 letras. A busca ignora acentos e acha pelo começo da palavra.
+    {{ t.hint }}
   </p>
 }

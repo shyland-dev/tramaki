@@ -13,6 +13,7 @@ import { PROMOTION_STATUS_LABELS, type PromotionRequest } from '@tramaki/shared'
 import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
 import { STATUS_INTENTS, formatDate } from './promotion-format';
+import { I18n } from '../i18n/i18n';
 
 type Filter = 'open' | 'all';
 
@@ -29,14 +30,11 @@ type Filter = 'open' | 'all';
     TooltipDirective,
   ],
   template: `
+    @let t = i18n.t().approvals;
     <p class="intro">
-      @if (current.can('promotion:approve')) {
-        Leia o que mudou e aprove ou recuse.
-      } @else {
-        Um revisor lê o que mudou e aprova.
-      }
+      {{ current.can('promotion:approve') ? t.introReviewer : t.introOther }}
     </p>
-    <div class="filters" role="group" aria-label="Filtrar pedidos">
+    <div class="filters" role="group" [attr.aria-label]="t.filter">
       @for (option of options; track option.value) {
         <button
           shyButton
@@ -46,11 +44,11 @@ type Filter = 'open' | 'all';
           [intent]="filter() === option.value ? 'primary' : 'neutral'"
           class="tramaki-compact"
           [attr.aria-pressed]="filter() === option.value"
-          [shyTooltip]="'Mostrar: ' + option.label"
+          [shyTooltip]="t.show(t[option.value])"
           (click)="filter.set(option.value)"
         >
           <shy-icon slot="start" [name]="option.icon" />
-          <span class="tramaki-wide-label">{{ option.label }}</span>
+          <span class="tramaki-wide-label">{{ t[option.value] }}</span>
         </button>
       }
     </div>
@@ -66,11 +64,14 @@ type Filter = 'open' | 'all';
                   <shy-badge [intent]="intents[item.status]">{{ labels[item.status] }}</shy-badge>
                 </span>
                 <span class="meta shy-small">
-                  Revisão #{{ item.revision.number }} · pedido por {{ item.requestedBy.name }}
-                  @if (item.requestedBy.type === 'agent') {
-                    (agente de IA)
-                  }
-                  · {{ date(item.createdAt) }}
+                  {{
+                    t.requestMeta(
+                      item.revision.number,
+                      item.requestedBy.name,
+                      item.requestedBy.type === 'agent',
+                      date(item.createdAt)
+                    )
+                  }}
                 </span>
                 @if (item.message) {
                   <span class="message shy-small">{{ item.message }}</span>
@@ -80,12 +81,8 @@ type Filter = 'open' | 'all';
           }
         </ol>
       } @else {
-        <shy-empty-state icon="send-check" heading="Nenhum pedido aqui">
-          @if (filter() === 'open') {
-            Nada aguardando revisão. Na página, use "Enviar para aprovação" para pedir uma.
-          } @else {
-            Nenhuma página foi enviada para aprovação ainda.
-          }
+        <shy-empty-state icon="send-check" [heading]="t.empty">
+          {{ filter() === 'open' ? t.emptyOpen : t.emptyAll }}
         </shy-empty-state>
       }
     } @else {
@@ -97,13 +94,15 @@ type Filter = 'open' | 'all';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PromotionList {
+  protected readonly i18n = inject(I18n);
   protected readonly current = inject(CurrentWorkspace);
   private readonly wiki = inject(WikiService);
   private readonly snackbar = inject(SnackbarService);
 
-  protected readonly options: { value: Filter; label: string; icon: string }[] = [
-    { value: 'open', label: 'Aguardando revisão', icon: 'hourglass-split' },
-    { value: 'all', label: 'Todos os pedidos', icon: 'list-ul' },
+  /** O nome de cada filtro vem do dicionário (`approvals.open` e `approvals.all`). */
+  protected readonly options: { value: Filter; icon: string }[] = [
+    { value: 'open', icon: 'hourglass-split' },
+    { value: 'all', icon: 'list-ul' },
   ];
   protected readonly labels = PROMOTION_STATUS_LABELS;
   protected readonly intents = STATUS_INTENTS;

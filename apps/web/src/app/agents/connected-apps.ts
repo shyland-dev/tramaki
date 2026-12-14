@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { DialogService, SnackbarService } from '@shyland-dev/ui';
 import type { ConnectedApp, ConnectedApps } from '@tramaki/shared';
+import { currentMessages } from '../i18n/i18n';
 
 /**
  * Apps de IA que a pessoa autorizou (OAuth do MCP), com a revogação. Usado na aba Integrações e em
@@ -21,17 +22,17 @@ export class ConnectedAppsStore {
       this.data.set((await response.json()) as ConnectedApps);
       this.error.set(null);
     } catch {
-      this.error.set('Não foi possível carregar os agentes agora. Tente de novo.');
+      this.error.set(currentMessages().agents.loadFailed);
     }
   }
 
   async revoke(app: ConnectedApp): Promise<void> {
+    const t = currentMessages();
     const confirmed = await this.dialogs.confirm({
-      title: `Desconectar ${app.name}?`,
-      message:
-        'O app perde o acesso na hora, em todos os seus workspaces. Para usar de novo, conecte e autorize outra vez.',
-      confirmLabel: 'Desconectar',
-      cancelLabel: 'Cancelar',
+      title: t.agents.revokeTitle(app.name),
+      message: t.agents.revokeMessage,
+      confirmLabel: t.agents.disconnect,
+      cancelLabel: t.common.cancel,
       intent: 'danger',
     });
     if (!confirmed) return;
@@ -40,9 +41,9 @@ export class ConnectedAppsStore {
       { method: 'DELETE' },
     );
     if (response.ok || response.status === 404) {
-      this.snackbar.show(`${app.name} desconectado`, { intent: 'success' });
+      this.snackbar.show(t.agents.revoked(app.name), { intent: 'success' });
     } else {
-      this.snackbar.show('Não foi possível desconectar agora. Tente de novo.', {
+      this.snackbar.show(t.agents.revokeFailed, {
         intent: 'danger',
       });
     }

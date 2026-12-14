@@ -26,17 +26,16 @@ import {
 } from '@tramaki/shared';
 import { RevisionDiffView } from '../revisions/revision-diff';
 import { WikiService } from '../workspaces/wiki.service';
+import { I18n } from '../i18n/i18n';
 
 const PAGE_SIZE = 30;
-const dayFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' });
-const timeFormat = new Intl.DateTimeFormat('pt-BR', { timeStyle: 'short' });
-
-const FILTERS: { value: AuditCategory; label: string; icon: string; members?: boolean }[] = [
-  { value: 'all', label: 'Tudo', icon: 'list-ul' },
-  { value: 'pages', label: 'Páginas e spaces', icon: 'journal-text' },
-  { value: 'revisions', label: 'Revisões', icon: 'clock-history' },
-  { value: 'promotions', label: 'Aprovações', icon: 'send-check' },
-  { value: 'members', label: 'Membros', icon: 'people', members: true },
+/** Filtros da atividade; o nome de cada um vem do dicionário (`activity.filters`). */
+const FILTERS: { value: AuditCategory; icon: string; members?: boolean }[] = [
+  { value: 'all', icon: 'list-ul' },
+  { value: 'pages', icon: 'journal-text' },
+  { value: 'revisions', icon: 'clock-history' },
+  { value: 'promotions', icon: 'send-check' },
+  { value: 'members', icon: 'people', members: true },
 ];
 
 const ICONS: Record<string, string> = {
@@ -81,6 +80,7 @@ interface DayGroup {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActivityFeed {
+  protected readonly i18n = inject(I18n);
   private readonly wiki = inject(WikiService);
   private readonly snackbar = inject(SnackbarService);
 
@@ -98,13 +98,17 @@ export class ActivityFeed {
   /** Diff aberto por evento de revisão (id do evento → linhas). */
   protected readonly diffs = signal<Record<string, DiffLine[] | 'loading'>>({});
 
-  protected readonly filters = computed(() =>
-    FILTERS.filter((filter) => !filter.members || this.canSeeMembers()),
-  );
+  protected readonly filters = computed(() => {
+    const names = this.i18n.t().activity.filters;
+    return FILTERS.filter((filter) => !filter.members || this.canSeeMembers()).map((filter) => ({
+      ...filter,
+      label: names[filter.value],
+    }));
+  });
   protected readonly groups = computed<DayGroup[]>(() => {
     const groups: DayGroup[] = [];
     for (const event of this.events() ?? []) {
-      const label = dayLabel(new Date(event.createdAt));
+      const label = this.dayLabel(new Date(event.createdAt));
       const last = groups.at(-1);
       if (last?.label === label) last.events.push(event);
       else groups.push({ label, events: [event] });
@@ -135,7 +139,18 @@ export class ActivityFeed {
   }
 
   protected time(event: AuditEvent): string {
-    return timeFormat.format(new Date(event.createdAt));
+    return this.i18n.date(event.createdAt, { timeStyle: 'short' });
+  }
+
+  /** "Hoje", "Ontem" ou a data por extenso, no idioma atual. */
+  private dayLabel(date: Date): string {
+    const t = this.i18n.t().activity;
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+    if (date.toDateString() === today.toDateString()) return t.today;
+    if (date.toDateString() === yesterday.toDateString()) return t.yesterday;
+    return this.i18n.date(date, { dateStyle: 'long' });
   }
 
   protected icon(event: AuditEvent): string {
@@ -228,13 +243,4 @@ function without<T>(record: Record<string, T>, key: string): Record<string, T> {
   const copy = { ...record };
   delete copy[key];
   return copy;
-}
-
-function dayLabel(date: Date): string {
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-  if (date.toDateString() === today.toDateString()) return 'Hoje';
-  if (date.toDateString() === yesterday.toDateString()) return 'Ontem';
-  return dayFormat.format(date);
 }

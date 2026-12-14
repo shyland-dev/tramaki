@@ -1,13 +1,11 @@
+@let t = i18n.t().agents;
+
 @if (error(); as message) {
   <shy-alert intent="danger">{{ message }}</shy-alert>
 } @else if (data(); as info) {
   <section class="block" aria-labelledby="agents-url">
-    <h2 id="agents-url" class="shy-h4">Conectar um agente de IA</h2>
-    <p class="muted">
-      Agentes (Claude Code, ChatGPT, Cursor, Kiro e outros clientes MCP) leem os rascunhos e o que
-      está publicado, e escrevem só rascunhos. Publicar continua dependendo de uma pessoa que
-      revisa.
-    </p>
+    <h2 id="agents-url" class="shy-h4">{{ t.title }}</h2>
+    <p class="muted">{{ t.intro }}</p>
     @if (info.mcpUrl; as url) {
       <div class="url">
         <code class="url-text">{{ url }}</code>
@@ -17,16 +15,16 @@
           size="sm"
           variant="outline"
           class="tramaki-compact"
-          aria-label="Copiar a URL do MCP"
-          shyTooltip="Copiar a URL do servidor MCP"
-          (click)="copy(url, 'URL')"
+          [attr.aria-label]="t.copyUrlAria"
+          [shyTooltip]="t.copyUrlHint"
+          (click)="copy(url, t.urlWord)"
         >
           <shy-icon slot="start" name="clipboard" />
-          <span class="tramaki-wide-label">Copiar URL</span>
+          <span class="tramaki-wide-label">{{ t.copyUrl }}</span>
         </button>
       </div>
 
-      <div class="clients" role="group" aria-label="Escolha o app">
+      <div class="clients" role="group" [attr.aria-label]="t.chooseApp">
         @for (item of guides; track item.id) {
           <button
             shyButton
@@ -55,28 +53,26 @@
             size="sm"
             variant="ghost"
             class="tramaki-compact"
-            aria-label="Copiar"
-            shyTooltip="Copiar para colar no terminal ou no arquivo"
-            (click)="copy(snippet(url), 'Trecho')"
+            [attr.aria-label]="t.copy"
+            [shyTooltip]="t.copySnippetHint"
+            (click)="copy(snippet(url), t.snippetWord)"
           >
             <shy-icon slot="start" name="clipboard" />
           </button>
         </div>
       }
       <p class="muted shy-small">
-        Na primeira conexão o app abre o login do Tramaki no navegador e você escolhe o que ele pode
-        fazer. O navegador precisa alcançar este endereço do Tramaki.
+        {{ t.firstLogin }}
       </p>
     } @else {
-      <shy-alert intent="warning" heading="MCP desligado">
-        O servidor MCP precisa de HTTPS. Configure a PUBLIC_URL com https:// (veja o guia de
-        self-host).
+      <shy-alert intent="warning" [heading]="t.mcpOff">
+        {{ t.mcpOffHint }}
       </shy-alert>
     }
   </section>
 
   <section class="block" aria-labelledby="agents-apps">
-    <h2 id="agents-apps" class="shy-h4">Apps que você autorizou</h2>
+    <h2 id="agents-apps" class="shy-h4">{{ t.appsTitle }}</h2>
     @if (info.apps.length) {
       <ul class="apps">
         @for (app of info.apps; track app.clientId) {
@@ -84,7 +80,7 @@
             <shy-icon name="robot" class="app-icon" />
             <span class="who">
               <span class="name">{{ app.name }}</span>
-              <span class="muted shy-small">Conectado em {{ connectedAt(app) }}</span>
+              <span class="muted shy-small">{{ t.connectedOn(connectedAt(app)) }}</span>
               <span class="scopes">
                 @for (scope of wikiScopes(app); track scope) {
                   <shy-badge size="sm" [shyTooltip]="scopeHint(scope)">{{
@@ -99,19 +95,19 @@
               size="sm"
               variant="ghost"
               intent="danger"
-              [attr.aria-label]="'Desconectar ' + app.name"
-              [shyTooltip]="'Tirar o acesso de ' + app.name + ' agora'"
+              [attr.aria-label]="t.disconnectAria(app.name)"
+              [shyTooltip]="t.disconnectHint(app.name)"
               (click)="revoke(app)"
             >
               <shy-icon slot="start" name="slash-circle" />
-              <span class="tramaki-wide-label">Desconectar</span>
+              <span class="tramaki-wide-label">{{ t.disconnect }}</span>
             </button>
           </li>
         }
       </ul>
     } @else {
-      <shy-empty-state icon="robot" heading="Nenhum app conectado">
-        Quando você autorizar um agente, ele aparece aqui.
+      <shy-empty-state icon="robot" [heading]="t.noApps">
+        {{ t.noAppsHint }}
       </shy-empty-state>
     }
   </section>

@@ -1,4 +1,5 @@
 @let data = graph();
+@let t = i18n.t().map;
 <!-- frame() a cada tick do d3-force: as posições abaixo são relidas. -->
 @let tick = frame();
 <div class="graph" [attr.data-tick]="tick">
@@ -6,9 +7,7 @@
     #svg
     class="canvas"
     role="img"
-    [attr.aria-label]="
-      'Grafo com ' + data.nodes.length + ' páginas e ' + data.links.length + ' ligações'
-    "
+    [attr.aria-label]="t.graphLabel(data.nodes.length, data.links.length)"
     (wheel)="onWheel($event)"
     (pointerdown)="onPointerDown($event)"
     (pointermove)="onPointerMove($event)"
@@ -34,7 +33,7 @@
           role="link"
           tabindex="0"
           [attr.data-node]="node.id"
-          [attr.aria-label]="'Abrir ' + node.title"
+          [attr.aria-label]="t.open(node.title)"
           [class.dim]="dimmed(node.id)"
           [attr.transform]="'translate(' + (node.x ?? 0) + ' ' + (node.y ?? 0) + ')'"
           (pointerenter)="hovered.set(node.id)"
@@ -55,15 +54,15 @@
     </g>
   </svg>
 
-  <div class="controls" role="group" aria-label="Zoom do grafo">
+  <div class="controls" role="group" [attr.aria-label]="t.zoom">
     <button
       shyIconButton
       type="button"
       size="sm"
       variant="outline"
       intent="neutral"
-      label="Aproximar"
-      shyTooltip="Aproximar"
+      [label]="t.zoomIn"
+      [shyTooltip]="t.zoomIn"
       (click)="zoomBy(1.3)"
     >
       <shy-icon name="plus-lg" />
@@ -74,8 +73,8 @@
       size="sm"
       variant="outline"
       intent="neutral"
-      label="Afastar"
-      shyTooltip="Afastar"
+      [label]="t.zoomOut"
+      [shyTooltip]="t.zoomOut"
       (click)="zoomBy(1 / 1.3)"
     >
       <shy-icon name="dash-lg" />
@@ -86,8 +85,8 @@
       size="sm"
       variant="outline"
       intent="neutral"
-      label="Enquadrar tudo"
-      shyTooltip="Enquadrar tudo"
+      [label]="t.fit"
+      [shyTooltip]="t.fit"
       (click)="fit()"
     >
       <shy-icon name="arrows-fullscreen" />
@@ -98,6 +97,6 @@
     @for (item of data.legend; track item.id) {
       <li><span class="swatch" [style.background-color]="item.color"></span>{{ item.name }}</li>
     }
-    <li><span class="swatch swatch--ring"></span>Publicada</li>
+    <li><span class="swatch swatch--ring"></span>{{ t.legendPublished }}</li>
   </ul>
 </div>
