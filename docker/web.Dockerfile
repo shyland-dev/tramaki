@@ -11,6 +11,11 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store pnpm f
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --offline --frozen-lockfile --filter "@tramaki/web..."
+# Versão e commit do build no rodapé do app (o CI preenche; issue #112).
+ARG TRAMAKI_VERSION=dev
+ARG TRAMAKI_COMMIT=local
+RUN printf "export const BUILD_INFO = { version: '%s', commit: '%s' };\n" "$TRAMAKI_VERSION" "$TRAMAKI_COMMIT" \
+      > apps/web/src/app/build-info.ts
 RUN pnpm --filter "@tramaki/web..." build
 
 FROM ${NGINX_IMAGE}
