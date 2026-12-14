@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { fromMarkdown } from './from-markdown.ts';
+import { toMarkdown } from './markdown.ts';
+
+describe('fromMarkdown', () => {
+  it('volta ao mesmo Markdown nos nós do editor', () => {
+    const markdown = [
+      '# Título',
+      'Texto **negrito**, *itálico*, ~~riscado~~, `code` e [link](https://example.com).',
+      '- a\n- b\n  - c',
+      '1. um\n2. dois',
+      '> citação',
+      '```ts\nconst a = 1;\n```',
+      '---',
+      '| A | B |\n| --- | --- |\n| 1 | 2 |',
+    ].join('\n\n');
+    expect(toMarkdown(fromMarkdown(markdown))).toBe(`${markdown}\n`);
+  });
+
+  it('liga [[Título]] à página quando ela existe e deixa o resto como texto', () => {
+    const doc = fromMarkdown('Veja [[Guia]] e [[Sumida]].', (title) =>
+      title === 'Guia' ? 'p1' : null,
+    );
+    expect(doc.content?.[0]?.content).toEqual([
+      { type: 'text', text: 'Veja ' },
+      { type: 'pageLink', attrs: { pageId: 'p1', label: 'Guia' } },
+      { type: 'text', text: ' e [[Sumida]].' },
+    ]);
+  });
+
+  it('não interpreta HTML e encaixa no schema o que o editor não tem', () => {
+    const doc = fromMarkdown(
+      '<script>alert(1)</script>\n\n![foto](https://x.com/a.png)\n\n- [ ] tarefa',
+    );
+    expect(doc.content?.[0]).toEqual({
+      type: 'paragraph',
+      content: [{ type: 'text', text: '<script>alert(1)</script>' }],
+    });
+    expect(toMarkdown(doc)).toBe('\\<script>alert(1)\\</script>\n\nfoto\n\n- tarefa\n');
+  });
+
+  it('Markdown vazio vira documento vazio', () => {
+    expect(fromMarkdown('')).toEqual({ type: 'doc', content: [{ type: 'paragraph' }] });
+  });
+});
