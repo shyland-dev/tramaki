@@ -42,7 +42,8 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [ ] Deploy no Pi: Caddy, Postgres existente, runner self-hosted (portas e DNS definidos com o Eduardo)
 - [ ] Backups, monitoramento e rate limit
 - [ ] Billing (gateway via ADR)
-- [ ] Import/export Markdown (vault estilo Obsidian) e import do Notion
+- [x] Importar `.md` (um ou vários arquivos, com `[[links]]`) e exportar página como `.md` e PDF (#128)
+- [ ] Import do Notion
 
 ## Fase 4 — Escala e sync
 

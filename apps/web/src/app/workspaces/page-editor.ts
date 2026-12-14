@@ -47,7 +47,7 @@ import {
   type Space,
   type StagingDraft,
 } from '@tramaki/shared';
-import { EMPTY_DOCUMENT, createEditorExtensions } from '@tramaki/shared/editor';
+import { EMPTY_DOCUMENT, createEditorExtensions, toMarkdown } from '@tramaki/shared/editor';
 import type { SuggestionProps } from '@tiptap/suggestion';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { ActivityFeed } from '../activity/activity-feed';
@@ -61,6 +61,7 @@ import {
 import { CurrentWorkspace } from './current-workspace';
 import { TapBelowToAddLine } from './tap-below';
 import { PageViews } from '../production/page-views';
+import { PageExport } from './page-export';
 import { LiveBar } from './live-bar';
 import { LiveSession } from './live-session';
 import { PageBacklinks } from './page-backlinks';
@@ -233,6 +234,7 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSt
     PageLinkMenu,
     LiveBar,
     PageViews,
+    PageExport,
     DrawerComponent,
     AlertComponent,
     ButtonComponent,
@@ -273,6 +275,9 @@ export class PageEditor {
   protected readonly tableActions = TABLE_ACTIONS;
   protected readonly editor = signal<Editor | null>(null);
   protected readonly page = signal<PageNode | null>(null);
+  /** Markdown do que está no editor agora (exportar .md, #128). */
+  protected readonly currentMarkdown = (): string =>
+    toMarkdown(this.editor()?.getJSON() ?? EMPTY_DOCUMENT);
   protected readonly head = signal<RevisionSummary | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly canWrite = computed(() => this.current.can('staging:write'));

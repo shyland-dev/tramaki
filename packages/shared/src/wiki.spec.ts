@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { buildPageTree, pageCreateSchema, slugOr, type PageNode } from './wiki.ts';
+import {
+  buildPageTree,
+  importTitle,
+  pageCreateSchema,
+  pageImportSchema,
+  slugOr,
+  stripTitleHeading,
+  type PageNode,
+} from './wiki.ts';
 
 const node = (id: string, parentId: string | null, title: string, position = 0): PageNode => ({
   id,
@@ -36,5 +44,28 @@ describe('wiki', () => {
     expect(pageCreateSchema.safeParse({ title: '  ' }).success).toBe(false);
     expect(pageCreateSchema.safeParse({ title: 'Ok', slug: 'Não Pode' }).success).toBe(false);
     expect(pageCreateSchema.safeParse({ title: 'Ok', parentId: null }).success).toBe(true);
+  });
+});
+
+describe('importação de Markdown (#128)', () => {
+  it('o título vem do nome do arquivo, sem pasta e sem extensão', () => {
+    expect(importTitle('Instalação.md')).toBe('Instalação');
+    expect(importTitle('vault/notas/Uso.MARKDOWN')).toBe('Uso');
+    expect(importTitle('.md')).toBe('Sem título');
+  });
+
+  it('tira o # do começo só quando repete o título', () => {
+    expect(stripTitleHeading('# Uso\n\nTexto', 'Uso')).toBe('Texto');
+    expect(stripTitleHeading('# Outro\n\nTexto', 'Uso')).toBe('# Outro\n\nTexto');
+    expect(stripTitleHeading('Texto\n# Uso', 'Uso')).toBe('Texto\n# Uso');
+  });
+
+  it('limita a quantidade e o tamanho do lote', () => {
+    const file = { name: 'a.md', markdown: 'x' };
+    expect(pageImportSchema.safeParse({ files: [file] }).success).toBe(true);
+    expect(pageImportSchema.safeParse({ files: [] }).success).toBe(false);
+    expect(pageImportSchema.safeParse({ files: Array(51).fill(file) }).success).toBe(false);
+    const big = { name: 'b.md', markdown: 'x'.repeat(2_100_000) };
+    expect(pageImportSchema.safeParse({ files: [big, big] }).success).toBe(false);
   });
 });

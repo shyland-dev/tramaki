@@ -77,3 +77,44 @@ export function buildPageTree<T extends PageNode>(pages: T[]): TreeNode<T>[] {
   sort(roots);
   return roots;
 }
+
+// Importação de Markdown (issue #128): cada arquivo vira uma página no Staging do space.
+export const MAX_IMPORT_FILES = 50;
+/** O corpo JSON do server aceita até 5 MB: o lote inteiro fica abaixo disso. */
+export const MAX_IMPORT_TOTAL_CHARS = 4_000_000;
+
+export const pageImportSchema = z.object({
+  parentId: z.string().min(1).nullable().optional(),
+  files: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(255),
+        markdown: z.string(),
+      }),
+    )
+    .min(1, 'Escolha ao menos um arquivo.')
+    .max(MAX_IMPORT_FILES, `Importe no máximo ${MAX_IMPORT_FILES} arquivos por vez.`)
+    .refine(
+      (files) =>
+        files.reduce((total, file) => total + file.markdown.length, 0) <= MAX_IMPORT_TOTAL_CHARS,
+      'Os arquivos passam de 4 MB juntos. Importe em lotes menores.',
+    ),
+});
+export type PageImport = z.infer<typeof pageImportSchema>;
+
+/** Título da página importada: o nome do arquivo sem pasta e sem a extensão .md/.markdown. */
+export function importTitle(fileName: string): string {
+  const base = fileName.split(/[\\/]/).pop() ?? fileName;
+  const title = base.replace(/\.(md|markdown)$/i, '').trim();
+  return (title || 'Sem título').slice(0, 160);
+}
+
+/**
+ * Tira o `# Título` do começo do Markdown quando ele repete o título da página (comum em arquivos
+ * exportados do Obsidian ou do próprio Tramaki), para o título não aparecer duas vezes.
+ */
+export function stripTitleHeading(markdown: string, title: string): string {
+  const match = /^\uFEFF?\s*#\s+(.+?)\s*#*\s*(?:\r?\n|$)/.exec(markdown);
+  if (!match || match[1]!.trim().toLowerCase() !== title.trim().toLowerCase()) return markdown;
+  return markdown.slice(match[0].length).replace(/^\s*\n/, '');
+}

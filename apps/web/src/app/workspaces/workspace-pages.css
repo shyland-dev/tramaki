@@ -201,3 +201,8 @@
   --shy-menu-item-fg: var(--shy-color-danger-text);
   --shy-menu-item-hover-fg: var(--shy-color-danger-text);
 }
+
+/* Campo de arquivo do "Importar .md": escondido, aberto pelo botão. */
+.file-input {
+  display: none;
+}
