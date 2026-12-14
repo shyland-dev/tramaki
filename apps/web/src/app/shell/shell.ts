@@ -11,7 +11,6 @@ import {
 } from '@shyland-dev/ui';
 import { AuthService } from '../auth/auth.service';
 import { Logo } from '../brand/logo';
-import { ThemeSwitch } from '../brand/theme-switch';
 import { PwaInstall } from '../pwa/pwa-install';
 import { AppFooter } from './app-footer';
 import { MenuPanel } from './menu-panel';
@@ -29,7 +28,6 @@ import { MenuPanel } from './menu-panel';
     IconComponent,
     TooltipDirective,
     Logo,
-    ThemeSwitch,
     AppFooter,
   ],
   templateUrl: './shell.html',

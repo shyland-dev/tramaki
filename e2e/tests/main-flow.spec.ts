@@ -61,9 +61,15 @@ test.describe.serial('fluxo principal', () => {
         open: page.getByRole('button', { name: 'Enviar para aprovação' }),
         heading: 'Enviar para aprovação',
       },
-      { open: page.getByRole('button', { name: 'Atividade' }), heading: 'Atividade da página' },
+      {
+        // Atividade fica no menu "Mais ações" (#159).
+        open: page.getByRole('menuitem', { name: 'Atividade da página' }),
+        before: page.getByRole('button', { name: 'Mais ações da página' }),
+        heading: 'Atividade da página',
+      },
     ];
-    for (const { open, heading } of panels) {
+    for (const { open, before, heading } of panels) {
+      if (before) await before.click();
       await open.click();
       const panel = page.getByRole('dialog', { name: heading });
       await expect(panel).toBeVisible();

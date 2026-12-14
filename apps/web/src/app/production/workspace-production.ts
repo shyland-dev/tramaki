@@ -57,8 +57,7 @@ function normalize(text: string): string {
         <div class="hero-text">
           <h2 id="production-title" class="hero-title">Publicado</h2>
           <p class="hero-meta shy-small">
-            A versão oficial do workspace: revisada, aprovada e só de leitura. Ela muda apenas
-            quando um revisor aprova um pedido.
+            A versão oficial, só de leitura. Muda quando um revisor aprova um pedido.
           </p>
         </div>
         @if (list.length) {

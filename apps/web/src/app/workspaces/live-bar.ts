@@ -124,7 +124,7 @@ export class LiveBar {
       return 'Suas edições ficam guardadas neste aparelho e entram quando a conexão voltar.';
     if (live.pending() > 0) return 'Enviando edições…';
     if (live.readOnly) return 'Você acompanha as edições ao vivo.';
-    return 'Tudo o que vocês escrevem se junta na hora e fica salvo como rascunho.';
+    return 'Salvo como rascunho enquanto vocês escrevem.';
   });
 
   protected initial(name: string): string {

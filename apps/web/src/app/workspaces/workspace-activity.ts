@@ -9,9 +9,7 @@ import { CurrentWorkspace } from './current-workspace';
   imports: [ActivityFeed, SkeletonComponent],
   template: `
     @if (current.detail(); as workspace) {
-      <p class="intro">
-        Tudo o que acontece neste workspace, com quem fez e quando. Nas revisões, veja o que mudou.
-      </p>
+      <p class="intro">Quem fez o quê, e quando.</p>
       <app-activity-feed
         [workspaceId]="workspace.id"
         [workspaceSlug]="workspace.slug"

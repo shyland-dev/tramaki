@@ -31,9 +31,9 @@ type Filter = 'open' | 'all';
   template: `
     <p class="intro">
       @if (current.can('promotion:approve')) {
-        Pedidos para publicar páginas. Leia o que mudou e aprove ou recuse.
+        Leia o que mudou e aprove ou recuse.
       } @else {
-        Pedidos para publicar páginas. Um revisor lê o que mudou e aprova.
+        Um revisor lê o que mudou e aprova.
       }
     </p>
     <div class="filters" role="group" aria-label="Filtrar pedidos">
