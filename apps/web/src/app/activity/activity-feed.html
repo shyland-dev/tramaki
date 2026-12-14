@@ -29,15 +29,36 @@
       <ol class="events">
         @for (event of group.events; track event.id) {
           <li class="event">
-            <span class="kind" aria-hidden="true"><shy-icon [name]="icon(event)" /></span>
+            <!--
+              Quem fez (#136): pessoa = avatar; agente de IA (MCP) = robô; automático = ícone, sem
+              parecer um usuário. O tipo do evento fica num selo pequeno no canto.
+            -->
+            <span class="who" aria-hidden="true">
+              @switch (event.actor.type) {
+                @case ('agent') {
+                  <span class="marker marker--agent"><shy-icon name="robot" /></span>
+                }
+                @case ('system') {
+                  <span class="marker marker--system"><shy-icon [name]="systemIcon(event)" /></span>
+                }
+                @default {
+                  <shy-avatar [name]="event.actor.name" />
+                }
+              }
+              <span class="kind"><shy-icon [name]="icon(event)" /></span>
+            </span>
             <div class="body">
               <p class="line">
-                <shy-avatar size="sm" [name]="event.actor.name" />
-                <strong>{{ event.actor.name }}</strong>
-                @if (event.actor.type === 'agent') {
-                  <span class="agent shy-small">agente de IA</span>
+                @if (event.actor.type === 'system') {
+                  <span class="chip chip--system shy-small">Automático</span>
+                  {{ describeSystem(event) }}
+                } @else {
+                  <strong>{{ event.actor.name }}</strong>
+                  @if (event.actor.type === 'agent') {
+                    <span class="chip chip--agent shy-small">Agente de IA · MCP</span>
+                  }
+                  {{ describe(event) }}
                 }
-                {{ describe(event) }}
               </p>
               <p class="meta shy-small">
                 <time [attr.datetime]="event.createdAt">{{ time(event) }}</time>
@@ -48,19 +69,21 @@
                 @if (pageLink(event); as link) {
                   <a [routerLink]="link" class="open tramaki-touch">Abrir página</a>
                 }
+                @if (lines(event)) {
+                  <button
+                    shyButton
+                    type="button"
+                    size="sm"
+                    variant="link"
+                    class="tramaki-touch"
+                    [attr.aria-expanded]="!!diffs()[event.id]"
+                    (click)="toggleDiff(event)"
+                  >
+                    {{ diffs()[event.id] ? 'Esconder o que mudou' : 'Ver o que mudou' }}
+                  </button>
+                }
               </p>
               @if (lines(event)) {
-                <button
-                  shyButton
-                  type="button"
-                  size="sm"
-                  variant="link"
-                  class="tramaki-touch"
-                  [attr.aria-expanded]="!!diffs()[event.id]"
-                  (click)="toggleDiff(event)"
-                >
-                  {{ diffs()[event.id] ? 'Esconder o que mudou' : 'Ver o que mudou' }}
-                </button>
                 @if (diffs()[event.id]; as diff) {
                   @if (diff === 'loading') {
                     <shy-skeleton variant="text" />
