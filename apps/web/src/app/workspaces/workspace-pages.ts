@@ -173,7 +173,9 @@ export class WorkspacePages {
       }
       const count = result.data.length;
       this.snackbar.show(
-        count === 1 ? 'Página importada no Staging' : `${count} páginas importadas no Staging`,
+        count === 1
+          ? 'Página importada como rascunho'
+          : `${count} páginas importadas como rascunho`,
         { intent: 'success' },
       );
       await this.loadPages(id, spaceId);

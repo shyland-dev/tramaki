@@ -67,9 +67,9 @@ describe('WorkspaceProduction', () => {
     ]);
   });
 
-  it('sem nada publicado, explica como uma página chega à Produção', async () => {
+  it('sem nada publicado, explica como uma página chega a ser publicada', async () => {
     body = [];
     const { el } = await render();
-    expect(el.textContent).toContain('Nada na Produção ainda');
+    expect(el.textContent).toContain('Nada publicado ainda');
   });
 });

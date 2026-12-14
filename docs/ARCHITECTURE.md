@@ -80,6 +80,8 @@ Ver o ADR 0008.
 
 Ver o ADR 0009.
 
+- **Nomes na interface (#153):** as telas chamam o Staging de **Rascunho**, a Produção de **Publicado** e a fila de pedidos de **Aprovações**. Muda só o texto exibido: código, rotas, API, tools MCP e esta documentação continuam usando Staging, Produção e promoção.
+
 - **Pedir:** `POST /api/workspaces/:id/pages/:pageId/promotions` (`promotion:request`, mensagem opcional). O rascunho mais novo que a última revisão vira revisão (`origin=session`). Um pedido aberto por página; um pedido novo substitui o anterior.
 - **Ler:** `GET .../promotions?status=open|approved|rejected|cancelled|all&pageId=` e `GET .../promotions/:id`, com o diff contra a Produção atual (pedido aberto) ou contra a base (pedido decidido). `GET .../pages/:pageId/staging` traz `production` e o `promotion` aberto.
 - **Decidir:** `POST .../promotions/:id/approve | reject` (`promotion:approve`, só pessoas, comentário opcional) e `cancel` (quem pediu ou um revisor). Aprovar grava `production_head` na mesma transação do pedido e da auditoria; revisão igual ou mais velha que a publicada dá `409 promotion_outdated`.

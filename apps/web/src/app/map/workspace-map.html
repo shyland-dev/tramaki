@@ -16,7 +16,7 @@
         ><strong>{{ data.totals.links }}</strong> ligações</span
       >
       <span
-        ><strong>{{ data.totals.published }}</strong> na Produção</span
+        ><strong>{{ data.totals.published }}</strong> publicadas</span
       >
     </p>
     <div class="actions">
@@ -119,7 +119,7 @@
     <header class="card-header">
       <a class="card-title tramaki-touch" [routerLink]="link(page.id)">{{ page.title }}</a>
       @if (page.production; as production) {
-        <shy-badge intent="success" size="sm">Produção #{{ production.revisionNumber }}</shy-badge>
+        <shy-badge intent="success" size="sm">Publicada #{{ production.revisionNumber }}</shy-badge>
       } @else {
         <shy-badge size="sm">Só rascunho</shy-badge>
       }

@@ -51,7 +51,7 @@ import { CurrentWorkspace } from './current-workspace';
             [routerLink]="['/w', workspace.slug]"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
-            shyTooltip="Staging: spaces e páginas em edição"
+            shyTooltip="Rascunhos: spaces e páginas em edição"
             ><shy-icon name="journal-text" /> <span class="tab-label">Páginas</span></a
           >
           <!-- Produção (#134): aba própria e destacada, só com as páginas oficiais. -->
@@ -59,13 +59,13 @@ import { CurrentWorkspace } from './current-workspace';
             class="tab-production"
             [routerLink]="['/w', workspace.slug, 'production']"
             routerLinkActive="active"
-            shyTooltip="Versão oficial: só as páginas revisadas e aprovadas"
-            ><shy-icon name="patch-check-fill" /> <span class="tab-label">Produção</span></a
+            shyTooltip="Só as páginas revisadas e aprovadas"
+            ><shy-icon name="patch-check-fill" /> <span class="tab-label">Publicado</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'search']"
             routerLinkActive="active"
-            shyTooltip="Buscar por título e conteúdo no Staging ou na Produção"
+            shyTooltip="Buscar por título e conteúdo nos rascunhos ou no que está publicado"
             ><shy-icon name="search" /> <span class="tab-label">Busca</span></a
           >
           <a
@@ -83,12 +83,8 @@ import { CurrentWorkspace } from './current-workspace';
           <a
             [routerLink]="['/w', workspace.slug, 'publish']"
             routerLinkActive="active"
-            shyTooltip="Pedidos de aprovação para a Produção"
-            ><shy-icon name="send-check" />
-            <span class="tab-label"
-              ><span class="tab-full">Publicações</span
-              ><span class="tab-short" aria-hidden="true">Publicar</span></span
-            ></a
+            shyTooltip="Pedidos para publicar páginas"
+            ><shy-icon name="send-check" /> <span class="tab-label">Aprovações</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'agents']"

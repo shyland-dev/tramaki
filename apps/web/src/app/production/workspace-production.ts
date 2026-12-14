@@ -55,10 +55,10 @@ function normalize(text: string): string {
       <section class="hero" aria-labelledby="production-title">
         <shy-icon class="seal" name="patch-check-fill" />
         <div class="hero-text">
-          <h2 id="production-title" class="hero-title">Produção</h2>
+          <h2 id="production-title" class="hero-title">Publicado</h2>
           <p class="hero-meta shy-small">
             A versão oficial do workspace: revisada, aprovada e só de leitura. Ela muda apenas
-            quando um revisor aprova uma publicação.
+            quando um revisor aprova um pedido.
           </p>
         </div>
         @if (list.length) {
@@ -75,7 +75,7 @@ function normalize(text: string): string {
       </section>
 
       @if (list.length) {
-        <label class="shy-sr-only" for="production-search">Filtrar páginas da Produção</label>
+        <label class="shy-sr-only" for="production-search">Filtrar páginas publicadas</label>
         <input
           shyInput
           id="production-search"
@@ -86,7 +86,7 @@ function normalize(text: string): string {
         />
 
         @for (group of groups(); track group.spaceId) {
-          <section class="space" [attr.aria-label]="'Produção de ' + group.spaceName">
+          <section class="space" [attr.aria-label]="'Publicadas em ' + group.spaceName">
             <h3 class="space-name shy-h6">
               <shy-icon name="folder2-open" />
               {{ group.spaceName }}
@@ -122,8 +122,8 @@ function normalize(text: string): string {
           </shy-empty-state>
         }
       } @else {
-        <shy-empty-state icon="globe2" heading="Nada na Produção ainda">
-          As páginas nascem no Staging. Quando alguém pede a publicação e um revisor aprova, a
+        <shy-empty-state icon="globe2" heading="Nada publicado ainda">
+          As páginas nascem como rascunho. Quando alguém pede a publicação e um revisor aprova, a
           página aparece aqui como versão oficial.
           <a
             slot="action"
@@ -131,7 +131,7 @@ function normalize(text: string): string {
             size="sm"
             variant="outline"
             [routerLink]="['/w', current.detail()?.slug, 'publish']"
-            >Ver publicações</a
+            >Ver aprovações</a
           >
         </shy-empty-state>
       }

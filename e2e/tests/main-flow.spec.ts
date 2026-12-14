@@ -55,8 +55,8 @@ test.describe.serial('fluxo principal', () => {
     const panels = [
       { open: page.getByRole('button', { name: 'Link', exact: true }), heading: 'Link' },
       {
-        open: page.getByRole('button', { name: 'Enviar para produção' }),
-        heading: 'Enviar para produção',
+        open: page.getByRole('button', { name: 'Enviar para aprovação' }),
+        heading: 'Enviar para aprovação',
       },
       { open: page.getByRole('button', { name: 'Atividade' }), heading: 'Atividade da página' },
     ];
@@ -87,11 +87,11 @@ test.describe.serial('fluxo principal', () => {
 
   test('pedir publicação e um revisor aprova', async ({ browser }) => {
     const { page } = ana;
-    await page.getByRole('button', { name: 'Enviar para produção' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Enviar para produção' });
+    await page.getByRole('button', { name: 'Enviar para aprovação' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Enviar para aprovação' });
     await dialog.getByLabel('O que mudou? (opcional)').fill('Primeira versão do guia');
     await dialog.getByRole('button', { name: 'Pedir aprovação' }).click();
-    await expect(page.getByText(/aguardando aprovação para a Produção/)).toBeVisible();
+    await expect(page.getByText(/aguardando aprovação/)).toBeVisible();
 
     const bia = await signUp(browser, 'Bia Reis');
     await addMember(ana, bia, workspace.id, 'reviewer');
@@ -104,7 +104,7 @@ test.describe.serial('fluxo principal', () => {
       .getByRole('alertdialog')
       .getByRole('button', { name: 'Aprovar e publicar' })
       .click();
-    await expect(bia.page.getByText(/Publicado: a revisão #1 está na Produção/)).toBeVisible();
+    await expect(bia.page.getByText(/Publicado: a revisão #1 está publicada/)).toBeVisible();
     await bia.page.context().close();
   });
 
@@ -115,7 +115,7 @@ test.describe.serial('fluxo principal', () => {
     await expect(page.getByText('Requer 8 GB de RAM.')).toBeVisible();
     await expect(page.getByText('Versão oficial', { exact: true })).toBeVisible();
     await page.goto(`${pageUrl}/history`);
-    await expect(page.getByText('Na Produção')).toBeVisible();
+    await expect(page.locator('shy-badge').getByText('Publicada', { exact: true })).toBeVisible();
   });
 
   test('sugerir edição a partir da Produção abre o rascunho no Staging', async () => {

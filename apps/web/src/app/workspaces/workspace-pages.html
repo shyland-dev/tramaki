@@ -69,10 +69,10 @@
     <section class="pages" aria-live="polite">
       <!-- A árvore é o Staging; a versão oficial tem aba própria (#134). -->
       <p class="stage-note shy-small">
-        <span class="stage-chip"><shy-icon name="pencil-square" /> Staging</span>
+        <span class="stage-chip"><shy-icon name="pencil-square" /> Rascunho</span>
         <span>Rascunhos e páginas em edição.</span>
         <a class="to-production" [routerLink]="['/w', current.detail()?.slug, 'production']"
-          ><shy-icon name="patch-check-fill" /> Ver a Produção</a
+          ><shy-icon name="patch-check-fill" /> Ver o publicado</a
         >
       </p>
       @if (selected(); as space) {
@@ -101,7 +101,7 @@
               size="sm"
               variant="outline"
               intent="neutral"
-              shyTooltip="Cada arquivo .md vira uma página no Staging deste space"
+              shyTooltip="Cada arquivo .md vira um rascunho de página neste space"
               [loading]="importing()"
               (click)="importInput.click()"
             >
@@ -167,10 +167,10 @@
           <a
             class="published shy-small tramaki-touch tramaki-compact"
             [routerLink]="['/w', current.detail()?.slug, 'p', page.id, 'prod']"
-            [shyTooltip]="'Na Produção (versão oficial): revisão #' + number"
+            [shyTooltip]="'Publicada: revisão #' + number"
           >
             <shy-icon name="globe2" />
-            <span class="tramaki-wide-label">Na Produção</span>
+            <span class="tramaki-wide-label">Publicada</span>
           </a>
         }
         @if (canWrite()) {
