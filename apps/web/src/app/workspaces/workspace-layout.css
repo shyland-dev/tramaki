@@ -102,6 +102,12 @@
   border-image-slice: 1;
 }
 
+/* Produção (#134): a aba da versão oficial fica sempre na cor da marca, mesmo sem estar ativa. */
+.tabs a.tab-production {
+  color: var(--shy-color-primary-text);
+  font-weight: var(--shy-weight-semibold);
+}
+
 /* Toque: abas com a altura mínima de alvo da lib (~44 px). */
 @media (pointer: coarse) {
   .tabs a {
@@ -147,22 +153,18 @@
   }
 
   /*
-   * Abas com ícone e rótulo curto embaixo (#125), dividindo a largura toda: cada uma vira um alvo de
-   * toque largo. Num celular estreito em que não caibam, a barra rola para o lado.
+   * Abas com ícone e rótulo curto embaixo (#125). Com a aba Produção (#134) são 8 e não cabem numa
+   * linha: viram uma grade de 4 colunas e 2 linhas, todas visíveis e com alvo de toque largo.
    */
   .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     column-gap: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
+    row-gap: var(--shy-space-1);
   }
 
   .tabs a {
     flex-direction: column;
-    flex-grow: 1;
-    flex-shrink: 0;
-    flex-basis: auto;
     justify-content: center;
     row-gap: var(--shy-space-1);
     min-block-size: var(--shy-size-touch-target);
