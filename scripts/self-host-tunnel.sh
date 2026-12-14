@@ -5,8 +5,9 @@
 # Pode rodar de novo quantas vezes quiser: os segredos e os dados são preservados.
 #
 # Uso (na raiz do repo; Linux, macOS, WSL ou Git Bash no Windows):
-#   bash scripts/self-host-tunnel.sh            # = start: pergunta o que precisa e sobe tudo
+#   bash scripts/self-host-tunnel.sh            # = start: sobe tudo; se já estiver rodando, mostra um menu
 #   bash scripts/self-host-tunnel.sh start --yes  # sem perguntas, com os padrões
+#   bash scripts/self-host-tunnel.sh update     # atualiza para outra versão (com backup do banco)
 #   bash scripts/self-host-tunnel.sh status     # containers e URL atual
 #   bash scripts/self-host-tunnel.sh url        # só a URL atual
 #   bash scripts/self-host-tunnel.sh stop       # para tudo (os dados ficam no volume do Postgres)
@@ -144,7 +145,12 @@ tunnel_url() {
   compose logs --no-color tunnel 2>/dev/null | grep -Eo "$URL_PATTERN" | tail -n 1 || true
 }
 
+CHECKED=false
+
 check_requirements() {
+  # O menu chama outros comandos (update, stop, status): confere uma vez só.
+  $CHECKED && return 0
+  CHECKED=true
   step "Conferindo os requisitos"
   [[ -f compose.yaml && -f compose.tunnel.yaml ]] ||
     die "Rode na raiz do repo do Tramaki (onde ficam compose.yaml e compose.tunnel.yaml)."
@@ -181,21 +187,25 @@ EOF
   confirm "Continuar?" || die "Cancelado."
 }
 
+# Uso: choose_version [update]. No update, o padrão é a release mais recente, e não a versão atual.
 choose_version() {
   step "Versão do Tramaki"
-  local current releases default choice i=1
+  local mode=${1:-} current releases default choice i=1
   current=$(get_env TRAMAKI_VERSION)
   releases=$(http_get "https://api.github.com/repos/$REPO/releases?per_page=10" |
     grep -Eo '"tag_name": *"v[^"]+"' | sed -E 's/.*"v([^"]+)"/\1/' || true)
 
-  if [[ -n $current && $current != latest ]]; then
+  if [[ $mode == update && -n $releases ]]; then
+    default=$(head -n 1 <<<"$releases")
+    info "Rodando agora: ${bold}$(current_version_label)${reset}."
+  elif [[ -n $current && $current != latest && $current != local ]]; then
     default=$current
   elif [[ -n $releases ]]; then
     default=$(head -n 1 <<<"$releases")
   else
     default=build
   fi
-  [[ $(get_env TRAMAKI_BUILD) == true ]] && default=build
+  [[ $mode != update && $(get_env TRAMAKI_BUILD) == true ]] && default=build
 
   if [[ -n $releases ]]; then
     info "Imagens prontas no GHCR (mais recente primeiro):"
@@ -311,7 +321,7 @@ start_app() {
     compose up -d --build
   else
     info "Baixando as imagens e subindo os containers..."
-    compose pull --quiet postgres server collab web
+    compose --progress quiet pull postgres server collab web
     compose up -d
   fi
 }
@@ -356,8 +366,118 @@ ${green}${bold}Pronto!${reset} Abra: ${bold}$TUNNEL_URL${reset}
 EOF
 }
 
+# ---- Já rodando: menu, atualização e backup ----
+
+load_build_flag() { if [[ $(get_env TRAMAKI_BUILD) == true ]]; then BUILD=true; fi; }
+
+current_version_label() {
+  if [[ $(get_env TRAMAKI_BUILD) == true ]]; then
+    printf 'build do código desta pasta'
+  else
+    printf '%s' "$(get_env TRAMAKI_VERSION)"
+  fi
+}
+
+app_running() { running server || running web; }
+
+# Backup do banco antes de atualizar (pg_dump em formato custom, restaurável com pg_restore).
+backup_database() {
+  if ! running postgres; then
+    warn "O Postgres não está rodando: sem backup."
+    return 0
+  fi
+  local dir=backups file
+  mkdir -p "$dir"
+  chmod 700 "$dir"
+  file="$dir/tramaki-$(date +%Y%m%d-%H%M%S).dump"
+  info "Salvando o banco em $file..."
+  # shellcheck disable=SC2016 # as variáveis são do container do Postgres
+  if compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' >"$file"; then
+    chmod 600 "$file"
+    info "Backup pronto ($(du -h "$file" | cut -f1)). Para restaurar, veja \"Restaurar\" no docs/self-host.md."
+  else
+    rm -f "$file"
+    die "O backup falhou; nada foi atualizado."
+  fi
+}
+
+# Leva os arquivos do repo (compose, script, docs) para a tag da versão escolhida.
+checkout_release() {
+  local version=$1 tag="v$1"
+  if [[ ! -d .git ]] || ! command -v git >/dev/null 2>&1; then return 0; fi
+  if [[ $(git describe --tags --exact-match 2>/dev/null) == "$tag" ]]; then return 0; fi
+  if ! git fetch --quiet --tags origin 2>/dev/null; then
+    warn "Não consegui buscar as tags no GitHub: os arquivos do repo ficam como estão."
+    return 0
+  fi
+  git rev-parse -q --verify "refs/tags/$tag" >/dev/null || return 0
+  if [[ -n $(git status --porcelain --untracked-files=no) ]]; then
+    warn "Há mudanças nos arquivos do repo: não troquei para a tag $tag. O app atualiza mesmo assim."
+    return 0
+  fi
+  info "Os arquivos do compose e deste script podem ter mudado na $version."
+  if confirm "Trocar os arquivos do repo para a tag $tag (recomendado)?"; then
+    git -c advice.detachedHead=false checkout --quiet "$tag"
+    info "Repo na tag $tag."
+  fi
+}
+
+cmd_update() {
+  check_requirements
+  [[ -f $ENV_FILE ]] || die "Nada instalado ainda. Rode: bash scripts/self-host-tunnel.sh"
+  if app_running && confirm "Fazer backup do banco antes de atualizar?"; then
+    load_build_flag
+    backup_database
+  fi
+  BUILD=false
+  choose_version update
+  if ! $BUILD; then checkout_release "$(get_env TRAMAKI_VERSION)"; fi
+  start_tunnel
+  start_app
+  wait_healthy
+  summary
+}
+
+running_menu() {
+  local url choice
+  load_build_flag
+  url=$(tunnel_url)
+  step "O Tramaki já está rodando"
+  info "Versão: ${bold}$(current_version_label)${reset}"
+  info "Endereço: ${bold}${url:-tunnel fechado}${reset}"
+  if [[ -n $url && $url != "$(get_env PUBLIC_URL)" ]]; then
+    warn "O endereço do tunnel mudou e o app ainda usa o antigo: escolha a opção 2."
+  fi
+  printf '\n'
+  info "1) Atualizar para outra versão (com backup do banco)"
+  info "2) Conferir e acertar o endereço (sobe o que estiver parado)"
+  info "3) Desligar (os dados ficam guardados)"
+  info "4) Ver o status"
+  info "5) Sair"
+  # Com --yes ou sem terminal: acerta o endereço, como antes.
+  choice=$(ask "Escolha" 2)
+  case $choice in
+    1) cmd_update ;;
+    2)
+      start_tunnel
+      start_app
+      wait_healthy
+      summary
+      ;;
+    3) cmd_stop ;;
+    4) cmd_status ;;
+    5) info "Nada mudou." ;;
+    *) die "Opção inválida: $choice" ;;
+  esac
+}
+
 cmd_start() {
   check_requirements
+  # Já instalado e rodando: oferece atualizar, acertar o endereço ou desligar.
+  if [[ -f $ENV_FILE ]] && app_running; then
+    running_menu
+    return
+  fi
   explain
   prepare_env
   choose_version
@@ -370,7 +490,7 @@ cmd_start() {
 
 cmd_status() {
   check_requirements
-  [[ $(get_env TRAMAKI_BUILD) == true ]] && BUILD=true
+  load_build_flag
   step "Containers"
   compose ps
   local url
@@ -387,7 +507,7 @@ cmd_status() {
 }
 
 cmd_url() {
-  [[ $(get_env TRAMAKI_BUILD) == true ]] && BUILD=true
+  load_build_flag
   local url
   url=$(tunnel_url)
   [[ -n $url ]] || die "Tunnel fechado. Suba com: bash scripts/self-host-tunnel.sh"
@@ -396,19 +516,19 @@ cmd_url() {
 
 cmd_stop() {
   check_requirements
-  [[ $(get_env TRAMAKI_BUILD) == true ]] && BUILD=true
+  load_build_flag
   step "Parando o Tramaki e o tunnel"
   compose down
   info "Parado. Os dados continuam no volume do Postgres; suba de novo com: bash scripts/self-host-tunnel.sh"
 }
 
-usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; }
 
 main() {
   local command=start
   while (($#)); do
     case $1 in
-      start | status | url | stop) command=$1 ;;
+      start | update | status | url | stop) command=$1 ;;
       -y | --yes) ASSUME_YES=true ;;
       -h | --help | help)
         usage
@@ -422,4 +542,6 @@ main() {
   "cmd_$command"
 }
 
-main "$@"
+# "exit" na mesma linha: o update pode trocar este arquivo (git checkout) enquanto ele roda, e o bash
+# leria o resto do arquivo novo a partir da posição antiga.
+main "$@"; exit $?
