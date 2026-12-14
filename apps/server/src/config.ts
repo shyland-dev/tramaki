@@ -36,6 +36,14 @@ const envSchema = z.object({
 
   // Proxies na frente do server (IPs ou CIDRs, separados por vírgula). Com eles, o IP do cliente sai do
   // X-Forwarded-For (rate limit do login e do reset). Vazio: só vale um X-Forwarded-For de um IP só.
+  // Versão instalada (o build da imagem preenche; ex.: 0.1.0). `dev` desliga o aviso de release nova.
+  TRAMAKI_VERSION: z.string().trim().min(1).default('dev'),
+  // Perguntar ao GitHub, a cada 12 h, se saiu release nova (aviso no rodapé). `false` desliga.
+  UPDATE_CHECK: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+
   // Pedidos por minuto ao /mcp por agente (pessoa + app). Acima disso, 429.
   MCP_RATE_LIMIT: z.coerce.number().int().positive().default(120),
 

@@ -54,6 +54,8 @@ export async function createTestApp(options: { mcpRateLimit?: number } = {}): Pr
       db,
       collabSecret: env.COLLAB_SECRET,
       mcpRateLimit: options.mcpRateLimit ?? env.MCP_RATE_LIMIT,
+      // Testes nunca saem para a internet.
+      updates: { version: 'dev', check: false },
     }),
     {
       bodyParser: false,

@@ -15,6 +15,9 @@ import { ConnectedAppsService } from './mcp/connected-apps.service.js';
 import { McpController } from './mcp/mcp.controller.js';
 import { McpService } from './mcp/mcp.service.js';
 import { AUTH, MCP_RATE_LIMIT } from './mcp/mcp.token.js';
+import { UpdatesController } from './updates/updates.controller.js';
+import { UpdatesService } from './updates/updates.service.js';
+import { UPDATE_CONFIG, type UpdateConfig } from './updates/updates.token.js';
 import { WikiController } from './pages/wiki.controller.js';
 import { WikiService } from './pages/wiki.service.js';
 import { ProductionController } from './promotions/production.controller.js';
@@ -41,12 +44,21 @@ export interface AppDeps {
   collabSecret: string;
   /** Pedidos por minuto ao /mcp por agente. */
   mcpRateLimit: number;
+  /** Versão instalada e aviso de release nova. */
+  updates: UpdateConfig;
 }
 
 @Module({})
 export class AppModule {
   // O AuthModule registra um guard global: toda rota exige sessão, salvo @AllowAnonymous().
-  static forRoot({ auth, authConfig, db, collabSecret, mcpRateLimit }: AppDeps): DynamicModule {
+  static forRoot({
+    auth,
+    authConfig,
+    db,
+    collabSecret,
+    mcpRateLimit,
+    updates,
+  }: AppDeps): DynamicModule {
     return {
       module: AppModule,
       // Documentos de revisão chegam a 1 MB e o Yjs ao finalizar sessão a 4 MB em base64
@@ -67,6 +79,7 @@ export class AppModule {
         WorkspaceIndexController,
         McpController,
         ConnectedAppsController,
+        UpdatesController,
         SearchController,
       ],
       providers: [
@@ -75,6 +88,8 @@ export class AppModule {
         { provide: COLLAB_SECRET, useValue: collabSecret },
         { provide: AUTH, useValue: auth },
         { provide: MCP_RATE_LIMIT, useValue: mcpRateLimit },
+        { provide: UPDATE_CONFIG, useValue: updates },
+        UpdatesService,
         WorkspaceAccess,
         WikiService,
         RevisionsService,
