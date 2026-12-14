@@ -206,3 +206,40 @@
 .file-input {
   display: none;
 }
+
+/* Aviso de que a árvore é o Staging, com atalho para a aba Produção (#134). */
+.stage-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--shy-space-3);
+  row-gap: var(--shy-space-2);
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-4);
+  color: var(--shy-color-text-muted);
+}
+
+.stage-chip {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--tramaki-icon-gap);
+  padding-block-start: var(--shy-space-1);
+  padding-block-end: var(--shy-space-1);
+  padding-inline-start: var(--shy-space-3);
+  padding-inline-end: var(--shy-space-3);
+  border-start-start-radius: var(--shy-radius-full);
+  border-start-end-radius: var(--shy-radius-full);
+  border-end-start-radius: var(--shy-radius-full);
+  border-end-end-radius: var(--shy-radius-full);
+  background-color: var(--shy-color-surface-raised);
+  color: var(--shy-color-text);
+  font-weight: var(--shy-weight-semibold);
+}
+
+.to-production {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--tramaki-icon-gap);
+  color: var(--shy-color-primary-text);
+  font-weight: var(--shy-weight-semibold);
+}

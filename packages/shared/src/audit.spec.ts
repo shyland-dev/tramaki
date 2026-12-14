@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityQuerySchema, auditCategory, describeAudit } from './audit.ts';
+import { activityQuerySchema, auditCategory, describeAudit, describeSystemAudit } from './audit.ts';
 
 const event = (
   action: Parameters<typeof describeAudit>[0]['action'],
@@ -29,5 +29,19 @@ describe('auditoria', () => {
     expect(auditCategory('revision.created')).toBe('revisions');
     expect(activityQuerySchema.parse({ limit: '20' })).toEqual({ category: 'all', limit: 20 });
     expect(activityQuerySchema.safeParse({ limit: '500' }).success).toBe(false);
+  });
+
+  it('descreve eventos automáticos sem parecer uma pessoa (#136)', () => {
+    expect(describeSystemAudit(event('session.finalized', 'Guia', { changed: false }))).toBe(
+      'A sessão ao vivo de Guia fechou sozinha quando todos saíram, sem mudanças',
+    );
+    expect(
+      describeSystemAudit(event('session.finalized', 'Guia', { changed: true, editors: ['Ana'] })),
+    ).toBe(
+      'A sessão ao vivo de Guia fechou sozinha quando todos saíram e salvou o rascunho, editado por Ana',
+    );
+    expect(describeSystemAudit(event('page.created', 'Guia'))).toBe(
+      'O sistema criou a página Guia',
+    );
   });
 });

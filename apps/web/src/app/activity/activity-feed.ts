@@ -17,7 +17,13 @@ import {
   SnackbarService,
   TooltipDirective,
 } from '@shyland-dev/ui';
-import { describeAudit, type AuditCategory, type AuditEvent, type DiffLine } from '@tramaki/shared';
+import {
+  describeAudit,
+  describeSystemAudit,
+  type AuditCategory,
+  type AuditEvent,
+  type DiffLine,
+} from '@tramaki/shared';
 import { RevisionDiffView } from '../revisions/revision-diff';
 import { WikiService } from '../workspaces/wiki.service';
 
@@ -117,6 +123,15 @@ export class ActivityFeed {
 
   protected describe(event: AuditEvent): string {
     return describeAudit(event);
+  }
+
+  protected describeSystem(event: AuditEvent): string {
+    return describeSystemAudit(event);
+  }
+
+  /** Ícone no lugar do avatar quando ninguém fez a ação: sessão ao vivo ou o próprio sistema. */
+  protected systemIcon(event: AuditEvent): string {
+    return event.action.startsWith('session.') ? 'broadcast' : 'shield-check';
   }
 
   protected time(event: AuditEvent): string {

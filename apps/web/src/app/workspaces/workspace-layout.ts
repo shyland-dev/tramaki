@@ -51,8 +51,16 @@ import { CurrentWorkspace } from './current-workspace';
             [routerLink]="['/w', workspace.slug]"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
-            shyTooltip="Spaces e páginas do workspace"
+            shyTooltip="Staging: spaces e páginas em edição"
             ><shy-icon name="journal-text" /> <span class="tab-label">Páginas</span></a
+          >
+          <!-- Produção (#134): aba própria e destacada, só com as páginas oficiais. -->
+          <a
+            class="tab-production"
+            [routerLink]="['/w', workspace.slug, 'production']"
+            routerLinkActive="active"
+            shyTooltip="Versão oficial: só as páginas revisadas e aprovadas"
+            ><shy-icon name="patch-check-fill" /> <span class="tab-label">Produção</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'search']"
