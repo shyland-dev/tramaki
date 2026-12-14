@@ -43,6 +43,8 @@ export interface WorkspaceIndex {
 export function indexToMarkdown(
   index: WorkspaceIndex,
   pageUrl: (pageId: string) => string,
+  /** Referência do space no título (ex.: `space:<id>` para agentes, que precisam do id no create_page). */
+  spaceRef?: (spaceId: string) => string,
 ): string {
   const titles = new Map(index.spaces.flatMap((space) => space.pages.map((p) => [p.id, p.title])));
   const wiki = (ids: string[]) => ids.map((id) => `[[${titles.get(id) ?? id}]]`).join(', ');
@@ -57,7 +59,7 @@ export function indexToMarkdown(
       'as ligações e se está publicada. O Staging é o rascunho; a Produção é a versão oficial.',
   ];
   for (const space of index.spaces) {
-    lines.push('', `## ${space.name}`);
+    lines.push('', spaceRef ? `## ${space.name} (${spaceRef(space.id)})` : `## ${space.name}`);
     if (space.description) lines.push('', space.description);
     if (!space.pages.length) lines.push('', '_Sem páginas._');
     const depth = new Map<string, number>();
