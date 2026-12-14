@@ -1,8 +1,9 @@
+@let t = i18n.t().consent;
 <app-auth-frame>
-  <h1 class="shy-h2">Conectar agente</h1>
+  <h1 class="shy-h2">{{ t.title }}</h1>
   <span class="tramaki-thread thread" aria-hidden="true"></span>
   <p class="lead">
-    <strong>{{ clientName() }}</strong> quer acessar o Tramaki em seu nome.
+    <strong>{{ clientName() }}</strong> {{ t.wantsAccess }}
     @if (clientHost(); as host) {
       <span class="host">({{ host }})</span>
     }
@@ -12,16 +13,14 @@
     <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
   }
 
-  <p class="shy-small asks">O agente vai poder:</p>
+  <p class="shy-small asks">{{ t.asks }}</p>
   <ul class="scopes">
     @for (line of scopes(); track line.scope) {
       <li><shy-icon name="check-lg" /> {{ line.label }}</li>
     }
   </ul>
 
-  <shy-alert intent="info" class="rule">
-    Agentes nunca mudam o que está publicado: eles só enviam para aprovação, e uma pessoa revisa.
-  </shy-alert>
+  <shy-alert intent="info" class="rule">{{ t.rule }}</shy-alert>
 
   <div class="actions">
     <button
@@ -32,7 +31,7 @@
       [disabled]="submitting() !== null"
       (click)="decide(true)"
     >
-      Permitir acesso
+      {{ t.allow }}
     </button>
     <button
       shyButton
@@ -43,11 +42,11 @@
       [disabled]="submitting() !== null"
       (click)="decide(false)"
     >
-      Recusar
+      {{ i18n.t().common.decline }}
     </button>
   </div>
 
   @if (user(); as me) {
-    <p class="switch shy-small">Conectado como {{ me.email }}.</p>
+    <p class="switch shy-small">{{ t.signedInAs(me.email) }}</p>
   }
 </app-auth-frame>

@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import type { AssignableRole, InvitationPreview, WorkspaceAccess } from '@tramaki/shared';
 import { AUTH_CLIENT } from '../auth/auth-client';
-import { GENERIC_ERROR } from '../auth/auth-errors';
+import { genericError } from '../auth/auth-errors';
+import { currentMessages } from '../i18n/i18n';
 
 export interface WorkspaceSummary {
   id: string;
@@ -29,26 +30,14 @@ export interface WorkspaceDetail extends WorkspaceSummary {
   invitations: WorkspaceInvitation[];
 }
 
-/** Resultado padrão: `error` em pt-BR quando falha (`status` HTTP quando o server respondeu). */
+/** Resultado padrão: `error` no idioma atual quando falha (`status` HTTP quando o server respondeu). */
 export type Result<T> =
   { data: T; error?: undefined } | { data?: undefined; error: string; status?: number };
 
-const MESSAGES: Record<string, string> = {
-  ORGANIZATION_ALREADY_EXISTS: 'Já existe um workspace com esse endereço.',
-  ORGANIZATION_SLUG_ALREADY_TAKEN: 'Já existe um workspace com esse endereço.',
-  INVALID_WORKSPACE_SLUG: 'Endereço inválido: use letras minúsculas, números e hífens.',
-  USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION: 'Essa pessoa já é membro do workspace.',
-  USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION: 'Já existe um convite pendente para esse email.',
-  YOU_ARE_NOT_ALLOWED_TO_INVITE_USERS_TO_THIS_ORGANIZATION: 'Você não tem permissão para convidar.',
-  YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION:
-    'Este convite é para outro email. Entre com a conta convidada.',
-  INVITATION_NOT_FOUND: 'Convite não encontrado, expirado ou já usado.',
-  OWNER_NOT_ASSIGNABLE: 'O papel de dono não pode ser atribuído.',
-  YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER: 'O workspace precisa de pelo menos um dono.',
-};
-
 function fail<T>(error: { code?: string } | null | undefined): Result<T> {
-  return { error: (error?.code && MESSAGES[error.code]) || GENERIC_ERROR };
+  return {
+    error: (error?.code && currentMessages().workspaceErrors[error.code]) || genericError(),
+  };
 }
 
 // Workspaces, membros e convites pelo plugin organization do Better Auth.
@@ -80,9 +69,9 @@ export class WorkspaceService {
       const response = await fetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/me`);
       return response.ok
         ? { data: (await response.json()) as WorkspaceAccess }
-        : { error: GENERIC_ERROR };
+        : { error: genericError() };
     } catch {
-      return { error: GENERIC_ERROR };
+      return { error: genericError() };
     }
   }
 

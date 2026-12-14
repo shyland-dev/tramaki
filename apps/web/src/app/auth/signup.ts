@@ -20,6 +20,7 @@ import { AuthFrame } from './auth-frame';
 import { AuthService, MIN_PASSWORD } from './auth.service';
 import { safeRedirect } from './guards';
 import { SocialButtons } from './social-buttons';
+import { I18n } from '../i18n/i18n';
 
 /** Mínimo padrão do Better Auth. */
 
@@ -43,6 +44,7 @@ import { SocialButtons } from './social-buttons';
 export class Signup implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  protected readonly i18n = inject(I18n);
 
   /** Query param `?redirect=` (ex.: volta para o convite depois do cadastro). */
   readonly redirect = input<string>();

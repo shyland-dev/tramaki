@@ -9,11 +9,12 @@
  */
 export type FontScale = 'sm' | 'md' | 'lg' | 'xl';
 
-export const FONT_SCALES: { value: FontScale; label: string; factor: number }[] = [
-  { value: 'sm', label: 'Pequena', factor: 0.8 },
-  { value: 'md', label: 'Padrão', factor: 0.9 },
-  { value: 'lg', label: 'Grande', factor: 1.1 },
-  { value: 'xl', label: 'Muito grande', factor: 1.25 },
+/** Os nomes de cada tamanho ficam nos dicionários (`settings.fontScales`, ADR 0020). */
+export const FONT_SCALES: { value: FontScale; factor: number }[] = [
+  { value: 'sm', factor: 0.8 },
+  { value: 'md', factor: 0.9 },
+  { value: 'lg', factor: 1.1 },
+  { value: 'xl', factor: 1.25 },
 ];
 
 const STORAGE_KEY = 'tramaki.font-scale';
