@@ -1,4 +1,5 @@
 import { createSign } from 'node:crypto';
+import type { IntegrationRef } from '@tramaki/shared';
 
 /** Token de injeção do GitHub App. O valor é `null` quando o app não está configurado. */
 export const GITHUB_APP = Symbol('GITHUB_APP');
@@ -19,6 +20,14 @@ export interface GitHubApp {
   verifyInstallation(code: string, installationId: string): Promise<string | null>;
   /** Token de instalação para ler a API (1 h; guardado em memória até perto de vencer). */
   installationToken(installationId: string): Promise<string>;
+  /** Título, estado e autor de uma issue ou PR. null se a instalação não enxerga o repositório. */
+  details(installationId: string, ref: IntegrationRef): Promise<GitHubDetails | null>;
+}
+
+export interface GitHubDetails {
+  title: string;
+  state: 'open' | 'closed' | 'merged' | 'draft';
+  author: string | null;
 }
 
 export interface GitHubAppConfig {
@@ -86,6 +95,31 @@ export class GitHubAppClient implements GitHubApp {
     const body = (await response.json()) as { token: string; expires_at: string };
     this.tokens.set(installationId, { token: body.token, expiresAt: Date.parse(body.expires_at) });
     return body.token;
+  }
+
+  async details(installationId: string, ref: IntegrationRef): Promise<GitHubDetails | null> {
+    const token = await this.installationToken(installationId);
+    const path = ref.kind === 'pull' ? 'pulls' : 'issues';
+    const response = await fetch(
+      `${API}/repos/${encodeURIComponent(ref.owner)}/${encodeURIComponent(ref.repo)}/${path}/${ref.number}`,
+      { headers: { ...HEADERS, Authorization: `Bearer ${token}` } },
+    );
+    // 404: repositório fora da instalação (ou a issue não existe). 410: issue apagada.
+    if (response.status === 404 || response.status === 410) return null;
+    if (!response.ok) throw new Error(`GitHub respondeu ${response.status}`);
+    const body = (await response.json()) as {
+      title: string;
+      state: 'open' | 'closed';
+      draft?: boolean;
+      merged?: boolean;
+      user: { login: string } | null;
+    };
+    const state = body.merged
+      ? 'merged'
+      : body.draft && body.state === 'open'
+        ? 'draft'
+        : body.state;
+    return { title: body.title, state, author: body.user?.login ?? null };
   }
 
   /** JWT do app (RS256, 9 min), assinado com a chave privada. */
