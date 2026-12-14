@@ -100,6 +100,11 @@ export const routes: Routes = [
             title: 'Pedido de publicação · Tramaki',
           },
           {
+            path: 'agents',
+            loadComponent: () => import('./agents/connect-agents').then((m) => m.ConnectAgents),
+            title: 'Agentes de IA · Tramaki',
+          },
+          {
             path: 'members',
             loadComponent: () => import('./workspaces/members').then((m) => m.Members),
             title: 'Membros · Tramaki',

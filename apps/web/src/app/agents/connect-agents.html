@@ -1,0 +1,117 @@
+@if (error(); as message) {
+  <shy-alert intent="danger">{{ message }}</shy-alert>
+} @else if (data(); as info) {
+  <section class="block" aria-labelledby="agents-url">
+    <h2 id="agents-url" class="shy-h4">Conectar um agente de IA</h2>
+    <p class="muted">
+      Agentes (Claude Code, ChatGPT, Cursor, Kiro e outros clientes MCP) leem o Staging e a Produção
+      e escrevem só no Staging. Publicar continua sendo com uma pessoa que revisa.
+    </p>
+    @if (info.mcpUrl; as url) {
+      <div class="url">
+        <code class="url-text">{{ url }}</code>
+        <button
+          shyButton
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-label="Copiar a URL do MCP"
+          shyTooltip="Copiar a URL do servidor MCP"
+          (click)="copy(url, 'URL')"
+        >
+          <shy-icon slot="start" name="clipboard" />
+          <span class="tramaki-wide-label">Copiar URL</span>
+        </button>
+      </div>
+
+      <div class="clients" role="group" aria-label="Escolha o app">
+        @for (item of guides; track item.id) {
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            [variant]="selected() === item.id ? 'soft' : 'ghost'"
+            [attr.aria-pressed]="selected() === item.id"
+            (click)="selected.set(item.id)"
+          >
+            {{ item.label }}
+          </button>
+        }
+      </div>
+      <ol class="steps">
+        @for (step of guide().steps; track $index) {
+          <li>{{ step }}</li>
+        }
+      </ol>
+      @if (guide().snippet; as snippet) {
+        <div class="snippet">
+          <pre><code>{{ snippet(url) }}</code></pre>
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            aria-label="Copiar"
+            shyTooltip="Copiar para colar no terminal ou no arquivo"
+            (click)="copy(snippet(url), 'Trecho')"
+          >
+            <shy-icon slot="start" name="clipboard" />
+          </button>
+        </div>
+      }
+      <p class="muted shy-small">
+        Na primeira conexão o app abre o login do Tramaki no navegador e você escolhe o que ele pode
+        fazer. O navegador precisa alcançar este endereço do Tramaki.
+      </p>
+    } @else {
+      <shy-alert intent="warning" heading="MCP desligado">
+        O servidor MCP precisa de HTTPS. Configure a PUBLIC_URL com https:// (veja o guia de
+        self-host).
+      </shy-alert>
+    }
+  </section>
+
+  <section class="block" aria-labelledby="agents-apps">
+    <h2 id="agents-apps" class="shy-h4">Apps que você autorizou</h2>
+    @if (info.apps.length) {
+      <ul class="apps">
+        @for (app of info.apps; track app.clientId) {
+          <li class="app">
+            <shy-icon name="robot" class="app-icon" />
+            <span class="who">
+              <span class="name">{{ app.name }}</span>
+              <span class="muted shy-small">Conectado em {{ connectedAt(app) }}</span>
+              <span class="scopes">
+                @for (scope of wikiScopes(app); track scope) {
+                  <shy-badge size="sm" [shyTooltip]="scopeHint(scope)">{{
+                    scopeLabel(scope)
+                  }}</shy-badge>
+                }
+              </span>
+            </span>
+            <button
+              shyButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              intent="danger"
+              [attr.aria-label]="'Desconectar ' + app.name"
+              [shyTooltip]="'Tirar o acesso de ' + app.name + ' agora'"
+              (click)="revoke(app)"
+            >
+              <shy-icon slot="start" name="slash-circle" />
+              <span class="tramaki-wide-label">Desconectar</span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <shy-empty-state icon="robot" heading="Nenhum app conectado">
+        Quando você autorizar um agente, ele aparece aqui.
+      </shy-empty-state>
+    }
+  </section>
+} @else {
+  <shy-skeleton variant="text" />
+  <shy-skeleton variant="text" />
+}

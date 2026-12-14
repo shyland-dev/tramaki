@@ -79,6 +79,12 @@ import { CurrentWorkspace } from './current-workspace';
             ><shy-icon name="send-check" /> <span class="tramaki-wide-label">Publicações</span></a
           >
           <a
+            [routerLink]="['/w', workspace.slug, 'agents']"
+            routerLinkActive="active"
+            shyTooltip="Conectar Claude Code, ChatGPT, Cursor e outros agentes de IA"
+            ><shy-icon name="robot" /> <span class="tramaki-wide-label">Agentes</span></a
+          >
+          <a
             [routerLink]="['/w', workspace.slug, 'members']"
             routerLinkActive="active"
             shyTooltip="Pessoas, papéis e convites"
