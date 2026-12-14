@@ -9,6 +9,7 @@ import { DB } from '../db/db.token.js';
 import { WikiService } from '../pages/wiki.service.js';
 import { PromotionsService } from '../promotions/promotions.service.js';
 import { RevisionsService } from '../revisions/revisions.service.js';
+import { SearchService } from '../search/search.service.js';
 import { SessionsService } from '../sessions/sessions.service.js';
 import { WorkspaceIndexService } from '../workspace-index/workspace-index.service.js';
 import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
@@ -40,11 +41,12 @@ export class McpService implements OnApplicationShutdown {
     promotions: PromotionsService,
     index: WorkspaceIndexService,
     audit: AuditService,
+    search: SearchService,
   ) {
     const publicUrl = String(auth.options.baseURL);
     this.resource = mcpResource({ PUBLIC_URL: publicUrl });
     this.origin = new URL(publicUrl).origin;
-    this.services = { db, access, wiki, revisions, sessions, promotions, index, audit };
+    this.services = { db, access, wiki, revisions, sessions, promotions, index, audit, search };
     // Modo `auto`: resposta JSON, ou SSE só se uma tool mandar mensagens antes do resultado.
     this.handler = createMcpHandler((ctx) => this.server(ctx.authInfo?.extra?.['agent'] as Agent));
     this.protectedFetch = requireMcpAuth(
