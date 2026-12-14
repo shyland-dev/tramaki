@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Controller,
   Delete,
   Get,
@@ -9,12 +10,16 @@ import {
   Post,
   Query,
   Res,
-  BadRequestException,
 } from '@nestjs/common';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import {
+  INTEGRATION_LABELS,
+  INTEGRATION_PROVIDERS,
   parseIntegrationUrl,
+  type IntegrationDetails,
   type IntegrationPreview,
+  type IntegrationProvider,
+  type IntegrationRef,
   type IntegrationResult,
   type IntegrationStatus,
 } from '@tramaki/shared';
@@ -25,12 +30,15 @@ import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
 import { GITHUB_APP, type GitHubApp } from './github-app.js';
 import { readState, signState } from './integration-state.js';
 import { IntegrationsService } from './integrations.service.js';
+import { JIRA, type Jira } from './jira.js';
+import { OAuthTokens } from './oauth-tokens.js';
+import { tokenKey } from './token-crypto.js';
 
 /** Cartões ficam 5 min em memória: uma página cheia de links não estoura o limite da API. */
 export const PREVIEW_TTL_MS = 5 * 60_000;
 const PREVIEW_CACHE_MAX = 1000;
 
-/** Token do segredo que assina o `state` da instalação. */
+/** Token do segredo que assina o `state` da conexão e deriva a chave dos refresh tokens. */
 export const INTEGRATION_SECRET = Symbol('INTEGRATION_SECRET');
 
 /**
@@ -39,15 +47,19 @@ export const INTEGRATION_SECRET = Symbol('INTEGRATION_SECRET');
  */
 @Controller()
 export class IntegrationsController {
+  private readonly previews = new Map<string, { value: IntegrationPreview; expiresAt: number }>();
+  private readonly tokens: OAuthTokens;
+
   constructor(
     private readonly access: WorkspaceAccess,
     private readonly integrations: IntegrationsService,
     private readonly audit: AuditService,
     @Inject(GITHUB_APP) private readonly github: GitHubApp | null,
+    @Inject(JIRA) private readonly jira: Jira | null,
     @Inject(INTEGRATION_SECRET) private readonly secret: string,
-  ) {}
-
-  private readonly previews = new Map<string, { value: IntegrationPreview; expiresAt: number }>();
+  ) {
+    this.tokens = new OAuthTokens(integrations, tokenKey(secret));
+  }
 
   /**
    * Cartão de um link vivo. Só aceita URLs que casam com os padrões dos provedores e só chama a
@@ -66,17 +78,12 @@ export class IntegrationsController {
     const cached = this.previews.get(key);
     if (cached && cached.expiresAt > Date.now()) return cached.value;
 
-    const installationId = this.github
-      ? await this.integrations.externalId(workspaceId, 'github')
-      : null;
-    let details = null;
-    if (this.github && installationId) {
-      try {
-        details = await this.github.details(installationId, ref);
-      } catch {
-        // GitHub fora do ar ou limite da API: cartão simples agora, sem guardar no cache.
-        return { ...ref, available: false };
-      }
+    let details: IntegrationDetails | null;
+    try {
+      details = await this.details(workspaceId, ref);
+    } catch {
+      // Provedor fora do ar ou limite da API: cartão simples agora, sem guardar no cache.
+      return { ...ref, available: false };
     }
     const value: IntegrationPreview = details
       ? { ...ref, available: true, ...details }
@@ -94,37 +101,45 @@ export class IntegrationsController {
     @Param('workspaceId') workspaceId: string,
   ): Promise<IntegrationStatus[]> {
     await this.access.require(session.user.id, workspaceId, 'staging:read');
-    return this.integrations.list(workspaceId, { github: Boolean(this.github) });
+    return this.integrations.list(workspaceId, {
+      github: Boolean(this.github),
+      jira: Boolean(this.jira),
+    });
   }
 
-  /** Começa a instalação: devolve a URL do GitHub com o `state` assinado. */
-  @Post('workspaces/:workspaceId/integrations/github/install')
+  /** Começa a conexão: devolve a URL do provedor com o `state` assinado. */
+  @Post('workspaces/:workspaceId/integrations/:provider/install')
   async install(
     @Session() session: UserSession,
     @Param('workspaceId') workspaceId: string,
+    @Param('provider') providerParam: string,
   ): Promise<{ url: string }> {
     await this.access.require(session.user.id, workspaceId, 'workspace:manage');
-    const github = this.requireGitHub();
+    const provider = this.provider(providerParam);
     const state = signState(this.secret, { workspaceId, userId: session.user.id });
-    return { url: github.installUrl(state) };
+    if (provider === 'github' && this.github) return { url: this.github.installUrl(state) };
+    if (provider === 'jira' && this.jira) return { url: this.jira.authorizeUrl(state) };
+    throw new NotFoundException(`O ${INTEGRATION_LABELS[provider]} não está configurado aqui`);
   }
 
-  @Delete('workspaces/:workspaceId/integrations/github')
+  @Delete('workspaces/:workspaceId/integrations/:provider')
   @HttpCode(204)
   async disconnect(
     @Session() session: UserSession,
     @Param('workspaceId') workspaceId: string,
+    @Param('provider') providerParam: string,
   ): Promise<void> {
     await this.access.require(session.user.id, workspaceId, 'workspace:manage');
-    this.forgetPreviews(workspaceId);
-    if (!(await this.integrations.disconnect(workspaceId, 'github'))) {
-      throw new NotFoundException('O GitHub não está conectado a este workspace');
+    const provider = this.provider(providerParam);
+    this.forget(workspaceId);
+    if (!(await this.integrations.disconnect(workspaceId, provider))) {
+      throw new NotFoundException(`O ${INTEGRATION_LABELS[provider]} não está conectado`);
     }
     await this.audit.record({
       workspaceId,
       actor: userActor(session.user),
       action: 'integration.disconnected',
-      target: { type: 'integration', id: 'github', label: 'GitHub' },
+      target: { type: 'integration', id: provider, label: INTEGRATION_LABELS[provider] },
     });
   }
 
@@ -140,13 +155,56 @@ export class IntegrationsController {
     @Query('code') code: string | undefined,
     @Res() res: Response,
   ): Promise<void> {
+    await this.finish(session, 'github', stateParam, res, async () => {
+      const github = this.github;
+      if (!github || !installationId || !/^\d+$/.test(installationId) || !code) return 'failed';
+      const account = await github.verifyInstallation(code, installationId).catch(() => null);
+      return account ? { externalId: installationId, account } : 'denied';
+    });
+  }
+
+  /** Volta do consentimento da Atlassian (OAuth 3LO): troca o `code` e guarda o site escolhido. */
+  @Get('integrations/jira/callback')
+  async jiraCallback(
+    @Session() session: UserSession,
+    @Query('state') stateParam: string | undefined,
+    @Query('code') code: string | undefined,
+    @Query('error') error: string | undefined,
+    @Res() res: Response,
+  ): Promise<void> {
+    await this.finish(session, 'jira', stateParam, res, async () => {
+      if (error) return 'denied';
+      if (!this.jira || !code) return 'failed';
+      const connection = await this.jira.connect(code).catch(() => null);
+      if (!connection) return 'failed';
+      return {
+        externalId: connection.externalId,
+        account: connection.account,
+        secret: this.tokens.sealed(connection.refreshToken),
+      };
+    });
+  }
+
+  /**
+   * Parte comum das voltas: confere o `state`, a pessoa e o papel dela, roda a troca do provedor
+   * e guarda a ligação. Sempre termina na aba Integrações com `?<provedor>=<resultado>`.
+   */
+  private async finish(
+    session: UserSession,
+    provider: IntegrationProvider,
+    stateParam: string | undefined,
+    res: Response,
+    exchange: () => Promise<
+      IntegrationResult | { externalId: string; account: string; secret?: string }
+    >,
+  ): Promise<void> {
     const state = stateParam ? readState(this.secret, stateParam) : null;
     // Sem state (ex.: a pessoa mudou os repositórios direto no GitHub): só volta para o início.
     if (!state) return res.redirect('/');
     const slug = await this.integrations.workspaceSlug(state.workspaceId);
     if (!slug) return res.redirect('/');
     const back = (result: IntegrationResult) =>
-      res.redirect(`/w/${slug}/integrations?github=${result}`);
+      res.redirect(`/w/${slug}/integrations?${provider}=${result}`);
 
     if (state.expired) return back('expired');
     if (state.userId !== session.user.id) return back('denied');
@@ -155,40 +213,56 @@ export class IntegrationsController {
     } catch {
       return back('denied');
     }
-    const github = this.github;
-    if (!github || !installationId || !/^\d+$/.test(installationId) || !code) {
-      return back('failed');
-    }
-    const account = await github.verifyInstallation(code, installationId).catch(() => null);
-    if (!account) return back('denied');
+    const result = await exchange();
+    if (typeof result === 'string') return back(result);
 
-    this.forgetPreviews(state.workspaceId);
+    this.forget(state.workspaceId);
     await this.integrations.connect({
       workspaceId: state.workspaceId,
-      provider: 'github',
-      externalId: installationId,
-      account,
+      provider,
+      ...result,
       userId: session.user.id,
     });
     await this.audit.record({
       workspaceId: state.workspaceId,
       actor: userActor(session.user),
       action: 'integration.connected',
-      target: { type: 'integration', id: 'github', label: 'GitHub' },
-      data: { account },
+      target: { type: 'integration', id: provider, label: INTEGRATION_LABELS[provider] },
+      data: { account: result.account },
     });
     return back('connected');
   }
 
-  /** Conectar ou desconectar muda o que o workspace enxerga: os cartões guardados saem. */
-  private forgetPreviews(workspaceId: string): void {
+  /** Detalhes pela API do provedor; null sem conexão, sem acesso ou em outro site. */
+  private async details(
+    workspaceId: string,
+    ref: IntegrationRef,
+  ): Promise<IntegrationDetails | null> {
+    if (ref.provider === 'github') {
+      if (!this.github) return null;
+      const connection = await this.integrations.connection(workspaceId, 'github');
+      return connection ? this.github.details(connection.externalId, ref) : null;
+    }
+    if (!this.jira) return null;
+    const connection = await this.integrations.connection(workspaceId, 'jira');
+    // Só o site conectado: issue de outro site do Jira fica como link simples.
+    if (!connection || connection.account !== ref.site) return null;
+    const token = await this.tokens.get(workspaceId, 'jira', this.jira);
+    return token ? this.jira.details(token, connection.externalId, ref) : null;
+  }
+
+  /** Conectar ou desconectar muda o que o workspace enxerga: cartões e tokens guardados saem. */
+  private forget(workspaceId: string): void {
+    this.tokens.forget(workspaceId);
     for (const key of this.previews.keys()) {
       if (key.startsWith(`${workspaceId}|`)) this.previews.delete(key);
     }
   }
 
-  private requireGitHub(): GitHubApp {
-    if (!this.github) throw new NotFoundException('O GitHub não está configurado neste servidor');
-    return this.github;
+  private provider(value: string): IntegrationProvider {
+    if (!(INTEGRATION_PROVIDERS as readonly string[]).includes(value)) {
+      throw new NotFoundException('Integração desconhecida');
+    }
+    return value as IntegrationProvider;
   }
 }

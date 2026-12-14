@@ -1,8 +1,12 @@
-import { parseIntegrationUrl, type IntegrationPreview } from '@tramaki/shared';
+import {
+  parseIntegrationUrl,
+  type IntegrationPreview,
+  type IntegrationProvider,
+} from '@tramaki/shared';
 import { Extension } from '@tiptap/core';
 import { IntegrationLink } from '@tramaki/shared/editor';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
-import { iconGithub } from '@shyland-dev/ui/icons';
+import { iconGithub, iconKanban } from '@shyland-dev/ui/icons';
 
 /** O que o cartão precisa da aplicação: os detalhes da issue/PR (null = sem resposta do server). */
 export interface IntegrationLinkHooks {
@@ -11,9 +15,16 @@ export interface IntegrationLinkHooks {
 
 const STATE_LABELS: Record<string, string> = {
   open: 'Aberta',
+  progress: 'Em andamento',
   closed: 'Fechada',
   merged: 'Mesclado',
   draft: 'Rascunho',
+};
+
+/** SVGs estáticos da lib de ícones (não vêm de quem escreve a página). */
+const ICONS: Record<IntegrationProvider, string> = {
+  github: iconGithub.svg,
+  jira: iconKanban.svg,
 };
 
 /** Hooks a partir da API: sem workspace aberto (ou erro), o cartão fica só com o link. */
@@ -35,8 +46,9 @@ export function integrationPreviewHooks(
 }
 
 /**
- * O nó `integrationLink` do shared com o cartão do navegador: ícone, `dono/repo#n`, título,
- * estado e autor. Sem conexão (ou offline), o cartão mostra só o link.
+ * O nó `integrationLink` do shared com o cartão do navegador: ícone, referência (`dono/repo#n` ou
+ * a chave do Jira), título, estado e pessoa (autor ou responsável). Sem conexão (ou offline), o
+ * cartão mostra só o link.
  */
 export function integrationLinkExtension(hooks: IntegrationLinkHooks) {
   return IntegrationLink.extend({
@@ -59,8 +71,7 @@ export function integrationLinkExtension(hooks: IntegrationLinkHooks) {
           const icon = document.createElement('span');
           icon.className = 'tramaki-integration-card__icon';
           icon.setAttribute('aria-hidden', 'true');
-          // SVG estático da lib de ícones, não vem de quem escreve a página.
-          icon.innerHTML = iconGithub.svg;
+          icon.innerHTML = ICONS[ref?.provider ?? 'github'];
           const text = document.createElement('span');
           text.className = 'tramaki-integration-card__text';
           const title = document.createElement('span');
@@ -70,10 +81,14 @@ export function integrationLinkExtension(hooks: IntegrationLinkHooks) {
           meta.textContent = ref?.ref ?? url;
           if (preview?.available) {
             title.textContent = preview.title;
-            meta.textContent = `${preview.ref} · ${preview.author}`;
+            const person =
+              preview.provider === 'jira'
+                ? (preview.person ?? 'sem responsável')
+                : (preview.person ?? 'autor desconhecido');
+            meta.textContent = `${preview.ref} · ${person}`;
             const state = document.createElement('span');
             state.className = `tramaki-integration-card__state is-${preview.state}`;
-            state.textContent = STATE_LABELS[preview.state] ?? preview.state;
+            state.textContent = preview.stateLabel ?? STATE_LABELS[preview.state] ?? preview.state;
             text.append(title, meta);
             card.append(icon, text, state);
           } else {

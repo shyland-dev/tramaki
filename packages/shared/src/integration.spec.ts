@@ -16,7 +16,20 @@ describe('parseIntegrationUrl', () => {
     );
   });
 
-  it('ignora o que não é issue nem PR do GitHub', () => {
+  it('reconhece issues do Jira Cloud pela chave', () => {
+    expect(
+      parseIntegrationUrl('https://acme.atlassian.net/browse/APP-12?focusedCommentId=1'),
+    ).toEqual({
+      provider: 'jira',
+      kind: 'issue',
+      site: 'acme.atlassian.net',
+      key: 'APP-12',
+      ref: 'APP-12',
+      url: 'https://acme.atlassian.net/browse/APP-12',
+    });
+  });
+
+  it('ignora o que não casa com os padrões dos provedores', () => {
     for (const value of [
       'https://github.com/a/b',
       'https://github.com/a/b/pull/7/files',
@@ -24,6 +37,9 @@ describe('parseIntegrationUrl', () => {
       'https://github.com.evil.com/a/b/issues/1',
       'https://gitlab.com/a/b/issues/1',
       'veja https://github.com/a/b/issues/1',
+      'https://acme.atlassian.net/browse/app-1',
+      'https://acme.atlassian.net.evil.com/browse/APP-1',
+      'https://jira.empresa.com/browse/APP-1',
     ]) {
       expect(parseIntegrationUrl(value), value).toBeNull();
     }

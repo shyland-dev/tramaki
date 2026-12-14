@@ -78,6 +78,13 @@
       "when": 1797281753770,
       "tag": "0010_integrations",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797283817767,
+      "tag": "0011_integration_secret",
+      "breakpoints": true
     }
   ]
 }

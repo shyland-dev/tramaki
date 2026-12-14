@@ -10,6 +10,7 @@ import { AuthConfigController } from './auth/auth-config.controller.js';
 import { MeController } from './auth/me.controller.js';
 import { DB } from './db/db.token.js';
 import { GITHUB_APP, type GitHubApp } from './integrations/github-app.js';
+import { JIRA, type Jira } from './integrations/jira.js';
 import {
   INTEGRATION_SECRET,
   IntegrationsController,
@@ -57,7 +58,9 @@ export interface AppDeps {
   updates: UpdateConfig;
   /** GitHub App das integrações (null sem configuração). */
   githubApp: GitHubApp | null;
-  /** Segredo que assina o `state` da instalação das integrações. */
+  /** App OAuth do Jira (null sem configuração). */
+  jira: Jira | null;
+  /** Segredo que assina o `state` das integrações e deriva a chave dos refresh tokens. */
   integrationSecret: string;
 }
 
@@ -72,6 +75,7 @@ export class AppModule {
     mcpRateLimit,
     updates,
     githubApp,
+    jira,
     integrationSecret,
   }: AppDeps): DynamicModule {
     return {
@@ -108,6 +112,7 @@ export class AppModule {
         { provide: MCP_RATE_LIMIT, useValue: mcpRateLimit },
         { provide: UPDATE_CONFIG, useValue: updates },
         { provide: GITHUB_APP, useValue: githubApp },
+        { provide: JIRA, useValue: jira },
         { provide: INTEGRATION_SECRET, useValue: integrationSecret },
         IntegrationsService,
         UpdatesService,
