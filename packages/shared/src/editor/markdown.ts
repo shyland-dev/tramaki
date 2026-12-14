@@ -41,6 +41,9 @@ function block(node: JSONContent): string | null {
     }
     case 'horizontalRule':
       return '---';
+    case 'integrationLink':
+      // Link vivo (ADR 0019): no Markdown é a URL pura, sozinha no parágrafo.
+      return String(node.attrs?.['url'] ?? '') || null;
     case 'table':
       return table(node);
     default:

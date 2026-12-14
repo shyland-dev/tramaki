@@ -17,6 +17,27 @@ describe('fromMarkdown', () => {
     expect(toMarkdown(fromMarkdown(markdown))).toBe(`${markdown}\n`);
   });
 
+  it('URL de issue ou PR sozinha no parágrafo vira link vivo e volta igual (ADR 0019)', () => {
+    const markdown = [
+      'Antes',
+      'https://github.com/shyland-dev/tramaki/pull/7',
+      'Veja https://github.com/shyland-dev/tramaki/issues/1 no texto.',
+      '- https://github.com/shyland-dev/tramaki/issues/2',
+    ].join('\n\n');
+    const doc = fromMarkdown(markdown);
+    expect(doc.content?.map((node) => node.type)).toEqual([
+      'paragraph',
+      'integrationLink',
+      'paragraph',
+      'bulletList',
+    ]);
+    expect(doc.content?.[1]?.attrs).toEqual({
+      url: 'https://github.com/shyland-dev/tramaki/pull/7',
+    });
+    const alone = 'Antes\n\nhttps://github.com/shyland-dev/tramaki/pull/7';
+    expect(toMarkdown(fromMarkdown(alone))).toBe(`${alone}\n`);
+  });
+
   it('liga [[Título]] à página quando ela existe e deixa o resto como texto', () => {
     const doc = fromMarkdown('Veja [[Guia]] e [[Sumida]].', (title) =>
       title === 'Guia' ? 'p1' : null,

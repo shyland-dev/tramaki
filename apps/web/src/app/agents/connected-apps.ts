@@ -3,7 +3,7 @@ import { DialogService, SnackbarService } from '@shyland-dev/ui';
 import type { ConnectedApp, ConnectedApps } from '@tramaki/shared';
 
 /**
- * Apps de IA que a pessoa autorizou (OAuth do MCP), com a revogação. Usado na aba Agentes e em
+ * Apps de IA que a pessoa autorizou (OAuth do MCP), com a revogação. Usado na aba Integrações e em
  * Configurações (#160). Os apps são da pessoa, não do workspace.
  */
 @Injectable({ providedIn: 'root' })

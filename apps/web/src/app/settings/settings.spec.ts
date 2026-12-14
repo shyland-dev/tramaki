@@ -2,27 +2,33 @@ import { TestBed } from '@angular/core/testing';
 import { AUTH_CLIENT } from '../auth/auth-client';
 import { AuthService } from '../auth/auth.service';
 import { fakeAuthClient } from '../auth/testing';
-import { applyFontScale, setFontScale, storedFontScale } from './font-scale';
+import { applyFontScale, FONT_SCALES, setFontScale, storedFontScale } from './font-scale';
 
 describe('tamanho da fonte (#160)', () => {
   afterEach(() => {
     setFontScale('md');
   });
 
-  it('guarda a escolha no aparelho e aplica no <html>', () => {
+  it('guarda a escolha no aparelho e multiplica o tamanho fluido da lib (#193)', () => {
     setFontScale('lg');
     expect(storedFontScale()).toBe('lg');
-    expect(document.documentElement.style.fontSize).toBe('112.5%');
+    expect(document.documentElement.style.fontSize).toBe('calc(var(--shy-text-md) * 1.1)');
     setFontScale('md');
     expect(storedFontScale()).toBe('md');
-    expect(document.documentElement.style.fontSize).toBe('');
+    expect(localStorage.getItem('tramaki.font-scale')).toBeNull();
+    expect(document.documentElement.style.fontSize).toBe('calc(var(--shy-text-md) * 0.9)');
+  });
+
+  it('as opções crescem em ordem: Pequena < Padrão < Grande < Muito grande', () => {
+    const factors = FONT_SCALES.map((scale) => scale.factor);
+    expect([...factors].sort((a, b) => a - b)).toEqual(factors);
   });
 
   it('valor desconhecido no localStorage volta ao padrão', () => {
     localStorage.setItem('tramaki.font-scale', 'gigante');
     expect(storedFontScale()).toBe('md');
     applyFontScale(storedFontScale());
-    expect(document.documentElement.style.fontSize).toBe('');
+    expect(document.documentElement.style.fontSize).toBe('calc(var(--shy-text-md) * 0.9)');
   });
 });
 

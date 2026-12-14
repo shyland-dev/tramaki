@@ -264,6 +264,127 @@
   cursor: not-allowed;
 }
 
+/* Cartão de link vivo (issue/PR do GitHub): bloco inteiro clicável, abre em outra aba. */
+.tramaki-document .tramaki-integration-link {
+  margin-top: var(--shy-space-3);
+  margin-bottom: var(--shy-space-3);
+}
+
+.tramaki-document .tramaki-integration-card {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-3);
+  padding-top: var(--shy-space-3);
+  padding-right: var(--shy-space-4);
+  padding-bottom: var(--shy-space-3);
+  padding-left: var(--shy-space-4);
+  border-top-width: var(--shy-border-width);
+  border-right-width: var(--shy-border-width);
+  border-bottom-width: var(--shy-border-width);
+  border-left-width: var(--shy-border-width);
+  border-top-style: solid;
+  border-right-style: solid;
+  border-bottom-style: solid;
+  border-left-style: solid;
+  border-top-color: var(--shy-color-border);
+  border-right-color: var(--shy-color-border);
+  border-bottom-color: var(--shy-color-border);
+  border-left-color: var(--shy-color-border);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  background-color: var(--shy-color-surface-sunken);
+  color: var(--shy-color-text);
+  text-decoration-line: none;
+}
+
+.tramaki-document .tramaki-integration-card:hover {
+  border-top-color: var(--shy-color-border-strong);
+  border-right-color: var(--shy-color-border-strong);
+  border-bottom-color: var(--shy-color-border-strong);
+  border-left-color: var(--shy-color-border-strong);
+}
+
+.tramaki-document .ProseMirror-selectednode > .tramaki-integration-card {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+}
+
+.tramaki-document .tramaki-integration-card__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: calc(var(--shy-responsive-unit) * 20);
+  height: calc(var(--shy-responsive-unit) * 20);
+}
+
+.tramaki-document .tramaki-integration-card__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.tramaki-document .tramaki-integration-card__text {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-width: 0;
+}
+
+.tramaki-document .tramaki-integration-card__title {
+  overflow-x: hidden;
+  overflow-y: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tramaki-document .tramaki-integration-card__meta {
+  color: var(--shy-color-text-muted);
+  font-size: var(--shy-text-sm);
+}
+
+.tramaki-document .tramaki-integration-card__state {
+  flex-shrink: 0;
+  padding-top: var(--shy-space-1);
+  padding-right: var(--shy-space-2);
+  padding-bottom: var(--shy-space-1);
+  padding-left: var(--shy-space-2);
+  border-start-start-radius: var(--shy-radius-sm);
+  border-start-end-radius: var(--shy-radius-sm);
+  border-end-start-radius: var(--shy-radius-sm);
+  border-end-end-radius: var(--shy-radius-sm);
+  font-size: var(--shy-text-xs);
+  font-weight: 600;
+}
+
+.tramaki-document .tramaki-integration-card__state.is-open {
+  background-color: var(--shy-color-success-soft);
+  color: var(--shy-color-on-success-soft);
+}
+
+.tramaki-document .tramaki-integration-card__state.is-progress {
+  background-color: var(--shy-color-warning-soft);
+  color: var(--shy-color-on-warning-soft);
+}
+
+.tramaki-document .tramaki-integration-card__state.is-merged {
+  background-color: var(--shy-color-info-soft);
+  color: var(--shy-color-on-info-soft);
+}
+
+.tramaki-document .tramaki-integration-card__state.is-closed {
+  background-color: var(--shy-color-danger-soft);
+  color: var(--shy-color-on-danger-soft);
+}
+
+.tramaki-document .tramaki-integration-card__state.is-draft {
+  background-color: var(--shy-color-surface);
+  color: var(--shy-color-text-muted);
+}
+
 /* Texto digitado depois de `[[` enquanto a lista de páginas está aberta. */
 .tramaki-document .suggestion {
   background-color: var(--shy-color-primary-soft);

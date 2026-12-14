@@ -1,17 +1,20 @@
+@let t = i18n.t().settings;
 <section class="shy-container page">
   <header class="intro">
-    <h1 class="shy-h2">Configurações</h1>
-    <p class="muted">Valem para você, em todos os workspaces.</p>
+    <h1 class="shy-h2">{{ t.title }}</h1>
+    <p class="muted">{{ t.intro }}</p>
   </header>
 
   <section class="block" aria-labelledby="settings-appearance">
-    <h2 id="settings-appearance" class="shy-h4"><shy-icon name="circle-half" /> Aparência</h2>
+    <h2 id="settings-appearance" class="shy-h4">
+      <shy-icon name="circle-half" /> {{ t.appearance }}
+    </h2>
     <div class="field">
-      <span class="field-label" id="settings-theme">Tema</span>
+      <span class="field-label" id="settings-theme">{{ t.theme }}</span>
       <app-theme-switch labels="always" />
     </div>
     <div class="field">
-      <span class="field-label" id="settings-font">Tamanho da fonte</span>
+      <span class="field-label" id="settings-font">{{ t.fontSize }}</span>
       <div class="choices" role="radiogroup" aria-labelledby="settings-font">
         @for (scale of fontScales; track scale.value) {
           <button
@@ -25,16 +28,37 @@
             (click)="chooseFontScale(scale.value)"
           >
             <span class="sample" [attr.data-scale]="scale.value" aria-hidden="true">Aa</span>
-            {{ scale.label }}
+            {{ t.fontScales[scale.value] }}
           </button>
         }
       </div>
-      <p class="shy-small muted">Tema e fonte ficam salvos neste aparelho.</p>
+    </div>
+    <div class="field">
+      <span class="field-label" id="settings-language">{{ t.language }}</span>
+      <div class="choices" role="radiogroup" aria-labelledby="settings-language">
+        @for (locale of locales; track locale) {
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            role="radio"
+            [variant]="i18n.locale() === locale ? 'soft' : 'ghost'"
+            [intent]="i18n.locale() === locale ? 'primary' : 'neutral'"
+            [attr.aria-checked]="i18n.locale() === locale"
+            [attr.lang]="locale"
+            (click)="chooseLocale(locale)"
+          >
+            <shy-icon slot="start" name="translate" />
+            {{ localeNames[locale] }}
+          </button>
+        }
+      </div>
+      <p class="shy-small muted">{{ t.deviceNote }}</p>
     </div>
   </section>
 
   <section class="block" aria-labelledby="settings-account">
-    <h2 id="settings-account" class="shy-h4"><shy-icon name="shield-check" /> Conta</h2>
+    <h2 id="settings-account" class="shy-h4"><shy-icon name="shield-check" /> {{ t.account }}</h2>
     @if (auth.user(); as user) {
       <p class="account">
         <strong>{{ user.name }}</strong>
@@ -45,8 +69,8 @@
       <shy-skeleton variant="text" />
     } @else if (hasPassword()) {
       <form class="password" (ngSubmit)="changePassword()">
-        <h3 class="shy-h6">Trocar a senha</h3>
-        <label class="shy-small" for="settings-current-password">Senha atual</label>
+        <h3 class="shy-h6">{{ t.changePassword }}</h3>
+        <label class="shy-small" for="settings-current-password">{{ t.currentPassword }}</label>
         <input
           shyInput
           id="settings-current-password"
@@ -55,9 +79,9 @@
           autocomplete="current-password"
           [(ngModel)]="currentPassword"
         />
-        <label class="shy-small" for="settings-new-password"
-          >Nova senha (mínimo {{ minPassword }} caracteres)</label
-        >
+        <label class="shy-small" for="settings-new-password">{{
+          t.newPassword(minPassword)
+        }}</label>
         <input
           shyInput
           id="settings-new-password"
@@ -67,7 +91,7 @@
           maxlength="128"
           [(ngModel)]="newPassword"
         />
-        <label class="shy-small" for="settings-confirm-password">Repita a nova senha</label>
+        <label class="shy-small" for="settings-confirm-password">{{ t.confirmPassword }}</label>
         <input
           shyInput
           id="settings-confirm-password"
@@ -83,27 +107,19 @@
         <div class="actions">
           <button shyButton type="submit" [loading]="savingPassword()">
             <shy-icon slot="start" name="check-lg" />
-            Trocar senha
+            {{ t.submitPassword }}
           </button>
         </div>
-        <p class="shy-small muted">
-          Ao trocar, as outras sessões (outros aparelhos e navegadores) saem e precisam entrar de
-          novo.
-        </p>
+        <p class="shy-small muted">{{ t.passwordNote }}</p>
       </form>
     } @else {
-      <p class="muted">
-        Você entra com GitHub, Google ou Microsoft, então esta conta não tem senha no Tramaki.
-      </p>
+      <p class="muted">{{ t.noPassword }}</p>
     }
   </section>
 
   <section class="block" aria-labelledby="settings-agents">
-    <h2 id="settings-agents" class="shy-h4"><shy-icon name="robot" /> Agentes de IA</h2>
-    <p class="muted">
-      Apps que você autorizou a usar o Tramaki pelo MCP. Para conectar um novo, abra a aba Agentes
-      de um workspace.
-    </p>
+    <h2 id="settings-agents" class="shy-h4"><shy-icon name="robot" /> {{ t.agents }}</h2>
+    <p class="muted">{{ t.agentsIntro }}</p>
     @if (apps.error(); as message) {
       <shy-alert intent="warning">{{ message }}</shy-alert>
     } @else if (apps.data(); as info) {
@@ -114,7 +130,7 @@
               <shy-icon name="robot" class="app-icon" />
               <span class="who">
                 <span class="name">{{ app.name }}</span>
-                <span class="muted shy-small">Conectado em {{ connectedAt(app) }}</span>
+                <span class="muted shy-small">{{ t.connectedAt(connectedAt(app)) }}</span>
               </span>
               <button
                 shyButton
@@ -122,29 +138,22 @@
                 size="sm"
                 variant="ghost"
                 intent="danger"
-                [attr.aria-label]="'Desconectar ' + app.name"
+                [attr.aria-label]="t.disconnectApp(app.name)"
                 (click)="apps.revoke(app)"
               >
                 <shy-icon slot="start" name="slash-circle" />
-                <span class="tramaki-wide-label">Desconectar</span>
+                <span class="tramaki-wide-label">{{ t.disconnect }}</span>
               </button>
             </li>
           }
         </ul>
       } @else {
-        <shy-empty-state icon="robot" heading="Nenhum app conectado">
-          Quando você autorizar um agente, ele aparece aqui.
+        <shy-empty-state icon="robot" [heading]="t.noApps">
+          {{ t.noAppsHint }}
         </shy-empty-state>
       }
     } @else {
       <shy-skeleton variant="text" />
     }
-  </section>
-
-  <section class="block soon" aria-labelledby="settings-soon">
-    <h2 id="settings-soon" class="shy-h4"><shy-icon name="hourglass-split" /> Em breve</h2>
-    <p class="muted">
-      Integrações com GitHub, Jira e Bitbucket e a escolha do idioma chegam numa próxima versão.
-    </p>
   </section>
 </section>

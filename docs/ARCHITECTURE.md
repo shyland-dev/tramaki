@@ -142,7 +142,7 @@ Ver o ADR 0009.
 - O agente lê e escreve Markdown (`fromMarkdown`/`toMarkdown`); `[[Título]]` liga páginas.
 - Escopos OAuth: `wiki:read`, `wiki:draft`, `promotion:request`. Não existe escopo nem tool para aprovar promoção ou editar a Produção.
 - Com sessão ao vivo aberta, o agente só lê. Toda escrita vira revisão `origin=mcp` com auditoria do ator `agent`.
-- **Apps conectados:** a aba Agentes do workspace mostra a URL do MCP, o passo a passo por cliente (`docs/mcp.md`) e os apps que a pessoa autorizou. Desconectar apaga o consentimento e os tokens; o `/mcp` exige consentimento vigente, então o corte vale na hora, mesmo com o JWT ainda dentro da validade.
+- **Apps conectados:** a aba Integrações do workspace (ADR 0019) mostra a URL do MCP, o passo a passo por cliente (`docs/mcp.md`) e os apps que a pessoa autorizou. Desconectar apaga o consentimento e os tokens; o `/mcp` exige consentimento vigente, então o corte vale na hora, mesmo com o JWT ainda dentro da validade.
 - **Exposição (cloud):** de fora, só `/mcp`, a descoberta OAuth e token/revoke/JWKS; a interface e a autorização ficam na LAN/VPN (ADR 0015). Rate limit por agente (`MCP_RATE_LIMIT`, 429) e log de cada pedido sem token nem conteúdo. Resources `tramaki://` ficam para depois.
 
 ## 6. Busca

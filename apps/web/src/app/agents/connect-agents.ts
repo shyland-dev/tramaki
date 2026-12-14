@@ -70,7 +70,7 @@ const SCOPE_LABELS: Record<string, string> = {
 };
 
 /**
- * Aba "Agentes": URL do MCP, passo a passo por cliente e os apps que a pessoa autorizou (com
+ * Agentes de IA, dentro da aba "Integrações" (ADR 0019): URL do MCP, passo a passo por cliente e os apps que a pessoa autorizou (com
  * revogação). Os apps são da pessoa, não do workspace: valem para todos os workspaces dela.
  */
 @Component({

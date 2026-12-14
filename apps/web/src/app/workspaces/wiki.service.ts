@@ -4,6 +4,9 @@ import type {
   CollabSession,
   StagingDraft,
   AuditEvent,
+  IntegrationPreview,
+  IntegrationProvider,
+  IntegrationStatus,
   PageCreate,
   PageImport,
   PageNode,
@@ -38,6 +41,28 @@ export interface StagingView {
 /** Cliente da API de spaces e páginas (/api/workspaces/:workspaceId/...). */
 @Injectable({ providedIn: 'root' })
 export class WikiService {
+  /** Integrações do workspace (ADR 0019). */
+  integrations(workspaceId: string): Promise<Result<IntegrationStatus[]>> {
+    return call(`${base(workspaceId)}/integrations`);
+  }
+
+  /** URL do provedor para instalar o app ou autorizar (com o `state` assinado pelo server). */
+  startIntegration(
+    workspaceId: string,
+    provider: IntegrationProvider,
+  ): Promise<Result<{ url: string }>> {
+    return call(`${base(workspaceId)}/integrations/${provider}/install`, 'POST', {});
+  }
+
+  /** Detalhes de uma issue/PR para o cartão de link vivo (cacheado no server). */
+  integrationPreview(workspaceId: string, url: string): Promise<Result<IntegrationPreview>> {
+    return call(`${base(workspaceId)}/integrations/preview?url=${encodeURIComponent(url)}`);
+  }
+
+  disconnectIntegration(workspaceId: string, provider: IntegrationProvider): Promise<Result<null>> {
+    return call(`${base(workspaceId)}/integrations/${provider}`, 'DELETE');
+  }
+
   listSpaces(workspaceId: string): Promise<Result<Space[]>> {
     return call(`${base(workspaceId)}/spaces`);
   }

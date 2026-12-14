@@ -125,10 +125,15 @@ export const lazyRoutes: Routes = [
                 title: 'Pedido de aprovação · Tramaki',
               },
               {
-                path: 'agents',
-                loadComponent: () => import('./agents/connect-agents').then((m) => m.ConnectAgents),
-                title: 'Agentes de IA · Tramaki',
+                // Integrações e agentes de IA (ADR 0019); /agents continua valendo.
+                path: 'integrations',
+                loadComponent: () =>
+                  import('./integrations/workspace-integrations').then(
+                    (m) => m.WorkspaceIntegrations,
+                  ),
+                title: 'Integrações · Tramaki',
               },
+              { path: 'agents', redirectTo: 'integrations' },
               {
                 path: 'members',
                 loadComponent: () => import('./workspaces/members').then((m) => m.Members),

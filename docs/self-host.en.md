@@ -161,6 +161,40 @@ https://wiki.company.com/api/auth/callback/microsoft
 
 Each button only shows up when both id and secret are set.
 
+### GitHub integration
+
+It turns issue and PR links into cards with title and state (ADR 0019). Each server uses its own GitHub App:
+
+1. On GitHub, go to **Settings → Developer settings → GitHub Apps → New GitHub App** (on your account or organization).
+2. **Callback URL** and **Setup URL**: `https://wiki.company.com/api/integrations/github/setup`. Check **Request user authorization (OAuth) during installation**: Tramaki uses it to confirm that whoever installed the app has access to the installation.
+3. Uncheck **Webhook → Active** (Tramaki does not use webhooks).
+4. **Repository permissions**, all read-only: **Issues**, **Pull requests** and **Metadata**.
+5. Create the app, generate a **client secret** and a **private key** (.pem), and fill `.env`: `GITHUB_APP_ID` (App ID), `GITHUB_APP_SLUG` (the name in `github.com/apps/<slug>`), `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_PRIVATE_KEY` (the .pem contents; on a single line, replace line breaks with `\n`).
+
+Then a workspace admin connects it in the **Integrations** tab. Without the five variables, the integration does not show up.
+
+### Jira integration
+
+Jira Cloud issue links (`<site>.atlassian.net/browse/KEY-12`) become cards with summary, status and assignee (ADR 0019). Each server uses its own Atlassian OAuth app:
+
+1. At [developer.atlassian.com/console/myapps](https://developer.atlassian.com/console/myapps/), create an **OAuth 2.0 integration** app.
+2. Under **Permissions → Jira API**, add the **read:jira-work** scope (read-only).
+3. Under **Authorization → OAuth 2.0 (3LO)**, set the **Callback URL** to `https://wiki.company.com/api/integrations/jira/callback`.
+4. Under **Settings**, copy the **Client ID** and **Secret** to `JIRA_CLIENT_ID` and `JIRA_CLIENT_SECRET` in `.env`.
+
+Then a workspace admin connects it in the **Integrations** tab and picks the site on the Atlassian screen. Tramaki reads issues with that account's access and stores the refresh token encrypted, with a key derived from `BETTER_AUTH_SECRET`; if you change that secret, reconnect Jira. Issues from other sites stay as plain links.
+
+### Bitbucket integration
+
+Bitbucket Cloud PR links (`bitbucket.org/<workspace>/<repo>/pull-requests/12`) become cards with title, state and author (ADR 0019). Each server uses its own OAuth consumer:
+
+1. On Bitbucket, go to **Workspace settings → OAuth consumers → Add consumer**.
+2. **Callback URL**: `https://wiki.company.com/api/integrations/bitbucket/callback`.
+3. **Permissions**: **Pull requests → Read** (which includes repository read).
+4. Save it and copy the **Key** and **Secret** to `BITBUCKET_CLIENT_ID` and `BITBUCKET_CLIENT_SECRET` in `.env`.
+
+Then a workspace admin connects it in the **Integrations** tab. Tramaki reads PRs with the access of the account that authorized it and stores the refresh token encrypted, like Jira.
+
 ### Email (SMTP)
 
 With `SMTP_HOST` and `SMTP_FROM` (plus user and password if your server needs them), Tramaki sends invitations, email confirmation and password resets. Without SMTP everything works, but there is no email confirmation or "forgot password".

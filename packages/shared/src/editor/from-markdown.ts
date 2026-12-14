@@ -1,5 +1,6 @@
 import type { JSONContent } from '@tiptap/core';
 import { MarkdownManager } from '@tiptap/markdown';
+import { parseIntegrationUrl } from '../integration.ts';
 import { parseDocument } from './document.ts';
 import { editorExtensions } from './extensions.ts';
 
@@ -23,6 +24,7 @@ export function fromMarkdown(
   manager ??= new MarkdownManager({ extensions: editorExtensions });
   const parsed = manager.parse(markdown) as JSONContent;
   const doc = normalize(parsed, resolvePage);
+  doc.content = (doc.content ?? []).map(integrationLink);
   if (!doc.content?.length) doc.content = [{ type: 'paragraph' }];
   return parseDocument(doc);
 }
@@ -33,6 +35,16 @@ function normalize(node: JSONContent, resolvePage: (title: string) => string | n
   );
   if (BLOCK_CONTAINERS.has(node.type ?? '')) content = wrapInline(content);
   return { ...node, content };
+}
+
+/**
+ * Parágrafo do topo com só a URL de uma issue ou PR vira link vivo (ADR 0019), como ao colar no
+ * editor: é o mesmo formato do `toMarkdown`, então o vaivém com agentes não perde o cartão.
+ */
+function integrationLink(node: JSONContent): JSONContent {
+  const only = node.type === 'paragraph' && node.content?.length === 1 ? node.content[0] : null;
+  const parsed = only?.type === 'text' && only.text ? parseIntegrationUrl(only.text) : null;
+  return parsed ? { type: 'integrationLink', attrs: { url: parsed.url } } : node;
 }
 
 /** Sequências de nós inline num contêiner de blocos viram um parágrafo; parágrafos vazios saem. */

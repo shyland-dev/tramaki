@@ -7,6 +7,9 @@ import { createAuth } from '../auth/auth.js';
 import { authConfig } from '../auth/auth-config.js';
 import { mountOAuthDiscovery } from '../auth/oauth-discovery.js';
 import { loadEnv } from '../config.js';
+import type { GitHubApp } from '../integrations/github-app.js';
+import type { Bitbucket } from '../integrations/bitbucket.js';
+import type { Jira } from '../integrations/jira.js';
 
 export const ORIGIN = 'http://localhost';
 /** Segredo do collab nos testes (a rota interna de fechar sessão é testada com ele). */
@@ -38,7 +41,14 @@ export const uniqueEmail = (prefix = 'user') =>
 
 // Sobe o server inteiro numa porta livre, com o Postgres de DATABASE_URL.
 // As migrations são aplicadas uma vez no globalSetup (src/testing/global-setup.ts).
-export async function createTestApp(options: { mcpRateLimit?: number } = {}): Promise<TestApp> {
+export async function createTestApp(
+  options: {
+    mcpRateLimit?: number;
+    githubApp?: GitHubApp;
+    jira?: Jira;
+    bitbucket?: Bitbucket;
+  } = {},
+): Promise<TestApp> {
   const env = loadEnv({
     ...process.env,
     BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
@@ -56,6 +66,10 @@ export async function createTestApp(options: { mcpRateLimit?: number } = {}): Pr
       mcpRateLimit: options.mcpRateLimit ?? env.MCP_RATE_LIMIT,
       // Testes nunca saem para a internet.
       updates: { version: 'dev', check: false },
+      githubApp: options.githubApp ?? null,
+      jira: options.jira ?? null,
+      bitbucket: options.bitbucket ?? null,
+      integrationSecret: env.BETTER_AUTH_SECRET,
     }),
     {
       bodyParser: false,
