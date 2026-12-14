@@ -6,11 +6,12 @@
  */
 export type FontScale = 'sm' | 'md' | 'lg' | 'xl';
 
-export const FONT_SCALES: { value: FontScale; label: string; percent: string }[] = [
-  { value: 'sm', label: 'Pequena', percent: '90%' },
-  { value: 'md', label: 'Padrão', percent: '100%' },
-  { value: 'lg', label: 'Grande', percent: '112.5%' },
-  { value: 'xl', label: 'Muito grande', percent: '125%' },
+/** Os nomes de cada tamanho ficam nos dicionários (`settings.fontScales`, ADR 0020). */
+export const FONT_SCALES: { value: FontScale; percent: string }[] = [
+  { value: 'sm', percent: '90%' },
+  { value: 'md', percent: '100%' },
+  { value: 'lg', percent: '112.5%' },
+  { value: 'xl', percent: '125%' },
 ];
 
 const STORAGE_KEY = 'tramaki.font-scale';
