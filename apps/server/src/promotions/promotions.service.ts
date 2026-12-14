@@ -26,7 +26,7 @@ import { WikiService } from '../pages/wiki.service.js';
 import { RevisionsService } from '../revisions/revisions.service.js';
 import { SessionsService } from '../sessions/sessions.service.js';
 
-const { promotionRequest, productionHead, revision, page, user } = schema;
+const { promotionRequest, productionHead, revision, page, space, user } = schema;
 
 type PromotionRow = typeof promotionRequest.$inferSelect & { pageTitle: string };
 
@@ -97,13 +97,21 @@ export class PromotionsService {
     const rows = await this.db
       .select({
         pageId: productionHead.pageId,
+        title: page.title,
+        slug: page.slug,
+        spaceId: space.id,
+        spaceName: space.name,
         revisionNumber: revision.number,
         publishedAt: productionHead.updatedAt,
+        approvedByName: promotionRequest.decidedByName,
       })
       .from(productionHead)
       .innerJoin(revision, eq(revision.id, productionHead.revisionId))
       .innerJoin(page, eq(page.id, productionHead.pageId))
-      .where(and(eq(productionHead.workspaceId, workspaceId), isNull(page.deletedAt)));
+      .innerJoin(space, eq(space.id, page.spaceId))
+      .leftJoin(promotionRequest, eq(promotionRequest.id, productionHead.promotionId))
+      .where(and(eq(productionHead.workspaceId, workspaceId), isNull(page.deletedAt)))
+      .orderBy(space.name, page.title);
     return rows.map((row) => ({ ...row, publishedAt: row.publishedAt.toISOString() }));
   }
 

@@ -292,6 +292,11 @@ describe.skipIf(!hasDatabase)('promoção Staging → Produção (integração)'
     expect((await json<ProductionView>(updated)).revision?.number).toBe(2);
 
     const pages = await json<PublishedPage[]>(await get('/production', viewer));
-    expect(pages.find((item) => item.pageId === pageId)?.revisionNumber).toBe(2);
+    const listed = pages.find((item) => item.pageId === pageId);
+    expect(listed?.revisionNumber).toBe(2);
+    // A aba Produção mostra título, space e quem aprovou sem outra chamada.
+    expect(listed?.title).toBeTruthy();
+    expect(listed?.spaceName).toBeTruthy();
+    expect(listed?.approvedByName).toBeTruthy();
   });
 });

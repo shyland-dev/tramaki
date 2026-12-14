@@ -80,10 +80,17 @@ export interface ProductionView {
 }
 
 /** Páginas publicadas do workspace (para marcar na árvore). */
+/** Página na Produção: alimenta a aba Produção e o selo da árvore de páginas. */
 export interface PublishedPage {
   pageId: string;
+  title: string;
+  slug: string;
+  spaceId: string;
+  spaceName: string;
   revisionNumber: number;
   publishedAt: string;
+  /** Quem aprovou a publicação (null em dados antigos sem o nome guardado). */
+  approvedByName: string | null;
 }
 
 export type PromotionErrorCode =

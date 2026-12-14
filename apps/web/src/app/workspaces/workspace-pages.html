@@ -67,6 +67,14 @@
     </nav>
 
     <section class="pages" aria-live="polite">
+      <!-- A árvore é o Staging; a versão oficial tem aba própria (#134). -->
+      <p class="stage-note shy-small">
+        <span class="stage-chip"><shy-icon name="pencil-square" /> Staging</span>
+        <span>Rascunhos e páginas em edição.</span>
+        <a class="to-production" [routerLink]="['/w', current.detail()?.slug, 'production']"
+          ><shy-icon name="patch-check-fill" /> Ver a Produção</a
+        >
+      </p>
       @if (selected(); as space) {
         <h2 class="shy-h4 space-title">{{ space.name }}</h2>
         @if (space.description) {

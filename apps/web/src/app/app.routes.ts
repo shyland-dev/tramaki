@@ -62,6 +62,12 @@ export const routes: Routes = [
             title: 'Página · Tramaki',
           },
           {
+            path: 'production',
+            loadComponent: () =>
+              import('./production/workspace-production').then((m) => m.WorkspaceProduction),
+            title: 'Produção · Tramaki',
+          },
+          {
             path: 'p/:pageId/prod',
             loadComponent: () =>
               import('./production/page-production').then((m) => m.PageProduction),
