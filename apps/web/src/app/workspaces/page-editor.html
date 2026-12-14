@@ -54,6 +54,7 @@
       <shy-icon slot="start" name="clock-history" />
       <span class="tramaki-wide-label">Atividade</span>
     </button>
+    <app-page-export [title]="pg.title" [fileName]="pg.slug" [markdown]="currentMarkdown" />
     @if (canRequest()) {
       <button
         shyButton

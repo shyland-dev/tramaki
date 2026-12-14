@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   AlertComponent,
@@ -14,6 +22,7 @@ import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
 import { DocumentView } from './document-view';
 import { PageViews } from './page-views';
+import { PageExport } from '../workspaces/page-export';
 
 // /w/:slug/p/:pageId/prod: a versão oficial da página, só para leitura. Muda só quando um revisor
 // aprova um pedido de publicação (regra 1).
@@ -23,6 +32,7 @@ import { PageViews } from './page-views';
     RouterLink,
     DocumentView,
     PageViews,
+    PageExport,
     AlertComponent,
     ButtonComponent,
     EmptyStateComponent,
@@ -41,6 +51,13 @@ import { PageViews } from './page-views';
           [pageId]="pageId()"
           active="production"
         />
+        @if (item.revision) {
+          <app-page-export
+            [title]="item.page.title"
+            [fileName]="item.page.slug"
+            [markdown]="productionMarkdown()"
+          />
+        }
       </header>
 
       @if (item.revision; as revision) {
@@ -196,6 +213,11 @@ export class PageProduction {
   readonly pageId = input.required<string>();
 
   protected readonly view = signal<ProductionView | null>(null);
+  /** Markdown da versão oficial (exportar .md, #128). */
+  protected readonly productionMarkdown = computed(() => {
+    const markdown = this.view()?.revision?.contentMd ?? '';
+    return () => markdown;
+  });
   protected readonly pages = signal<PageNode[]>([]);
   protected readonly error = signal<string | null>(null);
 
