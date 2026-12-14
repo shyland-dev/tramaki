@@ -26,3 +26,6 @@ coverage/
 # resultados do Playwright (e2e)
 test-results/
 playwright-report/
+
+# Backups do banco feitos pelo scripts/self-host-tunnel.sh
+backups/

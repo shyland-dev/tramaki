@@ -23,7 +23,9 @@ O script:
 - prende a porta a esta máquina (`WEB_BIND=127.0.0.1`): o acesso de fora entra só pelo tunnel;
 - grava a URL do tunnel em `PUBLIC_URL`, condição para o login e o MCP funcionarem.
 
-Outros comandos: `status` (containers e endereço), `url` (só o endereço), `stop` (para tudo e mantém os dados) e `--yes` (sem perguntas). Depois da primeira vez, `docker compose ps`, `logs` e `down` já incluem o tunnel, sem precisar de `-f`.
+Rodando de novo com o app no ar, o script mostra a versão e o endereço atuais e oferece um menu: **atualizar** para outra versão, **acertar o endereço**, **desligar** ou ver o status. Antes de atualizar, ele oferece um backup do banco (`backups/tramaki-<data>.dump`, fora do Git; para restaurar, veja [Restaurar](#restaurar)) e, num clone Git sem mudanças locais, leva os arquivos do repo para a tag da versão escolhida.
+
+Outros comandos: `update` (vai direto à atualização), `status` (containers e endereço), `url` (só o endereço), `stop` (para tudo e mantém os dados) e `--yes` (sem perguntas; com o app no ar, só acerta o endereço). Depois da primeira vez, `docker compose ps`, `logs` e `down` já incluem o tunnel, sem precisar de `-f`.
 
 Limitações deste modo:
 
