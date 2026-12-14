@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bootstrap do staging do Tramaki no Raspberry Pi (issue #42), no modelo do home-dashboard. Idempotente: pode rodar de novo sem efeito colateral.
+# Bootstrap do staging do Tramaki no Raspberry Pi (issue #42). Idempotente: pode rodar de novo sem efeito colateral.
 # Roda como root (sudo), a partir de um clone do repo. Nunca imprime senhas nem tokens.
 #
 # Uso:

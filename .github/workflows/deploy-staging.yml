@@ -1,4 +1,4 @@
-# Deploy do staging no Raspberry Pi (issue #42), no modelo do pequenino e do home-dashboard:
+# Deploy do staging no Raspberry Pi (issue #42):
 #   1. imagens linux/arm64 construídas aqui (runners do GitHub) e publicadas no GHCR só com a tag do SHA;
 #   2. o runner self-hosted do Pi (label pi-tramaki-staging, conta sem sudo) só faz pull e up (infra/deploy.sh);
 #   3. smoke pelos domínios, de fora da LAN/VPN e com HTTPS válido: a landing (staging.tramaki.com) responde 200
