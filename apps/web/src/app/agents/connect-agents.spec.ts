@@ -85,7 +85,7 @@ describe('ConnectAgents', () => {
     expect(el.querySelector('.app .name')?.textContent).toBe('Claude Code');
     expect(
       Array.from(el.querySelectorAll('.app shy-badge')).map((badge) => badge.textContent?.trim()),
-    ).toEqual(['Ler', 'Escrever no Staging']);
+    ).toEqual(['Ler', 'Escrever rascunhos']);
 
     const button = el.querySelector('.app button') ?? undefined;
     confirm.mockResolvedValueOnce(false);

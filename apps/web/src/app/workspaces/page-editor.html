@@ -29,16 +29,16 @@
         @if (promotion(); as request) {
           <shy-icon name="hourglass-split" />
           <a [routerLink]="['/w', current.detail()?.slug, 'publish', request.id]">
-            Revisão #{{ request.revision.number }} aguardando aprovação para a Produção
+            Revisão #{{ request.revision.number }} aguardando aprovação
           </a>
         } @else if (production(); as published) {
           <shy-icon name="globe2" />
           <a [routerLink]="['/w', current.detail()?.slug, 'p', pg.id, 'prod']">
-            Na Produção: revisão #{{ published.number }}
+            Publicada: revisão #{{ published.number }}
           </a>
         } @else {
           <shy-icon name="globe2" />
-          <span>Ainda não publicada na Produção</span>
+          <span>Ainda não publicada</span>
         }
       </p>
     </div>
@@ -60,11 +60,11 @@
         shyButton
         type="button"
         class="tramaki-compact"
-        shyTooltip="Pede a um revisor que aprove este rascunho como versão oficial (Produção)"
+        shyTooltip="Pede a um revisor que aprove e publique este rascunho"
         (click)="openPublish()"
       >
         <shy-icon slot="start" name="send-check" />
-        <span class="tramaki-wide-label">Enviar para produção</span>
+        <span class="tramaki-wide-label">Enviar para aprovação</span>
       </button>
     }
     @if (!canWrite()) {
@@ -253,15 +253,15 @@
 
 <ng-template #publishDialog let-ref="overlayRef">
   <shy-dialog
-    heading="Enviar para produção"
+    heading="Enviar para aprovação"
     size="lg"
     closeLabel="Fechar"
     (dismissed)="ref.close()"
   >
     <form id="publish-form" class="page-editor-link-form" (ngSubmit)="requestPromotion()">
       <p class="shy-small publish-help">
-        O rascunho atual vira uma revisão e fica aguardando um revisor ler e aprovar. A Produção só
-        muda depois da aprovação.
+        O rascunho atual vira uma revisão e fica aguardando um revisor ler e aprovar. A versão
+        publicada só muda depois da aprovação.
       </p>
       @if (promotion(); as request) {
         <shy-alert intent="info">

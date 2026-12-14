@@ -16,7 +16,7 @@ import { ThemeSwitch } from '../brand/theme-switch';
         <p class="tagline">Rascunhe junto. Publique com revisão.</p>
         <ul class="features">
           <li><shy-icon name="people" /> Edição colaborativa em tempo real</li>
-          <li><shy-icon name="shield-check" /> Produção só muda com aprovação</li>
+          <li><shy-icon name="shield-check" /> Só é publicado o que alguém aprova</li>
           <li><shy-icon name="robot" /> Agentes de IA escrevem no rascunho</li>
         </ul>
       </div>

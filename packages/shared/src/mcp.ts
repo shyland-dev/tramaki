@@ -3,9 +3,9 @@ import { z } from 'zod';
 // Scopes que clientes MCP (agentes de IA) podem pedir (ARCHITECTURE, seção 5). Regra 3: não
 // existe scope para aprovar promoção nem para editar a Produção.
 export const MCP_SCOPES = {
-  'wiki:read': 'Ler páginas do Staging e da Produção, o mapa e a busca dos seus workspaces',
-  'wiki:draft': 'Criar e editar rascunhos no Staging',
-  'promotion:request': 'Pedir a publicação de um rascunho na Produção (uma pessoa revisa)',
+  'wiki:read': 'Ler rascunhos e páginas publicadas, o mapa e a busca dos seus workspaces',
+  'wiki:draft': 'Criar e editar rascunhos',
+  'promotion:request': 'Enviar rascunhos para aprovação (uma pessoa revisa antes de publicar)',
 } as const;
 
 export type McpScope = keyof typeof MCP_SCOPES;

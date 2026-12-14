@@ -65,8 +65,8 @@ export const CLIENT_GUIDES: ClientGuide[] = [
 
 const SCOPE_LABELS: Record<string, string> = {
   'wiki:read': 'Ler',
-  'wiki:draft': 'Escrever no Staging',
-  'promotion:request': 'Pedir publicação',
+  'wiki:draft': 'Escrever rascunhos',
+  'promotion:request': 'Enviar para aprovação',
 };
 
 /**

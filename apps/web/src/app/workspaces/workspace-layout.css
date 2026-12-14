@@ -241,24 +241,3 @@
     margin-block-end: var(--shy-space-4);
   }
 }
-
-/* "Publicações" vira "Publicar" só no celular; o leitor de tela sempre lê o nome inteiro. */
-.tab-short {
-  display: none;
-}
-
-@media (max-aspect-ratio: 3/5) {
-  .tab-full {
-    position: absolute;
-    inline-size: calc(var(--shy-responsive-unit) * 0.5);
-    block-size: calc(var(--shy-responsive-unit) * 0.5);
-    overflow-x: hidden;
-    overflow-y: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .tab-short {
-    display: inline;
-  }
-}

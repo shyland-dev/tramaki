@@ -31,9 +31,9 @@ type Filter = 'open' | 'all';
   template: `
     <p class="intro">
       @if (current.can('promotion:approve')) {
-        Pedidos para publicar páginas na Produção. Leia o que mudou e aprove ou recuse.
+        Pedidos para publicar páginas. Leia o que mudou e aprove ou recuse.
       } @else {
-        Pedidos para publicar páginas na Produção. Um revisor lê o que mudou e aprova.
+        Pedidos para publicar páginas. Um revisor lê o que mudou e aprova.
       }
     </p>
     <div class="filters" role="group" aria-label="Filtrar pedidos">
@@ -82,10 +82,9 @@ type Filter = 'open' | 'all';
       } @else {
         <shy-empty-state icon="send-check" heading="Nenhum pedido aqui">
           @if (filter() === 'open') {
-            Nada aguardando revisão. Na página, use "Enviar para produção" para pedir uma
-            publicação.
+            Nada aguardando revisão. Na página, use "Enviar para aprovação" para pedir uma.
           } @else {
-            Nenhuma página foi enviada para a Produção ainda.
+            Nenhuma página foi enviada para aprovação ainda.
           }
         </shy-empty-state>
       }

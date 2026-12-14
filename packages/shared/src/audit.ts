@@ -132,9 +132,9 @@ export function describeAudit(event: Pick<AuditEvent, 'action' | 'target' | 'dat
       return `salvou o rascunho de ${label} ao encerrar a sessão ao vivo${by}`;
     }
     case 'promotion.requested':
-      return `pediu para publicar a revisão #${String(data['number'])} de ${label} na Produção`;
+      return `pediu para publicar a revisão #${String(data['number'])} de ${label}`;
     case 'promotion.approved':
-      return `aprovou e publicou a revisão #${String(data['number'])} de ${label} na Produção`;
+      return `aprovou e publicou a revisão #${String(data['number'])} de ${label}`;
     case 'promotion.rejected':
       return `recusou publicar a revisão #${String(data['number'])} de ${label}`;
     case 'promotion.cancelled':

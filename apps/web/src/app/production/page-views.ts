@@ -7,14 +7,14 @@ export type PageViewKind = 'staging' | 'production' | 'history';
 const VIEWS: { kind: PageViewKind; label: string; hint: string; icon: string; path: string[] }[] = [
   {
     kind: 'staging',
-    label: 'Staging (rascunho)',
+    label: 'Rascunho',
     hint: 'Rascunho editável, ao vivo com a equipe',
     icon: 'pencil-square',
     path: [],
   },
   {
     kind: 'production',
-    label: 'Produção (oficial)',
+    label: 'Publicado',
     hint: 'Versão oficial, revisada e aprovada (só leitura)',
     icon: 'globe2',
     path: ['prod'],

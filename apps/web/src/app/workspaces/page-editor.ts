@@ -447,7 +447,7 @@ export class PageEditor {
   protected openPublish(): void {
     this.promotionMessage = '';
     this.publishRef = this.dialogs.open(this.publishDialog(), {
-      ariaLabel: 'Enviar para produção',
+      ariaLabel: 'Enviar para aprovação',
     });
   }
 
