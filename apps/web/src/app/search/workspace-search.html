@@ -1,0 +1,88 @@
+<div class="toolbar">
+  <label class="shy-sr-only" for="workspace-search">Buscar no workspace</label>
+  <input
+    shyInput
+    id="workspace-search"
+    type="search"
+    class="field"
+    placeholder="Buscar por título ou conteúdo"
+    autocomplete="off"
+    [ngModel]="text()"
+    (ngModelChange)="type($event)"
+  />
+  <div class="stages" role="group" aria-label="Camada da busca">
+    <button
+      shyButton
+      type="button"
+      size="sm"
+      [variant]="layer() === 'staging' ? 'soft' : 'ghost'"
+      [attr.aria-pressed]="layer() === 'staging'"
+      aria-label="Buscar no Staging"
+      shyTooltip="Buscar no rascunho atual das páginas"
+      (click)="setStage('staging')"
+    >
+      <shy-icon slot="start" name="pencil-square" />
+      <span class="tramaki-wide-label">Staging</span>
+    </button>
+    <button
+      shyButton
+      type="button"
+      size="sm"
+      [variant]="layer() === 'production' ? 'soft' : 'ghost'"
+      [attr.aria-pressed]="layer() === 'production'"
+      aria-label="Buscar na Produção"
+      shyTooltip="Buscar só no que já foi aprovado e publicado"
+      (click)="setStage('production')"
+    >
+      <shy-icon slot="start" name="patch-check-fill" />
+      <span class="tramaki-wide-label">Produção</span>
+    </button>
+  </div>
+</div>
+
+@if (error(); as message) {
+  <shy-alert intent="danger">{{ message }}</shy-alert>
+} @else if (loading() && !hits()) {
+  <shy-skeleton variant="text" />
+  <shy-skeleton variant="text" />
+} @else if (hits(); as found) {
+  <p class="muted shy-small" aria-live="polite">
+    {{ found.length }} {{ found.length === 1 ? 'página encontrada' : 'páginas encontradas' }}
+    {{ layer() === 'production' ? 'na Produção' : 'no Staging' }}
+  </p>
+  @if (found.length) {
+    <ul class="results">
+      @for (hit of found; track hit.pageId) {
+        <li>
+          <article class="card">
+            <header class="card-header">
+              <a class="card-title tramaki-touch" [routerLink]="link(hit)">{{ hit.title }}</a>
+              @if (layer() === 'production') {
+                <shy-badge intent="success" size="sm">Produção</shy-badge>
+              }
+            </header>
+            @if (hit.snippet) {
+              <p class="snippet">
+                @for (part of parts(hit.snippet); track $index) {
+                  @if (part.match) {
+                    <mark>{{ part.text }}</mark>
+                  } @else {
+                    {{ part.text }}
+                  }
+                }
+              </p>
+            }
+          </article>
+        </li>
+      }
+    </ul>
+  } @else {
+    <shy-empty-state icon="search" heading="Nada encontrado">
+      Tente outras palavras{{ layer() === 'staging' ? ' ou busque na Produção' : '' }}.
+    </shy-empty-state>
+  }
+} @else {
+  <p class="muted shy-small">
+    Digite ao menos 2 letras. A busca ignora acentos e acha pelo começo da palavra.
+  </p>
+}

@@ -73,6 +73,11 @@ export const routes: Routes = [
             title: 'Histórico · Tramaki',
           },
           {
+            path: 'search',
+            loadComponent: () => import('./search/workspace-search').then((m) => m.WorkspaceSearch),
+            title: 'Busca · Tramaki',
+          },
+          {
             path: 'map',
             loadComponent: () => import('./map/workspace-map').then((m) => m.WorkspaceMap),
             title: 'Mapa · Tramaki',
