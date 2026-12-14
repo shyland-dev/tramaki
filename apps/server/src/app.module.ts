@@ -10,6 +10,8 @@ import { AuthConfigController } from './auth/auth-config.controller.js';
 import { MeController } from './auth/me.controller.js';
 import { DB } from './db/db.token.js';
 import { HealthController } from './health/health.controller.js';
+import { ConnectedAppsController } from './mcp/connected-apps.controller.js';
+import { ConnectedAppsService } from './mcp/connected-apps.service.js';
 import { McpController } from './mcp/mcp.controller.js';
 import { McpService } from './mcp/mcp.service.js';
 import { AUTH } from './mcp/mcp.token.js';
@@ -18,6 +20,8 @@ import { WikiService } from './pages/wiki.service.js';
 import { ProductionController } from './promotions/production.controller.js';
 import { PromotionsController } from './promotions/promotions.controller.js';
 import { PromotionsService } from './promotions/promotions.service.js';
+import { SearchController } from './search/search.controller.js';
+import { SearchService } from './search/search.service.js';
 import { RevisionsController } from './revisions/revisions.controller.js';
 import { RevisionsService } from './revisions/revisions.service.js';
 import { COLLAB_SECRET } from './sessions/collab-secret.js';
@@ -60,6 +64,8 @@ export class AppModule {
         ProductionController,
         WorkspaceIndexController,
         McpController,
+        ConnectedAppsController,
+        SearchController,
       ],
       providers: [
         { provide: AUTH_CONFIG, useValue: authConfig },
@@ -74,6 +80,8 @@ export class AppModule {
         PromotionsService,
         WorkspaceIndexService,
         McpService,
+        ConnectedAppsService,
+        SearchService,
       ],
     };
   }

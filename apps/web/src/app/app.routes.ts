@@ -73,6 +73,11 @@ export const routes: Routes = [
             title: 'Histórico · Tramaki',
           },
           {
+            path: 'search',
+            loadComponent: () => import('./search/workspace-search').then((m) => m.WorkspaceSearch),
+            title: 'Busca · Tramaki',
+          },
+          {
             path: 'map',
             loadComponent: () => import('./map/workspace-map').then((m) => m.WorkspaceMap),
             title: 'Mapa · Tramaki',
@@ -93,6 +98,11 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./promotions/promotion-detail').then((m) => m.PromotionDetail),
             title: 'Pedido de publicação · Tramaki',
+          },
+          {
+            path: 'agents',
+            loadComponent: () => import('./agents/connect-agents').then((m) => m.ConnectAgents),
+            title: 'Agentes de IA · Tramaki',
           },
           {
             path: 'members',

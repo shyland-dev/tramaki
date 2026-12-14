@@ -23,6 +23,7 @@ describe('tools do MCP', () => {
       'list_revisions',
       'list_workspaces',
       'read_page',
+      'search_pages',
     ]);
     expect(toolsFor(['wiki:draft'])).toEqual(['create_page', 'update_page']);
     expect(toolsFor(['promotion:request'])).toEqual(['request_publication']);
@@ -38,6 +39,7 @@ describe('tools do MCP', () => {
       'list_workspaces',
       'read_page',
       'request_publication',
+      'search_pages',
       'update_page',
     ]);
     for (const name of all)

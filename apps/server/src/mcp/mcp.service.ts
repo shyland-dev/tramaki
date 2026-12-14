@@ -9,9 +9,11 @@ import { DB } from '../db/db.token.js';
 import { WikiService } from '../pages/wiki.service.js';
 import { PromotionsService } from '../promotions/promotions.service.js';
 import { RevisionsService } from '../revisions/revisions.service.js';
+import { SearchService } from '../search/search.service.js';
 import { SessionsService } from '../sessions/sessions.service.js';
 import { WorkspaceIndexService } from '../workspace-index/workspace-index.service.js';
 import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
+import { ConnectedAppsService, hostOf } from './connected-apps.service.js';
 import { type Agent, registerTools, type ToolServices } from './mcp-tools.js';
 import { AUTH } from './mcp.token.js';
 
@@ -40,26 +42,31 @@ export class McpService implements OnApplicationShutdown {
     promotions: PromotionsService,
     index: WorkspaceIndexService,
     audit: AuditService,
+    search: SearchService,
+    private readonly apps: ConnectedAppsService,
   ) {
     const publicUrl = String(auth.options.baseURL);
     this.resource = mcpResource({ PUBLIC_URL: publicUrl });
     this.origin = new URL(publicUrl).origin;
-    this.services = { db, access, wiki, revisions, sessions, promotions, index, audit };
+    this.services = { db, access, wiki, revisions, sessions, promotions, index, audit, search };
     // Modo `auto`: resposta JSON, ou SSE só se uma tool mandar mensagens antes do resultado.
     this.handler = createMcpHandler((ctx) => this.server(ctx.authInfo?.extra?.['agent'] as Agent));
     this.protectedFetch = requireMcpAuth(
       auth,
-      async (request, claims) =>
-        this.handler.fetch(request, {
+      async (request, claims) => {
+        const userId = String(claims.sub);
+        const clientId = String(claims['azp']);
+        // O JWT vale até expirar; o consentimento é o que a pessoa revoga na tela de agentes.
+        if (!(await this.apps.isConnected(userId, clientId))) return this.revoked();
+        return this.handler.fetch(request, {
           authInfo: {
             token: '',
-            clientId: String(claims['azp']),
+            clientId,
             scopes: scopesOf(claims['scope']),
-            extra: {
-              agent: await this.agent(String(claims.sub), String(claims['azp']), claims['scope']),
-            },
+            extra: { agent: await this.agent(userId, clientId, claims['scope']) },
           },
-        }),
+        });
+      },
       { resource: this.resource, challengeScopes: Object.keys(MCP_SCOPES) },
     );
   }
@@ -70,6 +77,20 @@ export class McpService implements OnApplicationShutdown {
 
   async onApplicationShutdown(): Promise<void> {
     await this.handler.close();
+  }
+
+  /** 401 de token revogado: o cliente refaz o OAuth (e a pessoa consente de novo). */
+  private revoked(): Response {
+    const metadata = `${this.origin}/.well-known/oauth-protected-resource/mcp`;
+    return Response.json(
+      { error: 'invalid_token', error_description: 'Acesso revogado pela pessoa.' },
+      {
+        status: 401,
+        headers: {
+          'WWW-Authenticate': `Bearer error="invalid_token", error_description="Acesso revogado", resource_metadata="${metadata}"`,
+        },
+      },
+    );
   }
 
   private server(agent: Agent): McpServer {
@@ -111,12 +132,4 @@ export class McpService implements OnApplicationShutdown {
 
 function scopesOf(scope: unknown): string[] {
   return typeof scope === 'string' ? scope.split(' ').filter(Boolean) : [];
-}
-
-function hostOf(clientId: string): string | null {
-  try {
-    return new URL(clientId).host;
-  } catch {
-    return null;
-  }
 }

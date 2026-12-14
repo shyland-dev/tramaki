@@ -55,6 +55,12 @@ import { CurrentWorkspace } from './current-workspace';
             ><shy-icon name="journal-text" /> <span class="tramaki-wide-label">Páginas</span></a
           >
           <a
+            [routerLink]="['/w', workspace.slug, 'search']"
+            routerLinkActive="active"
+            shyTooltip="Buscar por título e conteúdo no Staging ou na Produção"
+            ><shy-icon name="search" /> <span class="tramaki-wide-label">Busca</span></a
+          >
+          <a
             [routerLink]="['/w', workspace.slug, 'map']"
             routerLinkActive="active"
             shyTooltip="Índice de todas as páginas, para pessoas e agentes de IA"
@@ -71,6 +77,12 @@ import { CurrentWorkspace } from './current-workspace';
             routerLinkActive="active"
             shyTooltip="Pedidos de aprovação para a Produção"
             ><shy-icon name="send-check" /> <span class="tramaki-wide-label">Publicações</span></a
+          >
+          <a
+            [routerLink]="['/w', workspace.slug, 'agents']"
+            routerLinkActive="active"
+            shyTooltip="Conectar Claude Code, ChatGPT, Cursor e outros agentes de IA"
+            ><shy-icon name="robot" /> <span class="tramaki-wide-label">Agentes</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'members']"

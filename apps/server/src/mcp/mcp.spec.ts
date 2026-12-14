@@ -103,7 +103,16 @@ describe.skipIf(!hasDatabase)('MCP (integração)', () => {
   it('só leitura: lista workspaces, lê o mapa e as duas camadas, sem tools de escrita', async () => {
     const client = await agent('wiki:read');
     const tools = (await client.listTools()).tools.map((tool) => tool.name).sort();
-    expect(tools).toEqual(['get_workspace_map', 'list_revisions', 'list_workspaces', 'read_page']);
+    expect(tools).toEqual([
+      'get_workspace_map',
+      'list_revisions',
+      'list_workspaces',
+      'read_page',
+      'search_pages',
+    ]);
+    expect(
+      (await call(client, 'search_pages', { workspace: slug, query: 'versao oficial' })).output,
+    ).toContain(`- Guia (id: ${guide.id})`);
     expect(
       (await call(client, 'list_revisions', { workspace: slug, pageId: guide.id })).output,
     ).toContain('revisão 1 · manual · Dona');
