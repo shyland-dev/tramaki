@@ -36,6 +36,32 @@
   display: flex;
   align-items: center;
   column-gap: var(--shy-space-2);
+  padding-block-start: var(--shy-space-1);
+  padding-block-end: var(--shy-space-1);
+  padding-inline-start: var(--shy-space-1);
+  padding-inline-end: var(--shy-space-2);
+  border-start-start-radius: var(--shy-radius-full);
+  border-start-end-radius: var(--shy-radius-full);
+  border-end-start-radius: var(--shy-radius-full);
+  border-end-end-radius: var(--shy-radius-full);
+  color: var(--shy-color-text);
+  text-decoration-line: none;
+}
+
+/* O nome leva às Configurações (#160): fundo leve no hover, anel no foco. */
+.user:hover {
+  background-color: var(--shy-color-neutral-soft);
+}
+
+.user:focus-visible {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+  outline-offset: var(--shy-focus-ring-offset);
+}
+
+.user shy-icon {
+  color: var(--shy-color-text-muted);
 }
 
 .user-name {

@@ -33,7 +33,10 @@ describe('WorkspaceProduction', () => {
         provideRouter([]),
         {
           provide: CurrentWorkspace,
-          useValue: { detail: signal({ id: 'ws1', slug: 'docs', name: 'Docs' }) },
+          useValue: {
+            detail: signal({ id: 'ws1', slug: 'docs', name: 'Docs' }),
+            changes: { pages: signal(0), promotions: signal(0) },
+          },
         },
       ],
     });
@@ -67,9 +70,9 @@ describe('WorkspaceProduction', () => {
     ]);
   });
 
-  it('sem nada publicado, explica como uma página chega à Produção', async () => {
+  it('sem nada publicado, explica como uma página chega a ser publicada', async () => {
     body = [];
     const { el } = await render();
-    expect(el.textContent).toContain('Nada na Produção ainda');
+    expect(el.textContent).toContain('Nada publicado ainda');
   });
 });

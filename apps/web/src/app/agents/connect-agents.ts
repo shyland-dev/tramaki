@@ -3,14 +3,14 @@ import {
   AlertComponent,
   BadgeComponent,
   ButtonComponent,
-  DialogService,
   EmptyStateComponent,
   IconComponent,
   SkeletonComponent,
   SnackbarService,
   TooltipDirective,
 } from '@shyland-dev/ui';
-import { MCP_SCOPES, type ConnectedApp, type ConnectedApps } from '@tramaki/shared';
+import { MCP_SCOPES, type ConnectedApp } from '@tramaki/shared';
+import { ConnectedAppsStore } from './connected-apps';
 
 export type AgentClient = 'claude-code' | 'chatgpt' | 'cursor' | 'kiro';
 
@@ -65,8 +65,8 @@ export const CLIENT_GUIDES: ClientGuide[] = [
 
 const SCOPE_LABELS: Record<string, string> = {
   'wiki:read': 'Ler',
-  'wiki:draft': 'Escrever no Staging',
-  'promotion:request': 'Pedir publicação',
+  'wiki:draft': 'Escrever rascunhos',
+  'promotion:request': 'Enviar para aprovação',
 };
 
 /**
@@ -90,18 +90,18 @@ const SCOPE_LABELS: Record<string, string> = {
 })
 export class ConnectAgents {
   private readonly snackbar = inject(SnackbarService);
-  private readonly dialogs = inject(DialogService);
 
   protected readonly guides = CLIENT_GUIDES;
-  protected readonly data = signal<ConnectedApps | null>(null);
-  protected readonly error = signal<string | null>(null);
+  private readonly apps = inject(ConnectedAppsStore);
+  protected readonly data = this.apps.data;
+  protected readonly error = this.apps.error;
   protected readonly selected = signal<AgentClient>('claude-code');
   protected readonly guide = computed(
     () => this.guides.find((guide) => guide.id === this.selected()) ?? this.guides[0]!,
   );
 
   constructor() {
-    void this.load();
+    void this.apps.load();
   }
 
   protected scopeLabel(scope: string): string {
@@ -132,38 +132,7 @@ export class ConnectAgents {
     }
   }
 
-  protected async revoke(app: ConnectedApp): Promise<void> {
-    const confirmed = await this.dialogs.confirm({
-      title: `Desconectar ${app.name}?`,
-      message:
-        'O app perde o acesso na hora, em todos os seus workspaces. Para usar de novo, conecte e autorize outra vez.',
-      confirmLabel: 'Desconectar',
-      cancelLabel: 'Cancelar',
-      intent: 'danger',
-    });
-    if (!confirmed) return;
-    const response = await fetch(
-      `/api/me/agents?${new URLSearchParams({ clientId: app.clientId })}`,
-      { method: 'DELETE' },
-    );
-    if (response.ok || response.status === 404) {
-      this.snackbar.show(`${app.name} desconectado`, { intent: 'success' });
-    } else {
-      this.snackbar.show('Não foi possível desconectar agora. Tente de novo.', {
-        intent: 'danger',
-      });
-    }
-    await this.load();
-  }
-
-  private async load(): Promise<void> {
-    try {
-      const response = await fetch('/api/me/agents');
-      if (!response.ok) throw new Error();
-      this.data.set((await response.json()) as ConnectedApps);
-      this.error.set(null);
-    } catch {
-      this.error.set('Não foi possível carregar os agentes agora. Tente de novo.');
-    }
+  protected revoke(app: ConnectedApp): Promise<void> {
+    return this.apps.revoke(app);
   }
 }

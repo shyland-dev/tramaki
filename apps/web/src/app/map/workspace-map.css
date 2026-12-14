@@ -167,3 +167,30 @@
 .links a {
   color: var(--shy-color-primary-text);
 }
+
+/* Lista ou grafo (#161). */
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--shy-space-4);
+  row-gap: var(--shy-space-2);
+  margin-block-end: var(--shy-space-3);
+}
+
+.view-switch {
+  display: flex;
+  column-gap: var(--shy-space-1);
+}
+
+.hierarchy {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+  color: var(--shy-color-text-muted);
+}
+
+.graph-help {
+  margin-block-start: var(--shy-space-2);
+}

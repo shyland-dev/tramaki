@@ -18,12 +18,12 @@
       class="tramaki-compact"
       [variant]="layer() === 'staging' ? 'soft' : 'ghost'"
       [attr.aria-pressed]="layer() === 'staging'"
-      aria-label="Buscar no Staging"
+      aria-label="Buscar nos rascunhos"
       shyTooltip="Buscar no rascunho atual das páginas"
       (click)="setStage('staging')"
     >
       <shy-icon slot="start" name="pencil-square" />
-      <span class="tramaki-wide-label">Staging</span>
+      <span class="tramaki-wide-label">Rascunho</span>
     </button>
     <button
       shyButton
@@ -32,12 +32,12 @@
       class="tramaki-compact"
       [variant]="layer() === 'production' ? 'soft' : 'ghost'"
       [attr.aria-pressed]="layer() === 'production'"
-      aria-label="Buscar na Produção"
+      aria-label="Buscar no que está publicado"
       shyTooltip="Buscar só no que já foi aprovado e publicado"
       (click)="setStage('production')"
     >
       <shy-icon slot="start" name="patch-check-fill" />
-      <span class="tramaki-wide-label">Produção</span>
+      <span class="tramaki-wide-label">Publicado</span>
     </button>
   </div>
 </div>
@@ -50,7 +50,7 @@
 } @else if (hits(); as found) {
   <p class="muted shy-small" aria-live="polite">
     {{ found.length }} {{ found.length === 1 ? 'página encontrada' : 'páginas encontradas' }}
-    {{ layer() === 'production' ? 'na Produção' : 'no Staging' }}
+    {{ layer() === 'production' ? 'no que está publicado' : 'nos rascunhos' }}
   </p>
   @if (found.length) {
     <ul class="results">
@@ -60,7 +60,7 @@
             <header class="card-header">
               <a class="card-title tramaki-touch" [routerLink]="link(hit)">{{ hit.title }}</a>
               @if (layer() === 'production') {
-                <shy-badge intent="success" size="sm">Produção</shy-badge>
+                <shy-badge intent="success" size="sm">Publicada</shy-badge>
               }
             </header>
             @if (hit.snippet) {
@@ -80,7 +80,7 @@
     </ul>
   } @else {
     <shy-empty-state icon="search" heading="Nada encontrado">
-      Tente outras palavras{{ layer() === 'staging' ? ' ou busque na Produção' : '' }}.
+      Tente outras palavras{{ layer() === 'staging' ? ' ou busque no que está publicado' : '' }}.
     </shy-empty-state>
   }
 } @else {

@@ -80,6 +80,8 @@ Ver o ADR 0008.
 
 Ver o ADR 0009.
 
+- **Nomes na interface (#153):** as telas chamam o Staging de **Rascunho**, a Produção de **Publicado** e a fila de pedidos de **Aprovações**. Muda só o texto exibido: código, rotas, API, tools MCP e esta documentação continuam usando Staging, Produção e promoção.
+
 - **Pedir:** `POST /api/workspaces/:id/pages/:pageId/promotions` (`promotion:request`, mensagem opcional). O rascunho mais novo que a última revisão vira revisão (`origin=session`). Um pedido aberto por página; um pedido novo substitui o anterior.
 - **Ler:** `GET .../promotions?status=open|approved|rejected|cancelled|all&pageId=` e `GET .../promotions/:id`, com o diff contra a Produção atual (pedido aberto) ou contra a base (pedido decidido). `GET .../pages/:pageId/staging` traz `production` e o `promotion` aberto.
 - **Decidir:** `POST .../promotions/:id/approve | reject` (`promotion:approve`, só pessoas, comentário opcional) e `cancel` (quem pediu ou um revisor). Aprovar grava `production_head` na mesma transação do pedido e da auditoria; revisão igual ou mais velha que a publicada dá `409 promotion_outdated`.
@@ -121,8 +123,9 @@ Ver o ADR 0009.
 
 1. **Sessão → Staging:** quem pode editar abre a página e a sessão ao vivo abre sozinha (ou a pessoa entra na que já está aberta). O collab grava o rascunho (Yjs, JSON e Markdown) enquanto as pessoas editam. Quando a última sai, a sessão fecha sozinha e o rascunho fica no Staging, sem revisão.
 2. **Staging → Produção:** um editor clica em "Enviar para produção", o que congela o rascunho numa Revision imutável e abre a PromotionRequest (como um pull request). Um reviewer vê o diff na aba "Publicações" e aprova ou recusa. Na aprovação, o ProductionHead aponta para a revisão aprovada, numa transação única.
-3. **Leitura da Produção:** é servida pela API com cache (ETag) e pode ficar offline na PWA (IndexedDB). Por isso a sincronização da wiki é "lenta" (pull e cache), sem WebSocket.
+3. **Leitura da Produção:** é servida pela API com cache (ETag) e pode ficar offline na PWA (IndexedDB). A sincronização da wiki continua por pull e cache, sem WebSocket.
 4. **Agente:** o agente autentica via OAuth (MCP), lê páginas, cria ou atualiza rascunhos em Staging (gera Revision com `origin=mcp`) e pode abrir uma PromotionRequest.
+5. **Telas ao vivo (ADR 0018):** com um workspace aberto, o web escuta `GET /api/workspaces/:id/events` (Server-Sent Events, só membros). Cada evento de auditoria vira um aviso `change` com a categoria (`pages`, `members`, `promotions`, `revisions`, `workspace`), sem conteúdo; a tela recarrega pela API o que mostra. Os avisos ficam na memória do processo do server.
 
 ## 4. Auth
 

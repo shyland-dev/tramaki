@@ -55,7 +55,7 @@ describe('Consent', () => {
     expect(el.querySelector('.lead')?.textContent).toContain('claude.ai');
     const scopes = Array.from(el.querySelectorAll('.scopes li')).map((li) => li.textContent);
     expect(scopes).toHaveLength(3);
-    expect(scopes[1]).toContain('Criar e editar rascunhos no Staging');
+    expect(scopes[1]).toContain('Criar e editar rascunhos');
   });
 
   it('aprovar envia a query assinada e volta para o agente', async () => {

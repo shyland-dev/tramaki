@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { schema, type Db } from '@tramaki/db';
 import type { AuditAction } from '@tramaki/shared';
+import { publishChange } from '../events/workspace-events.js';
 
 /** Banco ou transação: o evento entra junto com a mudança quando há transação. */
 export type DbOrTx = Db | Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -42,4 +43,6 @@ export async function recordAudit(db: DbOrTx, input: AuditInput): Promise<void> 
     pageId: input.pageId ?? null,
     data: input.data ?? {},
   });
+  // Avisa as telas abertas (SSE, #162). Tudo que muda o workspace passa por aqui.
+  publishChange(input.workspaceId, input.action);
 }

@@ -28,6 +28,7 @@ import {
 } from '@tramaki/shared';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
+import { MapGraph } from './map-graph';
 
 interface SpaceView {
   space: IndexSpace;
@@ -49,6 +50,7 @@ interface SpaceView {
     InputComponent,
     SkeletonComponent,
     TooltipDirective,
+    MapGraph,
   ],
   templateUrl: './workspace-map.html',
   styleUrl: './workspace-map.css',
@@ -62,6 +64,9 @@ export class WorkspaceMap {
   protected readonly index = signal<WorkspaceIndex | null>(null);
   protected readonly query = signal('');
   protected readonly copying = signal(false);
+  /** Lista (árvore com resumos) ou grafo (#161). */
+  protected readonly mode = signal<'list' | 'graph'>('list');
+  protected readonly withHierarchy = signal(true);
 
   protected readonly spaces = computed<SpaceView[]>(() =>
     (this.index()?.spaces ?? []).map((space) => ({ space, tree: buildPageTree(space.pages) })),
@@ -92,6 +97,9 @@ export class WorkspaceMap {
   constructor() {
     effect(() => {
       const workspaceId = this.current.detail()?.id;
+      // SSE (#162): páginas e spaces criados, renomeados ou excluídos, e publicações.
+      this.current.changes.pages();
+      this.current.changes.promotions();
       if (workspaceId) void this.load(workspaceId);
     });
   }
@@ -125,8 +133,8 @@ export class WorkspaceMap {
     }
   }
 
+  // Sem zerar o índice antes: num aviso do SSE a tela troca os dados sem piscar o skeleton.
   private async load(workspaceId: string): Promise<void> {
-    this.index.set(null);
     const result = await this.wiki.index(workspaceId);
     if (result.error !== undefined) {
       this.snackbar.show(result.error, { intent: 'danger' });

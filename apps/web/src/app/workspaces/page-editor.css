@@ -61,10 +61,10 @@ app-page-editor .publication shy-icon {
   align-self: center;
 }
 
-/* Toolbar fixa no topo enquanto o texto rola. */
+/* Toolbar fixa no topo enquanto o texto rola, abaixo do header e das abas do workspace. */
 app-page-editor .toolbar {
   position: sticky;
-  inset-block-start: var(--tramaki-header-offset);
+  inset-block-start: calc(var(--tramaki-header-offset) + var(--tramaki-tabs-height));
   z-index: var(--shy-z-sticky);
   display: flex;
   flex-wrap: wrap;
@@ -100,13 +100,6 @@ app-page-editor .group + .group {
 app-page-editor .toolbar .active {
   background-color: var(--shy-color-primary-soft);
   color: var(--shy-color-on-primary-soft);
-}
-
-/* Seletor de linguagem do bloco de código: da altura dos botões "sm" da toolbar. */
-app-page-editor .toolbar .code-language shy-select {
-  --shy-select-height: var(--shy-size-control-sm);
-
-  inline-size: calc(var(--shy-responsive-unit) * 44);
 }
 
 /* Folha do documento. */
@@ -262,9 +255,5 @@ app-page-editor .tiptap p.is-editor-empty:first-child::before {
   app-page-editor .toolbar [shyIconButton] {
     min-inline-size: var(--shy-size-touch-target);
     min-block-size: var(--shy-size-touch-target);
-  }
-
-  app-page-editor .toolbar .code-language shy-select {
-    --shy-select-height: var(--shy-size-touch-target);
   }
 }

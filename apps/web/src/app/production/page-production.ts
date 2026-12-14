@@ -80,7 +80,7 @@ import { PageExport } from '../workspaces/page-export';
               shyButton
               variant="soft"
               class="tramaki-compact suggest"
-              shyTooltip="Abre o rascunho desta página no Staging para propor mudanças. A Produção só muda depois de um revisor aprovar."
+              shyTooltip="Abre o rascunho desta página para propor mudanças. A versão publicada só muda depois de um revisor aprovar."
               [routerLink]="['/w', current.detail()?.slug, 'p', pageId()]"
             >
               <shy-icon slot="start" name="pencil-square" />
@@ -96,8 +96,8 @@ import { PageExport } from '../workspaces/page-export';
           [official]="true"
         />
       } @else {
-        <shy-empty-state icon="globe2" heading="Esta página ainda não está na Produção">
-          O rascunho fica no Staging até alguém pedir a publicação e um revisor aprovar.
+        <shy-empty-state icon="globe2" heading="Esta página ainda não foi publicada">
+          Ela fica como rascunho até alguém enviar para aprovação e um revisor aprovar.
           <a
             slot="action"
             shyButton

@@ -54,6 +54,11 @@ export const lazyRoutes: Routes = [
             title: 'Tramaki',
           },
           {
+            path: 'settings',
+            loadComponent: () => import('./settings/settings').then((m) => m.Settings),
+            title: 'Configurações · Tramaki',
+          },
+          {
             path: 'w/:slug',
             loadComponent: () =>
               import('./workspaces/workspace-layout').then((m) => m.WorkspaceLayout),
@@ -77,13 +82,13 @@ export const lazyRoutes: Routes = [
                 path: 'production',
                 loadComponent: () =>
                   import('./production/workspace-production').then((m) => m.WorkspaceProduction),
-                title: 'Produção · Tramaki',
+                title: 'Publicado · Tramaki',
               },
               {
                 path: 'p/:pageId/prod',
                 loadComponent: () =>
                   import('./production/page-production').then((m) => m.PageProduction),
-                title: 'Produção · Tramaki',
+                title: 'Publicado · Tramaki',
               },
               {
                 path: 'p/:pageId/history',
@@ -111,13 +116,13 @@ export const lazyRoutes: Routes = [
                 path: 'publish',
                 loadComponent: () =>
                   import('./promotions/promotion-list').then((m) => m.PromotionList),
-                title: 'Publicações · Tramaki',
+                title: 'Aprovações · Tramaki',
               },
               {
                 path: 'publish/:promotionId',
                 loadComponent: () =>
                   import('./promotions/promotion-detail').then((m) => m.PromotionDetail),
-                title: 'Pedido de publicação · Tramaki',
+                title: 'Pedido de aprovação · Tramaki',
               },
               {
                 path: 'agents',

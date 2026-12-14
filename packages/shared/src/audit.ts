@@ -39,6 +39,9 @@ export function auditCategory(action: AuditAction): Exclude<AuditCategory, 'all'
   return 'pages';
 }
 
+/** Aviso de mudança do SSE do workspace (#162): a categoria do evento de auditoria. */
+export type WorkspaceChange = ReturnType<typeof auditCategory>;
+
 export interface AuditEvent {
   id: string;
   actor: { type: 'user' | 'agent' | 'system'; id: string | null; name: string };
@@ -132,9 +135,9 @@ export function describeAudit(event: Pick<AuditEvent, 'action' | 'target' | 'dat
       return `salvou o rascunho de ${label} ao encerrar a sessão ao vivo${by}`;
     }
     case 'promotion.requested':
-      return `pediu para publicar a revisão #${String(data['number'])} de ${label} na Produção`;
+      return `pediu para publicar a revisão #${String(data['number'])} de ${label}`;
     case 'promotion.approved':
-      return `aprovou e publicou a revisão #${String(data['number'])} de ${label} na Produção`;
+      return `aprovou e publicou a revisão #${String(data['number'])} de ${label}`;
     case 'promotion.rejected':
       return `recusou publicar a revisão #${String(data['number'])} de ${label}`;
     case 'promotion.cancelled':

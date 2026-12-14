@@ -1,0 +1,21 @@
+# 0017 — Grafo do Mapa com d3-force e SVG
+
+- **Status:** aceito
+- **Data:** 14/12/2026
+
+## Contexto
+
+O Mapa (#40) mostra o workspace como lista e árvore. O pedido #161 é uma visão em grafo, como a do Obsidian: cada página é um nó e as citações `[[ ]]` são as arestas, com zoom, arraste e clique para abrir a página. Desenhar um layout de grafo legível precisa de uma simulação de forças. As opções eram escrever a simulação, usar uma lib completa de grafos (Cytoscape, Sigma, vis-network) ou usar só o `d3-force`. O Eduardo escolheu `d3-force` + SVG (14/12/2026).
+
+## Decisão
+
+- Dependência nova no `apps/web`: `d3-force` 3 (licença ISC, ~9 kB gzip com as dependências `d3-dispatch`, `d3-quadtree` e `d3-timer`, todas ISC). Só a simulação; nada do resto do D3.
+- O desenho é SVG no template Angular (`map/map-graph.*`): linhas, círculos e rótulos com as cores da lib e da marca. Zoom, pan, pinça e arraste de nós são feitos com pointer events, sem `d3-zoom`/`d3-drag`.
+- O componente fica num `@defer` dentro do Mapa: o `d3-force` vai para um chunk lazy (`map-graph`) que só baixa quando alguém abre a visão em grafo. O bundle inicial não muda (ADR 0016).
+- Os dados vêm do mesmo índice do Mapa (`GET .../index`); o grafo não tem endpoint próprio. A função `buildMapGraph` (pura e testada) monta nós, arestas e legenda.
+
+## Consequências
+
+- Uma dependência pequena e estável, sem efeitos colaterais no resto do app.
+- Com centenas de páginas o SVG continua aceitável; para milhares, trocar o desenho por Canvas sem mudar a simulação.
+- Acessibilidade: cada nó é um link focável (Enter abre a página), e a visão em lista continua disponível como alternativa.

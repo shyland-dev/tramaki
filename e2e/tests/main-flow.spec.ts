@@ -27,13 +27,16 @@ test.describe.serial('fluxo principal', () => {
 
   test('criar space e página', async () => {
     const { page } = ana;
-    await page.getByRole('button', { name: 'Criar novo space' }).click();
-    await page.getByLabel('Nome do space').fill('Guia');
-    await page.getByRole('button', { name: 'Criar space' }).click();
+    await page.getByRole('button', { name: 'Novo space', exact: true }).click();
+    const spaceDialog = page.getByRole('dialog', { name: 'Novo space' });
+    await spaceDialog.getByLabel('Nome', { exact: true }).fill('Guia');
+    await spaceDialog.getByRole('button', { name: 'Criar space' }).click();
     await expect(page.getByRole('heading', { name: 'Guia' })).toBeVisible();
-    await page.getByLabel('Título da nova página').fill('Instalação');
-    await page.getByRole('button', { name: 'Criar página' }).click();
-    await page.getByRole('link', { name: 'Instalação', exact: true }).click();
+    // "Nova página" cria e já abre o editor (#158).
+    await page.getByRole('button', { name: 'Nova página', exact: true }).click();
+    const pageDialog = page.getByRole('dialog', { name: 'Nova página' });
+    await pageDialog.getByLabel('Título').fill('Instalação');
+    await pageDialog.getByRole('button', { name: 'Criar e abrir' }).click();
     await expect(page.getByRole('heading', { name: 'Instalação' })).toBeVisible();
     pageUrl = new URL(page.url()).pathname;
   });
@@ -55,12 +58,18 @@ test.describe.serial('fluxo principal', () => {
     const panels = [
       { open: page.getByRole('button', { name: 'Link', exact: true }), heading: 'Link' },
       {
-        open: page.getByRole('button', { name: 'Enviar para produção' }),
-        heading: 'Enviar para produção',
+        open: page.getByRole('button', { name: 'Enviar para aprovação' }),
+        heading: 'Enviar para aprovação',
       },
-      { open: page.getByRole('button', { name: 'Atividade' }), heading: 'Atividade da página' },
+      {
+        // Atividade fica no menu "Mais ações" (#159).
+        open: page.getByRole('menuitem', { name: 'Atividade da página' }),
+        before: page.getByRole('button', { name: 'Mais ações da página' }),
+        heading: 'Atividade da página',
+      },
     ];
-    for (const { open, heading } of panels) {
+    for (const { open, before, heading } of panels) {
+      if (before) await before.click();
       await open.click();
       const panel = page.getByRole('dialog', { name: heading });
       await expect(panel).toBeVisible();
@@ -87,11 +96,11 @@ test.describe.serial('fluxo principal', () => {
 
   test('pedir publicação e um revisor aprova', async ({ browser }) => {
     const { page } = ana;
-    await page.getByRole('button', { name: 'Enviar para produção' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Enviar para produção' });
+    await page.getByRole('button', { name: 'Enviar para aprovação' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Enviar para aprovação' });
     await dialog.getByLabel('O que mudou? (opcional)').fill('Primeira versão do guia');
     await dialog.getByRole('button', { name: 'Pedir aprovação' }).click();
-    await expect(page.getByText(/aguardando aprovação para a Produção/)).toBeVisible();
+    await expect(page.getByText(/aguardando aprovação/)).toBeVisible();
 
     const bia = await signUp(browser, 'Bia Reis');
     await addMember(ana, bia, workspace.id, 'reviewer');
@@ -104,7 +113,7 @@ test.describe.serial('fluxo principal', () => {
       .getByRole('alertdialog')
       .getByRole('button', { name: 'Aprovar e publicar' })
       .click();
-    await expect(bia.page.getByText(/Publicado: a revisão #1 está na Produção/)).toBeVisible();
+    await expect(bia.page.getByText(/Publicado: a revisão #1 está publicada/)).toBeVisible();
     await bia.page.context().close();
   });
 
@@ -115,7 +124,7 @@ test.describe.serial('fluxo principal', () => {
     await expect(page.getByText('Requer 8 GB de RAM.')).toBeVisible();
     await expect(page.getByText('Versão oficial', { exact: true })).toBeVisible();
     await page.goto(`${pageUrl}/history`);
-    await expect(page.getByText('Na Produção')).toBeVisible();
+    await expect(page.locator('shy-badge').getByText('Publicada', { exact: true })).toBeVisible();
   });
 
   test('sugerir edição a partir da Produção abre o rascunho no Staging', async () => {
@@ -124,5 +133,21 @@ test.describe.serial('fluxo principal', () => {
     await page.getByRole('link', { name: 'Sugerir edição' }).click();
     await expect(page).toHaveURL(pageUrl);
     await expect(page.getByText('Ao vivo')).toBeVisible();
+  });
+
+  test('excluir página publicada pede o título (#157)', async () => {
+    const { page } = ana;
+    await page.goto(`/w/${workspace.slug}`);
+    await page.getByRole('button', { name: 'Ações da página Instalação' }).click();
+    await page.getByRole('menuitem', { name: 'Excluir página' }).click();
+    const dialog = page.getByRole('dialog', { name: /Excluir página publicada/ });
+    const confirm = dialog.getByRole('button', { name: 'Excluir página' });
+    await expect(confirm).toBeDisabled();
+    await dialog.getByLabel(/digite o título da página/).fill('Instala');
+    await expect(confirm).toBeDisabled();
+    await dialog.getByLabel(/digite o título da página/).fill('Instalação');
+    await confirm.click();
+    await expect(page.getByText('Página excluída')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Instalação', exact: true })).toHaveCount(0);
   });
 });

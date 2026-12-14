@@ -22,104 +22,62 @@
         }
       </ul>
       @if (canWrite()) {
-        @if (creatingSpace()) {
-          <form class="inline-form" (ngSubmit)="createSpace()">
-            <input
-              shyInput
-              name="spaceName"
-              [(ngModel)]="spaceName"
-              placeholder="Nome do space"
-              aria-label="Nome do space"
-              maxlength="80"
-            />
-            <button shyButton class="tramaki-compact" type="submit" size="sm" [loading]="busy()">
-              <shy-icon slot="start" name="check-lg" />
-              <span class="tramaki-wide-label">Criar space</span>
-            </button>
-            <button
-              shyButton
-              class="tramaki-compact"
-              type="button"
-              size="sm"
-              variant="ghost"
-              intent="neutral"
-              (click)="creatingSpace.set(false)"
-            >
-              <shy-icon slot="start" name="x-lg" />
-              <span class="tramaki-wide-label">Cancelar</span>
-            </button>
-          </form>
-        } @else {
-          <button
-            shyButton
-            type="button"
-            size="sm"
-            variant="outline"
-            class="tramaki-compact"
-            shyTooltip="Criar um space: agrupa páginas de um mesmo assunto"
-            (click)="creatingSpace.set(true)"
-          >
-            <shy-icon slot="start" name="folder-plus" />
-            <span class="tramaki-wide-label">Criar novo space</span>
-          </button>
-        }
+        <button
+          shyButton
+          type="button"
+          size="sm"
+          variant="outline"
+          class="new-space"
+          shyTooltip="Spaces agrupam páginas de um mesmo assunto"
+          (click)="openNewSpace()"
+        >
+          <shy-icon slot="start" name="folder-plus" />
+          Novo space
+        </button>
       }
     </nav>
 
     <section class="pages" aria-live="polite">
-      <!-- A árvore é o Staging; a versão oficial tem aba própria (#134). -->
-      <p class="stage-note shy-small">
-        <span class="stage-chip"><shy-icon name="pencil-square" /> Staging</span>
-        <span>Rascunhos e páginas em edição.</span>
-        <a class="to-production" [routerLink]="['/w', current.detail()?.slug, 'production']"
-          ><shy-icon name="patch-check-fill" /> Ver a Produção</a
-        >
-      </p>
       @if (selected(); as space) {
-        <h2 class="shy-h4 space-title">{{ space.name }}</h2>
-        @if (space.description) {
-          <p class="muted">{{ space.description }}</p>
-        }
-        @if (canWrite()) {
-          <form class="inline-form" (ngSubmit)="createPage(null)">
-            <input
-              shyInput
-              name="rootTitle"
-              [(ngModel)]="rootTitle"
-              placeholder="Título da nova página"
-              aria-label="Título da nova página"
-              maxlength="160"
-            />
-            <button shyButton class="tramaki-compact" type="submit" size="sm" [loading]="busy()">
-              <shy-icon slot="start" name="file-earmark-plus" />
-              <span class="tramaki-wide-label">Criar página</span>
-            </button>
-            <button
-              shyButton
-              class="tramaki-compact"
-              type="button"
-              size="sm"
-              variant="outline"
-              intent="neutral"
-              shyTooltip="Cada arquivo .md vira uma página no Staging deste space"
-              [loading]="importing()"
-              (click)="importInput.click()"
-            >
-              <shy-icon slot="start" name="file-earmark-arrow-up" />
-              <span class="tramaki-wide-label">Importar .md</span>
-            </button>
-            <input
-              #importInput
-              class="file-input"
-              type="file"
-              accept=".md,.markdown,text/markdown"
-              multiple
-              tabindex="-1"
-              aria-hidden="true"
-              (change)="importFiles(importInput)"
-            />
-          </form>
-        }
+        <div class="space-head">
+          <div class="space-heading">
+            <h2 class="shy-h4 space-title">{{ space.name }}</h2>
+            @if (space.description) {
+              <p class="muted">{{ space.description }}</p>
+            }
+          </div>
+          @if (canWrite()) {
+            <div class="space-actions">
+              <button shyButton type="button" size="sm" (click)="openNewPage(null)">
+                <shy-icon slot="start" name="file-earmark-plus" />
+                Nova página
+              </button>
+              <button
+                shyIconButton
+                type="button"
+                size="sm"
+                variant="outline"
+                intent="neutral"
+                label="Importar arquivos .md"
+                shyTooltip="Importar .md: cada arquivo vira um rascunho de página neste space"
+                [disabled]="importing()"
+                (click)="importInput.click()"
+              >
+                <shy-icon name="file-earmark-arrow-up" />
+              </button>
+              <input
+                #importInput
+                class="file-input"
+                type="file"
+                accept=".md,.markdown,text/markdown"
+                multiple
+                tabindex="-1"
+                aria-hidden="true"
+                (change)="importFiles(importInput)"
+              />
+            </div>
+          }
+        </div>
         @if (pages() === null) {
           <shy-skeleton variant="text" />
         } @else if (tree().length) {
@@ -131,19 +89,31 @@
           </ul>
         } @else {
           <shy-empty-state icon="journal-text" heading="Nenhuma página neste space">
+            {{
+              canWrite()
+                ? 'Comece pela primeira página ou importe arquivos .md.'
+                : 'Ainda não há páginas.'
+            }}
             @if (canWrite()) {
-              Crie a primeira página acima.
-            } @else {
-              Ainda não há páginas.
+              <button slot="action" shyButton size="sm" type="button" (click)="openNewPage(null)">
+                <shy-icon slot="start" name="file-earmark-plus" />
+                Criar a primeira página
+              </button>
             }
           </shy-empty-state>
         }
       } @else {
         <shy-empty-state icon="journal-text" heading="Nenhum space ainda">
+          {{
+            canWrite()
+              ? 'Spaces agrupam páginas por assunto, como pastas.'
+              : 'Quem edita o workspace ainda não criou spaces.'
+          }}
           @if (canWrite()) {
-            Spaces agrupam páginas por assunto. Crie o primeiro em "Novo space".
-          } @else {
-            Quem edita o workspace ainda não criou spaces.
+            <button slot="action" shyButton size="sm" type="button" (click)="openNewSpace()">
+              <shy-icon slot="start" name="folder-plus" />
+              Criar o primeiro space
+            </button>
           }
         </shy-empty-state>
       }
@@ -167,10 +137,10 @@
           <a
             class="published shy-small tramaki-touch tramaki-compact"
             [routerLink]="['/w', current.detail()?.slug, 'p', page.id, 'prod']"
-            [shyTooltip]="'Na Produção (versão oficial): revisão #' + number"
+            [shyTooltip]="'Publicada: revisão #' + number"
           >
             <shy-icon name="globe2" />
-            <span class="tramaki-wide-label">Na Produção</span>
+            <span class="tramaki-wide-label">Publicada</span>
           </a>
         }
         @if (canWrite()) {
@@ -193,7 +163,7 @@
           </span>
           <ng-template #rowMenu>
             <shy-menu [label]="'Ações da página ' + page.title">
-              <button shyMenuItem (click)="startChild(page)">
+              <button shyMenuItem (click)="openNewPage(page.id)">
                 <shy-icon slot="start" name="plus-lg" />
                 Nova subpágina
               </button>
@@ -205,22 +175,6 @@
           </ng-template>
         }
       </div>
-      @if (addingUnder() === page.id) {
-        <form class="inline-form child-form" (ngSubmit)="createPage(page.id)">
-          <input
-            shyInput
-            name="childTitle"
-            [(ngModel)]="childTitle"
-            placeholder="Título da subpágina"
-            [attr.aria-label]="'Título da subpágina de ' + page.title"
-            maxlength="160"
-          />
-          <button shyButton class="tramaki-compact" type="submit" size="sm" [loading]="busy()">
-            <shy-icon slot="start" name="check-lg" />
-            <span class="tramaki-wide-label">Criar subpágina</span>
-          </button>
-        </form>
-      }
       @if (page.children.length) {
         <ul class="tree">
           <ng-container
@@ -231,4 +185,148 @@
       }
     </li>
   }
+</ng-template>
+
+<!-- Excluir página publicada (#157): segunda confirmação, digitando o título. -->
+<ng-template #deletePublishedDialog>
+  @if (deleting(); as target) {
+    <shy-dialog
+      heading="Excluir página publicada"
+      size="md"
+      closeLabel="Cancelar"
+      (dismissed)="closeDeletePublished()"
+    >
+      <form
+        id="delete-published-form"
+        class="delete-published"
+        (ngSubmit)="confirmDeletePublished()"
+      >
+        <shy-alert intent="danger">
+          @if (target.published.length === 1 && target.published[0] === target.page.title) {
+            "{{ target.page.title }}" está publicada. Excluir tira a página do rascunho e também do
+            que está publicado, para todo o workspace.
+          } @else {
+            Excluir "{{ target.page.title }}" tira do que está publicado:
+            {{ target.published.join(', ') }}.
+          }
+        </shy-alert>
+        <label class="shy-small" for="delete-published-title"
+          >Para confirmar, digite o título da página:
+          <strong>{{ target.page.title }}</strong></label
+        >
+        <input
+          shyInput
+          id="delete-published-title"
+          name="deleteConfirmation"
+          autocomplete="off"
+          [(ngModel)]="deleteConfirmation"
+        />
+      </form>
+      <div slot="footer" class="dialog-actions">
+        <button
+          shyButton
+          type="button"
+          variant="ghost"
+          intent="neutral"
+          (click)="closeDeletePublished()"
+        >
+          Cancelar
+        </button>
+        <button
+          shyButton
+          type="submit"
+          form="delete-published-form"
+          intent="danger"
+          [disabled]="!deleteConfirmed() || busy()"
+        >
+          <shy-icon slot="start" name="trash3" />
+          Excluir página
+        </button>
+      </div>
+    </shy-dialog>
+  }
+</ng-template>
+
+<!-- Nova página (#158): título e onde ela fica; ao criar, abre o editor. -->
+<ng-template #newPageDialog>
+  <shy-dialog heading="Nova página" size="md" closeLabel="Fechar" (dismissed)="closeNewPage()">
+    <form id="new-page-form" class="dialog-form" (ngSubmit)="createPage()">
+      <label class="shy-small" for="new-page-title">Título</label>
+      <input
+        shyInput
+        id="new-page-title"
+        name="newPageTitle"
+        maxlength="160"
+        autocomplete="off"
+        placeholder="Ex.: Como instalar"
+        [(ngModel)]="newPageTitle"
+      />
+      <span class="shy-small" id="new-page-parent-label">Onde</span>
+      <shy-select
+        label="Onde fica a nova página"
+        [options]="parentOptions()"
+        [(value)]="newPageParent"
+      />
+      <p class="shy-small muted">
+        A página nasce como rascunho em {{ selected()?.name }}. Ela só vai para o publicado depois
+        de aprovada.
+      </p>
+    </form>
+    <div slot="footer" class="dialog-actions">
+      <button shyButton type="button" variant="ghost" intent="neutral" (click)="closeNewPage()">
+        Cancelar
+      </button>
+      <button
+        shyButton
+        type="submit"
+        form="new-page-form"
+        [disabled]="!newPageTitle.trim() || busy()"
+      >
+        <shy-icon slot="start" name="file-earmark-plus" />
+        Criar e abrir
+      </button>
+    </div>
+  </shy-dialog>
+</ng-template>
+
+<!-- Novo space (#158): nome e descrição opcional. -->
+<ng-template #newSpaceDialog>
+  <shy-dialog heading="Novo space" size="md" closeLabel="Fechar" (dismissed)="closeNewSpace()">
+    <form id="new-space-form" class="dialog-form" (ngSubmit)="createSpace()">
+      <label class="shy-small" for="new-space-name">Nome</label>
+      <input
+        shyInput
+        id="new-space-name"
+        name="spaceName"
+        maxlength="80"
+        autocomplete="off"
+        placeholder="Ex.: Guia de instalação"
+        [(ngModel)]="spaceName"
+      />
+      <label class="shy-small" for="new-space-description">Descrição (opcional)</label>
+      <textarea
+        shyInput
+        id="new-space-description"
+        name="spaceDescription"
+        rows="3"
+        maxlength="280"
+        placeholder="Do que tratam as páginas deste space"
+        [(ngModel)]="spaceDescription"
+      ></textarea>
+    </form>
+    <div slot="footer" class="dialog-actions">
+      <button shyButton type="button" variant="ghost" intent="neutral" (click)="closeNewSpace()">
+        Cancelar
+      </button>
+      <button
+        shyButton
+        type="submit"
+        form="new-space-form"
+        [disabled]="!spaceName.trim() || busy()"
+      >
+        <shy-icon slot="start" name="folder-plus" />
+        Criar space
+      </button>
+    </div>
+  </shy-dialog>
 </ng-template>

@@ -75,8 +75,87 @@ const autoLowlight: typeof lowlight = {
     lowlight.highlightAuto(value, { subset: AUTO_SUBSET, ...options }),
 };
 
+/** Nome exibido da linguagem (ex.: "TypeScript"); linguagens fora da lista aparecem como vieram. */
+export function codeLanguageLabel(language: string | null): string {
+  if (!language) return 'Automático';
+  return CODE_LANGUAGES.find((option) => option.value === language)?.label ?? language;
+}
+
+/**
+ * Seletor de linguagem no canto do próprio bloco (#155), sempre à vista, no lugar do seletor que só
+ * aparecia na toolbar com o cursor dentro do bloco. Na leitura (Produção, histórico ou quem só lê),
+ * vira um rótulo com o nome da linguagem, e some quando o bloco não tem linguagem.
+ */
+const codeBlockWithLanguagePicker = CodeBlockLowlight.extend({
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      let current = node;
+      const dom = document.createElement('div');
+      dom.className = 'tramaki-code-block';
+
+      const header = document.createElement('div');
+      header.className = 'tramaki-code-language';
+      header.contentEditable = 'false';
+
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', 'Linguagem do bloco de código');
+      for (const option of CODE_LANGUAGES) {
+        select.add(new Option(option.label ?? String(option.value), String(option.value)));
+      }
+      const label = document.createElement('span');
+      header.append(select, label);
+
+      const pre = document.createElement('pre');
+      const code = document.createElement('code');
+      pre.append(code);
+      dom.append(header, pre);
+
+      select.addEventListener('change', () => {
+        const pos = getPos();
+        if (typeof pos !== 'number') return;
+        const language = select.value === AUTO_LANGUAGE ? null : select.value;
+        editor.view.dispatch(
+          editor.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, language }),
+        );
+      });
+
+      const refresh = (): void => {
+        const language = (current.attrs['language'] as string | null) || null;
+        const value = language ?? AUTO_LANGUAGE;
+        // Linguagem que veio de um Markdown importado (ex.: "sh") entra na lista para não sumir.
+        if (![...select.options].some((option) => option.value === value)) {
+          select.add(new Option(value, value));
+        }
+        select.value = value;
+        label.textContent = codeLanguageLabel(language);
+        select.hidden = !editor.isEditable;
+        label.hidden = editor.isEditable;
+        header.hidden = !editor.isEditable && !language;
+      };
+      refresh();
+      // setEditable (sessão abre ou fecha) dispara "update": o seletor acompanha.
+      editor.on('update', refresh);
+
+      return {
+        dom,
+        contentDOM: code,
+        update: (updated) => {
+          if (updated.type !== current.type) return false;
+          current = updated;
+          refresh();
+          return true;
+        },
+        stopEvent: (event) => header.contains(event.target as Node),
+        ignoreMutation: (mutation) =>
+          mutation.type !== 'selection' && header.contains(mutation.target),
+        destroy: () => editor.off('update', refresh),
+      };
+    };
+  },
+});
+
 /** Bloco de código com highlight, no lugar do bloco simples do StarterKit. */
-export const highlightedCodeBlock = CodeBlockLowlight.configure({
+export const highlightedCodeBlock = codeBlockWithLanguagePicker.configure({
   lowlight: autoLowlight,
   defaultLanguage: null,
   // Tab indenta dentro do bloco em vez de tirar o foco do editor.

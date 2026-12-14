@@ -76,7 +76,7 @@
 
 .space-title {
   margin-block-start: 0;
-  margin-block-end: var(--shy-space-3);
+  margin-block-end: var(--shy-space-1);
 }
 
 .muted,
@@ -99,22 +99,6 @@
   overflow-y: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.inline-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: var(--shy-space-2);
-  row-gap: var(--shy-space-2);
-  margin-block-end: var(--shy-space-4);
-}
-
-.inline-form input {
-  flex-grow: 1;
-  flex-shrink: 1;
-  flex-basis: calc(var(--shy-responsive-unit) * 50);
-  min-inline-size: 0;
 }
 
 .tree .tree {
@@ -160,11 +144,6 @@
   margin-inline-start: auto;
 }
 
-.child-form {
-  margin-block-start: var(--shy-space-2);
-  padding-inline-start: var(--shy-space-5);
-}
-
 /* Selo "Na Produção" na árvore: leva direto à versão oficial. */
 .published {
   display: inline-flex;
@@ -180,19 +159,10 @@
     display: none;
   }
 
-  /* A lista de spaces ocupa a largura toda: o campo "Nome do space" mostra o texto inteiro. */
+  /* A lista de spaces ocupa a largura toda, acima das páginas. */
   .spaces {
     flex-grow: 1;
     flex-basis: 100%;
-  }
-
-  /* Formulário numa linha só: campo flexível e botões quadrados ao lado. */
-  .inline-form {
-    flex-wrap: nowrap;
-  }
-
-  .inline-form input {
-    flex-basis: 0;
   }
 }
 
@@ -208,38 +178,66 @@
 }
 
 /* Aviso de que a árvore é o Staging, com atalho para a aba Produção (#134). */
-.stage-note {
+/* Diálogo de excluir página publicada (#157). */
+.delete-published {
   display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-3);
+}
+
+.dialog-actions {
+  display: flex;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: auto;
   flex-wrap: wrap;
-  align-items: center;
+  justify-content: flex-end;
   column-gap: var(--shy-space-3);
   row-gap: var(--shy-space-2);
-  margin-block-start: 0;
+}
+
+/* Cabeçalho do space (#158): nome e descrição à esquerda, "Nova página" e importar à direita. */
+.space-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  column-gap: var(--shy-space-4);
+  row-gap: var(--shy-space-2);
   margin-block-end: var(--shy-space-4);
-  color: var(--shy-color-text-muted);
 }
 
-.stage-chip {
-  display: inline-flex;
-  align-items: center;
-  column-gap: var(--tramaki-icon-gap);
-  padding-block-start: var(--shy-space-1);
-  padding-block-end: var(--shy-space-1);
-  padding-inline-start: var(--shy-space-3);
-  padding-inline-end: var(--shy-space-3);
-  border-start-start-radius: var(--shy-radius-full);
-  border-start-end-radius: var(--shy-radius-full);
-  border-end-start-radius: var(--shy-radius-full);
-  border-end-end-radius: var(--shy-radius-full);
-  background-color: var(--shy-color-surface-raised);
-  color: var(--shy-color-text);
-  font-weight: var(--shy-weight-semibold);
+.space-heading {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-inline-size: 0;
 }
 
-.to-production {
-  display: inline-flex;
+.space-heading p {
+  margin-block-start: 0;
+  margin-block-end: 0;
+}
+
+.space-actions {
+  display: flex;
+  flex-shrink: 0;
   align-items: center;
-  column-gap: var(--tramaki-icon-gap);
-  color: var(--shy-color-primary-text);
-  font-weight: var(--shy-weight-semibold);
+  column-gap: var(--shy-space-2);
+}
+
+.new-space {
+  margin-block-start: var(--shy-space-3);
+}
+
+/* Formulário dos diálogos de criar (#158). */
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-2);
+}
+
+.dialog-form p {
+  margin-block-start: var(--shy-space-2);
+  margin-block-end: 0;
 }

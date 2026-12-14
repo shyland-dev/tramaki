@@ -58,35 +58,44 @@ export class PageExport {
   readonly markdown = input.required<() => string>();
 
   protected downloadMarkdown(): void {
-    const text = `# ${this.title()}\n\n${this.markdown()()}`;
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${this.fileName()}.md`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadPageMarkdown(this.title(), this.fileName(), this.markdown()());
   }
 
-  /**
-   * PDF pela impressão do navegador ("Salvar como PDF"). O CSS de impressão (styles.css) deixa só
-   * o título e o conteúdo; durante a impressão o tema fica claro, para o PDF sair com fundo branco.
-   */
   protected print(): void {
-    const root = document.documentElement;
-    const theme = root.getAttribute('data-theme');
-    const title = document.title;
-    root.setAttribute('data-theme', 'light');
-    // O título da aba vira o nome sugerido do arquivo PDF.
-    document.title = this.title();
-    window.addEventListener(
-      'afterprint',
-      () => {
-        if (theme === null) root.removeAttribute('data-theme');
-        else root.setAttribute('data-theme', theme);
-        document.title = title;
-      },
-      { once: true },
-    );
-    window.print();
+    printPage(this.title());
   }
+}
+
+/** Baixa a página como `<fileName>.md`, com o título como `#`. Também usado no menu do editor. */
+export function downloadPageMarkdown(title: string, fileName: string, markdown: string): void {
+  const text = `# ${title}\n\n${markdown}`;
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${fileName}.md`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/**
+ * PDF pela impressão do navegador ("Salvar como PDF"). O CSS de impressão (styles.css) deixa só
+ * o título e o conteúdo; durante a impressão o tema fica claro, para o PDF sair com fundo branco.
+ */
+export function printPage(title: string): void {
+  const root = document.documentElement;
+  const theme = root.getAttribute('data-theme');
+  const previousTitle = document.title;
+  root.setAttribute('data-theme', 'light');
+  // O título da aba vira o nome sugerido do arquivo PDF.
+  document.title = title;
+  window.addEventListener(
+    'afterprint',
+    () => {
+      if (theme === null) root.removeAttribute('data-theme');
+      else root.setAttribute('data-theme', theme);
+      document.title = previousTitle;
+    },
+    { once: true },
+  );
+  window.print();
 }

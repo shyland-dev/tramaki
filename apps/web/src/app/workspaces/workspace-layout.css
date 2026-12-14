@@ -24,7 +24,8 @@
 .monogram {
   display: grid;
   flex-shrink: 0;
-  place-items: center;
+  align-items: center;
+  justify-items: center;
   inline-size: calc(var(--shy-responsive-unit) * 20);
   block-size: calc(var(--shy-responsive-unit) * 20);
   border-width: var(--shy-border-width);
@@ -102,10 +103,37 @@
   border-image-slice: 1;
 }
 
-/* Produção (#134): a aba da versão oficial fica sempre na cor da marca, mesmo sem estar ativa. */
-.tabs a.tab-production {
+/*
+ * Publicado (#134): o selo da aba fica na cor da marca. Só o ícone (#159): com o texto também
+ * destacado, a aba parecia sempre selecionada.
+ */
+.tabs a.tab-production shy-icon {
   color: var(--shy-color-primary-text);
-  font-weight: var(--shy-weight-semibold);
+}
+
+/*
+ * Abas fixas logo abaixo do header (#152), com o fundo da página para o conteúdo passar por baixo.
+ * Altura fixa (--tramaki-tabs-height) para a toolbar do editor grudar logo abaixo delas.
+ * No celular em pé (grade 4×2, mais abaixo) elas voltam a rolar com a página: fixas comeriam
+ * um quarto da tela junto com o teclado.
+ */
+@media not all and (max-aspect-ratio: 3/5) {
+  :host {
+    --tramaki-tabs-height: var(--shy-size-control-lg);
+  }
+
+  .tabs {
+    position: sticky;
+    inset-block-start: var(--tramaki-header-offset);
+    z-index: var(--shy-z-sticky);
+    block-size: var(--tramaki-tabs-height);
+    background-color: var(--shy-color-bg);
+  }
+
+  .tabs a {
+    padding-block-start: 0;
+    padding-block-end: 0;
+  }
 }
 
 /* Toque: abas com a altura mínima de alvo da lib (~44 px). */
@@ -213,26 +241,5 @@
   .tabs {
     margin-block-start: var(--shy-space-3);
     margin-block-end: var(--shy-space-4);
-  }
-}
-
-/* "Publicações" vira "Publicar" só no celular; o leitor de tela sempre lê o nome inteiro. */
-.tab-short {
-  display: none;
-}
-
-@media (max-aspect-ratio: 3/5) {
-  .tab-full {
-    position: absolute;
-    inline-size: calc(var(--shy-responsive-unit) * 0.5);
-    block-size: calc(var(--shy-responsive-unit) * 0.5);
-    overflow-x: hidden;
-    overflow-y: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .tab-short {
-    display: inline;
   }
 }

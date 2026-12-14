@@ -24,7 +24,7 @@
               <strong class="number">#{{ revision.number }}</strong>
               <span class="origin shy-small">{{ origins[revision.origin] }}</span>
               @if (revision.id === productionId()) {
-                <shy-badge intent="success">Na Produção</shy-badge>
+                <shy-badge intent="success">Publicada</shy-badge>
               }
             </div>
             <p class="meta shy-small">
@@ -84,7 +84,7 @@
       </ol>
     } @else {
       <shy-empty-state icon="list-ol" heading="Nenhuma revisão ainda">
-        A primeira revisão nasce quando alguém envia a página para a Produção.
+        A primeira revisão nasce quando alguém envia a página para aprovação.
       </shy-empty-state>
     }
   } @else {

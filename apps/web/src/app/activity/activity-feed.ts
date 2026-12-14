@@ -35,7 +35,7 @@ const FILTERS: { value: AuditCategory; label: string; icon: string; members?: bo
   { value: 'all', label: 'Tudo', icon: 'list-ul' },
   { value: 'pages', label: 'Páginas e spaces', icon: 'journal-text' },
   { value: 'revisions', label: 'Revisões', icon: 'clock-history' },
-  { value: 'promotions', label: 'Publicações', icon: 'send-check' },
+  { value: 'promotions', label: 'Aprovações', icon: 'send-check' },
   { value: 'members', label: 'Membros', icon: 'people', members: true },
 ];
 

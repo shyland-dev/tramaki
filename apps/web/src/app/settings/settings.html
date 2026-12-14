@@ -1,0 +1,150 @@
+<section class="shy-container page">
+  <header class="intro">
+    <h1 class="shy-h2">Configurações</h1>
+    <p class="muted">Valem para você, em todos os workspaces.</p>
+  </header>
+
+  <section class="block" aria-labelledby="settings-appearance">
+    <h2 id="settings-appearance" class="shy-h4"><shy-icon name="circle-half" /> Aparência</h2>
+    <div class="field">
+      <span class="field-label" id="settings-theme">Tema</span>
+      <app-theme-switch labels="always" />
+    </div>
+    <div class="field">
+      <span class="field-label" id="settings-font">Tamanho da fonte</span>
+      <div class="choices" role="radiogroup" aria-labelledby="settings-font">
+        @for (scale of fontScales; track scale.value) {
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            role="radio"
+            [variant]="fontScale() === scale.value ? 'soft' : 'ghost'"
+            [intent]="fontScale() === scale.value ? 'primary' : 'neutral'"
+            [attr.aria-checked]="fontScale() === scale.value"
+            (click)="chooseFontScale(scale.value)"
+          >
+            <span class="sample" [attr.data-scale]="scale.value" aria-hidden="true">Aa</span>
+            {{ scale.label }}
+          </button>
+        }
+      </div>
+      <p class="shy-small muted">Tema e fonte ficam salvos neste aparelho.</p>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="settings-account">
+    <h2 id="settings-account" class="shy-h4"><shy-icon name="shield-check" /> Conta</h2>
+    @if (auth.user(); as user) {
+      <p class="account">
+        <strong>{{ user.name }}</strong>
+        <span class="muted">{{ user.email }}</span>
+      </p>
+    }
+    @if (hasPassword() === null) {
+      <shy-skeleton variant="text" />
+    } @else if (hasPassword()) {
+      <form class="password" (ngSubmit)="changePassword()">
+        <h3 class="shy-h6">Trocar a senha</h3>
+        <label class="shy-small" for="settings-current-password">Senha atual</label>
+        <input
+          shyInput
+          id="settings-current-password"
+          name="currentPassword"
+          type="password"
+          autocomplete="current-password"
+          [(ngModel)]="currentPassword"
+        />
+        <label class="shy-small" for="settings-new-password"
+          >Nova senha (mínimo {{ minPassword }} caracteres)</label
+        >
+        <input
+          shyInput
+          id="settings-new-password"
+          name="newPassword"
+          type="password"
+          autocomplete="new-password"
+          maxlength="128"
+          [(ngModel)]="newPassword"
+        />
+        <label class="shy-small" for="settings-confirm-password">Repita a nova senha</label>
+        <input
+          shyInput
+          id="settings-confirm-password"
+          name="confirmPassword"
+          type="password"
+          autocomplete="new-password"
+          maxlength="128"
+          [(ngModel)]="confirmPassword"
+        />
+        @if (passwordError(); as message) {
+          <shy-alert intent="danger">{{ message }}</shy-alert>
+        }
+        <div class="actions">
+          <button shyButton type="submit" [loading]="savingPassword()">
+            <shy-icon slot="start" name="check-lg" />
+            Trocar senha
+          </button>
+        </div>
+        <p class="shy-small muted">
+          Ao trocar, as outras sessões (outros aparelhos e navegadores) saem e precisam entrar de
+          novo.
+        </p>
+      </form>
+    } @else {
+      <p class="muted">
+        Você entra com GitHub, Google ou Microsoft, então esta conta não tem senha no Tramaki.
+      </p>
+    }
+  </section>
+
+  <section class="block" aria-labelledby="settings-agents">
+    <h2 id="settings-agents" class="shy-h4"><shy-icon name="robot" /> Agentes de IA</h2>
+    <p class="muted">
+      Apps que você autorizou a usar o Tramaki pelo MCP. Para conectar um novo, abra a aba Agentes
+      de um workspace.
+    </p>
+    @if (apps.error(); as message) {
+      <shy-alert intent="warning">{{ message }}</shy-alert>
+    } @else if (apps.data(); as info) {
+      @if (info.apps.length) {
+        <ul class="apps">
+          @for (app of info.apps; track app.clientId) {
+            <li class="app">
+              <shy-icon name="robot" class="app-icon" />
+              <span class="who">
+                <span class="name">{{ app.name }}</span>
+                <span class="muted shy-small">Conectado em {{ connectedAt(app) }}</span>
+              </span>
+              <button
+                shyButton
+                type="button"
+                size="sm"
+                variant="ghost"
+                intent="danger"
+                [attr.aria-label]="'Desconectar ' + app.name"
+                (click)="apps.revoke(app)"
+              >
+                <shy-icon slot="start" name="slash-circle" />
+                <span class="tramaki-wide-label">Desconectar</span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <shy-empty-state icon="robot" heading="Nenhum app conectado">
+          Quando você autorizar um agente, ele aparece aqui.
+        </shy-empty-state>
+      }
+    } @else {
+      <shy-skeleton variant="text" />
+    }
+  </section>
+
+  <section class="block soon" aria-labelledby="settings-soon">
+    <h2 id="settings-soon" class="shy-h4"><shy-icon name="hourglass-split" /> Em breve</h2>
+    <p class="muted">
+      Integrações com GitHub, Jira e Bitbucket e a escolha do idioma chegam numa próxima versão.
+    </p>
+  </section>
+</section>

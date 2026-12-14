@@ -95,7 +95,7 @@ export class PromotionDetail {
     if (!workspaceId || !detail || this.busy()) return;
     if (decision === 'approve') {
       const confirmed = await this.dialogs.confirm({
-        title: 'Publicar na Produção?',
+        title: 'Aprovar e publicar?',
         message: `A revisão #${detail.revision.number} de ${detail.pageTitle} passa a ser a versão oficial.`,
         confirmLabel: 'Aprovar e publicar',
         cancelLabel: 'Voltar',
@@ -115,8 +115,8 @@ export class PromotionDetail {
     this.detail.set(result.data);
     this.comment = '';
     const messages: Record<Decision, string> = {
-      approve: `Publicado: a revisão #${detail.revision.number} está na Produção.`,
-      reject: 'Pedido recusado. A Produção continua como estava.',
+      approve: `Publicado: a revisão #${detail.revision.number} está publicada.`,
+      reject: 'Pedido recusado. A versão publicada continua como estava.',
       cancel: 'Pedido cancelado.',
     };
     this.snackbar.show(messages[decision], {

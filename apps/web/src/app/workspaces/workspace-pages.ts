@@ -6,12 +6,15 @@ import {
   effect,
   inject,
   signal,
+  type TemplateRef,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   AlertComponent,
   ButtonComponent,
+  DialogComponent,
   DialogService,
   EmptyStateComponent,
   IconButtonComponent,
@@ -20,9 +23,13 @@ import {
   MenuComponent,
   MenuDirective,
   MenuItemComponent,
+  SelectComponent,
   SkeletonComponent,
   SnackbarService,
   TooltipDirective,
+  type ShyOverlayContext,
+  type ShyOverlayRef,
+  type ShySelectOption,
 } from '@shyland-dev/ui';
 import {
   buildPageTree,
@@ -35,6 +42,9 @@ import {
 import { CurrentWorkspace } from './current-workspace';
 import { WikiService } from './wiki.service';
 
+/** Valor de "No topo do space" no seletor de página-mãe. */
+const ROOT = 'root';
+
 // Aba "Páginas": spaces do workspace e a árvore de páginas (Staging) do space escolhido.
 @Component({
   selector: 'app-workspace-pages',
@@ -44,6 +54,7 @@ import { WikiService } from './wiki.service';
     RouterLink,
     AlertComponent,
     ButtonComponent,
+    DialogComponent,
     EmptyStateComponent,
     IconButtonComponent,
     IconComponent,
@@ -51,6 +62,7 @@ import { WikiService } from './wiki.service';
     MenuComponent,
     MenuDirective,
     MenuItemComponent,
+    SelectComponent,
     SkeletonComponent,
     TooltipDirective,
   ],
@@ -62,6 +74,7 @@ export class WorkspacePages {
   private readonly wiki = inject(WikiService);
   private readonly dialogs = inject(DialogService);
   private readonly snackbar = inject(SnackbarService);
+  private readonly router = inject(Router);
   protected readonly current = inject(CurrentWorkspace);
 
   protected readonly spaces = signal<Space[] | null>(null);
@@ -79,12 +92,38 @@ export class WorkspacePages {
   );
   protected readonly canWrite = computed(() => this.current.can('staging:write'));
 
-  // Formulários inline: novo space, página na raiz e subpágina (id do pai em `addingUnder`).
-  protected readonly creatingSpace = signal(false);
+  /** Exclusão de página publicada (#157): a página e quais dela (ou das subpáginas) estão publicadas. */
+  protected readonly deleting = signal<{ page: PageTreeNode; published: string[] } | null>(null);
+  protected deleteConfirmation = '';
+  private readonly deletePublishedDialog =
+    viewChild.required<TemplateRef<ShyOverlayContext>>('deletePublishedDialog');
+  private deleteRef: ShyOverlayRef<unknown> | null = null;
+
+  // Criação por diálogo (#158): "Novo space" e "Nova página" (na raiz ou dentro de outra página).
   protected spaceName = '';
-  protected rootTitle = '';
-  protected readonly addingUnder = signal<string | null>(null);
-  protected childTitle = '';
+  protected spaceDescription = '';
+  protected newPageTitle = '';
+  /** Página-mãe escolhida no diálogo; ROOT = no topo do space. */
+  protected newPageParent: unknown = ROOT;
+  private readonly newPageDialog =
+    viewChild.required<TemplateRef<ShyOverlayContext>>('newPageDialog');
+  private readonly newSpaceDialog =
+    viewChild.required<TemplateRef<ShyOverlayContext>>('newSpaceDialog');
+  private newPageRef: ShyOverlayRef<unknown> | null = null;
+  private newSpaceRef: ShyOverlayRef<unknown> | null = null;
+
+  /** Opções de "Onde": o topo do space e cada página da árvore, recuada pela profundidade. */
+  protected readonly parentOptions = computed<ShySelectOption[]>(() => {
+    const options: ShySelectOption[] = [{ value: ROOT, label: 'No topo do space' }];
+    const walk = (nodes: PageTreeNode[], depth: number): void => {
+      for (const node of nodes) {
+        options.push({ value: node.id, label: `${'— '.repeat(depth)}Dentro de ${node.title}` });
+        walk(node.children, depth + 1);
+      }
+    };
+    walk(this.tree(), 0);
+    return options;
+  });
   protected readonly busy = signal(false);
   protected readonly importing = signal(false);
 
@@ -93,50 +132,81 @@ export class WorkspacePages {
   constructor() {
     effect(() => {
       const id = this.workspaceId();
+      this.current.changes.pages(); // SSE (#162): space criado, renomeado ou excluído
       if (id) void this.loadSpaces(id);
     });
     effect(() => {
       const id = this.workspaceId();
       const spaceId = this.selectedId();
+      // SSE (#162): página nova, movida ou excluída, ou publicação aprovada (selo).
+      this.current.changes.pages();
+      this.current.changes.promotions();
       if (id && spaceId) void this.loadPages(id, spaceId);
     });
   }
 
   protected select(space: Space): void {
-    this.addingUnder.set(null);
     this.selectedId.set(space.id);
+  }
+
+  protected openNewSpace(): void {
+    this.spaceName = '';
+    this.spaceDescription = '';
+    this.newSpaceRef = this.dialogs.open(this.newSpaceDialog(), { ariaLabel: 'Novo space' });
+  }
+
+  protected closeNewSpace(): void {
+    this.newSpaceRef?.close();
+    this.newSpaceRef = null;
   }
 
   protected async createSpace(): Promise<void> {
     const id = this.workspaceId();
     const name = this.spaceName.trim();
+    const description = this.spaceDescription.trim();
     if (!id || !name) return;
     await this.run(async () => {
-      const result = await this.wiki.createSpace(id, { name });
+      const result = await this.wiki.createSpace(id, {
+        name,
+        ...(description && { description }),
+      });
       if (result.error !== undefined) return result.error;
-      this.spaceName = '';
-      this.creatingSpace.set(false);
+      this.closeNewSpace();
+      this.snackbar.show(`Space "${result.data.name}" criado`, { intent: 'success' });
       await this.loadSpaces(id);
       this.selectedId.set(result.data.id);
       return null;
     });
   }
 
-  protected async createPage(parentId: string | null): Promise<void> {
+  /** "Nova página" do topo (parentId null) ou "Nova subpágina" do menu ⋯ da linha. */
+  protected openNewPage(parentId: string | null): void {
+    this.newPageTitle = '';
+    this.newPageParent = parentId ?? ROOT;
+    this.newPageRef = this.dialogs.open(this.newPageDialog(), { ariaLabel: 'Nova página' });
+  }
+
+  protected closeNewPage(): void {
+    this.newPageRef?.close();
+    this.newPageRef = null;
+  }
+
+  /** Cria a página e já abre o editor: quem cria uma página quer escrever nela. */
+  protected async createPage(): Promise<void> {
     const id = this.workspaceId();
     const spaceId = this.selectedId();
-    const title = (parentId ? this.childTitle : this.rootTitle).trim();
-    if (!id || !spaceId || !title) return;
+    const slug = this.current.detail()?.slug;
+    const title = this.newPageTitle.trim();
+    if (!id || !spaceId || !slug || !title) return;
+    const parentId =
+      typeof this.newPageParent === 'string' && this.newPageParent !== ROOT
+        ? this.newPageParent
+        : null;
     await this.run(async () => {
       const result = await this.wiki.createPage(id, spaceId, { title, parentId });
       if (result.error !== undefined) return result.error;
-      if (parentId) {
-        this.childTitle = '';
-        this.addingUnder.set(null);
-      } else {
-        this.rootTitle = '';
-      }
-      await this.loadPages(id, spaceId);
+      this.closeNewPage();
+      await this.router.navigate(['/w', slug, 'p', result.data.id]);
       return null;
     });
   }
@@ -173,7 +243,9 @@ export class WorkspacePages {
       }
       const count = result.data.length;
       this.snackbar.show(
-        count === 1 ? 'Página importada no Staging' : `${count} páginas importadas no Staging`,
+        count === 1
+          ? 'Página importada como rascunho'
+          : `${count} páginas importadas como rascunho`,
         { intent: 'success' },
       );
       await this.loadPages(id, spaceId);
@@ -182,15 +254,32 @@ export class WorkspacePages {
     }
   }
 
-  protected startChild(page: PageTreeNode): void {
-    this.childTitle = '';
-    this.addingUnder.set(this.addingUnder() === page.id ? null : page.id);
+  /** Títulos da página e das subpáginas que estão publicadas (saem da Produção junto). */
+  protected publishedIn(page: PageTreeNode): string[] {
+    const own = this.published().has(page.id) ? [page.title] : [];
+    return [...own, ...page.children.flatMap((child) => this.publishedIn(child))];
   }
 
+  /** O título digitado bate com o da página? (sem diferenciar espaços nas pontas) */
+  protected deleteConfirmed(): boolean {
+    const target = this.deleting();
+    return !!target && this.deleteConfirmation.trim() === target.page.title.trim();
+  }
+
+  /**
+   * Excluir: página só em rascunho pede uma confirmação; página publicada (ela ou uma subpágina)
+   * pede uma segunda, digitando o título, porque some também do que está publicado (#157).
+   */
   protected async remove(page: PageTreeNode): Promise<void> {
-    const id = this.workspaceId();
-    const spaceId = this.selectedId();
-    if (!id || !spaceId) return;
+    const published = this.publishedIn(page);
+    if (published.length) {
+      this.deleteConfirmation = '';
+      this.deleting.set({ page, published });
+      this.deleteRef = this.dialogs.open(this.deletePublishedDialog(), {
+        ariaLabel: `Excluir página publicada: ${page.title}`,
+      });
+      return;
+    }
     const confirmed = await this.dialogs.confirm({
       title: `Excluir "${page.title}"?`,
       message: page.children.length
@@ -200,7 +289,27 @@ export class WorkspacePages {
       cancelLabel: 'Cancelar',
       intent: 'danger',
     });
-    if (!confirmed) return;
+    if (confirmed) await this.deletePage(page);
+  }
+
+  /** Segunda confirmação da página publicada: só segue com o título certo. */
+  protected async confirmDeletePublished(): Promise<void> {
+    const target = this.deleting();
+    if (!target || !this.deleteConfirmed()) return;
+    this.closeDeletePublished();
+    await this.deletePage(target.page);
+  }
+
+  protected closeDeletePublished(): void {
+    this.deleteRef?.close();
+    this.deleteRef = null;
+    this.deleting.set(null);
+  }
+
+  private async deletePage(page: PageTreeNode): Promise<void> {
+    const id = this.workspaceId();
+    const spaceId = this.selectedId();
+    if (!id || !spaceId) return;
     await this.run(async () => {
       const result = await this.wiki.deletePage(id, page.id);
       if (result.error !== undefined) return result.error;

@@ -32,7 +32,6 @@ import {
   MenuComponent,
   MenuDirective,
   MenuItemComponent,
-  SelectComponent,
   SkeletonComponent,
   SnackbarService,
   TooltipDirective,
@@ -52,16 +51,12 @@ import type { SuggestionProps } from '@tiptap/suggestion';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { ActivityFeed } from '../activity/activity-feed';
 import { AuthService } from '../auth/auth.service';
-import {
-  AUTO_LANGUAGE,
-  CODE_LANGUAGES,
-  highlightedCodeBlock,
-  PasteJsonAsCode,
-} from './code-highlight';
+import { highlightedCodeBlock, PasteJsonAsCode } from './code-highlight';
 import { CurrentWorkspace } from './current-workspace';
+import { TableColumnResizing } from './table-resize';
 import { TapBelowToAddLine } from './tap-below';
 import { PageViews } from '../production/page-views';
-import { PageExport } from './page-export';
+import { downloadPageMarkdown, printPage } from './page-export';
 import { LiveBar } from './live-bar';
 import { LiveSession } from './live-session';
 import { PageBacklinks } from './page-backlinks';
@@ -234,7 +229,6 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSt
     PageLinkMenu,
     LiveBar,
     PageViews,
-    PageExport,
     DrawerComponent,
     AlertComponent,
     ButtonComponent,
@@ -245,7 +239,6 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSt
     MenuComponent,
     MenuDirective,
     MenuItemComponent,
-    SelectComponent,
     SkeletonComponent,
     TooltipDirective,
   ],
@@ -368,25 +361,6 @@ export class PageEditor {
     return this.editor()?.isActive('table') ?? false;
   }
 
-  protected readonly codeLanguages = CODE_LANGUAGES;
-
-  /** Cursor num bloco de código? (mostra o seletor de linguagem) */
-  protected inCodeBlock(): boolean {
-    this.version();
-    return this.editor()?.isActive('codeBlock') ?? false;
-  }
-
-  protected codeLanguage(): string {
-    this.version();
-    const language = this.editor()?.getAttributes('codeBlock')['language'];
-    return typeof language === 'string' && language ? language : AUTO_LANGUAGE;
-  }
-
-  protected setCodeLanguage(value: unknown): void {
-    const language = typeof value === 'string' && value !== AUTO_LANGUAGE ? value : null;
-    this.editor()?.chain().focus().updateAttributes('codeBlock', { language }).run();
-  }
-
   protected runTable(action: TableAction): void {
     const editor = this.editor();
     if (editor && action.inTable === this.inTable()) action.run(editor);
@@ -412,6 +386,14 @@ export class PageEditor {
   }
 
   /** Painel lateral com quem fez o quê nesta página (e o diff de cada revisão). */
+  protected downloadMarkdown(title: string, fileName: string): void {
+    downloadPageMarkdown(title, fileName, this.currentMarkdown());
+  }
+
+  protected printPdf(title: string): void {
+    printPage(title);
+  }
+
   protected openActivity(): void {
     this.drawers.open(this.activityPanel(), { side: 'end', dragToClose: true });
   }
@@ -447,7 +429,7 @@ export class PageEditor {
   protected openPublish(): void {
     this.promotionMessage = '';
     this.publishRef = this.dialogs.open(this.publishDialog(), {
-      ariaLabel: 'Enviar para produção',
+      ariaLabel: 'Enviar para aprovação',
     });
   }
 
@@ -564,6 +546,7 @@ export class PageEditor {
         ...base.map((extension) => (extension.name === 'pageLink' ? this.pageLinks() : extension)),
         PasteJsonAsCode,
         TapBelowToAddLine,
+        ...(writer && live ? [TableColumnResizing] : []),
         Placeholder.configure({
           placeholder: 'Comece a escrever… (digite [[ para citar outra página)',
         }),
