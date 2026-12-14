@@ -42,7 +42,7 @@ h2 {
   border-end-start-radius: var(--shy-radius-md);
   border-end-end-radius: var(--shy-radius-md);
   background-color: var(--shy-color-surface);
-  font-family: var(--shy-font-family-mono);
+  font-family: var(--shy-font-family-code);
   overflow-wrap: anywhere;
 }
 
@@ -86,7 +86,7 @@ h2 {
   border-end-start-radius: var(--shy-radius-md);
   border-end-end-radius: var(--shy-radius-md);
   background-color: var(--shy-color-surface);
-  font-family: var(--shy-font-family-mono);
+  font-family: var(--shy-font-family-code);
   font-size: var(--shy-text-sm);
   overflow-x: auto;
   overflow-y: hidden;

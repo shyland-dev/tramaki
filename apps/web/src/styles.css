@@ -5,7 +5,12 @@
  * para sobrar tela. --tramaki-header-offset é a altura dele: o que também gruda no topo (ex.: toolbar
  * do editor) fica logo abaixo.
  */
+/*
+ * Fonte do app: a sans do sistema (a mesma da landing, #83 e #109). A mono da lib fica só em código
+ * (--shy-font-family-code: blocos e código inline do editor, diff, comandos e URLs técnicas).
+ */
 :root {
+  --shy-font-family-base: var(--shy-font-family-sans);
   --tramaki-header-offset: calc(var(--shy-size-control-lg) + var(--shy-safe-area-top));
 }
 
