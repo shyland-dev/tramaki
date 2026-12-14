@@ -86,6 +86,30 @@
               <shy-icon slot="start" name="file-earmark-plus" />
               <span class="tramaki-wide-label">Criar página</span>
             </button>
+            <button
+              shyButton
+              class="tramaki-compact"
+              type="button"
+              size="sm"
+              variant="outline"
+              intent="neutral"
+              shyTooltip="Cada arquivo .md vira uma página no Staging deste space"
+              [loading]="importing()"
+              (click)="importInput.click()"
+            >
+              <shy-icon slot="start" name="file-earmark-arrow-up" />
+              <span class="tramaki-wide-label">Importar .md</span>
+            </button>
+            <input
+              #importInput
+              class="file-input"
+              type="file"
+              accept=".md,.markdown,text/markdown"
+              multiple
+              tabindex="-1"
+              aria-hidden="true"
+              (change)="importFiles(importInput)"
+            />
           </form>
         }
         @if (pages() === null) {

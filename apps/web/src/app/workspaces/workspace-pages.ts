@@ -24,7 +24,14 @@ import {
   SnackbarService,
   TooltipDirective,
 } from '@shyland-dev/ui';
-import { buildPageTree, type PageNode, type PageTreeNode, type Space } from '@tramaki/shared';
+import {
+  buildPageTree,
+  MAX_IMPORT_FILES,
+  MAX_IMPORT_TOTAL_CHARS,
+  type PageNode,
+  type PageTreeNode,
+  type Space,
+} from '@tramaki/shared';
 import { CurrentWorkspace } from './current-workspace';
 import { WikiService } from './wiki.service';
 
@@ -79,6 +86,7 @@ export class WorkspacePages {
   protected readonly addingUnder = signal<string | null>(null);
   protected childTitle = '';
   protected readonly busy = signal(false);
+  protected readonly importing = signal(false);
 
   private readonly workspaceId = computed(() => this.current.detail()?.id ?? null);
 
@@ -131,6 +139,47 @@ export class WorkspacePages {
       await this.loadPages(id, spaceId);
       return null;
     });
+  }
+
+  /** Importar .md (#128): lê os arquivos escolhidos e cria uma página por arquivo no space. */
+  protected async importFiles(input: HTMLInputElement): Promise<void> {
+    const id = this.workspaceId();
+    const spaceId = this.selectedId();
+    const chosen = [...(input.files ?? [])];
+    input.value = '';
+    if (!id || !spaceId || !chosen.length) return;
+    if (chosen.length > MAX_IMPORT_FILES) {
+      this.snackbar.show(`Importe no máximo ${MAX_IMPORT_FILES} arquivos por vez.`, {
+        intent: 'danger',
+      });
+      return;
+    }
+    this.importing.set(true);
+    try {
+      const files = await Promise.all(
+        chosen.map(async (file) => ({ name: file.name, markdown: await file.text() })),
+      );
+      const total = files.reduce((sum, file) => sum + file.markdown.length, 0);
+      if (total > MAX_IMPORT_TOTAL_CHARS) {
+        this.snackbar.show('Os arquivos passam de 4 MB juntos. Importe em lotes menores.', {
+          intent: 'danger',
+        });
+        return;
+      }
+      const result = await this.wiki.importPages(id, spaceId, { files });
+      if (result.error !== undefined) {
+        this.snackbar.show(result.error, { intent: 'danger' });
+        return;
+      }
+      const count = result.data.length;
+      this.snackbar.show(
+        count === 1 ? 'Página importada no Staging' : `${count} páginas importadas no Staging`,
+        { intent: 'success' },
+      );
+      await this.loadPages(id, spaceId);
+    } finally {
+      this.importing.set(false);
+    }
   }
 
   protected startChild(page: PageTreeNode): void {

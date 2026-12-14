@@ -46,3 +46,58 @@ shy-app-shell > footer.footer.footer {
     --shy-dialog-width: var(--shy-dynamic-width);
   }
 }
+
+/*
+ * Impressão / "Salvar como PDF" (#128): só o título e o conteúdo da página. Sai o que é do app
+ * (header, rodapé, banner, abas, toolbar, botões, sessão ao vivo, menções). O `!important` vence o
+ * display que cada componente define para si; só vale no papel.
+ */
+@media print {
+  shy-app-shell > .header,
+  shy-app-shell > footer,
+  shy-app-shell > .skip,
+  shy-snackbar-outlet,
+  .shy-overlay-container,
+  app-workspace-layout .banner,
+  app-workspace-layout .tabs,
+  app-page-editor .editor-header > :not(.heading),
+  app-page-editor .status,
+  app-page-editor .publication,
+  app-page-editor .toolbar,
+  app-page-editor app-live-bar,
+  app-page-editor app-page-backlinks,
+  app-page-editor app-page-link-menu,
+  app-page-production .header > :not(.title),
+  app-page-production .official {
+    display: none !important;
+  }
+
+  shy-app-shell > main {
+    padding-block-start: 0;
+    padding-block-end: 0;
+    padding-inline-start: 0;
+    padding-inline-end: 0;
+  }
+
+  .shy-container {
+    max-inline-size: none;
+    padding-inline-start: 0;
+    padding-inline-end: 0;
+  }
+
+  app-page-editor .tiptap {
+    min-block-size: 0;
+    padding-block-start: 0;
+    padding-block-end: 0;
+    padding-inline-start: 0;
+    padding-inline-end: 0;
+    border-width: 0;
+    background-color: transparent;
+  }
+
+  /* Bloco de código e tabela não se partem no meio da página, quando couberem. */
+  pre,
+  table {
+    break-inside: avoid;
+  }
+}

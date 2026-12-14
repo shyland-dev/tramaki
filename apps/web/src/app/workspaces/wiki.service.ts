@@ -5,6 +5,7 @@ import type {
   StagingDraft,
   AuditEvent,
   PageCreate,
+  PageImport,
   PageNode,
   Revision,
   RevisionCreate,
@@ -70,6 +71,15 @@ export class WikiService {
   /** Abre a sessão ao vivo da página (ou devolve a que já está aberta). */
   startSession(workspaceId: string, pageId: string): Promise<Result<CollabSession>> {
     return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/session`, 'POST', {});
+  }
+
+  /** Importa arquivos .md como páginas do Staging do space (#128). */
+  importPages(
+    workspaceId: string,
+    spaceId: string,
+    input: PageImport,
+  ): Promise<Result<PageNode[]>> {
+    return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/import`, 'POST', input);
   }
 
   createPage(workspaceId: string, spaceId: string, input: PageCreate): Promise<Result<PageNode>> {
