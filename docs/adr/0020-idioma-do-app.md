@@ -29,3 +29,8 @@ A landing já tem pt-BR e inglês (ADR 0002), mas o app web só tem pt-BR, com o
 3. Páginas, editor, Publicado e histórico.
 4. Busca, Mapa (incluindo o grafo), Atividade, Aprovações, Agentes/Integrações e Membros.
 5. Textos do `packages/shared` (validação, atividade, escopos) nos dois idiomas.
+
+## Nota da execução (#185, 14/12/2026)
+
+- O shared ganhou `Locale` e a versão em inglês dos rótulos (`ROLE_LABELS_BY_LOCALE`, `PROMOTION_STATUS_LABELS_BY_LOCALE`, `REVISION_ORIGIN_LABELS_BY_LOCALE`, `SCOPE_DESCRIPTIONS_BY_LOCALE`) e das frases da atividade (`describeAudit(event, locale)`). Os nomes antigos continuam em pt-BR, o padrão do server e do MCP.
+- As mensagens do Zod ficam só em pt-BR: o web não as mostra direto (só usa o `success` da validação); elas chegam como erro da API, que continua em pt-BR nesta fase, como decidido acima.

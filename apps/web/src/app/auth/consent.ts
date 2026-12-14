@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AlertComponent, ButtonComponent, IconComponent } from '@shyland-dev/ui';
-import { MCP_SCOPES, OIDC_SCOPES } from '@tramaki/shared';
+import { SCOPE_DESCRIPTIONS_BY_LOCALE } from '@tramaki/shared';
 import { AuthFrame } from './auth-frame';
 import { AuthService } from './auth.service';
 import { pageNavigation } from './leave';
@@ -15,8 +15,6 @@ interface ScopeLine {
   scope: string;
   label: string;
 }
-
-const SCOPE_LABELS: Record<string, string> = { ...MCP_SCOPES, ...OIDC_SCOPES };
 
 /**
  * Consentimento do OAuth: um agente de IA (cliente MCP) pede acesso em nome da pessoa.
@@ -61,10 +59,11 @@ export class Consent {
   }
 
   protected scopes(): ScopeLine[] {
+    const labels: Record<string, string> = SCOPE_DESCRIPTIONS_BY_LOCALE[this.i18n.locale()];
     return (this.query.get('scope') ?? '')
       .split(' ')
       .filter(Boolean)
-      .map((scope) => ({ scope, label: SCOPE_LABELS[scope] ?? scope }));
+      .map((scope) => ({ scope, label: labels[scope] ?? scope }));
   }
 
   protected async decide(accept: boolean): Promise<void> {

@@ -24,7 +24,7 @@
           <li class="revision">
             <div class="row">
               <strong class="number">#{{ revision.number }}</strong>
-              <span class="origin shy-small">{{ origins[revision.origin] }}</span>
+              <span class="origin shy-small">{{ origins()[revision.origin] }}</span>
               @if (revision.id === productionId()) {
                 <shy-badge intent="success">{{ t.publishedBadge }}</shy-badge>
               }

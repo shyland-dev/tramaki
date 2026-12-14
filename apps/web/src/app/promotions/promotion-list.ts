@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   BadgeComponent,
@@ -9,7 +16,7 @@ import {
   SnackbarService,
   TooltipDirective,
 } from '@shyland-dev/ui';
-import { PROMOTION_STATUS_LABELS, type PromotionRequest } from '@tramaki/shared';
+import { PROMOTION_STATUS_LABELS_BY_LOCALE, type PromotionRequest } from '@tramaki/shared';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
 import { STATUS_INTENTS, formatDate } from './promotion-format';
@@ -61,7 +68,7 @@ type Filter = 'open' | 'all';
               <a class="request" [routerLink]="['/w', current.detail()?.slug, 'publish', item.id]">
                 <span class="title-row">
                   <strong class="page">{{ item.pageTitle }}</strong>
-                  <shy-badge [intent]="intents[item.status]">{{ labels[item.status] }}</shy-badge>
+                  <shy-badge [intent]="intents[item.status]">{{ labels()[item.status] }}</shy-badge>
                 </span>
                 <span class="meta shy-small">
                   {{
@@ -104,7 +111,7 @@ export class PromotionList {
     { value: 'open', icon: 'hourglass-split' },
     { value: 'all', icon: 'list-ul' },
   ];
-  protected readonly labels = PROMOTION_STATUS_LABELS;
+  protected readonly labels = computed(() => PROMOTION_STATUS_LABELS_BY_LOCALE[this.i18n.locale()]);
   protected readonly intents = STATUS_INTENTS;
   protected readonly filter = signal<Filter>('open');
   protected readonly items = signal<PromotionRequest[] | null>(null);

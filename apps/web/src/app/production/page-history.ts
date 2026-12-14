@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import {
   AlertComponent,
   BadgeComponent,
@@ -8,7 +16,7 @@ import {
   SnackbarService,
 } from '@shyland-dev/ui';
 import {
-  REVISION_ORIGIN_LABELS,
+  REVISION_ORIGIN_LABELS_BY_LOCALE,
   type DiffLine,
   type PageNode,
   type Revision,
@@ -59,7 +67,7 @@ export class PageHistory {
   protected readonly pages = signal<PageNode[]>([]);
   protected readonly opened = signal<Opened | null>(null);
   protected readonly error = signal<string | null>(null);
-  protected readonly origins = REVISION_ORIGIN_LABELS;
+  protected readonly origins = computed(() => REVISION_ORIGIN_LABELS_BY_LOCALE[this.i18n.locale()]);
 
   constructor() {
     effect(() => {

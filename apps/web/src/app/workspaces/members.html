@@ -18,7 +18,7 @@
         @if (manage() && member.role !== 'owner' && !isSelf(member)) {
           <shy-select
             class="role-select"
-            [options]="roleOptions"
+            [options]="roleOptions()"
             [value]="member.role"
             (valueChange)="changeRole(member, $event)"
             [label]="t.roleOf(member.user.name)"
@@ -78,7 +78,7 @@
           <input shyInput type="email" formControlName="email" autocomplete="off" required />
         </shy-form-field>
         <shy-form-field [label]="t.role">
-          <shy-select [options]="roleOptions" formControlName="role" />
+          <shy-select [options]="roleOptions()" formControlName="role" />
         </shy-form-field>
         <button shyButton type="submit" [loading]="inviting()">
           <shy-icon slot="start" name="send" />

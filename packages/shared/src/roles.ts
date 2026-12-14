@@ -1,6 +1,8 @@
 // Papéis de um membro no workspace e o que cada um pode fazer (ARCHITECTURE.md, seção 2).
 // Fonte única: o server checa com can() e o web usa para mostrar ou esconder ações.
 
+import type { Locale } from './locale.ts';
+
 export const ROLES = ['viewer', 'editor', 'reviewer', 'admin', 'owner'] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -51,10 +53,22 @@ export const ASSIGNABLE_ROLES = [
 ] as const satisfies readonly Role[];
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
-export const ROLE_LABELS: Record<Role, string> = {
-  viewer: 'Leitor',
-  editor: 'Editor',
-  reviewer: 'Revisor',
-  admin: 'Admin',
-  owner: 'Dono',
+export const ROLE_LABELS_BY_LOCALE: Record<Locale, Record<Role, string>> = {
+  'pt-BR': {
+    viewer: 'Leitor',
+    editor: 'Editor',
+    reviewer: 'Revisor',
+    admin: 'Admin',
+    owner: 'Dono',
+  },
+  en: {
+    viewer: 'Viewer',
+    editor: 'Editor',
+    reviewer: 'Reviewer',
+    admin: 'Admin',
+    owner: 'Owner',
+  },
 };
+
+/** Nomes em pt-BR (server, MCP e o padrão das frases da atividade). */
+export const ROLE_LABELS = ROLE_LABELS_BY_LOCALE['pt-BR'];
