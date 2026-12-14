@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { DialogService, SnackbarService } from '@shyland-dev/ui';
 import type { ConnectedApps } from '@tramaki/shared';
+import { saveLocale } from '../i18n/locale';
 import { ConnectAgents } from './connect-agents';
 
 const DATA: ConnectedApps = {
@@ -35,7 +36,10 @@ describe('ConnectAgents', () => {
       return new Response(JSON.stringify(data));
     });
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.removeItem('tramaki.locale');
+  });
 
   async function render() {
     TestBed.configureTestingModule({
@@ -104,7 +108,17 @@ describe('ConnectAgents', () => {
   it('avisa quando o MCP está desligado', async () => {
     data.mcpUrl = null;
     const { el } = await render();
-    expect(el.querySelector('shy-alert')?.getAttribute('heading')).toBe('MCP desligado');
+    expect(el.querySelector('shy-alert')?.textContent).toContain('MCP desligado');
     expect(el.querySelector('.snippet')).toBeNull();
+  });
+
+  it('em inglês: passos, scopes e datas no idioma escolhido', async () => {
+    saveLocale('en');
+    const { el } = await render();
+    expect(el.querySelector('.steps li')?.textContent).toBe(
+      'Run the command below in the terminal.',
+    );
+    expect(el.querySelector('.scopes')?.textContent).toContain('Write drafts');
+    expect(el.textContent).toContain('Connected on 12/13/26');
   });
 });

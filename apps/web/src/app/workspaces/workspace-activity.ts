@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { SkeletonComponent } from '@shyland-dev/ui';
 import { ActivityFeed } from '../activity/activity-feed';
 import { CurrentWorkspace } from './current-workspace';
+import { I18n } from '../i18n/i18n';
 
 // Aba "Atividade": o log de auditoria do workspace inteiro.
 @Component({
@@ -9,7 +10,7 @@ import { CurrentWorkspace } from './current-workspace';
   imports: [ActivityFeed, SkeletonComponent],
   template: `
     @if (current.detail(); as workspace) {
-      <p class="intro">Quem fez o quê, e quando.</p>
+      <p class="intro">{{ i18n.t().activity.intro }}</p>
       <app-activity-feed
         [workspaceId]="workspace.id"
         [workspaceSlug]="workspace.slug"
@@ -29,5 +30,6 @@ import { CurrentWorkspace } from './current-workspace';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkspaceActivity {
+  protected readonly i18n = inject(I18n);
   protected readonly current = inject(CurrentWorkspace);
 }

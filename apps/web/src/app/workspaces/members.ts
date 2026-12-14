@@ -23,6 +23,7 @@ import { ASSIGNABLE_ROLES, type AssignableRole, isRole, ROLE_LABELS } from '@tra
 import { AuthService } from '../auth/auth.service';
 import { CurrentWorkspace } from './current-workspace';
 import { invitationLink, WorkspaceService, type WorkspaceMember } from './workspace.service';
+import { I18n } from '../i18n/i18n';
 
 // Aba "Membros": lista, troca de papel, remoção e convites (admin e owner).
 @Component({
@@ -45,6 +46,7 @@ import { invitationLink, WorkspaceService, type WorkspaceMember } from './worksp
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Members {
+  protected readonly i18n = inject(I18n);
   private readonly service = inject(WorkspaceService);
   private readonly snackbar = inject(SnackbarService);
   private readonly dialogs = inject(DialogService);
@@ -108,9 +110,9 @@ export class Members {
   protected async copy(text: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(text);
-      this.snackbar.show('Link copiado', { intent: 'success' });
+      this.snackbar.show(this.i18n.t().members.linkCopied, { intent: 'success' });
     } catch {
-      this.snackbar.show('Não foi possível copiar. Selecione o link e copie manualmente.', {
+      this.snackbar.show(this.i18n.t().members.copyFailed, {
         intent: 'warning',
       });
     }
@@ -127,20 +129,22 @@ export class Members {
     const result = await this.service.updateRole(workspace.id, member.id, role as AssignableRole);
     if (result.error !== undefined) this.snackbar.show(result.error, { intent: 'danger' });
     else
-      this.snackbar.show(`${member.user.name} agora é ${this.roleLabel(role as string)}`, {
-        intent: 'success',
-      });
+      this.snackbar.show(
+        this.i18n.t().members.roleChanged(member.user.name, this.roleLabel(role as string)),
+        { intent: 'success' },
+      );
     await this.current.refresh();
   }
 
   protected async remove(member: WorkspaceMember): Promise<void> {
     const workspace = this.current.detail();
     if (!workspace) return;
+    const t = this.i18n.t();
     const confirmed = await this.dialogs.confirm({
-      title: `Remover ${member.user.name}?`,
-      message: 'A pessoa perde o acesso ao workspace. Dá para convidar de novo depois.',
-      confirmLabel: 'Remover',
-      cancelLabel: 'Cancelar',
+      title: t.members.removeTitle(member.user.name),
+      message: t.members.removeMessage,
+      confirmLabel: t.members.remove,
+      cancelLabel: t.common.cancel,
       intent: 'danger',
     });
     if (!confirmed) return;

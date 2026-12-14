@@ -19,75 +19,14 @@ import {
 import { ConnectAgents } from '../agents/connect-agents';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
+import { I18n } from '../i18n/i18n';
 
-/** Textos de cada provedor na aba. */
-interface ProviderCopy {
-  icon: string;
-  /** Rótulo da conta ligada: a conta do GitHub ou o site do Jira. */
-  accountLabel: string;
-  connected: string;
-  idle: string;
-  unavailable: string;
-  disconnect: string;
-  denied: string;
-}
-
-const COPY: Record<IntegrationProvider, ProviderCopy> = {
-  github: {
-    icon: 'github',
-    accountLabel: 'Conta',
-    connected:
-      'Quem lê as páginas vê o título e o estado das issues e PRs dos repositórios que o app pode acessar, inclusive privados.',
-    idle: 'Instale o app do Tramaki no GitHub e escolha os repositórios. Ele só lê issues, PRs e dados básicos dos repositórios.',
-    unavailable:
-      'Este servidor não tem o GitHub App configurado. No self-host, veja o passo a passo em docs/self-host.md.',
-    disconnect:
-      'Os links de issues e PRs voltam a ser links simples. O app continua instalado no GitHub: para remover, desinstale por lá.',
-    denied:
-      'Não deu para conectar: sua conta do GitHub não tem acesso a essa instalação, ou você não administra este workspace.',
-  },
-  jira: {
-    icon: 'kanban',
-    accountLabel: 'Site',
-    connected:
-      'Quem lê as páginas vê o resumo, o status e o responsável das issues que a conta conectada enxerga neste site, inclusive de projetos restritos.',
-    idle: 'Autorize com a sua conta da Atlassian e escolha o site. O Tramaki só lê issues, com o acesso dessa conta.',
-    unavailable:
-      'Este servidor não tem o app do Jira configurado. No self-host, veja o passo a passo em docs/self-host.md.',
-    disconnect:
-      'Os links de issues do Jira voltam a ser links simples. Para revogar o acesso de vez, remova o app em "Apps conectados" na sua conta da Atlassian.',
-    denied:
-      'Não deu para conectar: a autorização foi negada na Atlassian, ou você não administra este workspace.',
-  },
-  bitbucket: {
-    icon: 'git',
-    accountLabel: 'Conta',
-    connected:
-      'Quem lê as páginas vê o título, o estado e o autor dos PRs dos repositórios que a conta conectada enxerga, inclusive privados.',
-    idle: 'Autorize com a sua conta do Bitbucket. O Tramaki só lê pull requests, com o acesso dessa conta.',
-    unavailable:
-      'Este servidor não tem o app do Bitbucket configurado. No self-host, veja o passo a passo em docs/self-host.md.',
-    disconnect:
-      'Os links de PRs do Bitbucket voltam a ser links simples. Para revogar o acesso de vez, remova o app em "Configurações pessoais → Apps autorizados" no Bitbucket.',
-    denied:
-      'Não deu para conectar: a autorização foi negada no Bitbucket, ou você não administra este workspace.',
-  },
+/** Ícone de cada provedor (os textos ficam no dicionário, em `integrations.providers`). */
+const ICONS: Record<IntegrationProvider, string> = {
+  github: 'github',
+  jira: 'kanban',
+  bitbucket: 'git',
 };
-
-/** Mensagem da volta da conexão (`?github=...`, `?jira=...`). */
-function resultMessage(
-  provider: IntegrationProvider,
-  result: IntegrationResult,
-): { text: string; ok: boolean } | undefined {
-  const label = INTEGRATION_LABELS[provider];
-  const messages: Record<IntegrationResult, { text: string; ok: boolean }> = {
-    connected: { text: `${label} conectado ao workspace.`, ok: true },
-    denied: { text: COPY[provider].denied, ok: false },
-    expired: { text: 'O pedido de conexão expirou. Tente de novo.', ok: false },
-    failed: { text: `O ${label} não completou a conexão. Tente de novo.`, ok: false },
-  };
-  return messages[result];
-}
 
 /**
  * Aba "Integrações" (ADR 0019): provedores externos do workspace (GitHub, Jira e Bitbucket) e, abaixo, a
@@ -108,6 +47,7 @@ function resultMessage(
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkspaceIntegrations {
+  protected readonly i18n = inject(I18n);
   protected readonly current = inject(CurrentWorkspace);
   private readonly wiki = inject(WikiService);
   private readonly snackbar = inject(SnackbarService);
@@ -116,7 +56,7 @@ export class WorkspaceIntegrations {
   private readonly router = inject(Router);
 
   protected readonly providers = signal<IntegrationStatus[] | null>(null);
-  protected readonly copy = COPY;
+  protected readonly icons = ICONS;
   protected readonly labels = INTEGRATION_LABELS;
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -131,7 +71,7 @@ export class WorkspaceIntegrations {
   }
 
   protected date(iso: string): string {
-    return new Date(iso).toLocaleDateString('pt-BR');
+    return this.i18n.date(iso);
   }
 
   protected async connect(provider: IntegrationProvider): Promise<void> {
@@ -151,11 +91,12 @@ export class WorkspaceIntegrations {
   protected async disconnect(provider: IntegrationProvider): Promise<void> {
     const id = this.current.detail()?.id;
     if (!id) return;
+    const t = this.i18n.t();
     const confirmed = await this.dialogs.confirm({
-      title: `Desconectar o ${INTEGRATION_LABELS[provider]}?`,
-      message: COPY[provider].disconnect,
-      confirmLabel: 'Desconectar',
-      cancelLabel: 'Cancelar',
+      title: t.integrations.disconnectTitle(INTEGRATION_LABELS[provider]),
+      message: t.integrations.providers[provider].disconnect,
+      confirmLabel: t.integrations.disconnect,
+      cancelLabel: t.common.cancel,
       intent: 'danger',
     });
     if (!confirmed) return;
@@ -181,7 +122,7 @@ export class WorkspaceIntegrations {
     const query = this.route.snapshot.queryParamMap;
     for (const provider of INTEGRATION_PROVIDERS) {
       const value = query.get(provider) as IntegrationResult | null;
-      const message = value ? resultMessage(provider, value) : undefined;
+      const message = value ? this.resultMessage(provider, value) : undefined;
       if (!message) continue;
       this.snackbar.show(message.text, { intent: message.ok ? 'success' : 'danger' });
       void this.router.navigate([], {
@@ -191,5 +132,21 @@ export class WorkspaceIntegrations {
       });
       return;
     }
+  }
+
+  /** Mensagem da volta da conexão (`?github=...`, `?jira=...`). */
+  private resultMessage(
+    provider: IntegrationProvider,
+    result: IntegrationResult,
+  ): { text: string; ok: boolean } | undefined {
+    const t = this.i18n.t().integrations;
+    const label = INTEGRATION_LABELS[provider];
+    const messages: Record<IntegrationResult, { text: string; ok: boolean }> = {
+      connected: { text: t.resultConnected(label), ok: true },
+      denied: { text: t.providers[provider].denied, ok: false },
+      expired: { text: t.resultExpired, ok: false },
+      failed: { text: t.resultFailed(label), ok: false },
+    };
+    return messages[result];
   }
 }

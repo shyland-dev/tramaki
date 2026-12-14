@@ -1,22 +1,21 @@
+@let t = i18n.t().map;
+
 @if (index(); as data) {
-  <p class="intro">
-    Cada página com o resumo, os assuntos e as ligações. "Copiar para IA" dá esse contexto a um
-    agente.
-  </p>
+  <p class="intro">{{ t.intro }}</p>
 
   <div class="toolbar">
     <p class="totals shy-small">
       <span
-        ><strong>{{ data.totals.spaces }}</strong> spaces</span
+        ><strong>{{ data.totals.spaces }}</strong> {{ t.spaces }}</span
       >
       <span
-        ><strong>{{ data.totals.pages }}</strong> páginas</span
+        ><strong>{{ data.totals.pages }}</strong> {{ t.pages }}</span
       >
       <span
-        ><strong>{{ data.totals.links }}</strong> ligações</span
+        ><strong>{{ data.totals.links }}</strong> {{ t.links }}</span
       >
       <span
-        ><strong>{{ data.totals.published }}</strong> publicadas</span
+        ><strong>{{ data.totals.published }}</strong> {{ t.published }}</span
       >
     </p>
     <div class="actions">
@@ -24,12 +23,12 @@
         shyButton
         type="button"
         class="tramaki-compact"
-        shyTooltip="Copia o índice do workspace em Markdown, para colar num agente de IA"
+        [shyTooltip]="t.copyForAiHint"
         [disabled]="copying()"
         (click)="copyForAi()"
       >
         <shy-icon slot="start" name="robot" />
-        <span class="tramaki-wide-label">Copiar para IA</span>
+        <span class="tramaki-wide-label">{{ t.copyForAi }}</span>
       </button>
       @if (markdownUrl(); as url) {
         <a
@@ -37,12 +36,12 @@
           variant="outline"
           intent="neutral"
           class="tramaki-compact"
-          shyTooltip="Baixa o índice do workspace como index.md"
+          [shyTooltip]="t.downloadHint"
           [href]="url"
           download="index.md"
         >
           <shy-icon slot="start" name="download" />
-          <span class="tramaki-wide-label">Baixar index.md</span>
+          <span class="tramaki-wide-label">{{ t.download }}</span>
         </a>
       }
     </div>
@@ -50,7 +49,7 @@
 
   <!-- Lista ou grafo (#161). O grafo (d3-force) vem num chunk lazy. -->
   <div class="views">
-    <div class="view-switch" role="radiogroup" aria-label="Visualização do mapa">
+    <div class="view-switch" role="radiogroup" [attr.aria-label]="t.view">
       <button
         shyButton
         type="button"
@@ -62,7 +61,7 @@
         (click)="mode.set('list')"
       >
         <shy-icon slot="start" name="list-ul" />
-        Lista
+        {{ t.list }}
       </button>
       <button
         shyButton
@@ -75,7 +74,7 @@
         (click)="mode.set('graph')"
       >
         <shy-icon slot="start" name="diagram-3" />
-        Grafo
+        {{ t.graph }}
       </button>
     </div>
     @if (mode() === 'graph') {
@@ -85,7 +84,7 @@
           [checked]="withHierarchy()"
           (change)="withHierarchy.set(!withHierarchy())"
         />
-        Mostrar subpáginas (tracejado)
+        {{ t.showChildren }}
       </label>
     }
   </div>
@@ -99,31 +98,30 @@
           [withHierarchy]="withHierarchy()"
         />
         <p class="shy-small muted graph-help">
-          Arraste o fundo para mover, use a roda ou dois dedos para o zoom e toque numa página para
-          abrir. As linhas cheias são citações [[ ]].
+          {{ t.graphHelp }}
         </p>
       } @placeholder {
         <shy-skeleton variant="rect" />
       }
     } @else {
-      <shy-empty-state icon="diagram-3" heading="O mapa está vazio">
-        Crie um space e as primeiras páginas na aba Páginas.
+      <shy-empty-state icon="diagram-3" [heading]="t.empty">
+        {{ t.emptyHint }}
       </shy-empty-state>
     }
   } @else {
-    <label class="shy-sr-only" for="map-search">Buscar no mapa</label>
+    <label class="shy-sr-only" for="map-search">{{ t.searchLabel }}</label>
     <input
       shyInput
       id="map-search"
       type="search"
-      placeholder="Buscar páginas e assuntos"
+      [placeholder]="t.searchPlaceholder"
       [ngModel]="query()"
       (ngModelChange)="query.set($event)"
     />
 
     @if (matches(); as found) {
       <p class="shy-small muted" aria-live="polite">
-        {{ found.length }} {{ found.length === 1 ? 'página encontrada' : 'páginas encontradas' }}
+        {{ t.found(found.length) }}
       </p>
       <ul class="flat">
         @for (page of found; track page.id) {
@@ -134,7 +132,7 @@
       </ul>
     } @else if (spaces().length) {
       @for (view of spaces(); track view.space.id) {
-        <section class="space" [attr.aria-label]="'Space ' + view.space.name">
+        <section class="space" [attr.aria-label]="t.space(view.space.name)">
           <h2 class="space-title shy-h5"><shy-icon name="folder2-open" /> {{ view.space.name }}</h2>
           @if (view.space.description) {
             <p class="shy-small muted">{{ view.space.description }}</p>
@@ -144,13 +142,13 @@
               <ng-container *ngTemplateOutlet="nodes; context: { $implicit: view.tree }" />
             </ul>
           } @else {
-            <p class="shy-small muted">Sem páginas.</p>
+            <p class="shy-small muted">{{ t.noPages }}</p>
           }
         </section>
       }
     } @else {
-      <shy-empty-state icon="diagram-3" heading="O mapa está vazio">
-        Crie um space e as primeiras páginas na aba Páginas.
+      <shy-empty-state icon="diagram-3" [heading]="t.empty">
+        {{ t.emptyHint }}
       </shy-empty-state>
     }
   }
@@ -166,8 +164,7 @@
       @if (node.children.length) {
         <details class="children" open>
           <summary class="shy-small">
-            {{ node.children.length }}
-            {{ node.children.length === 1 ? 'subpágina' : 'subpáginas' }}
+            {{ t.children(node.children.length) }}
           </summary>
           <ul class="tree">
             <ng-container *ngTemplateOutlet="nodes; context: { $implicit: node.children }" />
@@ -183,17 +180,19 @@
     <header class="card-header">
       <a class="card-title tramaki-touch" [routerLink]="link(page.id)">{{ page.title }}</a>
       @if (page.production; as production) {
-        <shy-badge intent="success" size="sm">Publicada #{{ production.revisionNumber }}</shy-badge>
+        <shy-badge intent="success" size="sm">{{
+          t.publishedRevision(production.revisionNumber)
+        }}</shy-badge>
       } @else {
-        <shy-badge size="sm">Só rascunho</shy-badge>
+        <shy-badge size="sm">{{ t.draftOnly }}</shy-badge>
       }
     </header>
     @if (showPath) {
       <p class="path shy-small">{{ page.path }}</p>
     }
-    <p class="summary">{{ page.summary || 'Página vazia.' }}</p>
+    <p class="summary">{{ page.summary || t.emptyPage }}</p>
     @if (page.headings.length) {
-      <ul class="topics" aria-label="Assuntos">
+      <ul class="topics" [attr.aria-label]="t.topics">
         @for (heading of page.headings; track $index) {
           <li class="shy-small">{{ heading.text }}</li>
         }
@@ -204,7 +203,7 @@
         @if (page.linksTo.length) {
           <span>
             <shy-icon name="box-arrow-up-right" />
-            Cita:
+            {{ t.cites }}
             @for (id of page.linksTo; track id; let last = $last) {
               <a [routerLink]="link(id)">{{ title(id) }}</a>{{ last ? '' : ', ' }}
             }
@@ -213,7 +212,7 @@
         @if (page.linkedFrom.length) {
           <span>
             <shy-icon name="link-45deg" />
-            Citada por:
+            {{ t.citedBy }}
             @for (id of page.linkedFrom; track id; let last = $last) {
               <a [routerLink]="link(id)">{{ title(id) }}</a>{{ last ? '' : ', ' }}
             }
