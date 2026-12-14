@@ -17,6 +17,12 @@
   --shy-app-shell-footer-bg: var(--shy-color-surface);
   /* Snackbar acima do rodapé fixo, sem cobrir a versão. */
   --shy-snackbar-offset: calc(var(--shy-responsive-unit) * 30);
+  /*
+   * Largura total (#152): o container da lib não limita mais a largura; sobra só a margem lateral.
+   * --tramaki-tabs-height é a altura das abas fixas do workspace (0 fora dele e no celular em pé).
+   */
+  --shy-container-max: none;
+  --tramaki-tabs-height: calc(var(--shy-responsive-unit) * 0);
 }
 
 shy-app-shell > .header {
