@@ -5,11 +5,17 @@ import { createDb, type Db } from '@tramaki/db';
 import { AppModule } from '../app.module.js';
 import { createAuth } from '../auth/auth.js';
 import { authConfig } from '../auth/auth-config.js';
+import { mountOAuthDiscovery } from '../auth/oauth-discovery.js';
 import { loadEnv } from '../config.js';
 
 export const ORIGIN = 'http://localhost';
 /** Segredo do collab nos testes (a rota interna de fechar sessão é testada com ele). */
 export const TEST_COLLAB_SECRET = randomBytes(32).toString('hex');
+/**
+ * Segredo do Better Auth nos testes: fixo, porque ele cifra a chave do JWKS no banco, que é
+ * compartilhada pelos arquivos de teste (rodam em paralelo, cada um com seu app).
+ */
+export const TEST_AUTH_SECRET = 'tramaki-test-secret-'.padEnd(64, '0');
 export const hasDatabase = Boolean(process.env.DATABASE_URL);
 
 export interface TestApp {
@@ -35,7 +41,7 @@ export const uniqueEmail = (prefix = 'user') =>
 export async function createTestApp(): Promise<TestApp> {
   const env = loadEnv({
     ...process.env,
-    BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
+    BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
     COLLAB_SECRET: TEST_COLLAB_SECRET,
     PUBLIC_URL: ORIGIN,
   });
@@ -53,7 +59,9 @@ export async function createTestApp(): Promise<TestApp> {
       logger: false,
     },
   );
-  app.setGlobalPrefix('api');
+  // O MCP fica em /mcp, onde os clientes procuram (ADR 0013).
+  app.setGlobalPrefix('api', { exclude: ['mcp'] });
+  mountOAuthDiscovery(app, auth);
   await app.listen(0);
   const url = (await app.getUrl()).replace('[::1]', 'localhost');
 

@@ -15,6 +15,10 @@
     "./editor": {
       "types": "./dist/editor/index.d.ts",
       "default": "./dist/editor/index.js"
+    },
+    "./editor/from-markdown": {
+      "types": "./dist/editor/from-markdown.d.ts",
+      "default": "./dist/editor/from-markdown.js"
     }
   },
   "scripts": {
@@ -25,6 +29,7 @@
   "dependencies": {
     "@tiptap/core": "3.35.2",
     "@tiptap/extension-table": "3.35.2",
+    "@tiptap/markdown": "3.35.2",
     "@tiptap/pm": "3.35.2",
     "@tiptap/starter-kit": "3.35.2",
     "@tiptap/y-tiptap": "^3.3.2",

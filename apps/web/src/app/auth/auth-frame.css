@@ -162,11 +162,12 @@
     }
   }
 
-  /* O painel do form sobe sobre a marca, como uma folha; o tema fica no canto dela. */
+  /* O painel do form sobe sobre a marca, como uma folha; o tema fica no canto dela, acima do
+     título (títulos longos, como "Conectar agente", passavam por baixo do seletor). */
   .panel {
     align-items: start;
     margin-block-start: calc(var(--shy-space-8) * -1);
-    padding-block-start: var(--shy-space-20);
+    padding-block-start: calc(var(--shy-space-4) * 2 + var(--shy-size-control-lg));
     border-start-start-radius: var(--shy-radius-2xl);
     border-start-end-radius: var(--shy-radius-2xl);
     background-color: var(--shy-color-bg);

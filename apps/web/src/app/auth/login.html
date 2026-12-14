@@ -1,7 +1,13 @@
 <app-auth-frame>
   <h1 class="shy-h2">Entrar</h1>
   <span class="tramaki-thread thread" aria-hidden="true"></span>
-  <p class="lead">Bem-vindo de volta à sua wiki.</p>
+  <p class="lead">
+    @if (oauthFlow()) {
+      Entre para conectar um agente de IA ao Tramaki.
+    } @else {
+      Bem-vindo de volta à sua wiki.
+    }
+  </p>
 
   @if (error(); as message) {
     <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>

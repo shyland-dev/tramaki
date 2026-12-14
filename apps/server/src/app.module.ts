@@ -10,6 +10,9 @@ import { AuthConfigController } from './auth/auth-config.controller.js';
 import { MeController } from './auth/me.controller.js';
 import { DB } from './db/db.token.js';
 import { HealthController } from './health/health.controller.js';
+import { McpController } from './mcp/mcp.controller.js';
+import { McpService } from './mcp/mcp.service.js';
+import { AUTH } from './mcp/mcp.token.js';
 import { WikiController } from './pages/wiki.controller.js';
 import { WikiService } from './pages/wiki.service.js';
 import { ProductionController } from './promotions/production.controller.js';
@@ -56,11 +59,13 @@ export class AppModule {
         PromotionsController,
         ProductionController,
         WorkspaceIndexController,
+        McpController,
       ],
       providers: [
         { provide: AUTH_CONFIG, useValue: authConfig },
         { provide: DB, useValue: db },
         { provide: COLLAB_SECRET, useValue: collabSecret },
+        { provide: AUTH, useValue: auth },
         WorkspaceAccess,
         WikiService,
         RevisionsService,
@@ -68,6 +73,7 @@ export class AppModule {
         SessionsService,
         PromotionsService,
         WorkspaceIndexService,
+        McpService,
       ],
     };
   }

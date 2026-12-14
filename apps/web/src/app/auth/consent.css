@@ -1,0 +1,42 @@
+/* Tela de consentimento do OAuth (agentes MCP). */
+.host {
+  color: var(--shy-color-text-muted);
+}
+
+.asks {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-2);
+  color: var(--shy-color-text-muted);
+}
+
+.scopes {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-2);
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-6);
+  padding-inline-start: 0;
+  list-style-type: none;
+}
+
+.scopes li {
+  display: flex;
+  align-items: flex-start;
+  column-gap: var(--shy-space-2);
+}
+
+.scopes shy-icon {
+  flex-shrink: 0;
+  margin-block-start: calc(var(--shy-responsive-unit) * 2);
+  color: var(--shy-color-primary-text);
+}
+
+.rule {
+  margin-block-end: var(--shy-space-6);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-3);
+}

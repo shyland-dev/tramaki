@@ -18,7 +18,8 @@ import {
 import type { SocialProvider } from '@tramaki/shared';
 import { AuthFrame } from './auth-frame';
 import { AuthService } from './auth.service';
-import { safeRedirect } from './guards';
+import { isOAuthFlow, safeRedirect } from './guards';
+import { pageNavigation } from './leave';
 import { SocialButtons } from './social-buttons';
 
 @Component({
@@ -46,6 +47,8 @@ export class Login implements OnInit {
   readonly redirect = input<string>();
   /** Query param `?email=` (vem do convite), pré-preenche o campo. */
   readonly email = input<string>();
+  /** Query param `?sig=`: o login faz parte do fluxo OAuth de um agente MCP. */
+  readonly sig = input<string>();
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],
@@ -64,6 +67,10 @@ export class Login implements OnInit {
     if (email) this.form.controls.email.setValue(email);
   }
 
+  protected oauthFlow(): boolean {
+    return isOAuthFlow(this.sig());
+  }
+
   protected target(): string {
     return safeRedirect(this.redirect());
   }
@@ -76,10 +83,15 @@ export class Login implements OnInit {
     this.submitting.set(true);
     this.error.set(null);
     const { email, password } = this.form.getRawValue();
-    const { error } = await this.auth.signIn(email, password);
+    const { error, continueTo } = await this.auth.signIn(email, password);
     this.submitting.set(false);
     if (error) {
       this.error.set(error);
+      return;
+    }
+    // Fluxo OAuth: segue para o consentimento (ou direto para o app do agente).
+    if (continueTo) {
+      pageNavigation.assign(continueTo);
       return;
     }
     await this.router.navigateByUrl(this.target());

@@ -60,6 +60,8 @@ describe('guards', () => {
     expect(router.serializeUrl(back as UrlTree)).toBe('/invite/i1?accept=1');
     const evil = await runGuard(guestGuard, '/login', { redirect: '//evil.example' });
     expect(router.serializeUrl(evil as UrlTree)).toBe('/');
+    // Fluxo OAuth (query assinada): o login abre mesmo com sessão.
+    expect(await runGuard(guestGuard, '/login', { client_id: 'x', sig: 's' })).toBe(true);
   });
 
   it('sem rede ou com o server fora, authGuard vai para "Sem conexão" e não marca como deslogado', async () => {
@@ -85,6 +87,17 @@ describe('AuthService', () => {
       error: 'Email ou senha incorretos.',
     });
     expect(auth.user()).toBeUndefined();
+  });
+
+  it('login no fluxo OAuth devolve o próximo passo em vez de abrir a sessão', async () => {
+    const { auth } = setup(
+      fakeAuthClient({
+        signIn: { data: { redirect: true, url: '/consent?client_id=x&sig=s' }, error: null },
+      }),
+    );
+    expect(await auth.signIn(ana.email, 'senha-segura')).toEqual({
+      continueTo: '/consent?client_id=x&sig=s',
+    });
   });
 
   it('cadastro sem token pede confirmação de email', async () => {

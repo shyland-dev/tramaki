@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { createAuth } from './auth/auth.js';
 import { authConfig } from './auth/auth-config.js';
+import { mountOAuthDiscovery } from './auth/oauth-discovery.js';
 import { loadEnv } from './config.js';
 import { createMailer } from './mail/mailer.js';
 
@@ -25,6 +26,8 @@ const app = await NestFactory.create(
     bodyParser: false,
   },
 );
-app.setGlobalPrefix('api');
+// O MCP fica em /mcp, onde os clientes procuram (ADR 0013).
+app.setGlobalPrefix('api', { exclude: ['mcp'] });
+mountOAuthDiscovery(app, auth);
 app.enableShutdownHooks();
 await app.listen(env.SERVER_PORT);

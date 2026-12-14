@@ -1,8 +1,12 @@
+import { cimd } from '@better-auth/cimd';
+import { fetchClientMetadataResource } from '@better-auth/cimd/node';
 import { tryGetCurrentAuthEndpointContext } from '@better-auth/core/context';
+import { mcp } from '@better-auth/mcp';
 import { schema, type Db } from '@tramaki/db';
-import { workspaceSlugSchema } from '@tramaki/shared';
+import { MCP_PATH, MCP_SCOPES, workspaceSlugSchema } from '@tramaki/shared';
 import { APIError, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { jwt } from 'better-auth/plugins';
 import { organization } from 'better-auth/plugins/organization';
 import { recordAudit, type Actor } from '../audit/audit.js';
 import type { Env } from '../config.js';
@@ -31,6 +35,41 @@ function socialProviders(env: Env) {
   };
 }
 
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * URL do recurso MCP (`PUBLIC_URL` + `/mcp`), ou `undefined` quando o MCP fica desligado.
+ * O OAuth 2.1 exige HTTPS; HTTP só vale em localhost (dev). Um self-host em HTTP puro na LAN
+ * roda sem MCP até ganhar HTTPS (ex.: compose.caddy.yaml).
+ */
+export function mcpResource(env: Pick<Env, 'PUBLIC_URL'>): string | undefined {
+  const url = new URL(MCP_PATH, env.PUBLIC_URL);
+  const secure = url.protocol === 'https:' || LOOPBACK_HOSTS.has(url.hostname);
+  return secure ? url.href : undefined;
+}
+
+/**
+ * Plugins do OAuth 2.1 para clientes MCP (ADR 0012): o Tramaki é o authorization server e
+ * os agentes se identificam por CIMD (o client_id é a URL de um documento de metadados).
+ * Registro dinâmico (DCR) fica desligado. Login e consentimento são páginas do web.
+ */
+function mcpPlugins(resource: string) {
+  return [
+    // As chaves assinam só os access tokens do OAuth: a sessão do web continua por cookie,
+    // sem gerar um JWT a cada getSession.
+    jwt({ disableSettingJwtHeader: true }),
+    mcp({
+      resource,
+      loginPage: '/login',
+      consentPage: '/consent',
+      // Todo token age em nome de uma pessoa: sem client_credentials (M2M).
+      grantTypes: ['authorization_code', 'refresh_token'],
+      scopes: ['openid', 'profile', 'email', 'offline_access', ...Object.keys(MCP_SCOPES)],
+    }),
+    cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
+  ];
+}
+
 /** Quem fez a requisição atual do Better Auth (os hooks da organização não recebem a sessão). */
 function currentActor(fallback?: { id: string; name: string }): Actor {
   const user = tryGetCurrentAuthEndpointContext()?.context.session?.user ?? fallback;
@@ -45,6 +84,8 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
     input: Omit<Parameters<typeof recordAudit>[1], 'actor'>,
     fallback?: { id: string; name: string },
   ) => recordAudit(db, { ...input, actor: currentActor(fallback) });
+
+  const resource = mcpResource(env);
 
   return betterAuth({
     appName: 'Tramaki',
@@ -216,6 +257,7 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
           },
         }),
       }),
+      ...(resource ? mcpPlugins(resource) : []),
     ],
   });
 }
