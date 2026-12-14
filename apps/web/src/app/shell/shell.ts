@@ -7,6 +7,7 @@ import {
   DrawerService,
   IconButtonComponent,
   IconComponent,
+  TooltipDirective,
 } from '@shyland-dev/ui';
 import { AuthService } from '../auth/auth.service';
 import { Logo } from '../brand/logo';
@@ -26,6 +27,7 @@ import { MenuPanel } from './menu-panel';
     ButtonComponent,
     IconButtonComponent,
     IconComponent,
+    TooltipDirective,
     Logo,
     ThemeSwitch,
     AppFooter,

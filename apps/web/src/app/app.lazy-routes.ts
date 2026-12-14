@@ -54,6 +54,11 @@ export const lazyRoutes: Routes = [
             title: 'Tramaki',
           },
           {
+            path: 'settings',
+            loadComponent: () => import('./settings/settings').then((m) => m.Settings),
+            title: 'Configurações · Tramaki',
+          },
+          {
             path: 'w/:slug',
             loadComponent: () =>
               import('./workspaces/workspace-layout').then((m) => m.WorkspaceLayout),
