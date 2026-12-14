@@ -22,6 +22,7 @@ const app = await NestFactory.create(
     db,
     collabSecret: env.COLLAB_SECRET,
     mcpRateLimit: env.MCP_RATE_LIMIT,
+    updates: { version: env.TRAMAKI_VERSION, check: env.UPDATE_CHECK },
   }),
   {
     bodyParser: false,

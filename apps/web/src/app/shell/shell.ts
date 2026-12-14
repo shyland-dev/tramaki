@@ -12,6 +12,7 @@ import { AuthService } from '../auth/auth.service';
 import { Logo } from '../brand/logo';
 import { ThemeSwitch } from '../brand/theme-switch';
 import { PwaInstall } from '../pwa/pwa-install';
+import { AppFooter } from './app-footer';
 import { MenuPanel } from './menu-panel';
 
 // Moldura das telas logadas: header com marca, usuário, tema e sair.
@@ -27,6 +28,7 @@ import { MenuPanel } from './menu-panel';
     IconComponent,
     Logo,
     ThemeSwitch,
+    AppFooter,
   ],
   templateUrl: './shell.html',
   styleUrl: './shell.css',

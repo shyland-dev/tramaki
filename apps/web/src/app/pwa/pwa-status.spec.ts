@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { SwUpdate, type VersionEvent } from '@angular/service-worker';
 import { SnackbarService } from '@shyland-dev/ui';
 import { Subject } from 'rxjs';
-import { PwaStatus } from './pwa-status';
+import { PwaStatus, UPDATE_CHECK_MS } from './pwa-status';
 
 function setup(closedWith: 'action' | 'dismiss' = 'dismiss') {
   const versionUpdates = new Subject<VersionEvent>();
@@ -11,6 +11,7 @@ function setup(closedWith: 'action' | 'dismiss' = 'dismiss') {
     versionUpdates,
     unrecoverable: new Subject(),
     activateUpdate: vi.fn(async () => true),
+    checkForUpdate: vi.fn(async () => false),
   };
   const update = vi.fn();
   const snackbar = {
@@ -55,5 +56,19 @@ describe('PwaStatus', () => {
     );
     window.dispatchEvent(new Event('online'));
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ intent: 'success' }));
+  });
+
+  it('confere deploy novo de tempos em tempos e ao voltar para a aba', () => {
+    vi.useFakeTimers();
+    try {
+      const { updates } = setup();
+      expect(updates.checkForUpdate).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(UPDATE_CHECK_MS);
+      expect(updates.checkForUpdate).toHaveBeenCalledTimes(1);
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(updates.checkForUpdate).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
