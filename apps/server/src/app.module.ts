@@ -10,6 +10,8 @@ import { AuthConfigController } from './auth/auth-config.controller.js';
 import { MeController } from './auth/me.controller.js';
 import { DB } from './db/db.token.js';
 import { HealthController } from './health/health.controller.js';
+import { ConnectedAppsController } from './mcp/connected-apps.controller.js';
+import { ConnectedAppsService } from './mcp/connected-apps.service.js';
 import { McpController } from './mcp/mcp.controller.js';
 import { McpService } from './mcp/mcp.service.js';
 import { AUTH } from './mcp/mcp.token.js';
@@ -62,6 +64,7 @@ export class AppModule {
         ProductionController,
         WorkspaceIndexController,
         McpController,
+        ConnectedAppsController,
         SearchController,
       ],
       providers: [
@@ -77,6 +80,7 @@ export class AppModule {
         PromotionsService,
         WorkspaceIndexService,
         McpService,
+        ConnectedAppsService,
         SearchService,
       ],
     };
