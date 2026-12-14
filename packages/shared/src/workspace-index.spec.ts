@@ -56,5 +56,13 @@ describe('indexToMarkdown', () => {
       '  - [Windows](/p/b) — _(vazia)_\n    - Citada por: [[Instalação]]\n    - Produção: não publicada',
     );
     expect(md).toContain('## Vazio\n\n_Sem páginas._');
+    // Para agentes, o título do space traz o id (o create_page precisa dele).
+    const forAgents = indexToMarkdown(
+      index,
+      (id) => `page:${id}`,
+      (id) => `space:${id}`,
+    );
+    expect(forAgents).toContain('## Guia (space:s)\n\nComo usar');
+    expect(forAgents).toContain('## Vazio (space:t)');
   });
 });
