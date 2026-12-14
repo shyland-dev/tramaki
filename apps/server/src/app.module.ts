@@ -18,6 +18,8 @@ import { AUTH, MCP_RATE_LIMIT } from './mcp/mcp.token.js';
 import { UpdatesController } from './updates/updates.controller.js';
 import { UpdatesService } from './updates/updates.service.js';
 import { UPDATE_CONFIG, type UpdateConfig } from './updates/updates.token.js';
+import { PageImportController } from './pages/page-import.controller.js';
+import { PageImportService } from './pages/page-import.service.js';
 import { WikiController } from './pages/wiki.controller.js';
 import { WikiService } from './pages/wiki.service.js';
 import { ProductionController } from './promotions/production.controller.js';
@@ -71,6 +73,7 @@ export class AppModule {
         WorkspacesController,
         InvitationsController,
         WikiController,
+        PageImportController,
         RevisionsController,
         ActivityController,
         SessionsController,
@@ -92,6 +95,7 @@ export class AppModule {
         UpdatesService,
         WorkspaceAccess,
         WikiService,
+        PageImportService,
         RevisionsService,
         AuditService,
         SessionsService,
