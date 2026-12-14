@@ -18,6 +18,8 @@ import { WikiService } from './pages/wiki.service.js';
 import { ProductionController } from './promotions/production.controller.js';
 import { PromotionsController } from './promotions/promotions.controller.js';
 import { PromotionsService } from './promotions/promotions.service.js';
+import { SearchController } from './search/search.controller.js';
+import { SearchService } from './search/search.service.js';
 import { RevisionsController } from './revisions/revisions.controller.js';
 import { RevisionsService } from './revisions/revisions.service.js';
 import { COLLAB_SECRET } from './sessions/collab-secret.js';
@@ -60,6 +62,7 @@ export class AppModule {
         ProductionController,
         WorkspaceIndexController,
         McpController,
+        SearchController,
       ],
       providers: [
         { provide: AUTH_CONFIG, useValue: authConfig },
@@ -74,6 +77,7 @@ export class AppModule {
         PromotionsService,
         WorkspaceIndexService,
         McpService,
+        SearchService,
       ],
     };
   }
