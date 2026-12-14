@@ -59,6 +59,7 @@ import {
   PasteJsonAsCode,
 } from './code-highlight';
 import { CurrentWorkspace } from './current-workspace';
+import { TapBelowToAddLine } from './tap-below';
 import { PageViews } from '../production/page-views';
 import { LiveBar } from './live-bar';
 import { LiveSession } from './live-session';
@@ -557,6 +558,7 @@ export class PageEditor {
         ...(live?.extensions() ?? []),
         ...base.map((extension) => (extension.name === 'pageLink' ? this.pageLinks() : extension)),
         PasteJsonAsCode,
+        TapBelowToAddLine,
         Placeholder.configure({
           placeholder: 'Comece a escrever… (digite [[ para citar outra página)',
         }),
