@@ -13,12 +13,14 @@ import type { ConnectedApp } from '@tramaki/shared';
 import { ConnectedAppsStore } from '../agents/connected-apps';
 import { AuthService, MIN_PASSWORD } from '../auth/auth.service';
 import { ThemeSwitch } from '../brand/theme-switch';
+import { I18n } from '../i18n/i18n';
+import { LOCALE_NAMES, LOCALES, type Locale } from '../i18n/locale';
 import { FONT_SCALES, setFontScale, storedFontScale, type FontScale } from './font-scale';
 
 /**
- * /settings (#160): ajustes da pessoa, valem em todos os workspaces. Aparência (tema e tamanho da
- * fonte, guardados no aparelho), conta (troca de senha) e os agentes de IA autorizados.
- * Integrações (GitHub, Jira, Bitbucket) e idioma entram depois, com ADR.
+ * /settings (#160): ajustes da pessoa, valem em todos os workspaces. Aparência (tema, tamanho da
+ * fonte e idioma, guardados no aparelho; ADR 0020), conta (troca de senha) e os agentes de IA
+ * autorizados. As integrações ficam na aba Integrações de cada workspace (ADR 0019).
  */
 @Component({
   selector: 'app-settings',
@@ -41,7 +43,10 @@ export class Settings {
   private readonly snackbar = inject(SnackbarService);
   protected readonly apps = inject(ConnectedAppsStore);
 
+  protected readonly i18n = inject(I18n);
   protected readonly fontScales = FONT_SCALES;
+  protected readonly locales = LOCALES;
+  protected readonly localeNames = LOCALE_NAMES;
   protected readonly fontScale = signal<FontScale>(storedFontScale());
 
   /** null enquanto confere se a conta tem senha. */
@@ -66,13 +71,16 @@ export class Settings {
     this.fontScale.set(scale);
   }
 
+  protected chooseLocale(locale: Locale): void {
+    this.i18n.set(locale);
+  }
+
   /** Mensagem do que falta no formulário de senha; null quando pode enviar. */
   protected passwordProblem(): string | null {
-    if (!this.currentPassword || !this.newPassword) return 'Preencha a senha atual e a nova.';
-    if (this.newPassword.length < MIN_PASSWORD)
-      return `A nova senha precisa de pelo menos ${MIN_PASSWORD} caracteres.`;
-    if (this.newPassword !== this.confirmPassword)
-      return 'A confirmação não bate com a nova senha.';
+    const t = this.i18n.t().settings;
+    if (!this.currentPassword || !this.newPassword) return t.fillPasswords;
+    if (this.newPassword.length < MIN_PASSWORD) return t.shortPassword(MIN_PASSWORD);
+    if (this.newPassword !== this.confirmPassword) return t.mismatch;
     return null;
   }
 
@@ -88,12 +96,10 @@ export class Settings {
       return;
     }
     this.currentPassword = this.newPassword = this.confirmPassword = '';
-    this.snackbar.show('Senha alterada. Os outros aparelhos precisam entrar de novo.', {
-      intent: 'success',
-    });
+    this.snackbar.show(this.i18n.t().settings.passwordChanged, { intent: 'success' });
   }
 
   protected connectedAt(app: ConnectedApp): string {
-    return new Date(app.connectedAt).toLocaleDateString('pt-BR');
+    return this.i18n.date(app.connectedAt);
   }
 }

@@ -137,11 +137,6 @@
   font-weight: var(--shy-weight-semibold);
 }
 
-.soon {
-  border-style: dashed;
-  background-color: transparent;
-}
-
 /* Celular em pé: cartões com menos respiro. */
 @media (max-aspect-ratio: 3/5) {
   .block {
