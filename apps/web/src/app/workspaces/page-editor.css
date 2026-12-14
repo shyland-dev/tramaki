@@ -228,6 +228,29 @@ app-page-editor .tiptap p.is-editor-empty:first-child::before {
     overflow-y: hidden;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
+
+    /*
+     * Pista de rolagem (#127): um degradê aparece na borda que ainda tem botões escondidos. As duas
+     * primeiras camadas rolam com o conteúdo (local) e cobrem o degradê quando a borda chega ao fim.
+     */
+    background-image:
+      linear-gradient(to right, var(--shy-color-surface-raised) 40%, transparent),
+      linear-gradient(to left, var(--shy-color-surface-raised) 40%, transparent),
+      linear-gradient(to right, var(--tramaki-scroll-hint), transparent),
+      linear-gradient(to left, var(--tramaki-scroll-hint), transparent);
+    background-position:
+      left center,
+      right center,
+      left center,
+      right center;
+    background-repeat: no-repeat;
+    background-size:
+      calc(var(--shy-responsive-unit) * 20) 100%,
+      calc(var(--shy-responsive-unit) * 20) 100%,
+      calc(var(--shy-responsive-unit) * 10) 100%,
+      calc(var(--shy-responsive-unit) * 10) 100%;
+    background-attachment: local, local, scroll, scroll;
+    --tramaki-scroll-hint: color-mix(in srgb, var(--shy-color-primary) 55%, transparent);
   }
 
   app-page-editor .group {
