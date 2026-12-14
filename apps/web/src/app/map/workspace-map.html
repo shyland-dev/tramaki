@@ -48,47 +48,111 @@
     </div>
   </div>
 
-  <label class="shy-sr-only" for="map-search">Buscar no mapa</label>
-  <input
-    shyInput
-    id="map-search"
-    type="search"
-    placeholder="Buscar páginas e assuntos"
-    [ngModel]="query()"
-    (ngModelChange)="query.set($event)"
-  />
+  <!-- Lista ou grafo (#161). O grafo (d3-force) vem num chunk lazy. -->
+  <div class="views">
+    <div class="view-switch" role="radiogroup" aria-label="Visualização do mapa">
+      <button
+        shyButton
+        type="button"
+        size="sm"
+        role="radio"
+        [variant]="mode() === 'list' ? 'soft' : 'ghost'"
+        [intent]="mode() === 'list' ? 'primary' : 'neutral'"
+        [attr.aria-checked]="mode() === 'list'"
+        (click)="mode.set('list')"
+      >
+        <shy-icon slot="start" name="list-ul" />
+        Lista
+      </button>
+      <button
+        shyButton
+        type="button"
+        size="sm"
+        role="radio"
+        [variant]="mode() === 'graph' ? 'soft' : 'ghost'"
+        [intent]="mode() === 'graph' ? 'primary' : 'neutral'"
+        [attr.aria-checked]="mode() === 'graph'"
+        (click)="mode.set('graph')"
+      >
+        <shy-icon slot="start" name="diagram-3" />
+        Grafo
+      </button>
+    </div>
+    @if (mode() === 'graph') {
+      <label class="hierarchy shy-small">
+        <input
+          type="checkbox"
+          [checked]="withHierarchy()"
+          (change)="withHierarchy.set(!withHierarchy())"
+        />
+        Mostrar subpáginas (tracejado)
+      </label>
+    }
+  </div>
 
-  @if (matches(); as found) {
-    <p class="shy-small muted" aria-live="polite">
-      {{ found.length }} {{ found.length === 1 ? 'página encontrada' : 'páginas encontradas' }}
-    </p>
-    <ul class="flat">
-      @for (page of found; track page.id) {
-        <li>
-          <ng-container *ngTemplateOutlet="card; context: { $implicit: page, showPath: true }" />
-        </li>
+  @if (mode() === 'graph') {
+    @if (data.totals.pages) {
+      @defer (on immediate) {
+        <app-map-graph
+          [index]="data"
+          [workspaceSlug]="data.workspace.slug"
+          [withHierarchy]="withHierarchy()"
+        />
+        <p class="shy-small muted graph-help">
+          Arraste o fundo para mover, use a roda ou dois dedos para o zoom e toque numa página para
+          abrir. As linhas cheias são citações [[ ]].
+        </p>
+      } @placeholder {
+        <shy-skeleton variant="rect" />
       }
-    </ul>
-  } @else if (spaces().length) {
-    @for (view of spaces(); track view.space.id) {
-      <section class="space" [attr.aria-label]="'Space ' + view.space.name">
-        <h2 class="space-title shy-h5"><shy-icon name="folder2-open" /> {{ view.space.name }}</h2>
-        @if (view.space.description) {
-          <p class="shy-small muted">{{ view.space.description }}</p>
-        }
-        @if (view.tree.length) {
-          <ul class="tree">
-            <ng-container *ngTemplateOutlet="nodes; context: { $implicit: view.tree }" />
-          </ul>
-        } @else {
-          <p class="shy-small muted">Sem páginas.</p>
-        }
-      </section>
+    } @else {
+      <shy-empty-state icon="diagram-3" heading="O mapa está vazio">
+        Crie um space e as primeiras páginas na aba Páginas.
+      </shy-empty-state>
     }
   } @else {
-    <shy-empty-state icon="diagram-3" heading="O mapa está vazio">
-      Crie um space e as primeiras páginas na aba Páginas.
-    </shy-empty-state>
+    <label class="shy-sr-only" for="map-search">Buscar no mapa</label>
+    <input
+      shyInput
+      id="map-search"
+      type="search"
+      placeholder="Buscar páginas e assuntos"
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+    />
+
+    @if (matches(); as found) {
+      <p class="shy-small muted" aria-live="polite">
+        {{ found.length }} {{ found.length === 1 ? 'página encontrada' : 'páginas encontradas' }}
+      </p>
+      <ul class="flat">
+        @for (page of found; track page.id) {
+          <li>
+            <ng-container *ngTemplateOutlet="card; context: { $implicit: page, showPath: true }" />
+          </li>
+        }
+      </ul>
+    } @else if (spaces().length) {
+      @for (view of spaces(); track view.space.id) {
+        <section class="space" [attr.aria-label]="'Space ' + view.space.name">
+          <h2 class="space-title shy-h5"><shy-icon name="folder2-open" /> {{ view.space.name }}</h2>
+          @if (view.space.description) {
+            <p class="shy-small muted">{{ view.space.description }}</p>
+          }
+          @if (view.tree.length) {
+            <ul class="tree">
+              <ng-container *ngTemplateOutlet="nodes; context: { $implicit: view.tree }" />
+            </ul>
+          } @else {
+            <p class="shy-small muted">Sem páginas.</p>
+          }
+        </section>
+      }
+    } @else {
+      <shy-empty-state icon="diagram-3" heading="O mapa está vazio">
+        Crie um space e as primeiras páginas na aba Páginas.
+      </shy-empty-state>
+    }
   }
 } @else {
   <shy-skeleton variant="text" />
