@@ -1,23 +1,24 @@
+@let t = i18n.t().home;
 <section class="shy-container page">
   <header class="banner tramaki-hero">
-    <p class="eyebrow">Sua wiki</p>
-    <h1 class="shy-h2">Olá, {{ auth.user()?.name }}</h1>
-    <p class="subtitle">Escolha um workspace para continuar de onde parou.</p>
+    <p class="eyebrow">{{ t.eyebrow }}</p>
+    <h1 class="shy-h2">{{ t.hello(auth.user()?.name ?? '') }}</h1>
+    <p class="subtitle">{{ t.subtitle }}</p>
   </header>
 
   <div class="heading">
-    <h2 class="shy-h4">Seus workspaces</h2>
+    <h2 class="shy-h4">{{ t.yourWorkspaces }}</h2>
     @if (list()?.length && !showForm()) {
       <button
         shyButton
         type="button"
         variant="soft"
         class="tramaki-compact"
-        shyTooltip="Criar um workspace: o espaço da sua equipe, com páginas e membros próprios"
+        [shyTooltip]="t.createHint"
         (click)="showForm.set(true)"
       >
         <shy-icon slot="start" name="plus-lg" />
-        <span class="tramaki-wide-label">Criar novo workspace</span>
+        <span class="tramaki-wide-label">{{ t.createNew }}</span>
       </button>
     }
   </div>
@@ -27,10 +28,10 @@
   } @else if (list() === null) {
     <shy-skeleton variant="rect" />
   } @else if (empty() && !showForm()) {
-    <shy-empty-state icon="journal-text" heading="Nenhum workspace ainda">
-      Um workspace reúne pessoas, spaces e páginas da wiki.
+    <shy-empty-state icon="journal-text" [heading]="t.emptyTitle">
+      {{ t.emptyText }}
       <button slot="action" shyButton type="button" (click)="showForm.set(true)">
-        Criar workspace
+        {{ t.create }}
       </button>
     </shy-empty-state>
   } @else {
@@ -52,19 +53,15 @@
 
   @if (showForm()) {
     <shy-card class="create" [elevation]="2">
-      <h2 slot="header" class="shy-h5">Novo workspace</h2>
+      <h2 slot="header" class="shy-h5">{{ t.newWorkspace }}</h2>
       @if (createError(); as message) {
         <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
       }
       <form class="shy-stack" [formGroup]="form" (ngSubmit)="create()" novalidate>
-        <shy-form-field label="Nome" error="Informe o nome (até 80 caracteres).">
+        <shy-form-field [label]="i18n.t().common.name" [error]="t.nameError">
           <input shyInput type="text" formControlName="name" required maxlength="80" />
         </shy-form-field>
-        <shy-form-field
-          label="Endereço"
-          hint="Aparece na URL: /w/endereco"
-          error="Use de 2 a 48 caracteres: letras minúsculas, números e hífens."
-        >
+        <shy-form-field [label]="t.address" [hint]="t.addressHint" [error]="t.addressError">
           <input
             shyInput
             type="text"
@@ -82,9 +79,9 @@
             intent="neutral"
             (click)="showForm.set(false)"
           >
-            Cancelar
+            {{ i18n.t().common.cancel }}
           </button>
-          <button shyButton type="submit" [loading]="creating()">Criar</button>
+          <button shyButton type="submit" [loading]="creating()">{{ t.submit }}</button>
         </div>
       </form>
     </shy-card>

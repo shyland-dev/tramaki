@@ -26,7 +26,7 @@ import type {
   SpaceCreate,
   WorkspaceIndex,
 } from '@tramaki/shared';
-import { GENERIC_ERROR } from '../auth/auth-errors';
+import { genericError } from '../auth/auth-errors';
 import type { Result } from './workspace.service';
 
 /** Staging de uma página: revisão mais recente, rascunho, o que está publicado e o pedido aberto. */
@@ -274,8 +274,8 @@ const STATUS_MESSAGES: Record<number, string> = {
 };
 
 function serverMessage(status: number, payload: unknown): string {
-  if (status !== 400 && status !== 409) return STATUS_MESSAGES[status] ?? GENERIC_ERROR;
+  if (status !== 400 && status !== 409) return STATUS_MESSAGES[status] ?? genericError();
   const message = (payload as { message?: unknown } | null)?.message;
   if (Array.isArray(message) && typeof message[0] === 'string') return message[0];
-  return typeof message === 'string' ? message : GENERIC_ERROR;
+  return typeof message === 'string' ? message : genericError();
 }

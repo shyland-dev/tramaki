@@ -1,5 +1,7 @@
+@let t = i18n.t().approvals;
+
 @if (error(); as message) {
-  <shy-alert intent="warning" heading="Não foi possível abrir">{{ message }}</shy-alert>
+  <shy-alert intent="warning" [heading]="t.openFailed">{{ message }}</shy-alert>
 } @else if (detail(); as item) {
   <header class="header">
     <a
@@ -8,73 +10,76 @@
       variant="ghost"
       intent="neutral"
       class="tramaki-compact back"
-      shyTooltip="Voltar para a lista de aprovações"
+      [shyTooltip]="t.backHint"
       [routerLink]="['/w', current.detail()?.slug, 'publish']"
     >
       <shy-icon slot="start" name="arrow-left" />
-      <span class="tramaki-wide-label">Voltar para as aprovações</span>
+      <span class="tramaki-wide-label">{{ t.back }}</span>
     </a>
     <div class="heading">
       <h2 class="shy-h4 title">{{ item.pageTitle }}</h2>
       <p class="meta shy-small">
-        Revisão #{{ item.revision.number }} · pedido por {{ item.requestedBy.name }}
-        @if (item.requestedBy.type === 'agent') {
-          (agente de IA)
-        }
-        · {{ date(item.createdAt) }}
+        {{
+          t.requestMeta(
+            item.revision.number,
+            item.requestedBy.name,
+            item.requestedBy.type === 'agent',
+            date(item.createdAt)
+          )
+        }}
       </p>
     </div>
-    <shy-badge [intent]="intents[item.status]">{{ labels[item.status] }}</shy-badge>
+    <shy-badge [intent]="intents[item.status]">{{ labels()[item.status] }}</shy-badge>
   </header>
 
   @if (item.message) {
-    <section class="block" aria-label="Mensagem do pedido">
-      <h3 class="block-title shy-small">O que mudou, segundo quem pediu</h3>
+    <section class="block" [attr.aria-label]="t.messageLabel">
+      <h3 class="block-title shy-small">{{ t.messageTitle }}</h3>
       <p class="message">{{ item.message }}</p>
     </section>
   }
 
   @if (item.outdated) {
-    <shy-alert intent="warning" heading="Pedido desatualizado">
-      A versão publicada já é esta ou uma mais nova. Recuse ou cancele, e peça de novo pela página.
+    <shy-alert intent="warning" [heading]="t.outdated">
+      {{ t.outdatedHint }}
     </shy-alert>
   }
 
   @if (item.decidedBy && item.decidedAt) {
     <shy-alert [intent]="item.status === 'approved' ? 'success' : 'info'">
-      {{ labels[item.status] }} por {{ item.decidedBy.name }} em {{ date(item.decidedAt) }}.
+      {{ t.decided(labels()[item.status], item.decidedBy.name, date(item.decidedAt)) }}
       @if (item.decisionComment) {
         <span class="comment">“{{ item.decisionComment }}”</span>
       }
     </shy-alert>
   }
 
-  <section class="block" aria-label="O que muda na versão publicada">
+  <section class="block" [attr.aria-label]="t.changesLabel">
     <h3 class="block-title shy-small">
       @if (item.status === 'open') {
         @if (item.production; as production) {
-          O que muda em relação à versão publicada (revisão #{{ production.number }})
+          {{ t.changesVsPublished(production.number) }}
         } @else {
-          Conteúdo da primeira publicação desta página
+          {{ t.firstPublication }}
         }
       } @else {
-        O que este pedido mudava
+        {{ t.whatItChanged }}
       }
     </h3>
-    <app-revision-diff [lines]="item.lines" label="Diferenças em relação à versão publicada" />
+    <app-revision-diff [lines]="item.lines" [label]="t.diffLabel" />
   </section>
 
   @if (canDecide() || canCancel()) {
-    <section class="block decision" aria-label="Decisão">
+    <section class="block decision" [attr.aria-label]="t.decision">
       @if (canDecide()) {
-        <label class="shy-small" for="decision-comment">Comentário (opcional)</label>
+        <label class="shy-small" for="decision-comment">{{ t.comment }}</label>
         <textarea
           shyInput
           id="decision-comment"
           name="comment"
           rows="3"
           maxlength="2000"
-          placeholder="Ex.: revisei os passos e está tudo certo"
+          [placeholder]="t.commentPlaceholder"
           [(ngModel)]="comment"
         ></textarea>
       }
@@ -85,11 +90,11 @@
             type="button"
             intent="success"
             [disabled]="!!busy() || item.outdated"
-            shyTooltip="A revisão vira a versão publicada da página"
+            [shyTooltip]="t.approveHint"
             (click)="decide('approve')"
           >
             <shy-icon slot="start" name="check2-circle" />
-            {{ busy() === 'approve' ? 'Publicando…' : 'Aprovar e publicar' }}
+            {{ busy() === 'approve' ? t.publishing : t.approve }}
           </button>
           <button
             shyButton
@@ -97,11 +102,11 @@
             variant="outline"
             intent="danger"
             [disabled]="!!busy()"
-            shyTooltip="O pedido é fechado e a versão publicada continua como está"
+            [shyTooltip]="t.rejectHint"
             (click)="decide('reject')"
           >
             <shy-icon slot="start" name="x-circle" />
-            Recusar
+            {{ t.reject }}
           </button>
         }
         @if (canCancel()) {
@@ -111,16 +116,16 @@
             variant="ghost"
             intent="neutral"
             [disabled]="!!busy()"
-            shyTooltip="Retira o pedido; o rascunho continua como está"
+            [shyTooltip]="t.cancelHint"
             (click)="decide('cancel')"
           >
             <shy-icon slot="start" name="slash-circle" />
-            Cancelar pedido
+            {{ t.cancel }}
           </button>
         }
       </div>
       @if (!current.can('promotion:approve')) {
-        <p class="shy-small hint">Só revisores, admins e donos aprovam pedidos.</p>
+        <p class="shy-small hint">{{ t.onlyReviewers }}</p>
       }
     </section>
   }
@@ -129,7 +134,7 @@
     class="open-page tramaki-touch"
     [routerLink]="['/w', current.detail()?.slug, 'p', item.pageId]"
   >
-    <shy-icon name="journal-text" /> Abrir o rascunho da página
+    <shy-icon name="journal-text" /> {{ t.openDraft }}
   </a>
 } @else {
   <shy-skeleton variant="text" />

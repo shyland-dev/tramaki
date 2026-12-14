@@ -22,6 +22,7 @@ import {
 } from '@shyland-dev/ui';
 import { foldText, searchTerms, type SearchHit, type SearchStage } from '@tramaki/shared';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
+import { I18n } from '../i18n/i18n';
 
 const DEBOUNCE_MS = 300;
 
@@ -48,6 +49,7 @@ const DEBOUNCE_MS = 300;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkspaceSearch {
+  protected readonly i18n = inject(I18n);
   private readonly current = inject(CurrentWorkspace);
   private readonly router = inject(Router);
 
@@ -128,7 +130,7 @@ export class WorkspaceSearch {
       const hits = (await response.json()) as SearchHit[];
       if (id === this.request) this.hits.set(hits);
     } catch {
-      if (id === this.request) this.error.set('Não foi possível buscar agora. Tente de novo.');
+      if (id === this.request) this.error.set(this.i18n.t().search.failed);
     } finally {
       if (id === this.request) this.loading.set(false);
     }

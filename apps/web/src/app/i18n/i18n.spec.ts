@@ -3,9 +3,11 @@ import { provideRouter } from '@angular/router';
 import { SnackbarService } from '@shyland-dev/ui';
 import { AUTH_CLIENT } from '../auth/auth-client';
 import { fakeAuthClient } from '../auth/testing';
+import { authErrorMessage } from '../auth/auth-errors';
+import { Login } from '../auth/login';
 import { Settings } from '../settings/settings';
 import { I18n } from './i18n';
-import { browserLocale, storedLocale } from './locale';
+import { browserLocale, saveLocale, storedLocale } from './locale';
 
 describe('idioma (ADR 0020)', () => {
   const languages = (value: string[]) =>
@@ -44,6 +46,32 @@ describe('idioma (ADR 0020)', () => {
     expect(i18n.date('2026-12-14T12:00:00Z')).toBe('14/12/2026');
     i18n.set('en');
     expect(i18n.date('2026-12-14T12:00:00Z')).toBe('12/14/26');
+  });
+
+  it('login e erros de autenticação saem em inglês quando escolhido', async () => {
+    // Escolha já salva no aparelho antes de a tela abrir.
+    saveLocale('en');
+    expect(authErrorMessage({ code: 'INVALID_EMAIL_OR_PASSWORD' })).toBe(
+      'Wrong email or password.',
+    );
+    expect(authErrorMessage({ status: 429 })).toContain('Too many attempts');
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(JSON.stringify({ socialProviders: ['github'], emailEnabled: false })),
+    );
+    TestBed.configureTestingModule({
+      imports: [Login],
+      providers: [provideRouter([]), { provide: AUTH_CLIENT, useValue: fakeAuthClient().client }],
+    });
+    const fixture = TestBed.createComponent(Login);
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('h1')?.textContent).toBe('Sign in');
+    expect(el.textContent).toContain('Draft together. Publish with review.');
+    expect(el.textContent).toContain('Continue with GitHub');
   });
 
   it('Configurações trocam para inglês na hora, sem recarregar', async () => {

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { AUTH_CLIENT, type TramakiAuthClient } from '../auth/auth-client';
-import { GENERIC_ERROR } from '../auth/auth-errors';
+import { genericError } from '../auth/auth-errors';
 import { CurrentWorkspace } from './current-workspace';
 import { invitationLink, WorkspaceService } from './workspace.service';
 
@@ -25,7 +25,9 @@ describe('WorkspaceService', () => {
     expect(await service.create('Docs', 'docs')).toEqual({
       error: 'Já existe um workspace com esse endereço.',
     });
-    expect(await service.invite('w1', 'a@example.com', 'editor')).toEqual({ error: GENERIC_ERROR });
+    expect(await service.invite('w1', 'a@example.com', 'editor')).toEqual({
+      error: genericError(),
+    });
   });
 
   it('monta o link do convite com a origem do app', () => {

@@ -20,12 +20,13 @@ import {
   SnackbarService,
   TooltipDirective,
 } from '@shyland-dev/ui';
-import { PROMOTION_STATUS_LABELS, type PromotionDetail as Detail } from '@tramaki/shared';
+import { PROMOTION_STATUS_LABELS_BY_LOCALE, type PromotionDetail as Detail } from '@tramaki/shared';
 import { AuthService } from '../auth/auth.service';
 import { RevisionDiffView } from '../revisions/revision-diff';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
 import { STATUS_INTENTS, formatDate } from './promotion-format';
+import { I18n } from '../i18n/i18n';
 
 type Decision = 'approve' | 'reject' | 'cancel';
 
@@ -50,6 +51,7 @@ type Decision = 'approve' | 'reject' | 'cancel';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PromotionDetail {
+  protected readonly i18n = inject(I18n);
   protected readonly current = inject(CurrentWorkspace);
   private readonly wiki = inject(WikiService);
   private readonly auth = inject(AuthService);
@@ -63,7 +65,7 @@ export class PromotionDetail {
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal<Decision | null>(null);
   protected comment = '';
-  protected readonly labels = PROMOTION_STATUS_LABELS;
+  protected readonly labels = computed(() => PROMOTION_STATUS_LABELS_BY_LOCALE[this.i18n.locale()]);
   protected readonly intents = STATUS_INTENTS;
 
   protected readonly isOpen = computed(() => this.detail()?.status === 'open');
@@ -94,11 +96,12 @@ export class PromotionDetail {
     const detail = this.detail();
     if (!workspaceId || !detail || this.busy()) return;
     if (decision === 'approve') {
+      const t = this.i18n.t().approvals;
       const confirmed = await this.dialogs.confirm({
-        title: 'Aprovar e publicar?',
-        message: `A revisão #${detail.revision.number} de ${detail.pageTitle} passa a ser a versão oficial.`,
-        confirmLabel: 'Aprovar e publicar',
-        cancelLabel: 'Voltar',
+        title: t.confirmTitle,
+        message: t.confirmMessage(detail.revision.number, detail.pageTitle),
+        confirmLabel: t.approve,
+        cancelLabel: t.back2,
       });
       if (!confirmed) return;
     }
@@ -114,10 +117,11 @@ export class PromotionDetail {
     }
     this.detail.set(result.data);
     this.comment = '';
+    const t = this.i18n.t().approvals;
     const messages: Record<Decision, string> = {
-      approve: `Publicado: a revisão #${detail.revision.number} está publicada.`,
-      reject: 'Pedido recusado. A versão publicada continua como estava.',
-      cancel: 'Pedido cancelado.',
+      approve: t.approved(detail.revision.number),
+      reject: t.rejected,
+      cancel: t.cancelled,
     };
     this.snackbar.show(messages[decision], {
       intent: decision === 'approve' ? 'success' : 'info',
@@ -127,9 +131,7 @@ export class PromotionDetail {
   private async load(workspaceId: string, promotionId: string): Promise<void> {
     const result = await this.wiki.promotion(workspaceId, promotionId);
     if (result.error !== undefined) {
-      this.error.set(
-        result.status === 404 ? 'Este pedido não existe ou não é deste workspace.' : result.error,
-      );
+      this.error.set(result.status === 404 ? this.i18n.t().approvals.notFound : result.error);
       return;
     }
     this.error.set(null);

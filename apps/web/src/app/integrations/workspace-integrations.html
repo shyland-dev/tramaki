@@ -1,32 +1,31 @@
+@let t = i18n.t().integrations;
+
 <section class="block" aria-labelledby="integrations-title">
-  <h2 id="integrations-title" class="shy-h4">Integrações</h2>
-  <p class="muted">
-    Ligue o workspace a outras ferramentas. Links de issues e PRs viram cartões com título e estado,
-    atualizados.
-  </p>
+  <h2 id="integrations-title" class="shy-h4">{{ t.title }}</h2>
+  <p class="muted">{{ t.intro }}</p>
 
   @if (error(); as message) {
     <shy-alert intent="danger">{{ message }}</shy-alert>
   } @else if (providers(); as items) {
     @for (item of items; track item.provider) {
-      @let text = copy[item.provider];
+      @let text = t.providers[item.provider];
       @let label = labels[item.provider];
       <article class="provider" [attr.aria-labelledby]="item.provider + '-title'">
-        <shy-icon class="provider-icon" [name]="text.icon" />
+        <shy-icon class="provider-icon" [name]="icons[item.provider]" />
         <div class="provider-body">
           <h3 [id]="item.provider + '-title'" class="provider-title">
             {{ label }}
             @if (item.connection) {
-              <shy-badge intent="success">Conectado</shy-badge>
+              <shy-badge intent="success">{{ t.connected }}</shy-badge>
             }
           </h3>
           @if (item.connection; as connection) {
             <p class="shy-small muted">
               {{ text.accountLabel }} <strong>{{ connection.account }}</strong>
               @if (connection.connectedBy) {
-                · conectado por {{ connection.connectedBy }}
+                · {{ t.connectedBy(connection.connectedBy) }}
               }
-              em {{ date(connection.connectedAt) }}.
+              {{ t.connectedOn(date(connection.connectedAt)) }}
             </p>
             <p class="shy-small muted">{{ text.connected }}</p>
           } @else if (item.available) {
@@ -45,11 +44,11 @@
                 intent="danger"
                 size="sm"
                 [disabled]="busy()"
-                [attr.aria-label]="'Desconectar ' + label"
+                [attr.aria-label]="t.disconnectAria(label)"
                 (click)="disconnect(item.provider)"
               >
                 <shy-icon slot="start" name="x-lg" />
-                Desconectar
+                {{ t.disconnect }}
               </button>
             } @else {
               <button
@@ -60,7 +59,7 @@
                 (click)="connect(item.provider)"
               >
                 <shy-icon slot="start" name="plug" />
-                Conectar {{ label }}
+                {{ t.connect(label) }}
               </button>
             }
           </div>

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { IconComponent, SnackbarService, TooltipDirective } from '@shyland-dev/ui';
 import type { UpdateInfo } from '@tramaki/shared';
 import { BUILD_INFO } from '../build-info';
+import { I18n } from '../i18n/i18n';
 
 /** localStorage: release nova já avisada (o aviso aparece uma vez por versão). */
 export const NOTIFIED_RELEASE_KEY = 'tramaki.update.notified';
@@ -21,7 +22,7 @@ export const NOTIFIED_RELEASE_KEY = 'tramaki.update.notified';
       @if (update(); as release) {
         <a class="update" [href]="release.url" target="_blank" rel="noopener">
           <shy-icon name="arrow-up-circle" />
-          Nova versão {{ release.version }} disponível
+          {{ i18n.t().footer.newVersion(release.version) }}
         </a>
       }
     </footer>
@@ -31,6 +32,7 @@ export const NOTIFIED_RELEASE_KEY = 'tramaki.update.notified';
 })
 export class AppFooter {
   private readonly snackbar = inject(SnackbarService);
+  protected readonly i18n = inject(I18n);
 
   protected readonly version = BUILD_INFO.version;
   protected readonly commit = BUILD_INFO.commit.slice(0, 7);
@@ -39,7 +41,9 @@ export class AppFooter {
   protected readonly details = computed(() => {
     const server = this.info()?.current;
     const web = `Web ${BUILD_INFO.version} (${BUILD_INFO.commit})`;
-    return server && server !== BUILD_INFO.version ? `${web} · servidor ${server}` : web;
+    return server && server !== BUILD_INFO.version
+      ? `${web} · ${this.i18n.t().footer.server(server)}`
+      : web;
   });
 
   constructor() {
@@ -61,9 +65,10 @@ export class AppFooter {
   private async notify(release: NonNullable<UpdateInfo['latest']>): Promise<void> {
     if (localStorage.getItem(NOTIFIED_RELEASE_KEY) === release.version) return;
     localStorage.setItem(NOTIFIED_RELEASE_KEY, release.version);
-    const ref = this.snackbar.show(`Saiu o Tramaki ${release.version}.`, {
+    const t = this.i18n.t().footer;
+    const ref = this.snackbar.show(t.released(release.version), {
       id: 'tramaki-release',
-      action: { label: 'Ver novidades' },
+      action: { label: t.seeWhatsNew },
       duration: 10000,
     });
     if ((await ref.closed) === 'action') window.open(release.url, '_blank', 'noopener');

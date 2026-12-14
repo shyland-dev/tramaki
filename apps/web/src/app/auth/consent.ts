@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AlertComponent, ButtonComponent, IconComponent } from '@shyland-dev/ui';
-import { MCP_SCOPES, OIDC_SCOPES } from '@tramaki/shared';
+import { SCOPE_DESCRIPTIONS_BY_LOCALE } from '@tramaki/shared';
 import { AuthFrame } from './auth-frame';
 import { AuthService } from './auth.service';
 import { pageNavigation } from './leave';
+import { I18n } from '../i18n/i18n';
 
 interface PublicClient {
   client_name?: string;
@@ -14,8 +15,6 @@ interface ScopeLine {
   scope: string;
   label: string;
 }
-
-const SCOPE_LABELS: Record<string, string> = { ...MCP_SCOPES, ...OIDC_SCOPES };
 
 /**
  * Consentimento do OAuth: um agente de IA (cliente MCP) pede acesso em nome da pessoa.
@@ -29,6 +28,7 @@ const SCOPE_LABELS: Record<string, string> = { ...MCP_SCOPES, ...OIDC_SCOPES };
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Consent {
+  protected readonly i18n = inject(I18n);
   protected readonly user = inject(AuthService).user;
 
   /** Query do authorize, assinada pelo server; volta inteira no POST do consentimento. */
@@ -45,7 +45,7 @@ export class Consent {
   }
 
   protected clientName(): string {
-    return this.client()?.client_name || this.clientHost() || 'Um agente de IA';
+    return this.client()?.client_name || this.clientHost() || this.i18n.t().consent.someAgent;
   }
 
   /** Domínio do client_id (no CIMD, a URL do documento do agente). */
@@ -59,10 +59,11 @@ export class Consent {
   }
 
   protected scopes(): ScopeLine[] {
+    const labels: Record<string, string> = SCOPE_DESCRIPTIONS_BY_LOCALE[this.i18n.locale()];
     return (this.query.get('scope') ?? '')
       .split(' ')
       .filter(Boolean)
-      .map((scope) => ({ scope, label: SCOPE_LABELS[scope] ?? scope }));
+      .map((scope) => ({ scope, label: labels[scope] ?? scope }));
   }
 
   protected async decide(accept: boolean): Promise<void> {
@@ -80,7 +81,7 @@ export class Consent {
       pageNavigation.assign(body.url);
     } catch {
       this.submitting.set(null);
-      this.error.set('Não foi possível concluir. Peça ao agente para conectar de novo.');
+      this.error.set(this.i18n.t().consent.failed);
     }
   }
 

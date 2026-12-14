@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, inject } from '@angular/core';
 import { SwUpdate, type VersionReadyEvent } from '@angular/service-worker';
 import { type ShySnackbarRef, SnackbarService } from '@shyland-dev/ui';
 import { filter } from 'rxjs';
+import { I18n } from '../i18n/i18n';
 
 /**
  * Avisos da PWA: versão nova pronta (o service worker baixou um deploy novo) e queda de conexão.
@@ -14,6 +15,7 @@ export const UPDATE_CHECK_MS = 30 * 60 * 1000;
 export class PwaStatus {
   private readonly updates = inject(SwUpdate);
   private readonly snackbar = inject(SnackbarService);
+  private readonly i18n = inject(I18n);
   private readonly destroyRef = inject(DestroyRef);
   private offlineToast: ShySnackbarRef | null = null;
 
@@ -49,9 +51,10 @@ export class PwaStatus {
   }
 
   private async offerReload(): Promise<void> {
-    const ref = this.snackbar.show('Nova versão do Tramaki disponível.', {
+    const t = this.i18n.t().pwa;
+    const ref = this.snackbar.show(t.newVersion, {
       id: 'pwa-update',
-      action: { label: 'Atualizar' },
+      action: { label: t.update },
       duration: 0,
     });
     if ((await ref.closed) === 'action') {
@@ -61,16 +64,17 @@ export class PwaStatus {
   }
 
   private showOffline(): void {
-    this.offlineToast = this.snackbar.show(
-      'Sem conexão. O que você editar fica nesta aba e é enviado quando a rede voltar: não feche a aba.',
-      { id: 'pwa-connection', intent: 'warning', duration: 0 },
-    );
+    this.offlineToast = this.snackbar.show(this.i18n.t().pwa.offline, {
+      id: 'pwa-connection',
+      intent: 'warning',
+      duration: 0,
+    });
   }
 
   private showOnline(): void {
     if (!this.offlineToast) return;
     this.offlineToast.update({
-      message: 'Conexão restabelecida.',
+      message: this.i18n.t().pwa.online,
       intent: 'success',
       duration: 4000,
     });

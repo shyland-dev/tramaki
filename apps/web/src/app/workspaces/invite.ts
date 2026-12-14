@@ -9,10 +9,11 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AlertComponent, ButtonComponent, SkeletonComponent } from '@shyland-dev/ui';
-import { type InvitationPreview, isRole, ROLE_LABELS } from '@tramaki/shared';
+import { type InvitationPreview, isRole, ROLE_LABELS_BY_LOCALE } from '@tramaki/shared';
 import { AuthFrame } from '../auth/auth-frame';
 import { AuthService } from '../auth/auth.service';
 import { WorkspaceService } from './workspace.service';
+import { I18n } from '../i18n/i18n';
 
 /** O que a tela mostra, conforme o convite e a sessão. */
 export type InviteView =
@@ -35,14 +36,17 @@ export function inviteView(
   selector: 'app-invite',
   imports: [RouterLink, AlertComponent, ButtonComponent, SkeletonComponent, AuthFrame],
   template: `
+    @let t = i18n.t().invite;
+    @let c = i18n.t().common;
     <app-auth-frame>
-      <h1 class="shy-h2">Convite</h1>
+      <h1 class="shy-h2">{{ t.title }}</h1>
       <span class="tramaki-thread thread" aria-hidden="true"></span>
 
       @if (preview(); as inv) {
         <p class="lead">
-          <strong>{{ inv.inviterName }}</strong> convidou você para o workspace
-          <strong>{{ inv.workspaceName }}</strong> como <strong>{{ roleLabel(inv.role) }}</strong>.
+          <strong>{{ inv.inviterName }}</strong> {{ t.invitedBy }}
+          <strong>{{ inv.workspaceName }}</strong> {{ t.as }}
+          <strong>{{ roleLabel(inv.role) }}</strong>.
         </p>
       }
 
@@ -55,43 +59,47 @@ export function inviteView(
           <shy-skeleton variant="text" />
         }
         @case ('missing') {
-          <shy-alert intent="warning">Convite não encontrado. Confira o link recebido.</shy-alert>
-          <p><a shyButton variant="link" routerLink="/">Ir para o início</a></p>
+          <shy-alert intent="warning">{{ t.missing }}</shy-alert>
+          <p>
+            <a shyButton variant="link" routerLink="/">{{ c.goHome }}</a>
+          </p>
         }
         @case ('expired') {
-          <shy-alert intent="warning">
-            Este convite expirou. Peça um novo a quem convidou você.
-          </shy-alert>
-          <p><a shyButton variant="link" routerLink="/">Ir para o início</a></p>
+          <shy-alert intent="warning">{{ t.expired }}</shy-alert>
+          <p>
+            <a shyButton variant="link" routerLink="/">{{ c.goHome }}</a>
+          </p>
         }
         @case ('closed') {
-          <shy-alert intent="info">Este convite já foi usado ou cancelado.</shy-alert>
-          <p><a shyButton variant="link" routerLink="/">Ir para o início</a></p>
+          <shy-alert intent="info">{{ t.closed }}</shy-alert>
+          <p>
+            <a shyButton variant="link" routerLink="/">{{ c.goHome }}</a>
+          </p>
         }
         @case ('guest') {
           @if (preview(); as inv) {
-            <p class="muted shy-small">Convite para {{ inv.email }}.</p>
+            <p class="muted shy-small">{{ t.inviteFor(inv.email) }}</p>
             <div class="shy-stack actions">
               @if (inv.accountExists) {
                 <a shyButton [block]="true" routerLink="/login" [queryParams]="authParams(inv)">
-                  Entrar para aceitar
+                  {{ t.signInToAccept }}
                 </a>
               } @else {
                 <a shyButton [block]="true" routerLink="/signup" [queryParams]="authParams(inv)">
-                  Criar conta e aceitar
+                  {{ t.signUpToAccept }}
                 </a>
               }
             </div>
             <p class="switch shy-small">
               @if (inv.accountExists) {
-                Ainda não tem conta?
+                {{ i18n.t().login.noAccount }}
                 <a shyButton variant="link" routerLink="/signup" [queryParams]="authParams(inv)">
-                  Criar conta
+                  {{ c.signUp }}
                 </a>
               } @else {
-                Já tem conta?
+                {{ i18n.t().signup.hasAccount }}
                 <a shyButton variant="link" routerLink="/login" [queryParams]="authParams(inv)">
-                  Entrar
+                  {{ c.signIn }}
                 </a>
               }
             </p>
@@ -99,15 +107,15 @@ export function inviteView(
         }
         @case ('other-account') {
           @if (preview(); as inv) {
-            <shy-alert intent="warning">
-              O convite é para {{ inv.email }}, mas você entrou como {{ userEmail() }}.
-            </shy-alert>
+            <shy-alert intent="warning">{{
+              t.otherAccount(inv.email, userEmail() ?? '')
+            }}</shy-alert>
             <div class="shy-stack actions">
               <button shyButton type="button" [block]="true" (click)="switchAccount()">
-                Sair e entrar como {{ inv.email }}
+                {{ t.switchAccount(inv.email) }}
               </button>
               <a shyButton variant="ghost" intent="neutral" [block]="true" routerLink="/">
-                Voltar ao início
+                {{ c.backHome }}
               </a>
             </div>
           }
@@ -122,7 +130,7 @@ export function inviteView(
                 [loading]="busy()"
                 (click)="acceptInvitation(inv)"
               >
-                Aceitar convite
+                {{ t.accept }}
               </button>
               <button
                 shyButton
@@ -133,7 +141,7 @@ export function inviteView(
                 [disabled]="busy()"
                 (click)="reject()"
               >
-                Recusar
+                {{ c.decline }}
               </button>
             </div>
           }
@@ -157,6 +165,7 @@ export class Invite {
   private readonly service = inject(WorkspaceService);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  protected readonly i18n = inject(I18n);
 
   readonly id = input.required<string>();
   /** Query param `?accept=1`: volta do cadastro/login e aceita sozinho. */
@@ -186,7 +195,7 @@ export class Invite {
   }
 
   protected roleLabel(role: string): string {
-    return isRole(role) ? ROLE_LABELS[role] : role;
+    return isRole(role) ? ROLE_LABELS_BY_LOCALE[this.i18n.locale()][role] : role;
   }
 
   /** Cadastro/login pré-preenchem o email e voltam para cá aceitando. */

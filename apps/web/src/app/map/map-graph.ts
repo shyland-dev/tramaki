@@ -22,6 +22,7 @@ import {
   type Simulation,
 } from 'd3-force';
 import { buildMapGraph, type GraphLink, type GraphNode } from './map-graph-data';
+import { I18n } from '../i18n/i18n';
 
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 4;
@@ -47,6 +48,7 @@ type Gesture =
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapGraph {
+  protected readonly i18n = inject(I18n);
   readonly index = input.required<WorkspaceIndex>();
   readonly workspaceSlug = input.required<string>();
   readonly withHierarchy = input(true);

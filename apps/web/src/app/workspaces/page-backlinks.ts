@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '@shyland-dev/ui';
 import type { PageNode, Space } from '@tramaki/shared';
+import { I18n } from '../i18n/i18n';
 
 /** Painel "Mencionada em": páginas que têm link para esta (backlinks). */
 @Component({
@@ -12,7 +13,7 @@ import type { PageNode, Space } from '@tramaki/shared';
     <section aria-labelledby="backlinks-title">
       <h3 id="backlinks-title" class="shy-h6 title">
         <shy-icon name="link-45deg" />
-        Mencionada em
+        {{ i18n.t().pageExtras.mentionedIn }}
         @if (pages().length) {
           <span class="count shy-small">({{ pages().length }})</span>
         }
@@ -28,8 +29,8 @@ import type { PageNode, Space } from '@tramaki/shared';
         </ul>
       } @else {
         <p class="empty shy-small">
-          Nenhuma página tem link para esta ainda. Para citar uma página, digite <kbd>[[</kbd> no
-          texto e escolha na lista.
+          {{ i18n.t().pageExtras.noBacklinksBefore }} <kbd>[[</kbd>
+          {{ i18n.t().pageExtras.noBacklinksAfter }}
         </p>
       }
     </section>
@@ -81,6 +82,7 @@ import type { PageNode, Space } from '@tramaki/shared';
   `,
 })
 export class PageBacklinks {
+  protected readonly i18n = inject(I18n);
   readonly pages = input<PageNode[]>([]);
   readonly spaces = input<Space[]>([]);
   readonly workspaceSlug = input.required<string>();

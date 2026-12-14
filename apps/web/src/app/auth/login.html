@@ -1,11 +1,13 @@
+@let t = i18n.t().login;
+@let c = i18n.t().common;
 <app-auth-frame>
-  <h1 class="shy-h2">Entrar</h1>
+  <h1 class="shy-h2">{{ c.signIn }}</h1>
   <span class="tramaki-thread thread" aria-hidden="true"></span>
   <p class="lead">
     @if (oauthFlow()) {
-      Entre para conectar um agente de IA ao Tramaki.
+      {{ t.leadAgent }}
     } @else {
-      Bem-vindo de volta à sua wiki.
+      {{ t.lead }}
     }
   </p>
 
@@ -14,10 +16,10 @@
   }
 
   <form class="shy-stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <shy-form-field label="Email" error="Informe um email válido.">
+    <shy-form-field [label]="c.email" [error]="c.invalidEmail">
       <input shyInput type="email" formControlName="email" autocomplete="email" required />
     </shy-form-field>
-    <shy-form-field label="Senha" error="Informe a senha.">
+    <shy-form-field [label]="c.password" [error]="t.passwordRequired">
       <input
         shyInput
         type="password"
@@ -26,7 +28,9 @@
         required
       />
     </shy-form-field>
-    <button shyButton type="submit" [block]="true" [loading]="submitting()">Entrar</button>
+    <button shyButton type="submit" [block]="true" [loading]="submitting()">
+      {{ c.signIn }}
+    </button>
   </form>
 
   @if (providers().length) {
@@ -39,13 +43,13 @@
   }
 
   <p class="switch shy-small">
-    Ainda não tem conta?
+    {{ t.noAccount }}
     <a
       shyButton
       variant="link"
       routerLink="/signup"
       [queryParams]="{ redirect: redirect(), email: email() }"
-      >Criar conta</a
+      >{{ c.signUp }}</a
     >
   </p>
 </app-auth-frame>

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { ROLE_LABELS, isRole } from './roles.ts';
+import type { Locale } from './locale.ts';
+import { ROLE_LABELS_BY_LOCALE, isRole } from './roles.ts';
 
 export const AUDIT_ACTIONS = [
   'workspace.created',
@@ -63,14 +64,18 @@ export const activityQuerySchema = z.object({
 });
 export type ActivityQuery = z.infer<typeof activityQuerySchema>;
 
-const roleName = (role: unknown) => (isRole(role) ? ROLE_LABELS[role] : String(role ?? ''));
+const roleName = (role: unknown, locale: Locale = 'pt-BR') =>
+  isRole(role) ? ROLE_LABELS_BY_LOCALE[locale][role] : String(role ?? '');
 
-/** Frase curta em pt-BR do que aconteceu (sem o nome do ator), para telas e agentes. */
+type AuditSummary = Pick<AuditEvent, 'action' | 'target' | 'data'>;
+
 /**
  * Frase completa de um evento automático (ator `system`), sem parecer que uma pessoa fez (#136):
- * a tela mostra o selo "Automático" no lugar do nome.
+ * a tela mostra o selo "Automático" no lugar do nome. pt-BR por padrão (server e MCP); o web passa
+ * o idioma escolhido (ADR 0020).
  */
-export function describeSystemAudit(event: Pick<AuditEvent, 'action' | 'target' | 'data'>): string {
+export function describeSystemAudit(event: AuditSummary, locale: Locale = 'pt-BR'): string {
+  if (locale === 'en') return describeSystemEn(event);
   const label = event.target.label;
   const data = event.data;
   if (event.action === 'session.finalized') {
@@ -83,7 +88,9 @@ export function describeSystemAudit(event: Pick<AuditEvent, 'action' | 'target' 
   return `O sistema ${describeAudit(event)}`;
 }
 
-export function describeAudit(event: Pick<AuditEvent, 'action' | 'target' | 'data'>): string {
+/** Frase curta do que aconteceu (sem o nome do ator), para telas e agentes. pt-BR por padrão. */
+export function describeAudit(event: AuditSummary, locale: Locale = 'pt-BR'): string {
+  if (locale === 'en') return describeEn(event);
   const label = event.target.label;
   const data = event.data;
   switch (event.action) {
@@ -153,8 +160,92 @@ export function describeAudit(event: Pick<AuditEvent, 'action' | 'target' | 'dat
   }
 }
 
-/** "Ana", "Ana e Bia", "Ana, Bia e Caio". */
-function joinNames(names: string[]): string {
+function describeSystemEn(event: AuditSummary): string {
+  const label = event.target.label;
+  const data = event.data;
+  if (event.action === 'session.finalized') {
+    const base = `The live session of ${label} closed on its own when everyone left`;
+    if (!data['changed']) return `${base}, with no changes`;
+    const editors = Array.isArray(data['editors']) ? (data['editors'] as string[]) : [];
+    const by = editors.length ? `, edited by ${joinNames(editors, 'and')}` : '';
+    return `${base} and saved the draft${by}`;
+  }
+  return `The system ${describeEn(event)}`;
+}
+
+function describeEn(event: AuditSummary): string {
+  const label = event.target.label;
+  const data = event.data;
+  const role = (value: unknown) => roleName(value, 'en');
+  const number = String(data['number']);
+  switch (event.action) {
+    case 'workspace.created':
+      return `created the workspace ${label}`;
+    case 'workspace.updated':
+      return `changed the workspace ${label}`;
+    case 'integration.connected':
+      return `connected ${label} to the workspace (account ${String(data['account'] ?? '')})`;
+    case 'integration.disconnected':
+      return `disconnected ${label} from the workspace`;
+    case 'invitation.created':
+      return `invited ${label} as ${role(data['role'])}`;
+    case 'invitation.canceled':
+      return `canceled the invitation for ${label}`;
+    case 'invitation.rejected':
+      return `declined the invitation`;
+    case 'member.joined':
+      return `joined the workspace as ${role(data['role'])}`;
+    case 'member.role_changed':
+      return `changed the role of ${label} from ${role(data['from'])} to ${role(data['to'])}`;
+    case 'member.removed':
+      return `removed ${label} from the workspace`;
+    case 'member.left':
+      return `left the workspace`;
+    case 'space.created':
+      return `created the space ${label}`;
+    case 'space.updated':
+      return data['from'] && data['from'] !== label
+        ? `renamed the space ${String(data['from'])} to ${label}`
+        : `changed the space ${label}`;
+    case 'space.deleted':
+      return `deleted the space ${label}`;
+    case 'page.created':
+      return data['parentTitle']
+        ? `created the page ${label} inside ${String(data['parentTitle'])}`
+        : `created the page ${label}`;
+    case 'page.updated':
+      return data['from'] && data['from'] !== label
+        ? `renamed the page ${String(data['from'])} to ${label}`
+        : `moved or changed the page ${label}`;
+    case 'page.deleted':
+      return `deleted the page ${label}`;
+    case 'revision.created':
+      return data['origin'] === 'session'
+        ? `froze the draft of ${label} as revision #${number}`
+        : `saved revision #${number} of ${label}`;
+    case 'session.started':
+      return `opened a live session on ${label}`;
+    case 'session.finalized': {
+      const editors = Array.isArray(data['editors']) ? (data['editors'] as string[]) : [];
+      if (!data['changed']) return `ended the live session of ${label} with no changes`;
+      const by = editors.length ? `, edited by ${joinNames(editors, 'and')}` : '';
+      return `saved the draft of ${label} when ending the live session${by}`;
+    }
+    case 'promotion.requested':
+      return `asked to publish revision #${number} of ${label}`;
+    case 'promotion.approved':
+      return `approved and published revision #${number} of ${label}`;
+    case 'promotion.rejected':
+      return `declined to publish revision #${number} of ${label}`;
+    case 'promotion.cancelled':
+      return data['replacedBy']
+        ? `replaced the publication request of ${label} with a newer one`
+        : `canceled the publication request for revision #${number} of ${label}`;
+  }
+}
+
+/** "Ana", "Ana e Bia", "Ana, Bia e Caio" (ou "and" em inglês). */
+function joinNames(names: string[], and = 'e'): string {
   if (names.length < 2) return names.join('');
-  return `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;
+  return `${names.slice(0, -1).join(', ')} ${and} ${names.at(-1)}`;
 }

@@ -14,6 +14,7 @@ import { Logo } from '../brand/logo';
 import { PwaInstall } from '../pwa/pwa-install';
 import { AppFooter } from './app-footer';
 import { MenuPanel } from './menu-panel';
+import { I18n } from '../i18n/i18n';
 
 // Moldura das telas logadas: header com marca, usuário, tema e sair.
 @Component({
@@ -39,6 +40,7 @@ export class Shell {
   protected readonly auth = inject(AuthService);
   private readonly drawer = inject(DrawerService);
   protected readonly pwaInstall = inject(PwaInstall);
+  protected readonly i18n = inject(I18n);
 
   constructor() {
     // Só nas telas logadas: quem ainda está no login não precisa do aviso.

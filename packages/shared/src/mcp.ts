@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Locale } from './locale.ts';
 
 // Scopes que clientes MCP (agentes de IA) podem pedir (ARCHITECTURE, seção 5). Regra 3: não
 // existe scope para aprovar promoção nem para editar a Produção.
@@ -17,6 +18,23 @@ export const OIDC_SCOPES = {
   email: 'Ver seu email',
   offline_access: 'Continuar conectado sem pedir login de novo',
 } as const;
+
+/** O que cada scope permite, em cada idioma (consentimento e apps conectados no web). */
+export const SCOPE_DESCRIPTIONS_BY_LOCALE: Record<
+  Locale,
+  Record<keyof typeof MCP_SCOPES | keyof typeof OIDC_SCOPES, string>
+> = {
+  'pt-BR': { ...MCP_SCOPES, ...OIDC_SCOPES },
+  en: {
+    'wiki:read': 'Read drafts and published pages, the map and search of your workspaces',
+    'wiki:draft': 'Create and edit drafts',
+    'promotion:request': 'Send drafts for approval (a person reviews before publishing)',
+    openid: 'Know who you are',
+    profile: 'See your name and photo',
+    email: 'See your email',
+    offline_access: 'Stay connected without signing in again',
+  },
+};
 
 /** Caminho do endpoint MCP, relativo à URL pública. */
 export const MCP_PATH = '/mcp';

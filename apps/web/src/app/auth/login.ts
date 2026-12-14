@@ -21,6 +21,7 @@ import { AuthService } from './auth.service';
 import { isOAuthFlow, safeRedirect } from './guards';
 import { pageNavigation } from './leave';
 import { SocialButtons } from './social-buttons';
+import { I18n } from '../i18n/i18n';
 
 @Component({
   selector: 'app-login',
@@ -42,6 +43,7 @@ import { SocialButtons } from './social-buttons';
 export class Login implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  protected readonly i18n = inject(I18n);
 
   /** Query param `?redirect=` (rota de origem), ligado pelo router. */
   readonly redirect = input<string>();

@@ -20,6 +20,7 @@ import type { PublishedPage } from '@tramaki/shared';
 import { formatDate } from '../promotions/promotion-format';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
+import { I18n } from '../i18n/i18n';
 
 interface SpaceGroup {
   spaceId: string;
@@ -55,37 +56,42 @@ function normalize(text: string): string {
       <section class="hero" aria-labelledby="production-title">
         <shy-icon class="seal" name="patch-check-fill" />
         <div class="hero-text">
-          <h2 id="production-title" class="hero-title">Publicado</h2>
+          <h2 id="production-title" class="hero-title">{{ i18n.t().production.published }}</h2>
           <p class="hero-meta shy-small">
-            A versão oficial, só de leitura. Muda quando um revisor aprova um pedido.
+            {{ i18n.t().production.heroMeta }}
           </p>
         </div>
         @if (list.length) {
           <p class="totals shy-small">
             <span
               ><strong>{{ list.length }}</strong>
-              {{ list.length === 1 ? 'página oficial' : 'páginas oficiais' }}</span
+              {{ i18n.t().production.officialPages(list.length) }}</span
             >
             @if (lastPublished(); as last) {
-              <span>Última publicação em {{ date(last) }}</span>
+              <span>{{ i18n.t().production.lastPublished(date(last)) }}</span>
             }
           </p>
         }
       </section>
 
       @if (list.length) {
-        <label class="shy-sr-only" for="production-search">Filtrar páginas publicadas</label>
+        <label class="shy-sr-only" for="production-search">{{
+          i18n.t().production.filterLabel
+        }}</label>
         <input
           shyInput
           id="production-search"
           type="search"
-          placeholder="Filtrar por título ou space"
+          [placeholder]="i18n.t().production.filterPlaceholder"
           [ngModel]="query()"
           (ngModelChange)="query.set($event)"
         />
 
         @for (group of groups(); track group.spaceId) {
-          <section class="space" [attr.aria-label]="'Publicadas em ' + group.spaceName">
+          <section
+            class="space"
+            [attr.aria-label]="i18n.t().production.publishedIn(group.spaceName)"
+          >
             <h3 class="space-name shy-h6">
               <shy-icon name="folder2-open" />
               {{ group.spaceName }}
@@ -102,9 +108,9 @@ function normalize(text: string): string {
                     <span class="item-text">
                       <span class="item-title">{{ item.title }}</span>
                       <span class="item-meta shy-small">
-                        Revisão #{{ item.revisionNumber }}
+                        {{ i18n.t().production.revision(item.revisionNumber) }}
                         @if (item.approvedByName) {
-                          · aprovada por {{ item.approvedByName }}
+                          · {{ i18n.t().production.approvedBy }} {{ item.approvedByName }}
                         }
                         · {{ date(item.publishedAt) }}
                       </span>
@@ -116,21 +122,20 @@ function normalize(text: string): string {
             </ul>
           </section>
         } @empty {
-          <shy-empty-state icon="search" heading="Nada encontrado">
-            Nenhuma página oficial com "{{ query() }}".
+          <shy-empty-state icon="search" [heading]="i18n.t().production.nothingFound">
+            {{ i18n.t().production.nothingFoundHint(query()) }}
           </shy-empty-state>
         }
       } @else {
-        <shy-empty-state icon="globe2" heading="Nada publicado ainda">
-          As páginas nascem como rascunho. Quando alguém pede a publicação e um revisor aprova, a
-          página aparece aqui como versão oficial.
+        <shy-empty-state icon="globe2" [heading]="i18n.t().production.nothingPublished">
+          {{ i18n.t().production.nothingPublishedHint }}
           <a
             slot="action"
             shyButton
             size="sm"
             variant="outline"
             [routerLink]="['/w', current.detail()?.slug, 'publish']"
-            >Ver aprovações</a
+            >{{ i18n.t().production.seeApprovals }}</a
           >
         </shy-empty-state>
       }
@@ -357,6 +362,7 @@ function normalize(text: string): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkspaceProduction {
+  protected readonly i18n = inject(I18n);
   protected readonly current = inject(CurrentWorkspace);
   private readonly wiki = inject(WikiService);
 

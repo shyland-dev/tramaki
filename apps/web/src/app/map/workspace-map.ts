@@ -29,6 +29,7 @@ import {
 import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
 import { MapGraph } from './map-graph';
+import { I18n } from '../i18n/i18n';
 
 interface SpaceView {
   space: IndexSpace;
@@ -57,6 +58,7 @@ interface SpaceView {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkspaceMap {
+  protected readonly i18n = inject(I18n);
   protected readonly current = inject(CurrentWorkspace);
   private readonly wiki = inject(WikiService);
   private readonly snackbar = inject(SnackbarService);
@@ -105,7 +107,7 @@ export class WorkspaceMap {
   }
 
   protected title(pageId: string): string {
-    return this.titles().get(pageId) ?? 'Página';
+    return this.titles().get(pageId) ?? this.i18n.t().map.pageFallback;
   }
 
   protected link(pageId: string): string[] {
@@ -125,11 +127,11 @@ export class WorkspaceMap {
     }
     try {
       await navigator.clipboard.writeText(result.data);
-      this.snackbar.show('Índice copiado. Cole na conversa com o agente de IA.', {
+      this.snackbar.show(this.i18n.t().map.copied, {
         intent: 'success',
       });
     } catch {
-      this.snackbar.show('Não deu para copiar. Use "Baixar index.md".', { intent: 'danger' });
+      this.snackbar.show(this.i18n.t().map.copyFailed, { intent: 'danger' });
     }
   }
 

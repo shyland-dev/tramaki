@@ -1,5 +1,7 @@
+@let t = i18n.t().members;
+
 @if (current.detail(); as workspace) {
-  <h2 class="shy-h4">Membros ({{ workspace.members.length }})</h2>
+  <h2 class="shy-h4">{{ t.title(workspace.members.length) }}</h2>
   <ul class="members">
     @for (member of workspace.members; track member.id) {
       <li class="member">
@@ -8,7 +10,7 @@
           <span
             >{{ member.user.name }}
             @if (isSelf(member)) {
-              (você)
+              {{ t.you }}
             }
           </span>
           <span class="email shy-small">{{ member.user.email }}</span>
@@ -16,10 +18,10 @@
         @if (manage() && member.role !== 'owner' && !isSelf(member)) {
           <shy-select
             class="role-select"
-            [options]="roleOptions"
+            [options]="roleOptions()"
             [value]="member.role"
             (valueChange)="changeRole(member, $event)"
-            [label]="'Papel de ' + member.user.name"
+            [label]="t.roleOf(member.user.name)"
           />
           <button
             shyButton
@@ -28,12 +30,12 @@
             variant="ghost"
             intent="danger"
             class="tramaki-compact"
-            [attr.aria-label]="'Remover ' + member.user.name"
-            [shyTooltip]="'Remover ' + member.user.name + ' do workspace'"
+            [attr.aria-label]="t.removeAria(member.user.name)"
+            [shyTooltip]="t.removeHint(member.user.name)"
             (click)="remove(member)"
           >
             <shy-icon slot="start" name="person-x" />
-            <span class="tramaki-wide-label">Remover do workspace</span>
+            <span class="tramaki-wide-label">{{ t.removeFromWorkspace }}</span>
           </button>
         } @else {
           <span class="role shy-small">{{ roleLabel(member.role) }}</span>
@@ -44,13 +46,13 @@
 
   @if (manage()) {
     <shy-card class="invite" [elevation]="1">
-      <h2 slot="header" class="shy-h5">Convidar pessoa</h2>
+      <h2 slot="header" class="shy-h5">{{ t.invite }}</h2>
       @if (inviteError(); as message) {
         <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
       }
       @if (lastLink(); as link) {
-        <shy-alert intent="success" heading="Convite criado">
-          Envie este link para a pessoa (vale 48 horas): <code class="link">{{ link }}</code>
+        <shy-alert intent="success" [heading]="t.inviteCreated">
+          {{ t.inviteLinkHint }} <code class="link">{{ link }}</code>
           <!-- Abaixo do texto, e não no slot "action": ao lado, no celular, espremia a mensagem. -->
           <div class="link-actions">
             <button
@@ -62,27 +64,31 @@
               (click)="copy(link)"
             >
               <shy-icon slot="start" name="clipboard" />
-              Copiar link
+              {{ t.copyLink }}
             </button>
           </div>
         </shy-alert>
       }
       <form class="invite-form" [formGroup]="form" (ngSubmit)="invite()" novalidate>
-        <shy-form-field class="email-field" label="Email" error="Informe um email válido.">
+        <shy-form-field
+          class="email-field"
+          [label]="i18n.t().common.email"
+          [error]="i18n.t().common.invalidEmail"
+        >
           <input shyInput type="email" formControlName="email" autocomplete="off" required />
         </shy-form-field>
-        <shy-form-field label="Papel">
-          <shy-select [options]="roleOptions" formControlName="role" />
+        <shy-form-field [label]="t.role">
+          <shy-select [options]="roleOptions()" formControlName="role" />
         </shy-form-field>
         <button shyButton type="submit" [loading]="inviting()">
           <shy-icon slot="start" name="send" />
-          Convidar
+          {{ t.send }}
         </button>
       </form>
     </shy-card>
 
     @if (pending().length) {
-      <h2 class="shy-h5">Convites pendentes</h2>
+      <h2 class="shy-h5">{{ t.pending }}</h2>
       <ul class="members">
         @for (invitation of pending(); track invitation.id) {
           <li class="member">
@@ -97,11 +103,11 @@
               variant="ghost"
               intent="neutral"
               class="tramaki-compact"
-              [shyTooltip]="'Copiar link do convite de ' + invitation.email"
+              [shyTooltip]="t.copyInviteHint(invitation.email)"
               (click)="copy(link(invitation.id))"
             >
               <shy-icon slot="start" name="clipboard" />
-              <span class="tramaki-wide-label">Copiar link do convite</span>
+              <span class="tramaki-wide-label">{{ t.copyInvite }}</span>
             </button>
             <button
               shyButton
@@ -110,13 +116,11 @@
               variant="ghost"
               intent="danger"
               class="tramaki-compact"
-              [shyTooltip]="
-                'Cancelar convite de ' + invitation.email + ' (o link para de funcionar)'
-              "
+              [shyTooltip]="t.cancelInviteHint(invitation.email)"
               (click)="cancel(invitation.id)"
             >
               <shy-icon slot="start" name="x-lg" />
-              <span class="tramaki-wide-label">Cancelar convite</span>
+              <span class="tramaki-wide-label">{{ t.cancelInvite }}</span>
             </button>
           </li>
         }

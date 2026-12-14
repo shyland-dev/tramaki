@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { GENERIC_ERROR } from '../auth/auth-errors';
+import { genericError } from '../auth/auth-errors';
 import { OFFLINE_ERROR, WikiService } from './wiki.service';
 
 describe('WikiService', () => {
@@ -30,7 +30,7 @@ describe('WikiService', () => {
     respond(400, { message: ['Informe o título.'] });
     expect((await service.createPage('w1', 's1', { title: '' })).error).toBe('Informe o título.');
     respond(500, { message: 'detalhe interno' });
-    expect((await service.listSpaces('w1')).error).toBe(GENERIC_ERROR);
+    expect((await service.listSpaces('w1')).error).toBe(genericError());
   });
 
   it('explica 403, 404 e falta de rede em linguagem simples', async () => {

@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import {
   AlertComponent,
   BadgeComponent,
@@ -8,7 +16,7 @@ import {
   SnackbarService,
 } from '@shyland-dev/ui';
 import {
-  REVISION_ORIGIN_LABELS,
+  REVISION_ORIGIN_LABELS_BY_LOCALE,
   type DiffLine,
   type PageNode,
   type Revision,
@@ -20,6 +28,7 @@ import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
 import { DocumentView } from './document-view';
 import { PageViews } from './page-views';
+import { I18n } from '../i18n/i18n';
 
 type Opened =
   | { id: string; mode: 'diff'; lines: DiffLine[] | null }
@@ -44,6 +53,7 @@ type Opened =
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PageHistory {
+  protected readonly i18n = inject(I18n);
   protected readonly current = inject(CurrentWorkspace);
   private readonly wiki = inject(WikiService);
   private readonly snackbar = inject(SnackbarService);
@@ -57,7 +67,7 @@ export class PageHistory {
   protected readonly pages = signal<PageNode[]>([]);
   protected readonly opened = signal<Opened | null>(null);
   protected readonly error = signal<string | null>(null);
-  protected readonly origins = REVISION_ORIGIN_LABELS;
+  protected readonly origins = computed(() => REVISION_ORIGIN_LABELS_BY_LOCALE[this.i18n.locale()]);
 
   constructor() {
     effect(() => {

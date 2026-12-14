@@ -1,15 +1,26 @@
 import { z } from 'zod';
+import type { Locale } from './locale.ts';
 
 /** De onde veio a revisão: salvamento manual, fim de sessão colaborativa ou agente de IA (MCP). */
 export const REVISION_ORIGINS = ['session', 'manual', 'mcp', 'import'] as const;
 export type RevisionOrigin = (typeof REVISION_ORIGINS)[number];
 
-export const REVISION_ORIGIN_LABELS: Record<RevisionOrigin, string> = {
-  session: 'Sessão ao vivo',
-  manual: 'Salva à mão',
-  mcp: 'Agente de IA',
-  import: 'Importada',
+export const REVISION_ORIGIN_LABELS_BY_LOCALE: Record<Locale, Record<RevisionOrigin, string>> = {
+  'pt-BR': {
+    session: 'Sessão ao vivo',
+    manual: 'Salva à mão',
+    mcp: 'Agente de IA',
+    import: 'Importada',
+  },
+  en: {
+    session: 'Live session',
+    manual: 'Saved manually',
+    mcp: 'AI agent',
+    import: 'Imported',
+  },
 };
+
+export const REVISION_ORIGIN_LABELS = REVISION_ORIGIN_LABELS_BY_LOCALE['pt-BR'];
 
 /** Tamanho máximo do documento (JSON) de uma revisão. */
 export const MAX_DOCUMENT_BYTES = 1024 * 1024;

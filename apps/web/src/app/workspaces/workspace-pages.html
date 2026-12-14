@@ -1,11 +1,14 @@
+@let t = i18n.t().pages;
+@let c = i18n.t().common;
+
 @if (error(); as message) {
   <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
 }
 
 @if (spaces(); as list) {
   <div class="layout">
-    <nav class="spaces" aria-label="Spaces">
-      <h2 class="shy-h6 label">Spaces</h2>
+    <nav class="spaces" [attr.aria-label]="t.spaces">
+      <h2 class="shy-h6 label">{{ t.spaces }}</h2>
       <ul class="space-list">
         @for (space of list; track space.id) {
           <li>
@@ -28,11 +31,11 @@
           size="sm"
           variant="outline"
           class="new-space"
-          shyTooltip="Spaces agrupam páginas de um mesmo assunto"
+          [shyTooltip]="t.newSpaceHint"
           (click)="openNewSpace()"
         >
           <shy-icon slot="start" name="folder-plus" />
-          Novo space
+          {{ t.newSpace }}
         </button>
       }
     </nav>
@@ -50,7 +53,7 @@
             <div class="space-actions">
               <button shyButton type="button" size="sm" (click)="openNewPage(null)">
                 <shy-icon slot="start" name="file-earmark-plus" />
-                Nova página
+                {{ t.newPage }}
               </button>
               <button
                 shyIconButton
@@ -58,8 +61,8 @@
                 size="sm"
                 variant="outline"
                 intent="neutral"
-                label="Importar arquivos .md"
-                shyTooltip="Importar .md: cada arquivo vira um rascunho de página neste space"
+                [label]="t.importLabel"
+                [shyTooltip]="t.importHint"
                 [disabled]="importing()"
                 (click)="importInput.click()"
               >
@@ -81,38 +84,30 @@
         @if (pages() === null) {
           <shy-skeleton variant="text" />
         } @else if (tree().length) {
-          <ul class="tree" [attr.aria-label]="'Páginas de ' + space.name">
+          <ul class="tree" [attr.aria-label]="t.pagesOf(space.name)">
             <ng-container
               [ngTemplateOutlet]="nodes"
               [ngTemplateOutletContext]="{ $implicit: tree() }"
             />
           </ul>
         } @else {
-          <shy-empty-state icon="journal-text" heading="Nenhuma página neste space">
-            {{
-              canWrite()
-                ? 'Comece pela primeira página ou importe arquivos .md.'
-                : 'Ainda não há páginas.'
-            }}
+          <shy-empty-state icon="journal-text" [heading]="t.noPages">
+            {{ canWrite() ? t.noPagesWriter : t.noPagesReader }}
             @if (canWrite()) {
               <button slot="action" shyButton size="sm" type="button" (click)="openNewPage(null)">
                 <shy-icon slot="start" name="file-earmark-plus" />
-                Criar a primeira página
+                {{ t.firstPage }}
               </button>
             }
           </shy-empty-state>
         }
       } @else {
-        <shy-empty-state icon="journal-text" heading="Nenhum space ainda">
-          {{
-            canWrite()
-              ? 'Spaces agrupam páginas por assunto, como pastas.'
-              : 'Quem edita o workspace ainda não criou spaces.'
-          }}
+        <shy-empty-state icon="journal-text" [heading]="t.noSpaces">
+          {{ canWrite() ? t.noSpacesWriter : t.noSpacesReader }}
           @if (canWrite()) {
             <button slot="action" shyButton size="sm" type="button" (click)="openNewSpace()">
               <shy-icon slot="start" name="folder-plus" />
-              Criar o primeiro space
+              {{ t.firstSpace }}
             </button>
           }
         </shy-empty-state>
@@ -137,10 +132,10 @@
           <a
             class="published shy-small tramaki-touch tramaki-compact"
             [routerLink]="['/w', current.detail()?.slug, 'p', page.id, 'prod']"
-            [shyTooltip]="'Publicada: revisão #' + number"
+            [shyTooltip]="t.publishedRevision(number)"
           >
             <shy-icon name="globe2" />
-            <span class="tramaki-wide-label">Publicada</span>
+            <span class="tramaki-wide-label">{{ t.published }}</span>
           </a>
         }
         @if (canWrite()) {
@@ -153,8 +148,8 @@
               variant="ghost"
               intent="neutral"
               class="tramaki-compact"
-              [label]="'Ações da página ' + page.title"
-              shyTooltip="Mais ações"
+              [label]="t.pageActions(page.title)"
+              [shyTooltip]="t.moreActions"
               [shyMenu]="rowMenu"
               shyMenuPlacement="bottom-end"
             >
@@ -162,14 +157,14 @@
             </button>
           </span>
           <ng-template #rowMenu>
-            <shy-menu [label]="'Ações da página ' + page.title">
+            <shy-menu [label]="t.pageActions(page.title)">
               <button shyMenuItem (click)="openNewPage(page.id)">
                 <shy-icon slot="start" name="plus-lg" />
-                Nova subpágina
+                {{ t.newSubpage }}
               </button>
               <button shyMenuItem class="danger" (click)="remove(page)">
                 <shy-icon slot="start" name="trash3" />
-                Excluir página
+                {{ t.deletePage }}
               </button>
             </shy-menu>
           </ng-template>
@@ -191,9 +186,9 @@
 <ng-template #deletePublishedDialog>
   @if (deleting(); as target) {
     <shy-dialog
-      heading="Excluir página publicada"
+      [heading]="t.deletePublished"
       size="md"
-      closeLabel="Cancelar"
+      [closeLabel]="c.cancel"
       (dismissed)="closeDeletePublished()"
     >
       <form
@@ -203,16 +198,13 @@
       >
         <shy-alert intent="danger">
           @if (target.published.length === 1 && target.published[0] === target.page.title) {
-            "{{ target.page.title }}" está publicada. Excluir tira a página do rascunho e também do
-            que está publicado, para todo o workspace.
+            {{ t.deletePublishedSelf(target.page.title) }}
           } @else {
-            Excluir "{{ target.page.title }}" tira do que está publicado:
-            {{ target.published.join(', ') }}.
+            {{ t.deletePublishedList(target.page.title, target.published.join(', ')) }}
           }
         </shy-alert>
         <label class="shy-small" for="delete-published-title"
-          >Para confirmar, digite o título da página:
-          <strong>{{ target.page.title }}</strong></label
+          >{{ t.confirmTitle }} <strong>{{ target.page.title }}</strong></label
         >
         <input
           shyInput
@@ -230,7 +222,7 @@
           intent="neutral"
           (click)="closeDeletePublished()"
         >
-          Cancelar
+          {{ c.cancel }}
         </button>
         <button
           shyButton
@@ -240,7 +232,7 @@
           [disabled]="!deleteConfirmed() || busy()"
         >
           <shy-icon slot="start" name="trash3" />
-          Excluir página
+          {{ t.deletePage }}
         </button>
       </div>
     </shy-dialog>
@@ -249,32 +241,27 @@
 
 <!-- Nova página (#158): título e onde ela fica; ao criar, abre o editor. -->
 <ng-template #newPageDialog>
-  <shy-dialog heading="Nova página" size="md" closeLabel="Fechar" (dismissed)="closeNewPage()">
+  <shy-dialog [heading]="t.newPage" size="md" [closeLabel]="c.close" (dismissed)="closeNewPage()">
     <form id="new-page-form" class="dialog-form" (ngSubmit)="createPage()">
-      <label class="shy-small" for="new-page-title">Título</label>
+      <label class="shy-small" for="new-page-title">{{ t.title }}</label>
       <input
         shyInput
         id="new-page-title"
         name="newPageTitle"
         maxlength="160"
         autocomplete="off"
-        placeholder="Ex.: Como instalar"
+        [placeholder]="t.titlePlaceholder"
         [(ngModel)]="newPageTitle"
       />
-      <span class="shy-small" id="new-page-parent-label">Onde</span>
-      <shy-select
-        label="Onde fica a nova página"
-        [options]="parentOptions()"
-        [(value)]="newPageParent"
-      />
+      <span class="shy-small" id="new-page-parent-label">{{ t.where }}</span>
+      <shy-select [label]="t.whereLabel" [options]="parentOptions()" [(value)]="newPageParent" />
       <p class="shy-small muted">
-        A página nasce como rascunho em {{ selected()?.name }}. Ela só vai para o publicado depois
-        de aprovada.
+        {{ t.draftNote(selected()?.name ?? '') }}
       </p>
     </form>
     <div slot="footer" class="dialog-actions">
       <button shyButton type="button" variant="ghost" intent="neutral" (click)="closeNewPage()">
-        Cancelar
+        {{ c.cancel }}
       </button>
       <button
         shyButton
@@ -283,7 +270,7 @@
         [disabled]="!newPageTitle.trim() || busy()"
       >
         <shy-icon slot="start" name="file-earmark-plus" />
-        Criar e abrir
+        {{ t.createAndOpen }}
       </button>
     </div>
   </shy-dialog>
@@ -291,32 +278,32 @@
 
 <!-- Novo space (#158): nome e descrição opcional. -->
 <ng-template #newSpaceDialog>
-  <shy-dialog heading="Novo space" size="md" closeLabel="Fechar" (dismissed)="closeNewSpace()">
+  <shy-dialog [heading]="t.newSpace" size="md" [closeLabel]="c.close" (dismissed)="closeNewSpace()">
     <form id="new-space-form" class="dialog-form" (ngSubmit)="createSpace()">
-      <label class="shy-small" for="new-space-name">Nome</label>
+      <label class="shy-small" for="new-space-name">{{ t.spaceName }}</label>
       <input
         shyInput
         id="new-space-name"
         name="spaceName"
         maxlength="80"
         autocomplete="off"
-        placeholder="Ex.: Guia de instalação"
+        [placeholder]="t.spaceNamePlaceholder"
         [(ngModel)]="spaceName"
       />
-      <label class="shy-small" for="new-space-description">Descrição (opcional)</label>
+      <label class="shy-small" for="new-space-description">{{ t.spaceDescription }}</label>
       <textarea
         shyInput
         id="new-space-description"
         name="spaceDescription"
         rows="3"
         maxlength="280"
-        placeholder="Do que tratam as páginas deste space"
+        [placeholder]="t.spaceDescriptionPlaceholder"
         [(ngModel)]="spaceDescription"
       ></textarea>
     </form>
     <div slot="footer" class="dialog-actions">
       <button shyButton type="button" variant="ghost" intent="neutral" (click)="closeNewSpace()">
-        Cancelar
+        {{ c.cancel }}
       </button>
       <button
         shyButton
@@ -325,7 +312,7 @@
         [disabled]="!spaceName.trim() || busy()"
       >
         <shy-icon slot="start" name="folder-plus" />
-        Criar space
+        {{ t.createSpace }}
       </button>
     </div>
   </shy-dialog>

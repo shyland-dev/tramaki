@@ -3,6 +3,7 @@ import { Extension } from '@tiptap/core';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { common, createLowlight } from 'lowlight';
+import { currentMessages } from '../i18n/i18n';
 
 /**
  * Syntax highlight dos blocos de código (issue #110). Só exibição: o nó continua o `codeBlock` do
@@ -14,39 +15,45 @@ export const lowlight = createLowlight(common);
 /** Valor do seletor para "sem linguagem" (o highlight adivinha). */
 export const AUTO_LANGUAGE = 'auto';
 
-export const CODE_LANGUAGES: ShySelectOption[] = [
-  { value: AUTO_LANGUAGE, label: 'Automático' },
-  { value: 'plaintext', label: 'Texto puro' },
-  ...(
-    [
-      ['bash', 'Bash / Shell'],
-      ['c', 'C'],
-      ['cpp', 'C++'],
-      ['csharp', 'C#'],
-      ['css', 'CSS'],
-      ['diff', 'Diff'],
-      ['go', 'Go'],
-      ['graphql', 'GraphQL'],
-      ['xml', 'HTML / XML'],
-      ['ini', 'INI / TOML'],
-      ['java', 'Java'],
-      ['javascript', 'JavaScript'],
-      ['json', 'JSON'],
-      ['kotlin', 'Kotlin'],
-      ['lua', 'Lua'],
-      ['markdown', 'Markdown'],
-      ['php', 'PHP'],
-      ['python', 'Python'],
-      ['ruby', 'Ruby'],
-      ['rust', 'Rust'],
-      ['scss', 'SCSS'],
-      ['sql', 'SQL'],
-      ['swift', 'Swift'],
-      ['typescript', 'TypeScript'],
-      ['yaml', 'YAML'],
-    ] as const
-  ).map(([value, label]) => ({ value, label })),
-];
+const NAMED_LANGUAGES: ShySelectOption[] = (
+  [
+    ['bash', 'Bash / Shell'],
+    ['c', 'C'],
+    ['cpp', 'C++'],
+    ['csharp', 'C#'],
+    ['css', 'CSS'],
+    ['diff', 'Diff'],
+    ['go', 'Go'],
+    ['graphql', 'GraphQL'],
+    ['xml', 'HTML / XML'],
+    ['ini', 'INI / TOML'],
+    ['java', 'Java'],
+    ['javascript', 'JavaScript'],
+    ['json', 'JSON'],
+    ['kotlin', 'Kotlin'],
+    ['lua', 'Lua'],
+    ['markdown', 'Markdown'],
+    ['php', 'PHP'],
+    ['python', 'Python'],
+    ['ruby', 'Ruby'],
+    ['rust', 'Rust'],
+    ['scss', 'SCSS'],
+    ['sql', 'SQL'],
+    ['swift', 'Swift'],
+    ['typescript', 'TypeScript'],
+    ['yaml', 'YAML'],
+  ] as const
+).map(([value, label]) => ({ value, label }));
+
+/** Opções do seletor no idioma atual: "Automático" e "Texto puro" mudam; os nomes, não. */
+export function codeLanguages(): ShySelectOption[] {
+  const t = currentMessages().pageExtras;
+  return [
+    { value: AUTO_LANGUAGE, label: t.codeAuto },
+    { value: 'plaintext', label: t.codePlain },
+    ...NAMED_LANGUAGES,
+  ];
+}
 
 /**
  * No modo automático o highlight.js só escolhe entre estas: com todas, trechos curtos viram "CSS" ou
@@ -77,8 +84,8 @@ const autoLowlight: typeof lowlight = {
 
 /** Nome exibido da linguagem (ex.: "TypeScript"); linguagens fora da lista aparecem como vieram. */
 export function codeLanguageLabel(language: string | null): string {
-  if (!language) return 'Automático';
-  return CODE_LANGUAGES.find((option) => option.value === language)?.label ?? language;
+  if (!language) return currentMessages().pageExtras.codeAuto;
+  return codeLanguages().find((option) => option.value === language)?.label ?? language;
 }
 
 /**
@@ -98,8 +105,8 @@ const codeBlockWithLanguagePicker = CodeBlockLowlight.extend({
       header.contentEditable = 'false';
 
       const select = document.createElement('select');
-      select.setAttribute('aria-label', 'Linguagem do bloco de código');
-      for (const option of CODE_LANGUAGES) {
+      select.setAttribute('aria-label', currentMessages().pageExtras.codeLanguage);
+      for (const option of codeLanguages()) {
         select.add(new Option(option.label ?? String(option.value), String(option.value)));
       }
       const label = document.createElement('span');

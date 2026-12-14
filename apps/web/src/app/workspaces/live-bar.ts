@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, inject } from '@angular/core';
 import { TooltipDirective } from '@shyland-dev/ui';
 import type { LiveSession } from './live-session';
+import { I18n } from '../i18n/i18n';
 
 /** Faixa da sessão ao vivo: quem está aqui e o estado da conexão. */
 @Component({
@@ -17,10 +18,12 @@ import type { LiveSession } from './live-session';
         <li
           class="peer"
           [style.background-color]="peer.color"
-          [shyTooltip]="peer.self ? peer.name + ' (você)' : peer.name"
+          [shyTooltip]="peer.self ? i18n.t().live.you(peer.name) : peer.name"
         >
           <span aria-hidden="true">{{ initial(peer.name) }}</span>
-          <span class="shy-sr-only">{{ peer.self ? peer.name + ' (você)' : peer.name }}</span>
+          <span class="shy-sr-only">{{
+            peer.self ? i18n.t().live.you(peer.name) : peer.name
+          }}</span>
         </li>
       }
     </ul>
@@ -105,26 +108,27 @@ import type { LiveSession } from './live-session';
   `,
 })
 export class LiveBar {
+  protected readonly i18n = inject(I18n);
   readonly live = input.required<LiveSession>();
 
   protected readonly statusLabel = computed(() => {
+    const t = this.i18n.t().live;
     const status = this.live().status();
-    if (status === 'live') return 'Ao vivo';
-    return status === 'connecting' ? 'Conectando…' : 'Sem conexão';
+    if (status === 'live') return t.live;
+    return status === 'connecting' ? t.connecting : t.offline;
   });
 
   protected readonly peersLabel = computed(() => {
-    const count = this.live().peers().length;
-    return count === 1 ? '1 pessoa na sessão' : `${count} pessoas na sessão`;
+    return this.i18n.t().live.peers(this.live().peers().length);
   });
 
   protected readonly hint = computed(() => {
+    const t = this.i18n.t().live;
     const live = this.live();
-    if (live.status() === 'offline')
-      return 'Suas edições ficam guardadas neste aparelho e entram quando a conexão voltar.';
-    if (live.pending() > 0) return 'Enviando edições…';
-    if (live.readOnly) return 'Você acompanha as edições ao vivo.';
-    return 'Salvo como rascunho enquanto vocês escrevem.';
+    if (live.status() === 'offline') return t.offlineHint;
+    if (live.pending() > 0) return t.sending;
+    if (live.readOnly) return t.watching;
+    return t.saved;
   });
 
   protected initial(name: string): string {
