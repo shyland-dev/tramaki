@@ -7,19 +7,12 @@ import { Extension } from '@tiptap/core';
 import { IntegrationLink } from '@tramaki/shared/editor';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { iconGit, iconGithub, iconKanban } from '@shyland-dev/ui/icons';
+import { currentMessages } from '../i18n/i18n';
 
 /** O que o cartão precisa da aplicação: os detalhes da issue/PR (null = sem resposta do server). */
 export interface IntegrationLinkHooks {
   preview: (url: string) => Promise<IntegrationPreview | null>;
 }
-
-const STATE_LABELS: Record<string, string> = {
-  open: 'Aberta',
-  progress: 'Em andamento',
-  closed: 'Fechada',
-  merged: 'Mesclado',
-  draft: 'Rascunho',
-};
 
 /** SVGs estáticos da lib de ícones (não vêm de quem escreve a página). */
 const ICONS: Record<IntegrationProvider, string> = {
@@ -82,14 +75,15 @@ export function integrationLinkExtension(hooks: IntegrationLinkHooks) {
           meta.textContent = ref?.ref ?? url;
           if (preview?.available) {
             title.textContent = preview.title;
+            const t = currentMessages().integrationCard;
             const person =
               preview.provider === 'jira'
-                ? (preview.person ?? 'sem responsável')
-                : (preview.person ?? 'autor desconhecido');
+                ? (preview.person ?? t['unassigned'])
+                : (preview.person ?? t['unknownAuthor']);
             meta.textContent = `${preview.ref} · ${person}`;
             const state = document.createElement('span');
             state.className = `tramaki-integration-card__state is-${preview.state}`;
-            state.textContent = preview.stateLabel ?? STATE_LABELS[preview.state] ?? preview.state;
+            state.textContent = preview.stateLabel ?? t[preview.state] ?? preview.state;
             text.append(title, meta);
             card.append(icon, text, state);
           } else {

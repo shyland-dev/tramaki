@@ -1,28 +1,38 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent, TooltipDirective } from '@shyland-dev/ui';
+import { I18n } from '../i18n/i18n';
+import type { Messages } from '../i18n/pt-br';
 
 export type PageViewKind = 'staging' | 'production' | 'history';
 
-const VIEWS: { kind: PageViewKind; label: string; hint: string; icon: string; path: string[] }[] = [
+type ViewText = Messages['production'];
+
+const VIEWS: {
+  kind: PageViewKind;
+  label: (t: ViewText) => string;
+  hint: (t: ViewText) => string;
+  icon: string;
+  path: string[];
+}[] = [
   {
     kind: 'staging',
-    label: 'Rascunho',
-    hint: 'Rascunho editável, ao vivo com a equipe',
+    label: (t) => t.draft,
+    hint: (t) => t.draftHint,
     icon: 'pencil-square',
     path: [],
   },
   {
     kind: 'production',
-    label: 'Publicado',
-    hint: 'Versão oficial, revisada e aprovada (só leitura)',
+    label: (t) => t.published,
+    hint: (t) => t.publishedHint,
     icon: 'globe2',
     path: ['prod'],
   },
   {
     kind: 'history',
-    label: 'Histórico',
-    hint: 'Todas as revisões da página e o que mudou em cada uma',
+    label: (t) => t.history,
+    hint: (t) => t.historyHint,
     icon: 'list-ol',
     path: ['history'],
   },
@@ -34,16 +44,17 @@ const VIEWS: { kind: PageViewKind; label: string; hint: string; icon: string; pa
   selector: 'app-page-views',
   imports: [RouterLink, IconComponent, TooltipDirective],
   template: `
-    <nav class="views" aria-label="Visões da página">
+    @let t = i18n.t().production;
+    <nav class="views" [attr.aria-label]="t.views">
       @for (view of views; track view.kind) {
         <a
           [routerLink]="['/w', workspaceSlug(), 'p', pageId(), ...view.path]"
           [class.active]="active() === view.kind"
           [attr.aria-current]="active() === view.kind ? 'page' : null"
-          [shyTooltip]="view.hint"
+          [shyTooltip]="view.hint(t)"
         >
           <shy-icon [name]="view.icon" />
-          <span class="tramaki-wide-label">{{ view.label }}</span>
+          <span class="tramaki-wide-label">{{ view.label(t) }}</span>
         </a>
       }
     </nav>
@@ -110,6 +121,7 @@ const VIEWS: { kind: PageViewKind; label: string; hint: string; icon: string; pa
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PageViews {
+  protected readonly i18n = inject(I18n);
   readonly workspaceSlug = input.required<string>();
   readonly pageId = input.required<string>();
   readonly active = input.required<PageViewKind>();

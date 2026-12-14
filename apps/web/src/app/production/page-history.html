@@ -1,3 +1,5 @@
+@let t = i18n.t().production;
+
 @if (error(); as message) {
   <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
 } @else {
@@ -5,7 +7,7 @@
     <div class="heading">
       <h2 class="shy-h4 title">{{ page()?.title }}</h2>
       <p class="meta shy-small">
-        Histórico de revisões. Cada revisão é imutável: nada é apagado nem reescrito.
+        {{ t.historyMeta }}
       </p>
     </div>
     <app-page-views
@@ -24,11 +26,11 @@
               <strong class="number">#{{ revision.number }}</strong>
               <span class="origin shy-small">{{ origins[revision.origin] }}</span>
               @if (revision.id === productionId()) {
-                <shy-badge intent="success">Publicada</shy-badge>
+                <shy-badge intent="success">{{ t.publishedBadge }}</shy-badge>
               }
             </div>
             <p class="meta shy-small">
-              {{ revision.author?.name ?? 'Alguém' }} · {{ date(revision.createdAt) }}
+              {{ revision.author?.name ?? t.someone }} · {{ date(revision.createdAt) }}
             </p>
             <div class="actions">
               <button
@@ -40,7 +42,7 @@
                 [attr.aria-expanded]="isOpen(revision.id, 'diff')"
                 (click)="showDiff(index)"
               >
-                {{ isOpen(revision.id, 'diff') ? 'Esconder o que mudou' : 'Ver o que mudou' }}
+                {{ isOpen(revision.id, 'diff') ? t.hideDiff : t.showDiff }}
               </button>
               <button
                 shyButton
@@ -51,17 +53,14 @@
                 [attr.aria-expanded]="isOpen(revision.id, 'content')"
                 (click)="showContent(revision.id)"
               >
-                {{ isOpen(revision.id, 'content') ? 'Esconder esta versão' : 'Ler esta versão' }}
+                {{ isOpen(revision.id, 'content') ? t.hideContent : t.showContent }}
               </button>
             </div>
             @if (opened(); as open) {
               @if (open.id === revision.id) {
                 @if (open.mode === 'diff') {
                   @if (open.lines; as lines) {
-                    <app-revision-diff
-                      [lines]="lines"
-                      [label]="'O que a revisão #' + revision.number + ' mudou'"
-                    />
+                    <app-revision-diff [lines]="lines" [label]="t.revisionDiff(revision.number)" />
                   } @else {
                     <shy-skeleton variant="text" />
                   }
@@ -71,7 +70,7 @@
                       [content]="full.content"
                       [pages]="pages()"
                       [workspaceSlug]="current.detail()?.slug ?? ''"
-                      [label]="'Revisão #' + full.number"
+                      [label]="t.revision(full.number)"
                     />
                   } @else {
                     <shy-skeleton variant="text" />
@@ -83,8 +82,8 @@
         }
       </ol>
     } @else {
-      <shy-empty-state icon="list-ol" heading="Nenhuma revisão ainda">
-        A primeira revisão nasce quando alguém envia a página para aprovação.
+      <shy-empty-state icon="list-ol" [heading]="t.noRevisions">
+        {{ t.noRevisionsHint }}
       </shy-empty-state>
     }
   } @else {

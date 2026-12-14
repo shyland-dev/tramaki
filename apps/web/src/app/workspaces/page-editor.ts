@@ -64,10 +64,14 @@ import { PageLinkMenu } from './page-link-menu';
 import { integrationLinkExtension, integrationPreviewHooks } from './integration-links';
 import { matchPages, pageLinkExtension } from './page-links';
 import { WikiService } from './wiki.service';
+import { I18n } from '../i18n/i18n';
+import type { Messages } from '../i18n/pt-br';
 
 /** Botão de formatação da toolbar. `active` diz se a marca ou o bloco está na seleção. */
+type ToolbarText = Messages['editor']['toolbar'];
+
 interface ToolbarAction {
-  label: string;
+  label: (t: ToolbarText) => string;
   icon: string;
   run: (editor: Editor) => void;
   active?: (editor: Editor) => boolean;
@@ -75,25 +79,25 @@ interface ToolbarAction {
 
 const MARKS: ToolbarAction[] = [
   {
-    label: 'Negrito (Ctrl+B)',
+    label: (t) => t.bold,
     icon: 'type-bold',
     run: (e) => e.chain().focus().toggleBold().run(),
     active: (e) => e.isActive('bold'),
   },
   {
-    label: 'Itálico (Ctrl+I)',
+    label: (t) => t.italic,
     icon: 'type-italic',
     run: (e) => e.chain().focus().toggleItalic().run(),
     active: (e) => e.isActive('italic'),
   },
   {
-    label: 'Tachado',
+    label: (t) => t.strike,
     icon: 'type-strikethrough',
     run: (e) => e.chain().focus().toggleStrike().run(),
     active: (e) => e.isActive('strike'),
   },
   {
-    label: 'Código',
+    label: (t) => t.code,
     icon: 'code',
     run: (e) => e.chain().focus().toggleCode().run(),
     active: (e) => e.isActive('code'),
@@ -102,37 +106,37 @@ const MARKS: ToolbarAction[] = [
 
 const BLOCKS: ToolbarAction[] = [
   ...([1, 2, 3] as const).map((level) => ({
-    label: `Título ${level}`,
+    label: (t: ToolbarText) => t.heading(level),
     icon: `type-h${level}`,
     run: (e: Editor) => e.chain().focus().toggleHeading({ level }).run(),
     active: (e: Editor) => e.isActive('heading', { level }),
   })),
   {
-    label: 'Lista com marcadores',
+    label: (t) => t.bulletList,
     icon: 'list-ul',
     run: (e) => e.chain().focus().toggleBulletList().run(),
     active: (e) => e.isActive('bulletList'),
   },
   {
-    label: 'Lista numerada',
+    label: (t) => t.orderedList,
     icon: 'list-ol',
     run: (e) => e.chain().focus().toggleOrderedList().run(),
     active: (e) => e.isActive('orderedList'),
   },
   {
-    label: 'Citação',
+    label: (t) => t.quote,
     icon: 'quote',
     run: (e) => e.chain().focus().toggleBlockquote().run(),
     active: (e) => e.isActive('blockquote'),
   },
   {
-    label: 'Bloco de código',
+    label: (t) => t.codeBlock,
     icon: 'code-square',
     run: (e) => e.chain().focus().toggleCodeBlock().run(),
     active: (e) => e.isActive('codeBlock'),
   },
   {
-    label: 'Linha divisória',
+    label: (t) => t.divider,
     icon: 'hr',
     run: (e) => e.chain().focus().setHorizontalRule().run(),
   },
@@ -145,7 +149,7 @@ const SAVE_SETTLE_MS = 2_500;
 
 /** Ações do menu "Tabela". `inTable`: só valem com o cursor dentro de uma tabela (inserir, só fora). */
 interface TableAction {
-  label: string;
+  label: (t: Messages['editor']['tableMenu']) => string;
   icon: string;
   inTable: boolean;
   run: (editor: Editor) => void;
@@ -153,60 +157,62 @@ interface TableAction {
 
 const TABLE_ACTIONS: TableAction[] = [
   {
-    label: 'Inserir tabela (3 × 3)',
+    label: (t) => t.insert,
     icon: 'table',
     inTable: false,
     run: (e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
   },
   {
-    label: 'Adicionar linha acima',
+    label: (t) => t.rowAbove,
     icon: 'arrow-bar-up',
     inTable: true,
     run: (e) => e.chain().focus().addRowBefore().run(),
   },
   {
-    label: 'Adicionar linha abaixo',
+    label: (t) => t.rowBelow,
     icon: 'arrow-bar-down',
     inTable: true,
     run: (e) => e.chain().focus().addRowAfter().run(),
   },
   {
-    label: 'Adicionar coluna à esquerda',
+    label: (t) => t.columnLeft,
     icon: 'arrow-bar-left',
     inTable: true,
     run: (e) => e.chain().focus().addColumnBefore().run(),
   },
   {
-    label: 'Adicionar coluna à direita',
+    label: (t) => t.columnRight,
     icon: 'arrow-bar-right',
     inTable: true,
     run: (e) => e.chain().focus().addColumnAfter().run(),
   },
   {
-    label: 'Excluir linha',
+    label: (t) => t.deleteRow,
     icon: 'dash-square',
     inTable: true,
     run: (e) => e.chain().focus().deleteRow().run(),
   },
   {
-    label: 'Excluir coluna',
+    label: (t) => t.deleteColumn,
     icon: 'dash-square',
     inTable: true,
     run: (e) => e.chain().focus().deleteColumn().run(),
   },
   {
-    label: 'Primeira linha como cabeçalho (liga/desliga)',
+    label: (t) => t.headerRow,
     icon: 'layout-split',
     inTable: true,
     run: (e) => e.chain().focus().toggleHeaderRow().run(),
   },
   {
-    label: 'Excluir tabela',
+    label: (t) => t.deleteTable,
     icon: 'trash3',
     inTable: true,
     run: (e) => e.chain().focus().deleteTable().run(),
   },
 ];
+
+const DATE_TIME: Intl.DateTimeFormatOptions = { dateStyle: 'short', timeStyle: 'short' };
 
 /** Estado da lista aberta por `[[` (null = fechada). */
 interface LinkSuggestion {
@@ -215,8 +221,6 @@ interface LinkSuggestion {
   active: number;
   command: (page: PageNode) => void;
 }
-
-const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 // Editor do Staging de uma página (/w/:slug/p/:pageId). Quem edita entra na sessão ao vivo (ADR 0008).
 @Component({
@@ -255,6 +259,7 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSt
   },
 })
 export class PageEditor {
+  protected readonly i18n = inject(I18n);
   private readonly wiki = inject(WikiService);
   private readonly dialogs = inject(DialogService);
   private readonly drawers = inject(DrawerService);
@@ -287,15 +292,16 @@ export class PageEditor {
   protected readonly requesting = signal(false);
   protected promotionMessage = '';
   protected readonly status = computed(() => {
+    const t = this.i18n.t().editor;
     const draft = this.draft();
     if (draft) {
       const by = draft.editors.at(-1);
-      const when = dateFormat.format(new Date(draft.updatedAt));
-      return by ? `Rascunho salvo · ${this.personName(by)} · ${when}` : `Rascunho salvo · ${when}`;
+      const when = this.i18n.date(draft.updatedAt, DATE_TIME);
+      return by ? t.draftSavedBy(this.personName(by), when) : t.draftSaved(when);
     }
     const head = this.head();
-    if (!head) return 'Página nova';
-    return `Revisão #${head.number} · ${this.authorName(head)} · ${this.when(head)}`;
+    if (!head) return t.newPage;
+    return t.revisionBy(head.number, this.authorName(head), this.when(head));
   });
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -339,15 +345,15 @@ export class PageEditor {
 
   /** "você" para a própria pessoa; o nome para os outros. */
   protected authorName(revision: RevisionSummary): string {
-    return revision.author ? this.personName(revision.author) : 'alguém';
+    return revision.author ? this.personName(revision.author) : this.i18n.t().editor.someone;
   }
 
   protected personName(person: { id: string; name: string }): string {
-    return person.id === this.auth.user()?.id ? 'você' : person.name;
+    return person.id === this.auth.user()?.id ? this.i18n.t().editor.you : person.name;
   }
 
   protected when(revision: RevisionSummary): string {
-    return dateFormat.format(new Date(revision.createdAt));
+    return this.i18n.date(revision.createdAt, DATE_TIME);
   }
 
   protected isActive(action: ToolbarAction): boolean {
@@ -430,7 +436,7 @@ export class PageEditor {
   protected openPublish(): void {
     this.promotionMessage = '';
     this.publishRef = this.dialogs.open(this.publishDialog(), {
-      ariaLabel: 'Enviar para aprovação',
+      ariaLabel: this.i18n.t().editor.requestApproval,
     });
   }
 
@@ -456,21 +462,21 @@ export class PageEditor {
     this.publishRef?.close();
     this.promotion.set(result.data);
     this.head.set(result.data.revision);
-    this.snackbar.show(
-      `Pedido enviado: a revisão #${result.data.revision.number} aguarda um revisor.`,
-      { intent: 'success' },
-    );
+    this.snackbar.show(this.i18n.t().editor.requestSent(result.data.revision.number), {
+      intent: 'success',
+    });
   }
 
   /** Usado pelo canDeactivate da rota: só pergunta se alguma edição ainda não chegou ao servidor. */
   async confirmLeave(): Promise<boolean> {
     const live = this.live();
     if (!live || (await live.flush(2000))) return true;
+    const t = this.i18n.t().editor;
     return this.dialogs.confirm({
-      title: 'Sair agora?',
-      message: 'Algumas edições ainda não chegaram ao servidor e podem se perder.',
-      confirmLabel: 'Sair mesmo assim',
-      cancelLabel: 'Esperar',
+      title: t.leaveTitle,
+      message: t.leaveMessage,
+      confirmLabel: t.leaveConfirm,
+      cancelLabel: t.leaveWait,
       intent: 'danger',
     });
   }
@@ -479,8 +485,7 @@ export class PageEditor {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
       event.preventDefault();
       // Força de hábito: na sessão ao vivo tudo é salvo sozinho.
-      if (this.live())
-        this.snackbar.show('Tudo é salvo automaticamente enquanto você edita.', { intent: 'info' });
+      if (this.live()) this.snackbar.show(this.i18n.t().editor.autosave, { intent: 'info' });
     }
   }
 
@@ -522,7 +527,7 @@ export class PageEditor {
     this.production.set(production);
     this.promotion.set(promotion);
     if (writer && joinLive && !session)
-      this.snackbar.show('Não deu para abrir a edição ao vivo. A página fica só para leitura.', {
+      this.snackbar.show(this.i18n.t().editor.liveFailed, {
         intent: 'danger',
       });
 
@@ -555,7 +560,7 @@ export class PageEditor {
         TapBelowToAddLine,
         ...(writer && live ? [TableColumnResizing] : []),
         Placeholder.configure({
-          placeholder: 'Comece a escrever… (digite [[ para citar outra página)',
+          placeholder: this.i18n.t().editor.placeholder,
         }),
       ],
       // Ao vivo, o conteúdo vem do Yjs (do collab); passar `content` duplicaria o texto.
@@ -564,7 +569,10 @@ export class PageEditor {
         : ((draft?.content ?? revision?.content ?? EMPTY_DOCUMENT) as JSONContent),
       editable: writer && !!live,
       editorProps: {
-        attributes: { class: 'tramaki-document', 'aria-label': `Conteúdo de ${page.title}` },
+        attributes: {
+          class: 'tramaki-document',
+          'aria-label': this.i18n.t().editor.contentOf(page.title),
+        },
       },
     });
     editor.on('transaction', () => this.version.update((v) => v + 1));
@@ -581,21 +589,11 @@ export class PageEditor {
     this.live()?.destroy();
     this.live.set(null);
     if (!message) {
-      this.snackbar.show(
-        'Não deu para entrar na sessão ao vivo agora. Tentando de novo em instantes.',
-        {
-          intent: 'danger',
-        },
-      );
+      this.snackbar.show(this.i18n.t().editor.joinFailed, { intent: 'danger' });
       await this.load(workspaceId, this.pageId(), false);
       return;
     }
-    this.snackbar.show(
-      'A sessão anterior foi encerrada e o rascunho salvo. Abrindo uma sessão nova.',
-      {
-        intent: 'info',
-      },
-    );
+    this.snackbar.show(this.i18n.t().editor.sessionReplaced, { intent: 'info' });
     await this.load(workspaceId, this.pageId());
   }
 

@@ -18,6 +18,7 @@ import { pageLinkExtension } from '../workspaces/page-links';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { integrationLinkExtension, integrationPreviewHooks } from '../workspaces/integration-links';
 import { WikiService } from '../workspaces/wiki.service';
+import { I18n } from '../i18n/i18n';
 
 // Documento só para leitura (Produção e versões antigas): o mesmo schema e a mesma tipografia do
 // editor, sem toolbar e sem edição. Links entre páginas abrem a página no clique.
@@ -37,6 +38,7 @@ import { WikiService } from '../workspaces/wiki.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentView {
+  protected readonly i18n = inject(I18n);
   private readonly router = inject(Router);
   private readonly wiki = inject(WikiService);
   // Opcional: fora do layout do workspace, os cartões de integração ficam só com o link.
@@ -46,7 +48,8 @@ export class DocumentView {
   /** Páginas do workspace: título atual dos links (e links quebrados). */
   readonly pages = input<PageNode[]>([]);
   readonly workspaceSlug = input.required<string>();
-  readonly label = input('Conteúdo da página');
+  /** Vazio: "Conteúdo da página" no idioma atual. */
+  readonly label = input('');
   /** Versão oficial (Produção): folha com o fio da marca no topo. */
   readonly official = input(false);
 
@@ -80,7 +83,7 @@ export class DocumentView {
           editorProps: {
             attributes: {
               class: `tramaki-document tramaki-sheet${this.official() ? ' tramaki-sheet--official' : ''}`,
-              'aria-label': this.label(),
+              'aria-label': this.label() || this.i18n.t().production.documentLabel,
             },
           },
         }),

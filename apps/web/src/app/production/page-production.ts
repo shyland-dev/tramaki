@@ -23,6 +23,7 @@ import { WikiService } from '../workspaces/wiki.service';
 import { DocumentView } from './document-view';
 import { PageViews } from './page-views';
 import { PageExport } from '../workspaces/page-export';
+import { I18n } from '../i18n/i18n';
 
 // /w/:slug/p/:pageId/prod: a versão oficial da página, só para leitura. Muda só quando um revisor
 // aprova um pedido de publicação (regra 1).
@@ -61,17 +62,17 @@ import { PageExport } from '../workspaces/page-export';
       </header>
 
       @if (item.revision; as revision) {
-        <section class="official" aria-label="Versão oficial">
+        <section class="official" [attr.aria-label]="i18n.t().production.official">
           <shy-icon class="seal" name="patch-check-fill" />
           <div class="official-text">
-            <p class="official-title">Versão oficial</p>
+            <p class="official-title">{{ i18n.t().production.official }}</p>
             <p class="official-meta shy-small">
-              Revisão #{{ revision.number }}
+              {{ i18n.t().production.revision(revision.number) }}
               @if (item.approvedBy) {
-                · aprovada por <strong>{{ item.approvedBy.name }}</strong>
+                · {{ i18n.t().production.approvedBy }} <strong>{{ item.approvedBy.name }}</strong>
               }
               @if (item.publishedAt) {
-                em {{ date(item.publishedAt) }}
+                {{ i18n.t().production.publishedOn(date(item.publishedAt)) }}
               }
             </p>
           </div>
@@ -80,11 +81,11 @@ import { PageExport } from '../workspaces/page-export';
               shyButton
               variant="soft"
               class="tramaki-compact suggest"
-              shyTooltip="Abre o rascunho desta página para propor mudanças. A versão publicada só muda depois de um revisor aprovar."
+              [shyTooltip]="i18n.t().production.suggestEditHint"
               [routerLink]="['/w', current.detail()?.slug, 'p', pageId()]"
             >
               <shy-icon slot="start" name="pencil-square" />
-              <span class="tramaki-wide-label">Sugerir edição</span>
+              <span class="tramaki-wide-label">{{ i18n.t().production.suggestEdit }}</span>
             </a>
           }
         </section>
@@ -92,19 +93,19 @@ import { PageExport } from '../workspaces/page-export';
           [content]="revision.content"
           [pages]="pages()"
           [workspaceSlug]="current.detail()?.slug ?? ''"
-          [label]="'Versão oficial de ' + item.page.title"
+          [label]="i18n.t().production.officialOf(item.page.title)"
           [official]="true"
         />
       } @else {
-        <shy-empty-state icon="globe2" heading="Esta página ainda não foi publicada">
-          Ela fica como rascunho até alguém enviar para aprovação e um revisor aprovar.
+        <shy-empty-state icon="globe2" [heading]="i18n.t().production.notPublished">
+          {{ i18n.t().production.notPublishedHint }}
           <a
             slot="action"
             shyButton
             size="sm"
             variant="outline"
             [routerLink]="['/w', current.detail()?.slug, 'p', pageId()]"
-            >Abrir o rascunho</a
+            >{{ i18n.t().production.openDraft }}</a
           >
         </shy-empty-state>
       }
@@ -206,6 +207,7 @@ import { PageExport } from '../workspaces/page-export';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PageProduction {
+  protected readonly i18n = inject(I18n);
   protected readonly current = inject(CurrentWorkspace);
   private readonly wiki = inject(WikiService);
 
@@ -240,9 +242,7 @@ export class PageProduction {
       this.wiki.listAllPages(workspaceId),
     ]);
     if (result.error !== undefined) {
-      this.error.set(
-        result.status === 404 ? 'Esta página não existe ou foi excluída.' : result.error,
-      );
+      this.error.set(result.status === 404 ? this.i18n.t().production.pageMissing : result.error);
       return;
     }
     this.error.set(null);

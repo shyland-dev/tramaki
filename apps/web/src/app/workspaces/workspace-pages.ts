@@ -41,6 +41,7 @@ import {
 } from '@tramaki/shared';
 import { CurrentWorkspace } from './current-workspace';
 import { WikiService } from './wiki.service';
+import { I18n } from '../i18n/i18n';
 
 /** Valor de "No topo do space" no seletor de página-mãe. */
 const ROOT = 'root';
@@ -71,6 +72,7 @@ const ROOT = 'root';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkspacePages {
+  protected readonly i18n = inject(I18n);
   private readonly wiki = inject(WikiService);
   private readonly dialogs = inject(DialogService);
   private readonly snackbar = inject(SnackbarService);
@@ -114,10 +116,13 @@ export class WorkspacePages {
 
   /** Opções de "Onde": o topo do space e cada página da árvore, recuada pela profundidade. */
   protected readonly parentOptions = computed<ShySelectOption[]>(() => {
-    const options: ShySelectOption[] = [{ value: ROOT, label: 'No topo do space' }];
+    const options: ShySelectOption[] = [{ value: ROOT, label: this.i18n.t().pages.atRoot }];
     const walk = (nodes: PageTreeNode[], depth: number): void => {
       for (const node of nodes) {
-        options.push({ value: node.id, label: `${'— '.repeat(depth)}Dentro de ${node.title}` });
+        options.push({
+          value: node.id,
+          label: `${'— '.repeat(depth)}${this.i18n.t().pages.inside(node.title)}`,
+        });
         walk(node.children, depth + 1);
       }
     };
@@ -152,7 +157,9 @@ export class WorkspacePages {
   protected openNewSpace(): void {
     this.spaceName = '';
     this.spaceDescription = '';
-    this.newSpaceRef = this.dialogs.open(this.newSpaceDialog(), { ariaLabel: 'Novo space' });
+    this.newSpaceRef = this.dialogs.open(this.newSpaceDialog(), {
+      ariaLabel: this.i18n.t().pages.newSpace,
+    });
   }
 
   protected closeNewSpace(): void {
@@ -172,7 +179,7 @@ export class WorkspacePages {
       });
       if (result.error !== undefined) return result.error;
       this.closeNewSpace();
-      this.snackbar.show(`Space "${result.data.name}" criado`, { intent: 'success' });
+      this.snackbar.show(this.i18n.t().pages.spaceCreated(result.data.name), { intent: 'success' });
       await this.loadSpaces(id);
       this.selectedId.set(result.data.id);
       return null;
@@ -183,7 +190,9 @@ export class WorkspacePages {
   protected openNewPage(parentId: string | null): void {
     this.newPageTitle = '';
     this.newPageParent = parentId ?? ROOT;
-    this.newPageRef = this.dialogs.open(this.newPageDialog(), { ariaLabel: 'Nova página' });
+    this.newPageRef = this.dialogs.open(this.newPageDialog(), {
+      ariaLabel: this.i18n.t().pages.newPage,
+    });
   }
 
   protected closeNewPage(): void {
@@ -219,7 +228,7 @@ export class WorkspacePages {
     input.value = '';
     if (!id || !spaceId || !chosen.length) return;
     if (chosen.length > MAX_IMPORT_FILES) {
-      this.snackbar.show(`Importe no máximo ${MAX_IMPORT_FILES} arquivos por vez.`, {
+      this.snackbar.show(this.i18n.t().pages.importTooMany(MAX_IMPORT_FILES), {
         intent: 'danger',
       });
       return;
@@ -231,7 +240,7 @@ export class WorkspacePages {
       );
       const total = files.reduce((sum, file) => sum + file.markdown.length, 0);
       if (total > MAX_IMPORT_TOTAL_CHARS) {
-        this.snackbar.show('Os arquivos passam de 4 MB juntos. Importe em lotes menores.', {
+        this.snackbar.show(this.i18n.t().pages.importTooBig, {
           intent: 'danger',
         });
         return;
@@ -242,12 +251,7 @@ export class WorkspacePages {
         return;
       }
       const count = result.data.length;
-      this.snackbar.show(
-        count === 1
-          ? 'Página importada como rascunho'
-          : `${count} páginas importadas como rascunho`,
-        { intent: 'success' },
-      );
+      this.snackbar.show(this.i18n.t().pages.imported(count), { intent: 'success' });
       await this.loadPages(id, spaceId);
     } finally {
       this.importing.set(false);
@@ -276,17 +280,16 @@ export class WorkspacePages {
       this.deleteConfirmation = '';
       this.deleting.set({ page, published });
       this.deleteRef = this.dialogs.open(this.deletePublishedDialog(), {
-        ariaLabel: `Excluir página publicada: ${page.title}`,
+        ariaLabel: this.i18n.t().pages.deletePublishedAria(page.title),
       });
       return;
     }
+    const t = this.i18n.t();
     const confirmed = await this.dialogs.confirm({
-      title: `Excluir "${page.title}"?`,
-      message: page.children.length
-        ? 'A página e todas as subpáginas saem da árvore.'
-        : 'A página sai da árvore.',
-      confirmLabel: 'Excluir',
-      cancelLabel: 'Cancelar',
+      title: t.pages.deleteConfirm(page.title),
+      message: page.children.length ? t.pages.deleteWithChildren : t.pages.deleteAlone,
+      confirmLabel: t.common.delete,
+      cancelLabel: t.common.cancel,
       intent: 'danger',
     });
     if (confirmed) await this.deletePage(page);
@@ -313,7 +316,7 @@ export class WorkspacePages {
     await this.run(async () => {
       const result = await this.wiki.deletePage(id, page.id);
       if (result.error !== undefined) return result.error;
-      this.snackbar.show('Página excluída', { intent: 'success' });
+      this.snackbar.show(this.i18n.t().pages.deleted, { intent: 'success' });
       await this.loadPages(id, spaceId);
       return null;
     });

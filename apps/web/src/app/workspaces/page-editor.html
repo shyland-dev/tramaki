@@ -1,3 +1,7 @@
+@let t = i18n.t().editor;
+@let tb = t.toolbar;
+@let c = i18n.t().common;
+
 @if (loadError(); as message) {
   <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
 }
@@ -13,12 +17,12 @@
         variant="ghost"
         intent="neutral"
         class="tramaki-compact"
-        shyTooltip="Voltar para a lista de páginas"
+        [shyTooltip]="t.backHint"
         [routerLink]="['/w', current.detail()?.slug]"
         [queryParams]="{ space: pg.spaceId }"
       >
         <shy-icon slot="start" name="arrow-left" />
-        <span class="tramaki-wide-label">Voltar para as páginas</span>
+        <span class="tramaki-wide-label">{{ t.back }}</span>
       </a>
     </div>
     <div class="heading">
@@ -33,16 +37,16 @@
         @if (promotion(); as request) {
           <shy-icon name="hourglass-split" />
           <a [routerLink]="['/w', current.detail()?.slug, 'publish', request.id]">
-            Revisão #{{ request.revision.number }} aguardando aprovação
+            {{ t.awaiting(request.revision.number) }}
           </a>
         } @else if (production(); as published) {
           <shy-icon name="globe2" />
           <a [routerLink]="['/w', current.detail()?.slug, 'p', pg.id, 'prod']">
-            Publicada: revisão #{{ published.number }}
+            {{ t.publishedRevision(published.number) }}
           </a>
         } @else {
           <shy-icon name="globe2" />
-          <span>Ainda não publicada</span>
+          <span>{{ t.notPublished }}</span>
         }
       </p>
     </div>
@@ -50,25 +54,25 @@
     <button
       shyIconButton
       type="button"
-      label="Mais ações da página"
+      [label]="t.moreActions"
       [shyMenu]="moreMenu"
       shyMenuPlacement="bottom-end"
     >
       <shy-icon name="three-dots" />
     </button>
     <ng-template #moreMenu>
-      <shy-menu label="Mais ações da página">
+      <shy-menu [label]="t.moreActions">
         <button shyMenuItem (click)="openActivity()">
           <shy-icon slot="start" name="clock-history" />
-          Atividade da página
+          {{ t.pageActivity }}
         </button>
         <button shyMenuItem (click)="downloadMarkdown(pg.title, pg.slug)">
           <shy-icon slot="start" name="code-square" />
-          Baixar .md
+          {{ t.downloadMd }}
         </button>
         <button shyMenuItem (click)="printPdf(pg.title)">
           <shy-icon slot="start" name="file-earmark-text" />
-          Salvar como PDF
+          {{ t.savePdf }}
         </button>
       </shy-menu>
     </ng-template>
@@ -77,15 +81,15 @@
         shyButton
         type="button"
         class="tramaki-compact"
-        shyTooltip="Pede a um revisor que aprove e publique este rascunho"
+        [shyTooltip]="t.requestApprovalHint"
         (click)="openPublish()"
       >
         <shy-icon slot="start" name="send-check" />
-        <span class="tramaki-wide-label">Enviar para aprovação</span>
+        <span class="tramaki-wide-label">{{ t.requestApproval }}</span>
       </button>
     }
     @if (!canWrite()) {
-      <span class="read-only shy-small"><shy-icon name="eye" /> Somente leitura</span>
+      <span class="read-only shy-small"><shy-icon name="eye" /> {{ t.readOnly }}</span>
     }
     <app-page-views
       class="views"
@@ -103,7 +107,7 @@
     @if (canWrite() && live()) {
       <!-- mousedown sem foco: o clique na toolbar não tira o cursor (nem a seleção) do editor. -->
       <div class="toolbar" (mousedown)="$event.preventDefault()">
-        <div class="group" role="group" aria-label="Texto">
+        <div class="group" role="group" [attr.aria-label]="tb.text">
           @for (action of marks; track action.icon) {
             <button
               shyIconButton
@@ -111,8 +115,8 @@
               size="sm"
               variant="ghost"
               intent="neutral"
-              [label]="action.label"
-              [shyTooltip]="action.label"
+              [label]="action.label(tb)"
+              [shyTooltip]="action.label(tb)"
               [class.active]="isActive(action)"
               [attr.aria-pressed]="isActive(action)"
               (click)="run(action)"
@@ -126,8 +130,8 @@
             size="sm"
             variant="ghost"
             intent="neutral"
-            label="Link"
-            shyTooltip="Link"
+            [label]="tb.link"
+            [shyTooltip]="tb.link"
             [class.active]="instance.isActive('link')"
             [attr.aria-pressed]="instance.isActive('link')"
             (click)="openLink()"
@@ -140,14 +144,14 @@
             size="sm"
             variant="ghost"
             intent="neutral"
-            label="Link para outra página ([[)"
-            shyTooltip="Link para outra página ([[)"
+            [label]="tb.pageLink"
+            [shyTooltip]="tb.pageLink"
             (click)="insertPageLink()"
           >
             <shy-icon name="file-earmark-arrow-up" />
           </button>
         </div>
-        <div class="group" role="group" aria-label="Blocos">
+        <div class="group" role="group" [attr.aria-label]="tb.blocks">
           @for (action of blocks; track action.icon) {
             <button
               shyIconButton
@@ -155,8 +159,8 @@
               size="sm"
               variant="ghost"
               intent="neutral"
-              [label]="action.label"
-              [shyTooltip]="action.label"
+              [label]="action.label(tb)"
+              [shyTooltip]="action.label(tb)"
               [class.active]="isActive(action)"
               [attr.aria-pressed]="action.active ? isActive(action) : null"
               (click)="run(action)"
@@ -170,23 +174,23 @@
             size="sm"
             variant="ghost"
             intent="neutral"
-            label="Tabela"
-            shyTooltip="Tabela"
+            [label]="tb.table"
+            [shyTooltip]="tb.table"
             [shyMenu]="tableMenu"
             [class.active]="inTable()"
           >
             <shy-icon name="table" />
           </button>
         </div>
-        <div class="group" role="group" aria-label="Histórico de edição">
+        <div class="group" role="group" [attr.aria-label]="tb.history">
           <button
             shyIconButton
             type="button"
             size="sm"
             variant="ghost"
             intent="neutral"
-            label="Desfazer (Ctrl+Z)"
-            shyTooltip="Desfazer (Ctrl+Z)"
+            [label]="tb.undo"
+            [shyTooltip]="tb.undo"
             [disabled]="!can('undo')"
             (click)="undo()"
           >
@@ -198,8 +202,8 @@
             size="sm"
             variant="ghost"
             intent="neutral"
-            label="Refazer (Ctrl+Shift+Z)"
-            shyTooltip="Refazer (Ctrl+Shift+Z)"
+            [label]="tb.redo"
+            [shyTooltip]="tb.redo"
             [disabled]="!can('redo')"
             (click)="redo()"
           >
@@ -232,9 +236,9 @@
 }
 
 <ng-template #linkDialog let-ref="overlayRef">
-  <shy-dialog heading="Link" closeLabel="Fechar" (dismissed)="ref.close()">
+  <shy-dialog [heading]="tb.link" [closeLabel]="c.close" (dismissed)="ref.close()">
     <form id="link-form" class="page-editor-link-form" (ngSubmit)="applyLink()">
-      <label class="shy-small" for="link-url">Endereço (deixe vazio para remover o link)</label>
+      <label class="shy-small" for="link-url">{{ t.linkAddress }}</label>
       <input
         shyInput
         id="link-url"
@@ -247,51 +251,49 @@
       />
     </form>
     <div slot="footer">
-      <button shyButton type="submit" form="link-form">Aplicar</button>
+      <button shyButton type="submit" form="link-form">{{ t.apply }}</button>
     </div>
   </shy-dialog>
 </ng-template>
 
 <ng-template #publishDialog let-ref="overlayRef">
   <shy-dialog
-    heading="Enviar para aprovação"
+    [heading]="t.requestApproval"
     size="lg"
-    closeLabel="Fechar"
+    [closeLabel]="c.close"
     (dismissed)="ref.close()"
   >
     <form id="publish-form" class="page-editor-link-form" (ngSubmit)="requestPromotion()">
       <p class="shy-small publish-help">
-        O rascunho atual vira uma revisão e fica aguardando um revisor ler e aprovar. A versão
-        publicada só muda depois da aprovação.
+        {{ t.publishHelp }}
       </p>
       @if (promotion(); as request) {
         <shy-alert intent="info">
-          Já existe um pedido aberto (revisão #{{ request.revision.number }}). Se o texto mudou
-          desde então, este pedido substitui o anterior.
+          {{ t.openRequest(request.revision.number) }}
         </shy-alert>
       }
-      <label class="shy-small" for="publish-message">O que mudou? (opcional)</label>
+      <label class="shy-small" for="publish-message">{{ t.whatChanged }}</label>
       <textarea
         shyInput
         id="publish-message"
         name="message"
         rows="4"
         maxlength="2000"
-        placeholder="Ex.: atualizei os passos de instalação"
+        [placeholder]="t.whatChangedPlaceholder"
         [(ngModel)]="promotionMessage"
       ></textarea>
     </form>
     <div slot="footer">
       <button shyButton type="submit" form="publish-form" [disabled]="requesting()">
         <shy-icon slot="start" name="send-check" />
-        {{ requesting() ? 'Enviando…' : 'Pedir aprovação' }}
+        {{ requesting() ? t.sending : t.askApproval }}
       </button>
     </div>
   </shy-dialog>
 </ng-template>
 
 <ng-template #activityPanel let-ref="overlayRef">
-  <shy-drawer heading="Atividade da página" closeLabel="Fechar" (dismissed)="ref.close()">
+  <shy-drawer [heading]="t.pageActivity" [closeLabel]="c.close" (dismissed)="ref.close()">
     @if (current.detail(); as workspace) {
       <app-activity-feed
         [workspaceId]="workspace.id"
@@ -304,10 +306,10 @@
 
 <ng-template #tableMenu>
   <shy-menu>
-    @for (action of tableActions; track action.label) {
+    @for (action of tableActions; track action.icon + $index) {
       <button shyMenuItem [disabled]="action.inTable !== inTable()" (click)="runTable(action)">
         <shy-icon slot="start" [name]="action.icon" />
-        {{ action.label }}
+        {{ action.label(t.tableMenu) }}
       </button>
     }
   </shy-menu>
