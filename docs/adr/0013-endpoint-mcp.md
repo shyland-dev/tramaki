@@ -14,7 +14,7 @@ Com o OAuth pronto (ADR 0012), falta o endpoint que os agentes usam (issue #94):
   - `wiki:read`: `list_workspaces`, `get_workspace_map` (o `index.md` do Mapa), `read_page` (`staging` ou `production`) e `list_revisions`.
   - `wiki:draft`: `create_page` e `update_page`.
   - `promotion:request`: `request_publication`.
-  - A busca (`search_pages`) entra com a issue #95.
+  - A busca (`search_pages`, em `wiki:read`) entrou com a issue #95 (ADR 0014).
 - **Formato:** o agente lê e escreve Markdown. A escrita passa pelo `fromMarkdown` (`@tiptap/markdown`, MIT) e vira o documento do editor; `[[Título]]` vira link para a página com esse título no workspace. HTML não é interpretado.
 - **Escrita:** cada escrita é uma revisão `origin=mcp`, com a pessoa como autora e o ator `agent` ("App (por Pessoa)") na auditoria. `update_page` exige o `version` lido no `read_page` (rascunho ou revisão atual); se o Staging mudou, a edição é recusada e o agente lê de novo.
 - **Sessão ao vivo aberta: o agente só lê.** A edição é recusada com uma mensagem clara ("pessoas estão editando agora; tente mais tarde"). Entrar na sessão Yjs como mais um participante fica para depois: exige o agente conectado ao collab, cursor e conflitos em tempo real, sem pedido concreto hoje.

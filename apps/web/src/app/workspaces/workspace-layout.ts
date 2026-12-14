@@ -55,6 +55,12 @@ import { CurrentWorkspace } from './current-workspace';
             ><shy-icon name="journal-text" /> <span class="tramaki-wide-label">Páginas</span></a
           >
           <a
+            [routerLink]="['/w', workspace.slug, 'search']"
+            routerLinkActive="active"
+            shyTooltip="Buscar por título e conteúdo no Staging ou na Produção"
+            ><shy-icon name="search" /> <span class="tramaki-wide-label">Busca</span></a
+          >
+          <a
             [routerLink]="['/w', workspace.slug, 'map']"
             routerLinkActive="active"
             shyTooltip="Índice de todas as páginas, para pessoas e agentes de IA"

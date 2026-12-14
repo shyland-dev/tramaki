@@ -15,6 +15,7 @@ import type { AuditService } from '../audit/audit.service.js';
 import type { WikiService } from '../pages/wiki.service.js';
 import type { PromotionsService } from '../promotions/promotions.service.js';
 import type { RevisionsService } from '../revisions/revisions.service.js';
+import type { SearchService } from '../search/search.service.js';
 import type { SessionsService } from '../sessions/sessions.service.js';
 import type { WorkspaceIndexService } from '../workspace-index/workspace-index.service.js';
 import type { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
@@ -36,6 +37,7 @@ export interface ToolServices {
   promotions: PromotionsService;
   index: WorkspaceIndexService;
   audit: AuditService;
+  search: SearchService;
 }
 
 type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean };
@@ -151,6 +153,37 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
             '',
             current.contentMd || '(Página vazia.)',
           ].join('\n');
+        }),
+    );
+
+    server.registerTool(
+      'search_pages',
+      {
+        title: 'Buscar páginas',
+        description:
+          'Busca por título e conteúdo no workspace (sem diferenciar acentos; "instal" acha "instalação"). ' +
+          'Devolve até 20 páginas com o id e o trecho onde a busca aparece.',
+        inputSchema: z.object({
+          workspace: workspaceArg,
+          query: z.string().min(2).max(200),
+          stage: z.enum(['staging', 'production']).default('staging'),
+        }),
+        annotations: { readOnlyHint: true },
+      },
+      ({ workspace: slug, query, stage }) =>
+        run(async () => {
+          const ws = await workspace(
+            slug,
+            stage === 'production' ? 'production:read' : 'staging:read',
+          );
+          const hits = await s.search.search(ws.id, query, stage);
+          if (!hits.length) return 'Nada encontrado.';
+          return hits
+            .map(
+              (hit) =>
+                `- ${hit.title} (id: ${hit.pageId})${hit.snippet ? `\n  ${hit.snippet}` : ''}`,
+            )
+            .join('\n');
         }),
     );
 

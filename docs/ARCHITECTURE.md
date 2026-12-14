@@ -143,7 +143,9 @@ Ver o ADR 0009.
 
 ## 6. Busca
 
-- MVP: Postgres full-text (`tsvector` gerado de `content_md`, índice GIN), com o idioma configurável por workspace.
+- MVP: Postgres full-text em tempo de consulta, por workspace, sobre o conteúdo atual de cada camada (Staging: rascunho mais novo ou revisão atual; Produção: `production_head`). Dicionário `portuguese`, acentos removidos com `translate` (sem extensão), termos por prefixo, título pesando mais que o conteúdo (ADR 0014).
+- Exposta em `GET /api/workspaces/:id/search`, na aba Busca do workspace e na tool MCP `search_pages`.
+- Se o volume pedir, vira uma tabela de índice com GIN atualizada no fechamento da sessão e na promoção, sem mudar a API.
 - Futuro: busca semântica (pgvector) para os agentes, como fase separada.
 
 ## 7. PWA e offline
