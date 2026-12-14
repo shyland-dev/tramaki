@@ -10,9 +10,16 @@ staging.tramaki.com {
 }
 
 # App: só LAN e VPN (wg-easy); fora disso, 403. O WebSocket do /collab passa pelo reverse_proxy sem config extra.
+# Exceção (opção B, ADR 0015): o MCP e os endpoints de máquina do OAuth respondem de fora. Sem token, o /mcp
+# devolve 401 sem dados; login, consentimento e /api/auth/oauth2/authorize seguem só na LAN/VPN.
 app.staging.tramaki.com {
 	import security_headers
 	header X-Robots-Tag "noindex, nofollow"
+
+	@machine path /mcp /.well-known/oauth-protected-resource/* /.well-known/oauth-authorization-server/* /api/auth/oauth2/token /api/auth/oauth2/revoke /api/auth/jwks
+	handle @machine {
+		reverse_proxy 127.0.0.1:8104
+	}
 
 	@lan remote_ip 192.168.0.0/24 10.8.0.0/24
 	handle @lan {
