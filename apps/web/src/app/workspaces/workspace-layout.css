@@ -103,10 +103,12 @@
   border-image-slice: 1;
 }
 
-/* Produção (#134): a aba da versão oficial fica sempre na cor da marca, mesmo sem estar ativa. */
-.tabs a.tab-production {
+/*
+ * Publicado (#134): o selo da aba fica na cor da marca. Só o ícone (#159): com o texto também
+ * destacado, a aba parecia sempre selecionada.
+ */
+.tabs a.tab-production shy-icon {
   color: var(--shy-color-primary-text);
-  font-weight: var(--shy-weight-semibold);
 }
 
 /*

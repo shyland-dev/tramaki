@@ -56,7 +56,7 @@ import { CurrentWorkspace } from './current-workspace';
 import { TableColumnResizing } from './table-resize';
 import { TapBelowToAddLine } from './tap-below';
 import { PageViews } from '../production/page-views';
-import { PageExport } from './page-export';
+import { downloadPageMarkdown, printPage } from './page-export';
 import { LiveBar } from './live-bar';
 import { LiveSession } from './live-session';
 import { PageBacklinks } from './page-backlinks';
@@ -229,7 +229,6 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSt
     PageLinkMenu,
     LiveBar,
     PageViews,
-    PageExport,
     DrawerComponent,
     AlertComponent,
     ButtonComponent,
@@ -387,6 +386,14 @@ export class PageEditor {
   }
 
   /** Painel lateral com quem fez o quê nesta página (e o diff de cada revisão). */
+  protected downloadMarkdown(title: string, fileName: string): void {
+    downloadPageMarkdown(title, fileName, this.currentMarkdown());
+  }
+
+  protected printPdf(title: string): void {
+    printPage(title);
+  }
+
   protected openActivity(): void {
     this.drawers.open(this.activityPanel(), { side: 'end', dragToClose: true });
   }

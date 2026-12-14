@@ -38,14 +38,6 @@
     </nav>
 
     <section class="pages" aria-live="polite">
-      <!-- A árvore é o Staging; a versão oficial tem aba própria (#134). -->
-      <p class="stage-note shy-small">
-        <span class="stage-chip"><shy-icon name="pencil-square" /> Rascunho</span>
-        <span>Rascunhos e páginas em edição.</span>
-        <a class="to-production" [routerLink]="['/w', current.detail()?.slug, 'production']"
-          ><shy-icon name="patch-check-fill" /> Ver o publicado</a
-        >
-      </p>
       @if (selected(); as space) {
         <div class="space-head">
           <div class="space-heading">

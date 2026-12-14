@@ -42,19 +42,32 @@
         }
       </p>
     </div>
+    <!-- Ações secundárias num menu (#159): a única ação primária é enviar para aprovação. -->
     <button
-      shyButton
+      shyIconButton
       type="button"
-      variant="outline"
-      intent="neutral"
-      class="tramaki-compact"
-      shyTooltip="Histórico de mudanças desta página: quem fez e quando"
-      (click)="openActivity()"
+      label="Mais ações da página"
+      [shyMenu]="moreMenu"
+      shyMenuPlacement="bottom-end"
     >
-      <shy-icon slot="start" name="clock-history" />
-      <span class="tramaki-wide-label">Atividade</span>
+      <shy-icon name="three-dots" />
     </button>
-    <app-page-export [title]="pg.title" [fileName]="pg.slug" [markdown]="currentMarkdown" />
+    <ng-template #moreMenu>
+      <shy-menu label="Mais ações da página">
+        <button shyMenuItem (click)="openActivity()">
+          <shy-icon slot="start" name="clock-history" />
+          Atividade da página
+        </button>
+        <button shyMenuItem (click)="downloadMarkdown(pg.title, pg.slug)">
+          <shy-icon slot="start" name="code-square" />
+          Baixar .md
+        </button>
+        <button shyMenuItem (click)="printPdf(pg.title)">
+          <shy-icon slot="start" name="file-earmark-text" />
+          Salvar como PDF
+        </button>
+      </shy-menu>
+    </ng-template>
     @if (canRequest()) {
       <button
         shyButton
