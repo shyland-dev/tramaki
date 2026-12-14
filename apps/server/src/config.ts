@@ -36,6 +36,9 @@ const envSchema = z.object({
 
   // Proxies na frente do server (IPs ou CIDRs, separados por vírgula). Com eles, o IP do cliente sai do
   // X-Forwarded-For (rate limit do login e do reset). Vazio: só vale um X-Forwarded-For de um IP só.
+  // Pedidos por minuto ao /mcp por agente (pessoa + app). Acima disso, 429.
+  MCP_RATE_LIMIT: z.coerce.number().int().positive().default(120),
+
   TRUSTED_PROXIES: optional.transform((value) =>
     value
       ? value

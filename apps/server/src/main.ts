@@ -21,6 +21,7 @@ const app = await NestFactory.create(
     authConfig: authConfig(env, Boolean(mailer)),
     db,
     collabSecret: env.COLLAB_SECRET,
+    mcpRateLimit: env.MCP_RATE_LIMIT,
   }),
   {
     bodyParser: false,
