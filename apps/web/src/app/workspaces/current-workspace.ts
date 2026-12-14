@@ -1,10 +1,12 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { can, type Permission, type WorkspaceAccess, type WorkspaceChange } from '@tramaki/shared';
 import { WorkspaceService, type WorkspaceDetail } from './workspace.service';
+import { I18n } from '../i18n/i18n';
 
 /** Workspace aberto em /w/:slug. Fornecido pelo layout; as telas filhas injetam. */
 @Injectable()
 export class CurrentWorkspace {
+  private readonly i18n = inject(I18n);
   private readonly service = inject(WorkspaceService);
 
   readonly detail = signal<WorkspaceDetail | null>(null);
@@ -48,7 +50,7 @@ export class CurrentWorkspace {
     const detail = await this.service.bySlug(slug);
     if (detail.error !== undefined) {
       this.detail.set(null);
-      this.error.set('Workspace não encontrado ou você não é membro.');
+      this.error.set(this.i18n.t().workspace.notFound);
       return;
     }
     const access = await this.service.access(detail.data.id);

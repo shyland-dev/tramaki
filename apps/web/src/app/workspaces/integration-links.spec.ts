@@ -2,6 +2,7 @@ import { Editor } from '@tiptap/core';
 import type { IntegrationPreview } from '@tramaki/shared';
 import { createEditorExtensions } from '@tramaki/shared/editor';
 import { afterEach, describe, expect, it } from 'vitest';
+import { saveLocale } from '../i18n/locale';
 import { integrationLinkExtension } from './integration-links';
 
 const URL_ISSUE = 'https://github.com/acme/app/issues/3';
@@ -18,7 +19,10 @@ function editorWith(preview: (url: string) => Promise<IntegrationPreview | null>
 
 describe('integrationLinkExtension', () => {
   let editor: Editor | undefined;
-  afterEach(() => editor?.destroy());
+  afterEach(() => {
+    editor?.destroy();
+    localStorage.removeItem('tramaki.locale');
+  });
 
   it('mostra título, estado e autor quando o server responde', async () => {
     editor = editorWith(async () => ({
@@ -40,6 +44,27 @@ describe('integrationLinkExtension', () => {
     expect(card.textContent).toContain('Corrigir login');
     expect(card.textContent).toContain('acme/app#3 · ana');
     expect(card.querySelector('.is-open')?.textContent).toBe('Aberta');
+  });
+
+  it('em inglês: estado e autor desconhecido no idioma escolhido', async () => {
+    saveLocale('en');
+    editor = editorWith(async () => ({
+      provider: 'github',
+      kind: 'pull',
+      owner: 'acme',
+      repo: 'app',
+      number: 4,
+      ref: 'acme/app#4',
+      url: 'https://github.com/acme/app/pull/4',
+      available: true,
+      title: 'Fix login',
+      state: 'merged',
+      person: null,
+    }));
+    await new Promise((resolve) => setTimeout(resolve));
+    const card = editor.view.dom.querySelector<HTMLAnchorElement>('.tramaki-integration-card')!;
+    expect(card.textContent).toContain('acme/app#4 · unknown author');
+    expect(card.querySelector('.is-merged')?.textContent).toBe('Merged');
   });
 
   it('Jira: status do site e responsável', async () => {

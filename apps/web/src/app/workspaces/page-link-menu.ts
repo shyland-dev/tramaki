@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { IconComponent } from '@shyland-dev/ui';
 import type { PageNode, Space } from '@tramaki/shared';
+import { I18n } from '../i18n/i18n';
 
 /**
  * Lista de páginas sugeridas ao digitar `[[` no editor. O plugin de sugestão do Tiptap move este
@@ -20,7 +21,7 @@ import type { PageNode, Space } from '@tramaki/shared';
   host: { '[hidden]': '!open()' },
   template: `
     <p class="hint shy-small" id="page-link-hint">
-      Link para página
+      {{ i18n.t().pageExtras.linkToPage }}
       @if (query()) {
         · “{{ query() }}”
       }
@@ -44,7 +45,7 @@ import type { PageNode, Space } from '@tramaki/shared';
         }
       </ul>
     } @else {
-      <p class="empty shy-small">Nenhuma página encontrada.</p>
+      <p class="empty shy-small">{{ i18n.t().pageExtras.noMatches }}</p>
     }
   `,
   styles: `
@@ -118,6 +119,7 @@ import type { PageNode, Space } from '@tramaki/shared';
   `,
 })
 export class PageLinkMenu {
+  protected readonly i18n = inject(I18n);
   readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   readonly open = input(false);
   readonly items = input<PageNode[]>([]);

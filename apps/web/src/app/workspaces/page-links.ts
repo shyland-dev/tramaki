@@ -2,6 +2,7 @@ import type { PageNode } from '@tramaki/shared';
 import { PageLink } from '@tramaki/shared/editor';
 import { PluginKey } from '@tiptap/pm/state';
 import { Suggestion, type SuggestionOptions } from '@tiptap/suggestion';
+import { currentMessages } from '../i18n/i18n';
 
 /** O que o editor precisa saber da aplicação para mostrar e criar links entre páginas. */
 export interface PageLinkHooks {
@@ -27,14 +28,15 @@ export function pageLinkExtension(hooks: PageLinkHooks) {
           pageId = String(attrs['pageId'] ?? '');
           const target = hooks.page(pageId);
           dom.className = target ? 'tramaki-page-link' : 'tramaki-page-link is-broken';
-          dom.textContent = target?.title ?? (String(attrs['label'] || '') || 'Página');
+          const t = currentMessages().pageExtras;
+          dom.textContent = target?.title ?? (String(attrs['label'] || '') || t.pageFallback);
           if (target) {
             dom.href = hooks.href(pageId);
-            dom.title = `Abrir a página “${target.title}”`;
+            dom.title = t.openPage(target.title);
             dom.removeAttribute('aria-disabled');
           } else {
             dom.removeAttribute('href');
-            dom.title = 'Link quebrado: a página foi excluída ou não existe';
+            dom.title = t.brokenLink;
             dom.setAttribute('aria-disabled', 'true');
           }
         };

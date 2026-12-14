@@ -20,6 +20,7 @@ import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
 import { DocumentView } from './document-view';
 import { PageViews } from './page-views';
+import { I18n } from '../i18n/i18n';
 
 type Opened =
   | { id: string; mode: 'diff'; lines: DiffLine[] | null }
@@ -44,6 +45,7 @@ type Opened =
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PageHistory {
+  protected readonly i18n = inject(I18n);
   protected readonly current = inject(CurrentWorkspace);
   private readonly wiki = inject(WikiService);
   private readonly snackbar = inject(SnackbarService);
