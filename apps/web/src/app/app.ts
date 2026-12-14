@@ -1,6 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { PwaStatus } from './pwa/pwa-status';
 
 @Component({
   imports: [RouterOutlet],
@@ -10,6 +9,8 @@ import { PwaStatus } from './pwa/pwa-status';
 })
 export class App {
   constructor() {
-    inject(PwaStatus).start();
+    // Avisos da PWA (versão nova, sem conexão) usam a lib de UI: carregados à parte, fora do bundle inicial.
+    const injector = inject(Injector);
+    void import('./pwa/pwa-status').then(({ PwaStatus }) => injector.get(PwaStatus).start());
   }
 }

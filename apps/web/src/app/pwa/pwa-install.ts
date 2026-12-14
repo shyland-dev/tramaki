@@ -1,32 +1,19 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { SnackbarService } from '@shyland-dev/ui';
+import {
+  capturedPrompt,
+  clearCapturedPrompt,
+  type InstallPromptEvent,
+  onPromptCaptured,
+} from './install-prompt';
 
-/** Evento do Chrome, Edge e Android: guarda o pedido de instalação para mostrar na hora certa. */
-export interface InstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-  readonly userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
+export { type InstallPromptEvent, listenForInstallPrompt } from './install-prompt';
 
 /** Quem dispensou o aviso só o vê de novo depois disso. */
 export const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000;
 const SNOOZE_KEY = 'tramaki.pwa-install.dismissed-at';
 /** Espera um pouco depois do login: o aviso não disputa atenção com a tela que acabou de abrir. */
 const SUGGEST_DELAY_MS = 4000;
-
-let captured: InstallPromptEvent | null = null;
-let onCaptured: ((event: InstallPromptEvent) => void) | null = null;
-
-/**
- * Chamado no main.ts, antes do Angular subir: o `beforeinstallprompt` pode chegar cedo.
- * O `preventDefault` troca a mini barra do Chrome no celular pelo nosso aviso.
- */
-export function listenForInstallPrompt(target: Window = window): void {
-  target.addEventListener('beforeinstallprompt', (event) => {
-    event.preventDefault();
-    captured = event as InstallPromptEvent;
-    onCaptured?.(captured);
-  });
-}
 
 /** iPhone e iPad (o iPadOS se apresenta como Mac, mas tem toque). */
 export function isIos(nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>): boolean {
@@ -53,7 +40,7 @@ export function isStandalone(win: Window = window): boolean {
 @Injectable({ providedIn: 'root' })
 export class PwaInstall {
   private readonly snackbar = inject(SnackbarService);
-  private readonly prompt = signal<InstallPromptEvent | null>(captured);
+  private readonly prompt = signal<InstallPromptEvent | null>(capturedPrompt());
   private readonly ios = isIos(navigator) && !isStandalone();
   private suggested = false;
 
@@ -63,10 +50,10 @@ export class PwaInstall {
   );
 
   constructor() {
-    onCaptured = (event) => this.prompt.set(event);
+    onPromptCaptured((event) => this.prompt.set(event));
     window.addEventListener('appinstalled', () => {
       this.prompt.set(null);
-      captured = null;
+      clearCapturedPrompt();
       this.snackbar.show('Tramaki instalado. Abra pelo ícone na tela inicial.', {
         id: 'pwa-install',
         intent: 'success',
@@ -89,7 +76,7 @@ export class PwaInstall {
       const { outcome } = await event.userChoice;
       // O evento só vale uma vez; o navegador manda outro se a pessoa recusar e puder tentar de novo.
       this.prompt.set(null);
-      captured = null;
+      clearCapturedPrompt();
       if (outcome === 'dismissed') this.snooze();
     } else if (this.ios) {
       await this.showIosSteps();
