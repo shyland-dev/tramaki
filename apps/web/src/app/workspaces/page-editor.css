@@ -61,10 +61,10 @@ app-page-editor .publication shy-icon {
   align-self: center;
 }
 
-/* Toolbar fixa no topo enquanto o texto rola. */
+/* Toolbar fixa no topo enquanto o texto rola, abaixo do header e das abas do workspace. */
 app-page-editor .toolbar {
   position: sticky;
-  inset-block-start: var(--tramaki-header-offset);
+  inset-block-start: calc(var(--tramaki-header-offset) + var(--tramaki-tabs-height));
   z-index: var(--shy-z-sticky);
   display: flex;
   flex-wrap: wrap;
