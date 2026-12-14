@@ -9,6 +9,12 @@ import { AuditService } from './audit/audit.service.js';
 import { AuthConfigController } from './auth/auth-config.controller.js';
 import { MeController } from './auth/me.controller.js';
 import { DB } from './db/db.token.js';
+import { GITHUB_APP, type GitHubApp } from './integrations/github-app.js';
+import {
+  INTEGRATION_SECRET,
+  IntegrationsController,
+} from './integrations/integrations.controller.js';
+import { IntegrationsService } from './integrations/integrations.service.js';
 import { WorkspaceEventsController } from './events/workspace-events.controller.js';
 import { HealthController } from './health/health.controller.js';
 import { ConnectedAppsController } from './mcp/connected-apps.controller.js';
@@ -49,6 +55,10 @@ export interface AppDeps {
   mcpRateLimit: number;
   /** Versão instalada e aviso de release nova. */
   updates: UpdateConfig;
+  /** GitHub App das integrações (null sem configuração). */
+  githubApp: GitHubApp | null;
+  /** Segredo que assina o `state` da instalação das integrações. */
+  integrationSecret: string;
 }
 
 @Module({})
@@ -61,6 +71,8 @@ export class AppModule {
     collabSecret,
     mcpRateLimit,
     updates,
+    githubApp,
+    integrationSecret,
   }: AppDeps): DynamicModule {
     return {
       module: AppModule,
@@ -78,6 +90,7 @@ export class AppModule {
         RevisionsController,
         ActivityController,
         WorkspaceEventsController,
+        IntegrationsController,
         SessionsController,
         PromotionsController,
         ProductionController,
@@ -94,6 +107,9 @@ export class AppModule {
         { provide: AUTH, useValue: auth },
         { provide: MCP_RATE_LIMIT, useValue: mcpRateLimit },
         { provide: UPDATE_CONFIG, useValue: updates },
+        { provide: GITHUB_APP, useValue: githubApp },
+        { provide: INTEGRATION_SECRET, useValue: integrationSecret },
+        IntegrationsService,
         UpdatesService,
         WorkspaceAccess,
         WikiService,

@@ -161,6 +161,18 @@ https://wiki.empresa.com/api/auth/callback/microsoft
 
 Cada botão só aparece com o par id e segredo preenchido.
 
+### Integração com o GitHub
+
+Com ela, links de issues e PRs viram cartões com título e estado (ADR 0019). Cada servidor usa o próprio GitHub App:
+
+1. No GitHub, em **Settings → Developer settings → GitHub Apps → New GitHub App** (da sua conta ou da organização).
+2. **Callback URL** e **Setup URL**: `https://wiki.empresa.com/api/integrations/github/setup`. Marque **Request user authorization (OAuth) during installation**: é com ela que o Tramaki confere que quem instalou tem acesso à instalação.
+3. Desmarque **Webhook → Active** (o Tramaki não usa webhooks).
+4. **Permissões de repositório**, todas só leitura: **Issues**, **Pull requests** e **Metadata**.
+5. Crie o app, gere um **client secret** e uma **private key** (.pem) e preencha no `.env`: `GITHUB_APP_ID` (App ID), `GITHUB_APP_SLUG` (o nome na URL `github.com/apps/<slug>`), `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` e `GITHUB_APP_PRIVATE_KEY` (o conteúdo do .pem; numa linha só, troque as quebras por `\n`).
+
+Depois, um admin do workspace conecta na aba **Integrações**. Sem as cinco variáveis, a integração não aparece.
+
 ### Email (SMTP)
 
 Com `SMTP_HOST` e `SMTP_FROM` (e usuário e senha, se o servidor pedir), o Tramaki envia convites, confirmação de email e redefinição de senha. Sem SMTP tudo funciona, mas sem confirmação de email nem "esqueci a senha" (ADR 0004).

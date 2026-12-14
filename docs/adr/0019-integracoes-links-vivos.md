@@ -33,7 +33,7 @@ Hoje uma URL do GitHub numa página é só um link. Quem lê não sabe se a issu
 - Tabela nova `workspace_integration`: `workspace_id`, `provider` (`github`, depois `jira` e `bitbucket`), `external_id` (installation ou cloud id), `connected_by`, `created_at`. É uma migration Drizzle e sai na auditoria como `integration.connected` / `integration.disconnected`.
 - `GET /api/workspaces/:id/integrations/preview?url=…` (`staging:read` ou `production:read`) devolve o cartão. Só aceita URLs que casam com os padrões dos provedores conectados e só chama a API oficial deles. Nunca faz fetch de uma URL qualquer (sem SSRF).
 - Cache em memória de 5 min por URL e workspace, para uma página cheia de cartões não estourar o limite da API.
-- Config por env, documentada no `.env.example` e no `docs/self-host.md`: `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY`. Sem essas variáveis a integração some da tela, e o self-host continua funcionando sem serviço externo.
+- Config por env, documentada no `.env.example` e no `docs/self-host.md`: `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_CLIENT_ID` e `GITHUB_APP_CLIENT_SECRET`. O par client id e segredo serve para conferir, na volta da instalação, que quem instalou tem acesso a ela (autorização do usuário durante a instalação; o token do usuário é descartado). Sem isso, um admin poderia ligar o workspace à instalação de outra conta só sabendo o número dela. Sem essas variáveis a integração some da tela, e o self-host continua funcionando sem serviço externo.
 
 ### Jira e Bitbucket (depois, no mesmo molde)
 

@@ -87,10 +87,10 @@ import { CurrentWorkspace } from './current-workspace';
             ><shy-icon name="send-check" /> <span class="tab-label">Aprovações</span></a
           >
           <a
-            [routerLink]="['/w', workspace.slug, 'agents']"
+            [routerLink]="['/w', workspace.slug, 'integrations']"
             routerLinkActive="active"
-            shyTooltip="Conectar Claude Code, ChatGPT, Cursor e outros agentes de IA"
-            ><shy-icon name="robot" /> <span class="tab-label">Agentes</span></a
+            shyTooltip="GitHub e agentes de IA (Claude Code, ChatGPT, Cursor...)"
+            ><shy-icon name="plug" /> <span class="tab-label">Integrações</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'members']"

@@ -161,6 +161,18 @@ https://wiki.company.com/api/auth/callback/microsoft
 
 Each button only shows up when both id and secret are set.
 
+### GitHub integration
+
+It turns issue and PR links into cards with title and state (ADR 0019). Each server uses its own GitHub App:
+
+1. On GitHub, go to **Settings → Developer settings → GitHub Apps → New GitHub App** (on your account or organization).
+2. **Callback URL** and **Setup URL**: `https://wiki.company.com/api/integrations/github/setup`. Check **Request user authorization (OAuth) during installation**: Tramaki uses it to confirm that whoever installed the app has access to the installation.
+3. Uncheck **Webhook → Active** (Tramaki does not use webhooks).
+4. **Repository permissions**, all read-only: **Issues**, **Pull requests** and **Metadata**.
+5. Create the app, generate a **client secret** and a **private key** (.pem), and fill `.env`: `GITHUB_APP_ID` (App ID), `GITHUB_APP_SLUG` (the name in `github.com/apps/<slug>`), `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_PRIVATE_KEY` (the .pem contents; on a single line, replace line breaks with `\n`).
+
+Then a workspace admin connects it in the **Integrations** tab. Without the five variables, the integration does not show up.
+
 ### Email (SMTP)
 
 With `SMTP_HOST` and `SMTP_FROM` (plus user and password if your server needs them), Tramaki sends invitations, email confirmation and password resets. Without SMTP everything works, but there is no email confirmation or "forgot password".
