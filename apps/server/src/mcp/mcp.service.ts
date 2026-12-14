@@ -1,4 +1,4 @@
-import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import { requireMcpAuth } from '@better-auth/mcp';
 import { createMcpHandler, McpServer, type McpHttpHandler } from '@modelcontextprotocol/server';
 import { eq, schema, type Db } from '@tramaki/db';
@@ -15,7 +15,8 @@ import { WorkspaceIndexService } from '../workspace-index/workspace-index.servic
 import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
 import { ConnectedAppsService, hostOf } from './connected-apps.service.js';
 import { type Agent, registerTools, type ToolServices } from './mcp-tools.js';
-import { AUTH } from './mcp.token.js';
+import { AUTH, MCP_RATE_LIMIT } from './mcp.token.js';
+import { RateLimiter } from './rate-limiter.js';
 
 /**
  * Servidor MCP (Streamable HTTP, stateless, ADR 0013). O token OAuth é validado pelo
@@ -31,6 +32,8 @@ export class McpService implements OnApplicationShutdown {
   private readonly handler: McpHttpHandler;
   private readonly protectedFetch: (request: Request) => Promise<Response>;
   private readonly services: ToolServices;
+  private readonly limiter: RateLimiter;
+  private readonly logger = new Logger('MCP');
 
   constructor(
     @Inject(AUTH) auth: Auth,
@@ -44,7 +47,9 @@ export class McpService implements OnApplicationShutdown {
     audit: AuditService,
     search: SearchService,
     private readonly apps: ConnectedAppsService,
+    @Inject(MCP_RATE_LIMIT) rateLimit: number,
   ) {
+    this.limiter = new RateLimiter(rateLimit);
     const publicUrl = String(auth.options.baseURL);
     this.resource = mcpResource({ PUBLIC_URL: publicUrl });
     this.origin = new URL(publicUrl).origin;
@@ -58,6 +63,20 @@ export class McpService implements OnApplicationShutdown {
         const clientId = String(claims['azp']);
         // O JWT vale até expirar; o consentimento é o que a pessoa revoga na tela de agentes.
         if (!(await this.apps.isConnected(userId, clientId))) return this.revoked();
+        const retryAfter = this.limiter.hit(`${userId} ${clientId}`);
+        const call = await describeCall(request);
+        if (retryAfter > 0) {
+          this.logger.warn(`429 ${call} app=${clientId} user=${userId}`);
+          return Response.json(
+            {
+              error: 'rate_limited',
+              error_description: 'Muitos pedidos; tente de novo em instantes.',
+            },
+            { status: 429, headers: { 'Retry-After': String(retryAfter) } },
+          );
+        }
+        // Uma linha por pedido, sem token nem conteúdo: o que foi chamado, por qual app e pessoa.
+        this.logger.log(`${call} app=${clientId} user=${userId}`);
         return this.handler.fetch(request, {
           authInfo: {
             token: '',
@@ -132,4 +151,19 @@ export class McpService implements OnApplicationShutdown {
 
 function scopesOf(scope: unknown): string[] {
   return typeof scope === 'string' ? scope.split(' ').filter(Boolean) : [];
+}
+
+/** Método JSON-RPC (e o nome da tool, em tools/call) para o log. */
+async function describeCall(request: Request): Promise<string> {
+  if (request.method !== 'POST') return request.method;
+  try {
+    const body = (await request.clone().json()) as {
+      method?: unknown;
+      params?: { name?: unknown };
+    };
+    const name = typeof body.params?.name === 'string' ? ` ${body.params.name}` : '';
+    return `${String(body.method ?? '?')}${name}`;
+  } catch {
+    return 'POST';
+  }
 }
