@@ -32,6 +32,7 @@ export class AuditService {
         like(auditEvent.action, 'space.%'),
         like(auditEvent.action, 'page.%'),
         like(auditEvent.action, 'workspace.%'),
+        like(auditEvent.action, 'integration.%'),
       ),
       revisions: or(like(auditEvent.action, 'revision.%'), like(auditEvent.action, 'session.%')),
       promotions: like(auditEvent.action, 'promotion.%'),

@@ -5,6 +5,7 @@ import { createAuth } from './auth/auth.js';
 import { authConfig } from './auth/auth-config.js';
 import { mountOAuthDiscovery } from './auth/oauth-discovery.js';
 import { loadEnv } from './config.js';
+import { createGitHubApp } from './integrations/github-app.js';
 import { createMailer } from './mail/mailer.js';
 
 const env = loadEnv();
@@ -23,6 +24,8 @@ const app = await NestFactory.create(
     collabSecret: env.COLLAB_SECRET,
     mcpRateLimit: env.MCP_RATE_LIMIT,
     updates: { version: env.TRAMAKI_VERSION, check: env.UPDATE_CHECK },
+    githubApp: createGitHubApp(env),
+    integrationSecret: env.BETTER_AUTH_SECRET,
   }),
   {
     bodyParser: false,

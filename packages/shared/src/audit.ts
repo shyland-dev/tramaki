@@ -24,6 +24,8 @@ export const AUDIT_ACTIONS = [
   'promotion.approved',
   'promotion.rejected',
   'promotion.cancelled',
+  'integration.connected',
+  'integration.disconnected',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -35,7 +37,7 @@ export function auditCategory(action: AuditAction): Exclude<AuditCategory, 'all'
   if (action.startsWith('revision.') || action.startsWith('session.')) return 'revisions';
   if (action.startsWith('promotion.')) return 'promotions';
   if (action.startsWith('member.') || action.startsWith('invitation.')) return 'members';
-  if (action.startsWith('workspace.')) return 'workspace';
+  if (action.startsWith('workspace.') || action.startsWith('integration.')) return 'workspace';
   return 'pages';
 }
 
@@ -89,6 +91,10 @@ export function describeAudit(event: Pick<AuditEvent, 'action' | 'target' | 'dat
       return `criou o workspace ${label}`;
     case 'workspace.updated':
       return `alterou o workspace ${label}`;
+    case 'integration.connected':
+      return `conectou o ${label} ao workspace (conta ${String(data['account'] ?? '')})`;
+    case 'integration.disconnected':
+      return `desconectou o ${label} do workspace`;
     case 'invitation.created':
       return `convidou ${label} como ${roleName(data['role'])}`;
     case 'invitation.canceled':

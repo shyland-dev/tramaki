@@ -1,0 +1,73 @@
+<section class="block" aria-labelledby="integrations-title">
+  <h2 id="integrations-title" class="shy-h4">Integrações</h2>
+  <p class="muted">
+    Ligue o workspace a outras ferramentas. Links de issues e PRs viram cartões com título e estado,
+    atualizados.
+  </p>
+
+  @if (error(); as message) {
+    <shy-alert intent="danger">{{ message }}</shy-alert>
+  } @else if (github(); as item) {
+    <article class="provider" aria-labelledby="github-title">
+      <shy-icon class="provider-icon" name="github" />
+      <div class="provider-body">
+        <h3 id="github-title" class="provider-title">
+          GitHub
+          @if (item.connection) {
+            <shy-badge intent="success">Conectado</shy-badge>
+          }
+        </h3>
+        @if (item.connection; as connection) {
+          <p class="shy-small muted">
+            Conta <strong>{{ connection.account }}</strong>
+            @if (connection.connectedBy) {
+              · conectado por {{ connection.connectedBy }}
+            }
+            em {{ date(connection.connectedAt) }}.
+          </p>
+          <p class="shy-small muted">
+            Quem lê as páginas vê o título e o estado das issues e PRs dos repositórios que o app
+            pode acessar, inclusive privados.
+          </p>
+        } @else if (item.available) {
+          <p class="shy-small muted">
+            Instale o app do Tramaki no GitHub e escolha os repositórios. Ele só lê issues, PRs e
+            dados básicos dos repositórios.
+          </p>
+        } @else {
+          <p class="shy-small muted">
+            Este servidor não tem o GitHub App configurado. No self-host, veja o passo a passo em
+            docs/self-host.md.
+          </p>
+        }
+      </div>
+      @if (current.can('workspace:manage') && item.available) {
+        <div class="provider-actions">
+          @if (item.connection) {
+            <button
+              shyButton
+              type="button"
+              variant="outline"
+              intent="danger"
+              size="sm"
+              [disabled]="busy()"
+              (click)="disconnect()"
+            >
+              <shy-icon slot="start" name="x-lg" />
+              Desconectar
+            </button>
+          } @else {
+            <button shyButton type="button" size="sm" [disabled]="busy()" (click)="connect()">
+              <shy-icon slot="start" name="plug" />
+              Conectar GitHub
+            </button>
+          }
+        </div>
+      }
+    </article>
+  } @else {
+    <shy-skeleton variant="rect" />
+  }
+</section>
+
+<app-connect-agents />

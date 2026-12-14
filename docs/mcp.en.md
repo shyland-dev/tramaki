@@ -13,14 +13,14 @@ Tramaki ships an [MCP](https://modelcontextprotocol.io) server at `https://YOUR-
 
 ## 1. Requirements
 
-- **HTTPS:** `PUBLIC_URL` must start with `https://` (or be `localhost` in dev). Otherwise `/mcp` answers 404 and the **Agents** tab says MCP is off.
+- **HTTPS:** `PUBLIC_URL` must start with `https://` (or be `localhost` in dev). Otherwise `/mcp` answers 404 and the **Integrations** tab says MCP is off.
 - **The app must support OAuth with CIMD** (Client ID Metadata Document, MCP spec 2025-11 onwards): the app identifies itself by a public URL describing it. Tramaki does not accept dynamic client registration (DCR).
 - The Tramaki server needs outbound HTTPS to fetch the app's document on first connection.
 - On first use the app opens the Tramaki login **in the browser** of the person authorizing it. That browser must reach Tramaki.
 
 ## 2. Connect
 
-The MCP URL and these steps are also in the app, in the **Agents** tab of any workspace.
+The MCP URL and these steps are also in the app, in the **Integrations** tab of any workspace.
 
 ### Claude Code
 
@@ -70,7 +70,7 @@ Agents read and write Markdown; `[[Title]]` links to the page with that title.
 
 ## 4. Disconnect
 
-In the **Agents** tab, under **Apps you authorized**, click **Disconnect**. The app loses access immediately, in all of the person's workspaces. To use it again, connect and authorize again.
+In the **Integrations** tab, under **Apps you authorized**, click **Disconnect**. The app loses access immediately, in all of the person's workspaces. To use it again, connect and authorize again.
 
 ## 5. Exposing only MCP
 

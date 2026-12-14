@@ -24,6 +24,14 @@ const envSchema = z.object({
   MICROSOFT_CLIENT_SECRET: optional,
   MICROSOFT_TENANT_ID: optional,
 
+  // GitHub App das integrações (ADR 0019), diferente do OAuth de login acima. Opcional: sem as
+  // cinco variáveis a integração some da tela.
+  GITHUB_APP_ID: optional,
+  GITHUB_APP_SLUG: optional,
+  GITHUB_APP_PRIVATE_KEY: optional,
+  GITHUB_APP_CLIENT_ID: optional,
+  GITHUB_APP_CLIENT_SECRET: optional,
+
   SMTP_HOST: optional,
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_SECURE: z
