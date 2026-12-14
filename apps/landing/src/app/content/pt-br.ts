@@ -66,7 +66,7 @@ export const PT_BR: LandingContent = {
       {
         icon: 'robot',
         title: 'Agentes de IA via MCP',
-        text: 'Claude Code, ChatGPT, Cursor e Kiro leem a wiki e escrevem rascunhos. Aprovar é sempre com uma pessoa.',
+        text: 'Claude Code, ChatGPT, Cursor e Kiro leem a wiki e escrevem rascunhos. Aprovar é sempre com um humano.',
       },
       {
         icon: 'clock-history',
@@ -134,7 +134,7 @@ export const PT_BR: LandingContent = {
       {
         question: 'Agentes de IA podem publicar sozinhos?',
         answer:
-          'Não. Agentes conectados via MCP leem Staging e Produção e escrevem só em Staging. Eles podem pedir uma promoção, mas a aprovação é sempre de uma pessoa.',
+          'Não. Agentes conectados via MCP leem Staging e Produção e escrevem só em Staging. Eles podem pedir uma promoção, mas a aprovação é sempre de um humano.',
       },
       {
         question: 'Posso hospedar no meu próprio servidor?',

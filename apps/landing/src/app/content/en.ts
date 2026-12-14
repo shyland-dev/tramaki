@@ -66,7 +66,7 @@ export const EN: LandingContent = {
       {
         icon: 'robot',
         title: 'AI agents via MCP',
-        text: 'Claude Code, ChatGPT, Cursor and Kiro read the wiki and write drafts. Approval always takes a person.',
+        text: 'Claude Code, ChatGPT, Cursor and Kiro read the wiki and write drafts. Approval always takes a human.',
       },
       {
         icon: 'clock-history',
@@ -134,7 +134,7 @@ export const EN: LandingContent = {
       {
         question: 'Can AI agents publish on their own?',
         answer:
-          'No. Agents connected via MCP read Staging and Production and write only to Staging. They can request a promotion, but approval always comes from a person.',
+          'No. Agents connected via MCP read Staging and Production and write only to Staging. They can request a promotion, but approval always comes from a human.',
       },
       {
         question: 'Can I host it on my own server?',
