@@ -15,6 +15,13 @@ export const routes: Routes = [
     title: 'Criar conta · Tramaki',
   },
   {
+    // Consentimento do OAuth de agentes MCP: o server manda para cá com a query assinada.
+    path: 'consent',
+    canActivate: [authGuard],
+    loadComponent: () => import('./auth/consent').then((m) => m.Consent),
+    title: 'Conectar agente · Tramaki',
+  },
+  {
     // Pública: quem ainda não tem conta vê o convite e é levado ao cadastro.
     path: 'invite/:id',
     loadComponent: () => import('./workspaces/invite').then((m) => m.Invite),

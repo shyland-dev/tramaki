@@ -64,6 +64,13 @@
       "when": 1797113626599,
       "tag": "0008_promotions",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797205856123,
+      "tag": "0009_oauth_mcp",
+      "breakpoints": true
     }
   ]
 }

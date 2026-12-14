@@ -18,12 +18,19 @@ export const authGuard: CanActivateFn = async (_route, state) => {
 
 // Login e cadastro: quem já está logado vai direto para o app (ou para o `?redirect=`).
 export const guestGuard: CanActivateFn = async (route) => {
+  // Fluxo OAuth de um agente (query assinada): o login abre mesmo com sessão (prompt=login).
+  if (isOAuthFlow(route.queryParamMap.get('sig'))) return true;
   const auth = inject(AuthService);
   const router = inject(Router);
   const session = await auth.ensureSession();
   if (!session || session === 'offline') return true;
   return router.parseUrl(safeRedirect(route.queryParamMap.get('redirect')));
 };
+
+/** O authorize do OAuth manda para o login e o consentimento com a query assinada (`sig`). */
+export function isOAuthFlow(sig: string | null | undefined): boolean {
+  return Boolean(sig);
+}
 
 /** Só aceita caminhos internos, para o redirect não virar open redirect. */
 export function safeRedirect(value: string | null | undefined): string {
