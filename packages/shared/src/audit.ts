@@ -39,6 +39,9 @@ export function auditCategory(action: AuditAction): Exclude<AuditCategory, 'all'
   return 'pages';
 }
 
+/** Aviso de mudança do SSE do workspace (#162): a categoria do evento de auditoria. */
+export type WorkspaceChange = ReturnType<typeof auditCategory>;
+
 export interface AuditEvent {
   id: string;
   actor: { type: 'user' | 'agent' | 'system'; id: string | null; name: string };

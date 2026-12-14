@@ -114,6 +114,11 @@ export class WorkspaceLayout {
 
   constructor() {
     effect(() => void this.current.load(this.slug()));
+    // Atualização ao vivo das telas (SSE, #162): uma conexão por workspace aberto.
+    effect((onCleanup) => {
+      const id = this.current.detail()?.id;
+      if (id) onCleanup(this.current.listen(id));
+    });
   }
 
   protected roleLabel(role: Role): string {

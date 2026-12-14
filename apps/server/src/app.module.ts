@@ -9,6 +9,7 @@ import { AuditService } from './audit/audit.service.js';
 import { AuthConfigController } from './auth/auth-config.controller.js';
 import { MeController } from './auth/me.controller.js';
 import { DB } from './db/db.token.js';
+import { WorkspaceEventsController } from './events/workspace-events.controller.js';
 import { HealthController } from './health/health.controller.js';
 import { ConnectedAppsController } from './mcp/connected-apps.controller.js';
 import { ConnectedAppsService } from './mcp/connected-apps.service.js';
@@ -76,6 +77,7 @@ export class AppModule {
         PageImportController,
         RevisionsController,
         ActivityController,
+        WorkspaceEventsController,
         SessionsController,
         PromotionsController,
         ProductionController,

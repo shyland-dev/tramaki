@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { can, type Permission, type WorkspaceAccess } from '@tramaki/shared';
+import { can, type Permission, type WorkspaceAccess, type WorkspaceChange } from '@tramaki/shared';
 import { WorkspaceService, type WorkspaceDetail } from './workspace.service';
 
 /** Workspace aberto em /w/:slug. Fornecido pelo layout; as telas filhas injetam. */
@@ -11,6 +11,33 @@ export class CurrentWorkspace {
   readonly access = signal<WorkspaceAccess | null>(null);
   readonly error = signal<string | null>(null);
   readonly role = computed(() => this.access()?.role ?? null);
+
+  /**
+   * Avisos de mudança do server (SSE, #162): um contador por categoria. As telas leem o contador
+   * da categoria que mostram dentro do effect que carrega os dados, e recarregam quando ele sobe.
+   */
+  readonly changes: Record<WorkspaceChange, ReturnType<typeof signal<number>>> = {
+    pages: signal(0),
+    members: signal(0),
+    promotions: signal(0),
+    revisions: signal(0),
+    workspace: signal(0),
+  };
+
+  /**
+   * Abre o SSE do workspace. O EventSource reconecta sozinho; devolve a função que fecha.
+   * Membros e dados do workspace estão no `detail`, então essas categorias recarregam aqui mesmo.
+   */
+  listen(workspaceId: string): () => void {
+    if (typeof EventSource === 'undefined') return () => undefined;
+    const source = new EventSource(`/api/workspaces/${workspaceId}/events`);
+    source.addEventListener('change', (event) => {
+      const change = (event as MessageEvent<string>).data as WorkspaceChange;
+      this.changes[change]?.update((n) => n + 1);
+      if (change === 'members' || change === 'workspace') void this.refresh();
+    });
+    return () => source.close();
+  }
 
   can(permission: Permission): boolean {
     return can(this.role(), permission);
