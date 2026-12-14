@@ -18,15 +18,13 @@
         </button>
       }
       @if (auth.user(); as user) {
-        <!-- Nome da pessoa leva às Configurações (#160). -->
-        <a
-          class="user wide"
-          routerLink="/settings"
-          [attr.aria-label]="'Configurações de ' + user.name"
-          shyTooltip="Configurações"
-        >
+        <!-- Nome da pessoa leva às Configurações (#160). Sem aria-label (WCAG 2.5.3): o nome acessível
+             vem do avatar (role img com o nome) e do texto só para leitor de tela; o nome visível
+             fica fora da árvore para não ser lido duas vezes. -->
+        <a class="user wide" routerLink="/settings" shyTooltip="Configurações">
           <shy-avatar [name]="user.name" [src]="user.image ?? undefined" size="sm" />
-          <span class="user-name shy-small">{{ user.name }}</span>
+          <span class="user-name shy-small" aria-hidden="true">{{ user.name }}</span>
+          <span class="shy-sr-only">, configurações</span>
           <shy-icon name="gear" />
         </a>
       }
