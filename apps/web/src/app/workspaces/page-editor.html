@@ -4,19 +4,23 @@
 
 @if (page(); as pg) {
   <header class="editor-header">
-    <a
-      shyButton
-      size="sm"
-      variant="ghost"
-      intent="neutral"
-      class="tramaki-compact back"
-      shyTooltip="Voltar para a lista de páginas"
-      [routerLink]="['/w', current.detail()?.slug]"
-      [queryParams]="{ space: pg.spaceId }"
-    >
-      <shy-icon slot="start" name="arrow-left" />
-      <span class="tramaki-wide-label">Voltar para as páginas</span>
-    </a>
+    <!-- A linha própria fica no wrapper: o link tem só a largura do conteúdo, e o tooltip
+         centraliza nele (com o link em 100%, o tooltip aparecia no meio da tela). -->
+    <div class="back">
+      <a
+        shyButton
+        size="sm"
+        variant="ghost"
+        intent="neutral"
+        class="tramaki-compact"
+        shyTooltip="Voltar para a lista de páginas"
+        [routerLink]="['/w', current.detail()?.slug]"
+        [queryParams]="{ space: pg.spaceId }"
+      >
+        <shy-icon slot="start" name="arrow-left" />
+        <span class="tramaki-wide-label">Voltar para as páginas</span>
+      </a>
+    </div>
     <div class="heading">
       <h2 class="shy-h4 page-title">{{ pg.title }}</h2>
       <p class="status shy-small" aria-live="polite">
