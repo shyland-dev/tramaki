@@ -7,17 +7,28 @@ import { z } from 'zod';
 import type { DiffLine } from './diff.ts';
 import type { Revision, RevisionSummary } from './revision.ts';
 import type { PageNode } from './wiki.ts';
+import type { Locale } from './locale.ts';
 import { can } from './roles.ts';
 
 export const PROMOTION_STATUSES = ['open', 'approved', 'rejected', 'cancelled'] as const;
 export type PromotionStatus = (typeof PROMOTION_STATUSES)[number];
 
-export const PROMOTION_STATUS_LABELS: Record<PromotionStatus, string> = {
-  open: 'Aguardando revisão',
-  approved: 'Aprovado',
-  rejected: 'Recusado',
-  cancelled: 'Cancelado',
+export const PROMOTION_STATUS_LABELS_BY_LOCALE: Record<Locale, Record<PromotionStatus, string>> = {
+  'pt-BR': {
+    open: 'Aguardando revisão',
+    approved: 'Aprovado',
+    rejected: 'Recusado',
+    cancelled: 'Cancelado',
+  },
+  en: {
+    open: 'Awaiting review',
+    approved: 'Approved',
+    rejected: 'Rejected',
+    cancelled: 'Cancelled',
+  },
 };
+
+export const PROMOTION_STATUS_LABELS = PROMOTION_STATUS_LABELS_BY_LOCALE['pt-BR'];
 
 const comment = z.string().trim().max(2000, 'Use no máximo 2000 caracteres.');
 

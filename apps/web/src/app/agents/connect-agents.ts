@@ -9,7 +9,7 @@ import {
   SnackbarService,
   TooltipDirective,
 } from '@shyland-dev/ui';
-import { MCP_SCOPES, type ConnectedApp } from '@tramaki/shared';
+import { MCP_SCOPES, SCOPE_DESCRIPTIONS_BY_LOCALE, type ConnectedApp } from '@tramaki/shared';
 import { ConnectedAppsStore } from './connected-apps';
 import { I18n } from '../i18n/i18n';
 
@@ -89,7 +89,9 @@ export class ConnectAgents {
   }
 
   protected scopeHint(scope: string): string {
-    return (MCP_SCOPES as Record<string, string>)[scope] ?? scope;
+    return (
+      (SCOPE_DESCRIPTIONS_BY_LOCALE[this.i18n.locale()] as Record<string, string>)[scope] ?? scope
+    );
   }
 
   /** Só os scopes do Tramaki (os do OIDC, como openid, não dizem nada para a pessoa). */

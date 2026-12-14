@@ -126,11 +126,11 @@ export class ActivityFeed {
   }
 
   protected describe(event: AuditEvent): string {
-    return describeAudit(event);
+    return describeAudit(event, this.i18n.locale());
   }
 
   protected describeSystem(event: AuditEvent): string {
-    return describeSystemAudit(event);
+    return describeSystemAudit(event, this.i18n.locale());
   }
 
   /** Ícone no lugar do avatar quando ninguém fez a ação: sessão ao vivo ou o próprio sistema. */

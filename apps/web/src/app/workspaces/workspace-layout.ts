@@ -7,7 +7,7 @@ import {
   SkeletonComponent,
   TooltipDirective,
 } from '@shyland-dev/ui';
-import { ROLE_LABELS, type Role } from '@tramaki/shared';
+import { ROLE_LABELS_BY_LOCALE, type Role } from '@tramaki/shared';
 import { CurrentWorkspace } from './current-workspace';
 import { I18n } from '../i18n/i18n';
 
@@ -127,6 +127,6 @@ export class WorkspaceLayout {
   }
 
   protected roleLabel(role: Role): string {
-    return ROLE_LABELS[role];
+    return ROLE_LABELS_BY_LOCALE[this.i18n.locale()][role];
   }
 }

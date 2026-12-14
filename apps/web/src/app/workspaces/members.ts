@@ -19,7 +19,12 @@ import {
   SnackbarService,
   TooltipDirective,
 } from '@shyland-dev/ui';
-import { ASSIGNABLE_ROLES, type AssignableRole, isRole, ROLE_LABELS } from '@tramaki/shared';
+import {
+  ASSIGNABLE_ROLES,
+  type AssignableRole,
+  isRole,
+  ROLE_LABELS_BY_LOCALE,
+} from '@tramaki/shared';
 import { AuthService } from '../auth/auth.service';
 import { CurrentWorkspace } from './current-workspace';
 import { invitationLink, WorkspaceService, type WorkspaceMember } from './workspace.service';
@@ -53,10 +58,12 @@ export class Members {
   private readonly auth = inject(AuthService);
   protected readonly current = inject(CurrentWorkspace);
 
-  protected readonly roleOptions: ShySelectOption[] = ASSIGNABLE_ROLES.map((role) => ({
-    value: role,
-    label: ROLE_LABELS[role],
-  }));
+  protected readonly roleOptions = computed<ShySelectOption[]>(() =>
+    ASSIGNABLE_ROLES.map((role) => ({
+      value: role,
+      label: ROLE_LABELS_BY_LOCALE[this.i18n.locale()][role],
+    })),
+  );
   protected readonly manage = computed(() => this.current.can('members:manage'));
   protected readonly pending = computed(
     () =>
@@ -75,7 +82,7 @@ export class Members {
   });
 
   protected roleLabel(role: string | null): string {
-    return isRole(role) ? ROLE_LABELS[role] : (role ?? '');
+    return isRole(role) ? ROLE_LABELS_BY_LOCALE[this.i18n.locale()][role] : (role ?? '');
   }
 
   protected isSelf(member: WorkspaceMember): boolean {

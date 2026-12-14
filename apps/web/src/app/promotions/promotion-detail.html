@@ -29,7 +29,7 @@
         }}
       </p>
     </div>
-    <shy-badge [intent]="intents[item.status]">{{ labels[item.status] }}</shy-badge>
+    <shy-badge [intent]="intents[item.status]">{{ labels()[item.status] }}</shy-badge>
   </header>
 
   @if (item.message) {
@@ -47,7 +47,7 @@
 
   @if (item.decidedBy && item.decidedAt) {
     <shy-alert [intent]="item.status === 'approved' ? 'success' : 'info'">
-      {{ t.decided(labels[item.status], item.decidedBy.name, date(item.decidedAt)) }}
+      {{ t.decided(labels()[item.status], item.decidedBy.name, date(item.decidedAt)) }}
       @if (item.decisionComment) {
         <span class="comment">“{{ item.decisionComment }}”</span>
       }

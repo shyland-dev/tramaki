@@ -24,6 +24,23 @@ describe('auditoria', () => {
     );
   });
 
+  it('descreve eventos em inglês quando o web pede', () => {
+    expect(
+      describeAudit(event('member.role_changed', 'Bia', { from: 'viewer', to: 'editor' }), 'en'),
+    ).toBe('changed the role of Bia from Viewer to Editor');
+    expect(describeAudit(event('page.created', 'Install', { parentTitle: 'Guide' }), 'en')).toBe(
+      'created the page Install inside Guide',
+    );
+    expect(
+      describeSystemAudit(
+        event('session.finalized', 'Guide', { changed: true, editors: ['Ana', 'Bia', 'Caio'] }),
+        'en',
+      ),
+    ).toBe(
+      'The live session of Guide closed on its own when everyone left and saved the draft, edited by Ana, Bia and Caio',
+    );
+  });
+
   it('separa categorias e valida a consulta', () => {
     expect(auditCategory('invitation.created')).toBe('members');
     expect(auditCategory('revision.created')).toBe('revisions');

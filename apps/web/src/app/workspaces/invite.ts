@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AlertComponent, ButtonComponent, SkeletonComponent } from '@shyland-dev/ui';
-import { type InvitationPreview, isRole, ROLE_LABELS } from '@tramaki/shared';
+import { type InvitationPreview, isRole, ROLE_LABELS_BY_LOCALE } from '@tramaki/shared';
 import { AuthFrame } from '../auth/auth-frame';
 import { AuthService } from '../auth/auth.service';
 import { WorkspaceService } from './workspace.service';
@@ -195,7 +195,7 @@ export class Invite {
   }
 
   protected roleLabel(role: string): string {
-    return isRole(role) ? ROLE_LABELS[role] : role;
+    return isRole(role) ? ROLE_LABELS_BY_LOCALE[this.i18n.locale()][role] : role;
   }
 
   /** Cadastro/login pré-preenchem o email e voltam para cá aceitando. */

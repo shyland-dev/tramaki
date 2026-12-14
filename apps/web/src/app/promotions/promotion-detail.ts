@@ -20,7 +20,7 @@ import {
   SnackbarService,
   TooltipDirective,
 } from '@shyland-dev/ui';
-import { PROMOTION_STATUS_LABELS, type PromotionDetail as Detail } from '@tramaki/shared';
+import { PROMOTION_STATUS_LABELS_BY_LOCALE, type PromotionDetail as Detail } from '@tramaki/shared';
 import { AuthService } from '../auth/auth.service';
 import { RevisionDiffView } from '../revisions/revision-diff';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
@@ -65,7 +65,7 @@ export class PromotionDetail {
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal<Decision | null>(null);
   protected comment = '';
-  protected readonly labels = PROMOTION_STATUS_LABELS;
+  protected readonly labels = computed(() => PROMOTION_STATUS_LABELS_BY_LOCALE[this.i18n.locale()]);
   protected readonly intents = STATUS_INTENTS;
 
   protected readonly isOpen = computed(() => this.detail()?.status === 'open');
