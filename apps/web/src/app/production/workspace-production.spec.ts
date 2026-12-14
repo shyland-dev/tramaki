@@ -33,7 +33,10 @@ describe('WorkspaceProduction', () => {
         provideRouter([]),
         {
           provide: CurrentWorkspace,
-          useValue: { detail: signal({ id: 'ws1', slug: 'docs', name: 'Docs' }) },
+          useValue: {
+            detail: signal({ id: 'ws1', slug: 'docs', name: 'Docs' }),
+            changes: { pages: signal(0), promotions: signal(0) },
+          },
         },
       ],
     });

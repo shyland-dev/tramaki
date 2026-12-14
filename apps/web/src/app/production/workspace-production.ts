@@ -391,6 +391,9 @@ export class WorkspaceProduction {
   constructor() {
     effect(() => {
       const id = this.current.detail()?.id;
+      // Recarrega quando um pedido é aprovado ou uma página muda (SSE, #162).
+      this.current.changes.promotions();
+      this.current.changes.pages();
       if (id) void this.load(id);
     });
   }

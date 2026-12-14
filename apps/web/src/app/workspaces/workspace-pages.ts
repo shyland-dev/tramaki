@@ -132,11 +132,15 @@ export class WorkspacePages {
   constructor() {
     effect(() => {
       const id = this.workspaceId();
+      this.current.changes.pages(); // SSE (#162): space criado, renomeado ou excluído
       if (id) void this.loadSpaces(id);
     });
     effect(() => {
       const id = this.workspaceId();
       const spaceId = this.selectedId();
+      // SSE (#162): página nova, movida ou excluída, ou publicação aprovada (selo).
+      this.current.changes.pages();
+      this.current.changes.promotions();
       if (id && spaceId) void this.loadPages(id, spaceId);
     });
   }

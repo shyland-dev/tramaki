@@ -97,6 +97,9 @@ export class WorkspaceMap {
   constructor() {
     effect(() => {
       const workspaceId = this.current.detail()?.id;
+      // SSE (#162): páginas e spaces criados, renomeados ou excluídos, e publicações.
+      this.current.changes.pages();
+      this.current.changes.promotions();
       if (workspaceId) void this.load(workspaceId);
     });
   }
@@ -130,8 +133,8 @@ export class WorkspaceMap {
     }
   }
 
+  // Sem zerar o índice antes: num aviso do SSE a tela troca os dados sem piscar o skeleton.
   private async load(workspaceId: string): Promise<void> {
-    this.index.set(null);
     const result = await this.wiki.index(workspaceId);
     if (result.error !== undefined) {
       this.snackbar.show(result.error, { intent: 'danger' });

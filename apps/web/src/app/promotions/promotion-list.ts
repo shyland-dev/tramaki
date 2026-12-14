@@ -114,6 +114,7 @@ export class PromotionList {
     effect(() => {
       const workspaceId = this.current.detail()?.id;
       const status = this.filter();
+      this.current.changes.promotions(); // SSE (#162)
       if (workspaceId) void this.load(workspaceId, status);
     });
   }
