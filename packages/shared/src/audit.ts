@@ -61,6 +61,23 @@ export type ActivityQuery = z.infer<typeof activityQuerySchema>;
 const roleName = (role: unknown) => (isRole(role) ? ROLE_LABELS[role] : String(role ?? ''));
 
 /** Frase curta em pt-BR do que aconteceu (sem o nome do ator), para telas e agentes. */
+/**
+ * Frase completa de um evento automático (ator `system`), sem parecer que uma pessoa fez (#136):
+ * a tela mostra o selo "Automático" no lugar do nome.
+ */
+export function describeSystemAudit(event: Pick<AuditEvent, 'action' | 'target' | 'data'>): string {
+  const label = event.target.label;
+  const data = event.data;
+  if (event.action === 'session.finalized') {
+    const base = `A sessão ao vivo de ${label} fechou sozinha quando todos saíram`;
+    if (!data['changed']) return `${base}, sem mudanças`;
+    const editors = Array.isArray(data['editors']) ? (data['editors'] as string[]) : [];
+    const by = editors.length ? `, editado por ${joinNames(editors)}` : '';
+    return `${base} e salvou o rascunho${by}`;
+  }
+  return `O sistema ${describeAudit(event)}`;
+}
+
 export function describeAudit(event: Pick<AuditEvent, 'action' | 'target' | 'data'>): string {
   const label = event.target.label;
   const data = event.data;
