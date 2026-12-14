@@ -1,6 +1,6 @@
 # 0019 — Integrações: links vivos com app por workspace
 
-- **Status:** proposto (aguarda aprovação do Eduardo)
+- **Status:** aceito (aprovado pelo Eduardo em 14/12/2026)
 - **Data:** 14/12/2026
 
 ## Contexto
