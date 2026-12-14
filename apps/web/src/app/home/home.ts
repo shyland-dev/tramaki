@@ -15,6 +15,7 @@ import {
 import { slugify, workspaceSlugSchema } from '@tramaki/shared';
 import { AuthService } from '../auth/auth.service';
 import { WorkspaceService, type WorkspaceSummary } from '../workspaces/workspace.service';
+import { I18n } from '../i18n/i18n';
 
 // Início: workspaces do usuário e criação de um novo.
 @Component({
@@ -40,6 +41,7 @@ export class Home {
   private readonly workspaces = inject(WorkspaceService);
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
+  protected readonly i18n = inject(I18n);
 
   protected readonly list = signal<WorkspaceSummary[] | null>(null);
   protected readonly loadError = signal<string | null>(null);

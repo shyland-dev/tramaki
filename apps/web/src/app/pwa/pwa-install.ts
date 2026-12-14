@@ -6,6 +6,7 @@ import {
   type InstallPromptEvent,
   onPromptCaptured,
 } from './install-prompt';
+import { I18n } from '../i18n/i18n';
 
 export { type InstallPromptEvent, listenForInstallPrompt } from './install-prompt';
 
@@ -40,6 +41,7 @@ export function isStandalone(win: Window = window): boolean {
 @Injectable({ providedIn: 'root' })
 export class PwaInstall {
   private readonly snackbar = inject(SnackbarService);
+  private readonly i18n = inject(I18n);
   private readonly prompt = signal<InstallPromptEvent | null>(capturedPrompt());
   private readonly ios = isIos(navigator) && !isStandalone();
   private suggested = false;
@@ -54,7 +56,7 @@ export class PwaInstall {
     window.addEventListener('appinstalled', () => {
       this.prompt.set(null);
       clearCapturedPrompt();
-      this.snackbar.show('Tramaki instalado. Abra pelo ícone na tela inicial.', {
+      this.snackbar.show(this.i18n.t().pwa.installed, {
         id: 'pwa-install',
         intent: 'success',
       });
@@ -90,20 +92,24 @@ export class PwaInstall {
       await this.showIosSteps();
       return;
     }
-    const ref = this.snackbar.show(
-      'Instale o Tramaki: abre em tela cheia, mais rápido e fica junto dos seus apps.',
-      { id: 'pwa-install', action: { label: 'Instalar' }, duration: 0 },
-    );
+    const t = this.i18n.t().pwa;
+    const ref = this.snackbar.show(t.suggest, {
+      id: 'pwa-install',
+      action: { label: t.install },
+      duration: 0,
+    });
     const reason = await ref.closed;
     if (reason === 'action') await this.install();
     else if (reason === 'dismiss') this.snooze();
   }
 
   private async showIosSteps(): Promise<void> {
-    const ref = this.snackbar.show(
-      'Para instalar o Tramaki no iPhone ou iPad: toque em Compartilhar e depois em "Adicionar à Tela de Início".',
-      { id: 'pwa-install', action: { label: 'Entendi' }, duration: 0 },
-    );
+    const t = this.i18n.t().pwa;
+    const ref = this.snackbar.show(t.iosSteps, {
+      id: 'pwa-install',
+      action: { label: t.gotIt },
+      duration: 0,
+    });
     if ((await ref.closed) !== 'timeout') this.snooze();
   }
 

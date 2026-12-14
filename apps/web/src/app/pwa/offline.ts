@@ -10,6 +10,7 @@ import { Router } from '@angular/router';
 import { ButtonComponent, IconComponent } from '@shyland-dev/ui';
 import { AuthFrame } from '../auth/auth-frame';
 import { safeRedirect } from '../auth/guards';
+import { I18n } from '../i18n/i18n';
 
 /**
  * Tela "Sem conexão": o app shell abriu do cache, mas a sessão não pôde ser conferida.
@@ -21,15 +22,13 @@ import { safeRedirect } from '../auth/guards';
   template: `
     <app-auth-frame>
       <shy-icon class="icon" name="wifi-off" />
-      <h1 class="shy-h2">Sem conexão</h1>
+      @let t = i18n.t().pwa;
+      <h1 class="shy-h2">{{ t.offlineTitle }}</h1>
       <span class="tramaki-thread thread" aria-hidden="true"></span>
-      <p class="lead">
-        Não foi possível falar com o servidor do Tramaki. Confira a internet ou a VPN: assim que a
-        conexão voltar, você volta para onde estava.
-      </p>
+      <p class="lead">{{ t.offlineLead }}</p>
       <button shyButton type="button" [block]="true" [loading]="retrying()" (click)="retry()">
         <shy-icon slot="start" name="arrow-clockwise" />
-        Tentar de novo
+        {{ t.retry }}
       </button>
     </app-auth-frame>
   `,
@@ -45,6 +44,7 @@ import { safeRedirect } from '../auth/guards';
 })
 export class Offline {
   private readonly router = inject(Router);
+  protected readonly i18n = inject(I18n);
   readonly redirect = input<string>();
   readonly retrying = signal(false);
 

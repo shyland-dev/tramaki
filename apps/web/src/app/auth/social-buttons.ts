@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output, signal } fro
 import { ButtonComponent, IconComponent } from '@shyland-dev/ui';
 import type { SocialProvider } from '@tramaki/shared';
 import { AuthService } from './auth.service';
+import { I18n } from '../i18n/i18n';
 
 const LABELS: Record<SocialProvider, string> = {
   github: 'GitHub',
@@ -26,7 +27,7 @@ const LABELS: Record<SocialProvider, string> = {
           (click)="signIn(provider)"
         >
           <shy-icon slot="start" [name]="provider" />
-          Continuar com {{ labels[provider] }}
+          {{ i18n.t().login.continueWith(labels[provider]) }}
         </button>
       }
     </div>
@@ -40,6 +41,7 @@ const LABELS: Record<SocialProvider, string> = {
 })
 export class SocialButtons {
   private readonly auth = inject(AuthService);
+  protected readonly i18n = inject(I18n);
 
   readonly providers = input.required<SocialProvider[]>();
   readonly redirect = input('/');

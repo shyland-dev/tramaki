@@ -6,6 +6,14 @@ import { ptBr, type Messages } from './pt-br';
 const DICTIONARIES: Record<Locale, Messages> = { 'pt-BR': ptBr, en };
 
 /**
+ * Textos do idioma atual fora de componentes e serviços (ex.: mensagens de erro montadas em
+ * funções soltas). Lê a mesma escolha do serviço, então nunca diverge dele.
+ */
+export function currentMessages(): Messages {
+  return DICTIONARIES[storedLocale()];
+}
+
+/**
  * Idioma atual e os textos dele (ADR 0020). Os templates usam `i18n.t().tela.chave`; trocar o
  * idioma vale na hora, sem recarregar. Datas saem com `Intl` no locale atual.
  */

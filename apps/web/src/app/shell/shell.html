@@ -1,6 +1,7 @@
-<shy-app-shell skipLabel="Pular para o conteúdo">
+@let t = i18n.t().shell;
+<shy-app-shell [skipLabel]="t.skipToContent">
   <div slot="header" class="header">
-    <a class="brand" routerLink="/" aria-label="Tramaki, início"><app-logo /></a>
+    <a class="brand" routerLink="/" [attr.aria-label]="t.home"><app-logo /></a>
     <div class="header-actions">
       @if (pwaInstall.mode()) {
         <button
@@ -13,17 +14,17 @@
           (click)="pwaInstall.install()"
         >
           <shy-icon slot="start" name="download" />
-          Instalar app
+          {{ t.installApp }}
         </button>
       }
       @if (auth.user(); as user) {
         <!-- Nome da pessoa leva às Configurações (#160). Sem aria-label (WCAG 2.5.3): o nome acessível
              vem do avatar (role img com o nome) e do texto só para leitor de tela; o nome visível
              fica fora da árvore para não ser lido duas vezes. -->
-        <a class="user wide" routerLink="/settings" shyTooltip="Configurações">
+        <a class="user wide" routerLink="/settings" [shyTooltip]="t.settingsHint">
           <shy-avatar [name]="user.name" [src]="user.image ?? undefined" size="sm" />
           <span class="user-name shy-small" aria-hidden="true">{{ user.name }}</span>
-          <span class="shy-sr-only">, configurações</span>
+          <span class="shy-sr-only">{{ t.settingsSr }}</span>
           <shy-icon name="gear" />
         </a>
       }
@@ -37,13 +38,13 @@
         (click)="signOut()"
       >
         <shy-icon slot="start" name="box-arrow-right" />
-        Sair da conta
+        {{ i18n.t().common.signOut }}
       </button>
       <button
         class="menu-button"
         shyIconButton
         type="button"
-        label="Abrir menu"
+        [label]="t.openMenu"
         aria-haspopup="dialog"
         (click)="openMenu()"
       >

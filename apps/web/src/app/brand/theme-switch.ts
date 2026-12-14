@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { IconComponent, ThemeService, type ShyThemeMode, TooltipDirective } from '@shyland-dev/ui';
+import { I18n } from '../i18n/i18n';
 
-const OPTIONS: { mode: ShyThemeMode; label: string; icon: string }[] = [
-  { mode: 'light', label: 'Claro', icon: 'sun' },
-  { mode: 'system', label: 'Sistema', icon: 'circle-half' },
-  { mode: 'dark', label: 'Escuro', icon: 'moon' },
+const OPTIONS: { mode: ShyThemeMode; icon: string }[] = [
+  { mode: 'light', icon: 'sun' },
+  { mode: 'system', icon: 'circle-half' },
+  { mode: 'dark', icon: 'moon' },
 ];
 
 /**
@@ -16,20 +17,22 @@ const OPTIONS: { mode: ShyThemeMode; label: string; icon: string }[] = [
   selector: 'app-theme-switch',
   imports: [IconComponent, TooltipDirective],
   template: `
-    <div class="group" role="radiogroup" aria-label="Tema">
+    @let t = i18n.t().theme;
+    <div class="group" role="radiogroup" [attr.aria-label]="t.group">
       @for (option of options; track option.mode) {
+        @let label = t[option.mode];
         <button
           type="button"
           class="option"
           role="radio"
           [attr.aria-checked]="theme.mode() === option.mode"
           [tabindex]="theme.mode() === option.mode ? 0 : -1"
-          [shyTooltip]="'Tema: ' + option.label"
+          [shyTooltip]="t.tooltip(label)"
           (click)="theme.setMode(option.mode)"
           (keydown)="onKeydown($event)"
         >
           <shy-icon [name]="option.icon" />
-          <span [class.tramaki-wide-label]="labels() === 'auto'">{{ option.label }}</span>
+          <span [class.tramaki-wide-label]="labels() === 'auto'">{{ label }}</span>
         </button>
       }
     </div>
@@ -40,6 +43,7 @@ const OPTIONS: { mode: ShyThemeMode; label: string; icon: string }[] = [
 })
 export class ThemeSwitch {
   protected readonly theme = inject(ThemeService);
+  protected readonly i18n = inject(I18n);
   protected readonly options = OPTIONS;
   readonly labels = input<'auto' | 'always'>('auto');
 

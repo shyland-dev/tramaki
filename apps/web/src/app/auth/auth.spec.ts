@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { convertToParamMap, provideRouter, Router, type UrlTree } from '@angular/router';
 import { AUTH_CLIENT } from './auth-client';
-import { authErrorMessage, GENERIC_ERROR } from './auth-errors';
+import { authErrorMessage, genericError } from './auth-errors';
 import { AuthService } from './auth.service';
 import { authGuard, guestGuard, safeRedirect } from './guards';
 import { fakeAuthClient } from './testing';
@@ -26,8 +26,8 @@ describe('authErrorMessage', () => {
       'Email ou senha incorretos.',
     );
     expect(authErrorMessage({ status: 429 })).toContain('Muitas tentativas');
-    expect(authErrorMessage({ code: 'ALGO_NOVO' })).toBe(GENERIC_ERROR);
-    expect(authErrorMessage(null)).toBe(GENERIC_ERROR);
+    expect(authErrorMessage({ code: 'ALGO_NOVO' })).toBe(genericError());
+    expect(authErrorMessage(null)).toBe(genericError());
   });
 });
 

@@ -11,6 +11,7 @@ import { AuthService } from '../auth/auth.service';
 import { PwaInstall } from '../pwa/pwa-install';
 import { ThemeSwitch } from '../brand/theme-switch';
 import { WorkspaceService, type WorkspaceSummary } from '../workspaces/workspace.service';
+import { I18n } from '../i18n/i18n';
 
 // Painel lateral do celular (aberto pelo hambúrguer): conta, navegação, tema e sair.
 @Component({
@@ -24,7 +25,8 @@ import { WorkspaceService, type WorkspaceSummary } from '../workspaces/workspace
     ThemeSwitch,
   ],
   template: `
-    <shy-drawer heading="Menu" closeLabel="Fechar menu">
+    @let t = i18n.t().shell;
+    <shy-drawer [heading]="t.menu" [closeLabel]="t.closeMenu">
       @if (auth.user(); as user) {
         <div class="account">
           <shy-avatar [name]="user.name" [src]="user.image ?? undefined" />
@@ -35,13 +37,15 @@ import { WorkspaceService, type WorkspaceSummary } from '../workspaces/workspace
         </div>
       }
 
-      <nav aria-label="Navegação principal">
-        <a class="link" routerLink="/" (click)="close()"><shy-icon name="house-door" /> Início</a>
+      <nav [attr.aria-label]="t.mainNav">
+        <a class="link" routerLink="/" (click)="close()"
+          ><shy-icon name="house-door" /> {{ t.navHome }}</a
+        >
         <a class="link" routerLink="/settings" (click)="close()"
-          ><shy-icon name="gear" /> Configurações</a
+          ><shy-icon name="gear" /> {{ t.navSettings }}</a
         >
         @if (workspaces().length) {
-          <p class="section shy-small">Seus workspaces</p>
+          <p class="section shy-small">{{ t.yourWorkspaces }}</p>
           @for (workspace of workspaces(); track workspace.id) {
             <a class="link" [routerLink]="['/w', workspace.slug]" (click)="close()">
               <span class="monogram" aria-hidden="true">{{
@@ -63,11 +67,11 @@ import { WorkspaceService, type WorkspaceSummary } from '../workspaces/workspace
           (click)="install()"
         >
           <shy-icon slot="start" name="download" />
-          Instalar o app
+          {{ t.installTheApp }}
         </button>
       }
 
-      <p class="section shy-small">Tema</p>
+      <p class="section shy-small">{{ t.theme }}</p>
       <app-theme-switch labels="always" />
 
       <button
@@ -80,7 +84,7 @@ import { WorkspaceService, type WorkspaceSummary } from '../workspaces/workspace
         (click)="signOut()"
       >
         <shy-icon slot="start" name="box-arrow-right" />
-        Sair da conta
+        {{ i18n.t().common.signOut }}
       </button>
     </shy-drawer>
   `,
@@ -92,6 +96,7 @@ export class MenuPanel {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   protected readonly pwaInstall = inject(PwaInstall);
+  protected readonly i18n = inject(I18n);
   protected readonly workspaces = signal<WorkspaceSummary[]>([]);
 
   constructor() {
