@@ -32,7 +32,7 @@ describe('integrationLinkExtension', () => {
       available: true,
       title: 'Corrigir login',
       state: 'open',
-      author: 'ana',
+      person: 'ana',
     }));
     await new Promise((resolve) => setTimeout(resolve));
     const card = editor.view.dom.querySelector<HTMLAnchorElement>('.tramaki-integration-card')!;
@@ -40,6 +40,26 @@ describe('integrationLinkExtension', () => {
     expect(card.textContent).toContain('Corrigir login');
     expect(card.textContent).toContain('acme/app#3 · ana');
     expect(card.querySelector('.is-open')?.textContent).toBe('Aberta');
+  });
+
+  it('Jira: status do site e responsável', async () => {
+    editor = editorWith(async () => ({
+      provider: 'jira',
+      kind: 'issue',
+      site: 'acme.atlassian.net',
+      key: 'APP-7',
+      ref: 'APP-7',
+      url: 'https://acme.atlassian.net/browse/APP-7',
+      available: true,
+      title: 'Migrar o deploy',
+      state: 'progress',
+      stateLabel: 'Em revisão',
+      person: null,
+    }));
+    await new Promise((resolve) => setTimeout(resolve));
+    const card = editor.view.dom.querySelector<HTMLAnchorElement>('.tramaki-integration-card')!;
+    expect(card.textContent).toContain('APP-7 · sem responsável');
+    expect(card.querySelector('.is-progress')?.textContent).toBe('Em revisão');
   });
 
   it('sem resposta, fica só o link com a referência', async () => {

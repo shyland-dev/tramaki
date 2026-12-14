@@ -5,6 +5,7 @@ import type {
   StagingDraft,
   AuditEvent,
   IntegrationPreview,
+  IntegrationProvider,
   IntegrationStatus,
   PageCreate,
   PageImport,
@@ -45,9 +46,12 @@ export class WikiService {
     return call(`${base(workspaceId)}/integrations`);
   }
 
-  /** URL do GitHub para instalar o app (com o `state` assinado pelo server). */
-  startGitHubInstall(workspaceId: string): Promise<Result<{ url: string }>> {
-    return call(`${base(workspaceId)}/integrations/github/install`, 'POST', {});
+  /** URL do provedor para instalar o app ou autorizar (com o `state` assinado pelo server). */
+  startIntegration(
+    workspaceId: string,
+    provider: IntegrationProvider,
+  ): Promise<Result<{ url: string }>> {
+    return call(`${base(workspaceId)}/integrations/${provider}/install`, 'POST', {});
   }
 
   /** Detalhes de uma issue/PR para o cartão de link vivo (cacheado no server). */
@@ -55,8 +59,8 @@ export class WikiService {
     return call(`${base(workspaceId)}/integrations/preview?url=${encodeURIComponent(url)}`);
   }
 
-  disconnectGitHub(workspaceId: string): Promise<Result<null>> {
-    return call(`${base(workspaceId)}/integrations/github`, 'DELETE');
+  disconnectIntegration(workspaceId: string, provider: IntegrationProvider): Promise<Result<null>> {
+    return call(`${base(workspaceId)}/integrations/${provider}`, 'DELETE');
   }
 
   listSpaces(workspaceId: string): Promise<Result<Space[]>> {

@@ -1,11 +1,14 @@
 /**
- * Integrações do workspace (ADR 0019). Hoje só o GitHub (app por workspace); Jira e Bitbucket
- * entram depois no mesmo molde.
+ * Integrações do workspace (ADR 0019): GitHub (app por workspace) e Jira (OAuth 3LO por
+ * workspace). O Bitbucket entra depois no mesmo molde.
  */
-export const INTEGRATION_PROVIDERS = ['github'] as const;
+export const INTEGRATION_PROVIDERS = ['github', 'jira'] as const;
 export type IntegrationProvider = (typeof INTEGRATION_PROVIDERS)[number];
 
-export const INTEGRATION_LABELS: Record<IntegrationProvider, string> = { github: 'GitHub' };
+export const INTEGRATION_LABELS: Record<IntegrationProvider, string> = {
+  github: 'GitHub',
+  jira: 'Jira',
+};
 
 export interface IntegrationStatus {
   provider: IntegrationProvider;
@@ -14,13 +17,13 @@ export interface IntegrationStatus {
   connection: { account: string; connectedAt: string; connectedBy: string | null } | null;
 }
 
-/** Resultado da volta da instalação, na query da aba Integrações (`?github=...`). */
+/** Resultado da volta da conexão, na query da aba Integrações (`?github=...`, `?jira=...`). */
 export const INTEGRATION_RESULTS = ['connected', 'denied', 'expired', 'failed'] as const;
 export type IntegrationResult = (typeof INTEGRATION_RESULTS)[number];
 
-/** Issue ou PR reconhecido numa URL (só os padrões dos provedores; nada de URL qualquer). */
-export interface IntegrationRef {
-  provider: IntegrationProvider;
+/** Issue ou PR do GitHub reconhecido numa URL. */
+export interface GitHubRef {
+  provider: 'github';
   kind: 'issue' | 'pull';
   owner: string;
   repo: string;
@@ -31,11 +34,42 @@ export interface IntegrationRef {
   url: string;
 }
 
+/** Issue do Jira Cloud reconhecida numa URL (`<site>.atlassian.net/browse/CHAVE-12`). */
+export interface JiraRef {
+  provider: 'jira';
+  kind: 'issue';
+  /** Host do site, ex.: `acme.atlassian.net`. */
+  site: string;
+  key: string;
+  /** Forma curta: a chave, `CHAVE-12`. */
+  ref: string;
+  url: string;
+}
+
+/** Link reconhecido numa URL (só os padrões dos provedores; nada de URL qualquer). */
+export type IntegrationRef = GitHubRef | JiraRef;
+
 const GITHUB_URL =
   /^https:\/\/github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+)\/(issues|pull)\/(\d+)\/?(?:[?#].*)?$/;
+const JIRA_URL =
+  /^https:\/\/([a-z0-9][a-z0-9-]*)\.atlassian\.net\/browse\/([A-Z][A-Z0-9_]*-\d+)\/?(?:[?#].*)?$/;
 
 export function parseIntegrationUrl(value: string): IntegrationRef | null {
-  const match = GITHUB_URL.exec(value.trim());
+  const text = value.trim();
+  const jira = JIRA_URL.exec(text);
+  if (jira) {
+    const [, name, key] = jira as unknown as [string, string, string];
+    const site = `${name}.atlassian.net`;
+    return {
+      provider: 'jira',
+      kind: 'issue',
+      site,
+      key,
+      ref: key,
+      url: `https://${site}/browse/${key}`,
+    };
+  }
+  const match = GITHUB_URL.exec(text);
   if (!match) return null;
   const [, owner, repo, path, digits] = match as unknown as [
     string,
@@ -57,12 +91,23 @@ export function parseIntegrationUrl(value: string): IntegrationRef | null {
   };
 }
 
+/**
+ * Estado do cartão. GitHub: aberta, fechada, mesclado, rascunho. Jira: a categoria do status
+ * (a fazer = `open`, em andamento = `progress`, concluído = `closed`), com o nome em `stateLabel`.
+ */
+export type IntegrationState = 'open' | 'progress' | 'closed' | 'merged' | 'draft';
+
+/** Detalhes que a API do provedor devolve para o cartão. */
+export interface IntegrationDetails {
+  title: string;
+  state: IntegrationState;
+  /** Nome do status como está no provedor (Jira), quando difere do estado genérico. */
+  stateLabel?: string;
+  /** Autor (GitHub) ou responsável (Jira). */
+  person: string | null;
+}
+
 /** Cartão de um link vivo (GET .../integrations/preview). Sem acesso: `available` false. */
 export type IntegrationPreview =
-  | (IntegrationRef & {
-      available: true;
-      title: string;
-      state: 'open' | 'closed' | 'merged' | 'draft';
-      author: string | null;
-    })
+  | (IntegrationRef & { available: true } & IntegrationDetails)
   | (IntegrationRef & { available: false });

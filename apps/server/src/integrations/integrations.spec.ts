@@ -15,7 +15,7 @@ const fakeGitHub: GitHubApp = {
       : {
           title: `Título de ${ref.ref}`,
           state: ref.kind === 'pull' ? 'merged' : 'open',
-          author: 'ana',
+          person: 'ana',
         },
 };
 
@@ -74,6 +74,7 @@ describe.skipIf(!hasDatabase)('integração com o GitHub (ADR 0019)', () => {
   it('todo membro vê o GitHub disponível e ainda não conectado', async () => {
     expect(await list(editor.cookie)).toEqual([
       { provider: 'github', available: true, connection: null },
+      { provider: 'jira', available: false, connection: null },
     ]);
   });
 
@@ -120,7 +121,7 @@ describe.skipIf(!hasDatabase)('integração com o GitHub (ADR 0019)', () => {
     ).toMatchObject({ available: true, title: 'Título de acme/app#3', state: 'open' });
     expect(
       await (await preview(editor.cookie, 'https://github.com/acme/app/pull/9?x=1')).json(),
-    ).toMatchObject({ url: 'https://github.com/acme/app/pull/9', state: 'merged', author: 'ana' });
+    ).toMatchObject({ url: 'https://github.com/acme/app/pull/9', state: 'merged', person: 'ana' });
     // Repositório fora da instalação.
     expect(
       await (await preview(editor.cookie, 'https://github.com/acme/privado/issues/1')).json(),

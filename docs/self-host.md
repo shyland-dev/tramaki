@@ -173,6 +173,17 @@ Com ela, links de issues e PRs viram cartões com título e estado (ADR 0019). C
 
 Depois, um admin do workspace conecta na aba **Integrações**. Sem as cinco variáveis, a integração não aparece.
 
+### Integração com o Jira
+
+Links de issues do Jira Cloud (`<site>.atlassian.net/browse/CHAVE-12`) viram cartões com resumo, status e responsável (ADR 0019). Cada servidor usa o próprio app OAuth da Atlassian:
+
+1. Em [developer.atlassian.com/console/myapps](https://developer.atlassian.com/console/myapps/), crie um app **OAuth 2.0 integration**.
+2. Em **Permissions → Jira API**, adicione o escopo **read:jira-work** (só leitura).
+3. Em **Authorization → OAuth 2.0 (3LO)**, a **Callback URL** é `https://wiki.empresa.com/api/integrations/jira/callback`.
+4. Em **Settings**, copie o **Client ID** e o **Secret** para `JIRA_CLIENT_ID` e `JIRA_CLIENT_SECRET` no `.env`.
+
+Depois, um admin do workspace conecta na aba **Integrações** e escolhe o site na tela da Atlassian. O Tramaki lê as issues com o acesso dessa conta e guarda o refresh token criptografado, com chave derivada do `BETTER_AUTH_SECRET`; se trocar o segredo, reconecte o Jira. Issues de outros sites ficam como links simples.
+
 ### Email (SMTP)
 
 Com `SMTP_HOST` e `SMTP_FROM` (e usuário e senha, se o servidor pedir), o Tramaki envia convites, confirmação de email e redefinição de senha. Sem SMTP tudo funciona, mas sem confirmação de email nem "esqueci a senha" (ADR 0004).

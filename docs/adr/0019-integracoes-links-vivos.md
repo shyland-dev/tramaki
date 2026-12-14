@@ -38,6 +38,7 @@ Hoje uma URL do GitHub numa página é só um link. Quem lê não sabe se a issu
 ### Jira e Bitbucket (depois, no mesmo molde)
 
 - Atlassian OAuth 2.0 (3LO) por workspace. O token de refresh fica criptografado no banco, com uma chave em env, e a conta usada é só a da conexão.
+  - Na implementação (#179), a chave (AES-256-GCM) é derivada por HKDF do `BETTER_AUTH_SECRET`, sem variável nova: trocar esse segredo exige reconectar. O refresh token da Atlassian gira a cada uso; o novo substitui o guardado, um refresh por vez por workspace.
 - Mesmo nó `integrationLink`, com `provider` `jira` (issue: chave, título, status, responsável) e `bitbucket` (PR: título, estado, autor).
 - Cada provedor vira um módulo pequeno no server (`parse(url)` e `preview(conexão, url)`), sem framework de plugins.
 

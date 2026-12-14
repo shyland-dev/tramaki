@@ -1,5 +1,5 @@
 import { createSign } from 'node:crypto';
-import type { IntegrationRef } from '@tramaki/shared';
+import type { GitHubRef, IntegrationDetails } from '@tramaki/shared';
 
 /** Token de injeção do GitHub App. O valor é `null` quando o app não está configurado. */
 export const GITHUB_APP = Symbol('GITHUB_APP');
@@ -21,13 +21,7 @@ export interface GitHubApp {
   /** Token de instalação para ler a API (1 h; guardado em memória até perto de vencer). */
   installationToken(installationId: string): Promise<string>;
   /** Título, estado e autor de uma issue ou PR. null se a instalação não enxerga o repositório. */
-  details(installationId: string, ref: IntegrationRef): Promise<GitHubDetails | null>;
-}
-
-export interface GitHubDetails {
-  title: string;
-  state: 'open' | 'closed' | 'merged' | 'draft';
-  author: string | null;
+  details(installationId: string, ref: GitHubRef): Promise<IntegrationDetails | null>;
 }
 
 export interface GitHubAppConfig {
@@ -97,7 +91,7 @@ export class GitHubAppClient implements GitHubApp {
     return body.token;
   }
 
-  async details(installationId: string, ref: IntegrationRef): Promise<GitHubDetails | null> {
+  async details(installationId: string, ref: GitHubRef): Promise<IntegrationDetails | null> {
     const token = await this.installationToken(installationId);
     const path = ref.kind === 'pull' ? 'pulls' : 'issues';
     const response = await fetch(
@@ -119,7 +113,7 @@ export class GitHubAppClient implements GitHubApp {
       : body.draft && body.state === 'open'
         ? 'draft'
         : body.state;
-    return { title: body.title, state, author: body.user?.login ?? null };
+    return { title: body.title, state, person: body.user?.login ?? null };
   }
 
   /** JWT do app (RS256, 9 min), assinado com a chave privada. */

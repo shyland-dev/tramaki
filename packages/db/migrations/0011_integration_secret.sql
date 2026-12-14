@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_integration" ADD COLUMN "secret" text;

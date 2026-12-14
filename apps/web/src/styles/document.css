@@ -365,6 +365,11 @@
   color: var(--shy-color-on-success-soft);
 }
 
+.tramaki-document .tramaki-integration-card__state.is-progress {
+  background-color: var(--shy-color-warning-soft);
+  color: var(--shy-color-on-warning-soft);
+}
+
 .tramaki-document .tramaki-integration-card__state.is-merged {
   background-color: var(--shy-color-info-soft);
   color: var(--shy-color-on-info-soft);
