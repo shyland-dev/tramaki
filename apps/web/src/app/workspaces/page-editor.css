@@ -102,6 +102,13 @@ app-page-editor .toolbar .active {
   color: var(--shy-color-on-primary-soft);
 }
 
+/* Seletor de linguagem do bloco de código: da altura dos botões "sm" da toolbar. */
+app-page-editor .toolbar .code-language shy-select {
+  --shy-select-height: var(--shy-size-control-sm);
+
+  inline-size: calc(var(--shy-responsive-unit) * 44);
+}
+
 /* Folha do documento. */
 app-page-editor .document {
   display: block;

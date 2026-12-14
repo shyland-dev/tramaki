@@ -251,3 +251,64 @@
   background-clip: padding-box, border-box;
   box-shadow: var(--shy-shadow-2);
 }
+
+/*
+ * Syntax highlight dos blocos de código (highlight.js via lowlight, #110), com as cores da lib: os
+ * tokens "-text" já têm contraste nos dois temas.
+ */
+.tramaki-document pre .hljs-comment,
+.tramaki-document pre .hljs-quote {
+  color: var(--shy-color-text-muted);
+  font-style: italic;
+}
+
+.tramaki-document pre .hljs-keyword,
+.tramaki-document pre .hljs-selector-tag,
+.tramaki-document pre .hljs-doctag,
+.tramaki-document pre .hljs-meta .hljs-keyword {
+  color: var(--shy-color-primary-text);
+}
+
+.tramaki-document pre .hljs-string,
+.tramaki-document pre .hljs-regexp,
+.tramaki-document pre .hljs-addition,
+.tramaki-document pre .hljs-meta .hljs-string {
+  color: var(--shy-color-success-text);
+}
+
+.tramaki-document pre .hljs-number,
+.tramaki-document pre .hljs-literal,
+.tramaki-document pre .hljs-symbol,
+.tramaki-document pre .hljs-bullet,
+.tramaki-document pre .hljs-variable,
+.tramaki-document pre .hljs-template-variable {
+  color: var(--shy-color-warning-text);
+}
+
+.tramaki-document pre .hljs-title,
+.tramaki-document pre .hljs-section,
+.tramaki-document pre .hljs-attr,
+.tramaki-document pre .hljs-attribute,
+.tramaki-document pre .hljs-property,
+.tramaki-document pre .hljs-params {
+  color: var(--shy-color-info-text);
+}
+
+.tramaki-document pre .hljs-built_in,
+.tramaki-document pre .hljs-type,
+.tramaki-document pre .hljs-name,
+.tramaki-document pre .hljs-tag,
+.tramaki-document pre .hljs-selector-class,
+.tramaki-document pre .hljs-selector-id,
+.tramaki-document pre .hljs-deletion,
+.tramaki-document pre .hljs-meta {
+  color: var(--shy-color-danger-text);
+}
+
+.tramaki-document pre .hljs-emphasis {
+  font-style: italic;
+}
+
+.tramaki-document pre .hljs-strong {
+  font-weight: var(--shy-weight-bold);
+}
