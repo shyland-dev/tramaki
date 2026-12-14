@@ -27,13 +27,16 @@ test.describe.serial('fluxo principal', () => {
 
   test('criar space e página', async () => {
     const { page } = ana;
-    await page.getByRole('button', { name: 'Criar novo space' }).click();
-    await page.getByLabel('Nome do space').fill('Guia');
-    await page.getByRole('button', { name: 'Criar space' }).click();
+    await page.getByRole('button', { name: 'Novo space', exact: true }).click();
+    const spaceDialog = page.getByRole('dialog', { name: 'Novo space' });
+    await spaceDialog.getByLabel('Nome', { exact: true }).fill('Guia');
+    await spaceDialog.getByRole('button', { name: 'Criar space' }).click();
     await expect(page.getByRole('heading', { name: 'Guia' })).toBeVisible();
-    await page.getByLabel('Título da nova página').fill('Instalação');
-    await page.getByRole('button', { name: 'Criar página' }).click();
-    await page.getByRole('link', { name: 'Instalação', exact: true }).click();
+    // "Nova página" cria e já abre o editor (#158).
+    await page.getByRole('button', { name: 'Nova página', exact: true }).click();
+    const pageDialog = page.getByRole('dialog', { name: 'Nova página' });
+    await pageDialog.getByLabel('Título').fill('Instalação');
+    await pageDialog.getByRole('button', { name: 'Criar e abrir' }).click();
     await expect(page.getByRole('heading', { name: 'Instalação' })).toBeVisible();
     pageUrl = new URL(page.url()).pathname;
   });
