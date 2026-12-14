@@ -232,3 +232,63 @@
     </li>
   }
 </ng-template>
+
+<!-- Excluir página publicada (#157): segunda confirmação, digitando o título. -->
+<ng-template #deletePublishedDialog>
+  @if (deleting(); as target) {
+    <shy-dialog
+      heading="Excluir página publicada"
+      size="md"
+      closeLabel="Cancelar"
+      (dismissed)="closeDeletePublished()"
+    >
+      <form
+        id="delete-published-form"
+        class="delete-published"
+        (ngSubmit)="confirmDeletePublished()"
+      >
+        <shy-alert intent="danger">
+          @if (target.published.length === 1 && target.published[0] === target.page.title) {
+            "{{ target.page.title }}" está publicada. Excluir tira a página do rascunho e também do
+            que está publicado, para todo o workspace.
+          } @else {
+            Excluir "{{ target.page.title }}" tira do que está publicado:
+            {{ target.published.join(', ') }}.
+          }
+        </shy-alert>
+        <label class="shy-small" for="delete-published-title"
+          >Para confirmar, digite o título da página:
+          <strong>{{ target.page.title }}</strong></label
+        >
+        <input
+          shyInput
+          id="delete-published-title"
+          name="deleteConfirmation"
+          autocomplete="off"
+          [(ngModel)]="deleteConfirmation"
+        />
+      </form>
+      <div slot="footer" class="delete-published-actions">
+        <button
+          shyButton
+          type="button"
+          variant="ghost"
+          intent="neutral"
+          (click)="closeDeletePublished()"
+        >
+          Cancelar
+        </button>
+        <button
+          shyButton
+          type="submit"
+          form="delete-published-form"
+          intent="danger"
+          [disabled]="!deleteConfirmed() || busy()"
+        >
+          <shy-icon slot="start" name="trash3" />
+          Excluir página
+        </button>
+      </div>
+    </shy-dialog>
+  }
+</ng-template>
