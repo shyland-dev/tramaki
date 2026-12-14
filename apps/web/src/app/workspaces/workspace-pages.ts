@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   AlertComponent,
   ButtonComponent,
@@ -23,11 +23,13 @@ import {
   MenuComponent,
   MenuDirective,
   MenuItemComponent,
+  SelectComponent,
   SkeletonComponent,
   SnackbarService,
   TooltipDirective,
   type ShyOverlayContext,
   type ShyOverlayRef,
+  type ShySelectOption,
 } from '@shyland-dev/ui';
 import {
   buildPageTree,
@@ -39,6 +41,9 @@ import {
 } from '@tramaki/shared';
 import { CurrentWorkspace } from './current-workspace';
 import { WikiService } from './wiki.service';
+
+/** Valor de "No topo do space" no seletor de página-mãe. */
+const ROOT = 'root';
 
 // Aba "Páginas": spaces do workspace e a árvore de páginas (Staging) do space escolhido.
 @Component({
@@ -57,6 +62,7 @@ import { WikiService } from './wiki.service';
     MenuComponent,
     MenuDirective,
     MenuItemComponent,
+    SelectComponent,
     SkeletonComponent,
     TooltipDirective,
   ],
@@ -68,6 +74,7 @@ export class WorkspacePages {
   private readonly wiki = inject(WikiService);
   private readonly dialogs = inject(DialogService);
   private readonly snackbar = inject(SnackbarService);
+  private readonly router = inject(Router);
   protected readonly current = inject(CurrentWorkspace);
 
   protected readonly spaces = signal<Space[] | null>(null);
@@ -92,12 +99,31 @@ export class WorkspacePages {
     viewChild.required<TemplateRef<ShyOverlayContext>>('deletePublishedDialog');
   private deleteRef: ShyOverlayRef<unknown> | null = null;
 
-  // Formulários inline: novo space, página na raiz e subpágina (id do pai em `addingUnder`).
-  protected readonly creatingSpace = signal(false);
+  // Criação por diálogo (#158): "Novo space" e "Nova página" (na raiz ou dentro de outra página).
   protected spaceName = '';
-  protected rootTitle = '';
-  protected readonly addingUnder = signal<string | null>(null);
-  protected childTitle = '';
+  protected spaceDescription = '';
+  protected newPageTitle = '';
+  /** Página-mãe escolhida no diálogo; ROOT = no topo do space. */
+  protected newPageParent: unknown = ROOT;
+  private readonly newPageDialog =
+    viewChild.required<TemplateRef<ShyOverlayContext>>('newPageDialog');
+  private readonly newSpaceDialog =
+    viewChild.required<TemplateRef<ShyOverlayContext>>('newSpaceDialog');
+  private newPageRef: ShyOverlayRef<unknown> | null = null;
+  private newSpaceRef: ShyOverlayRef<unknown> | null = null;
+
+  /** Opções de "Onde": o topo do space e cada página da árvore, recuada pela profundidade. */
+  protected readonly parentOptions = computed<ShySelectOption[]>(() => {
+    const options: ShySelectOption[] = [{ value: ROOT, label: 'No topo do space' }];
+    const walk = (nodes: PageTreeNode[], depth: number): void => {
+      for (const node of nodes) {
+        options.push({ value: node.id, label: `${'— '.repeat(depth)}Dentro de ${node.title}` });
+        walk(node.children, depth + 1);
+      }
+    };
+    walk(this.tree(), 0);
+    return options;
+  });
   protected readonly busy = signal(false);
   protected readonly importing = signal(false);
 
@@ -116,40 +142,67 @@ export class WorkspacePages {
   }
 
   protected select(space: Space): void {
-    this.addingUnder.set(null);
     this.selectedId.set(space.id);
+  }
+
+  protected openNewSpace(): void {
+    this.spaceName = '';
+    this.spaceDescription = '';
+    this.newSpaceRef = this.dialogs.open(this.newSpaceDialog(), { ariaLabel: 'Novo space' });
+  }
+
+  protected closeNewSpace(): void {
+    this.newSpaceRef?.close();
+    this.newSpaceRef = null;
   }
 
   protected async createSpace(): Promise<void> {
     const id = this.workspaceId();
     const name = this.spaceName.trim();
+    const description = this.spaceDescription.trim();
     if (!id || !name) return;
     await this.run(async () => {
-      const result = await this.wiki.createSpace(id, { name });
+      const result = await this.wiki.createSpace(id, {
+        name,
+        ...(description && { description }),
+      });
       if (result.error !== undefined) return result.error;
-      this.spaceName = '';
-      this.creatingSpace.set(false);
+      this.closeNewSpace();
+      this.snackbar.show(`Space "${result.data.name}" criado`, { intent: 'success' });
       await this.loadSpaces(id);
       this.selectedId.set(result.data.id);
       return null;
     });
   }
 
-  protected async createPage(parentId: string | null): Promise<void> {
+  /** "Nova página" do topo (parentId null) ou "Nova subpágina" do menu ⋯ da linha. */
+  protected openNewPage(parentId: string | null): void {
+    this.newPageTitle = '';
+    this.newPageParent = parentId ?? ROOT;
+    this.newPageRef = this.dialogs.open(this.newPageDialog(), { ariaLabel: 'Nova página' });
+  }
+
+  protected closeNewPage(): void {
+    this.newPageRef?.close();
+    this.newPageRef = null;
+  }
+
+  /** Cria a página e já abre o editor: quem cria uma página quer escrever nela. */
+  protected async createPage(): Promise<void> {
     const id = this.workspaceId();
     const spaceId = this.selectedId();
-    const title = (parentId ? this.childTitle : this.rootTitle).trim();
-    if (!id || !spaceId || !title) return;
+    const slug = this.current.detail()?.slug;
+    const title = this.newPageTitle.trim();
+    if (!id || !spaceId || !slug || !title) return;
+    const parentId =
+      typeof this.newPageParent === 'string' && this.newPageParent !== ROOT
+        ? this.newPageParent
+        : null;
     await this.run(async () => {
       const result = await this.wiki.createPage(id, spaceId, { title, parentId });
       if (result.error !== undefined) return result.error;
-      if (parentId) {
-        this.childTitle = '';
-        this.addingUnder.set(null);
-      } else {
-        this.rootTitle = '';
-      }
-      await this.loadPages(id, spaceId);
+      this.closeNewPage();
+      await this.router.navigate(['/w', slug, 'p', result.data.id]);
       return null;
     });
   }
@@ -195,11 +248,6 @@ export class WorkspacePages {
     } finally {
       this.importing.set(false);
     }
-  }
-
-  protected startChild(page: PageTreeNode): void {
-    this.childTitle = '';
-    this.addingUnder.set(this.addingUnder() === page.id ? null : page.id);
   }
 
   /** Títulos da página e das subpáginas que estão publicadas (saem da Produção junto). */
