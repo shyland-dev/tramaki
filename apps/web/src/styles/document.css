@@ -73,6 +73,78 @@
   overflow-x: auto;
 }
 
+/*
+ * Bloco de código com a linguagem no canto (#155). O seletor fica por cima do canto do <pre>; o texto
+ * ganha espaço no topo para a primeira linha não passar por baixo dele.
+ */
+.tramaki-document .tramaki-code-block {
+  position: relative;
+}
+
+.tramaki-document .tramaki-code-block > pre {
+  padding-block-start: calc(var(--shy-space-3) + var(--shy-size-control-sm));
+}
+
+.tramaki-document .tramaki-code-block:has(> .tramaki-code-language[hidden]) > pre {
+  padding-block-start: var(--shy-space-3);
+}
+
+.tramaki-document .tramaki-code-language {
+  position: absolute;
+  inset-block-start: var(--shy-space-2);
+  inset-inline-end: var(--shy-space-2);
+  z-index: var(--shy-z-raised);
+  font-family: var(--shy-font-family-base);
+  font-size: var(--shy-text-xs);
+  user-select: none;
+}
+
+.tramaki-document .tramaki-code-language select {
+  block-size: var(--shy-size-control-sm);
+  padding-inline-start: var(--shy-space-2);
+  padding-inline-end: var(--shy-space-2);
+  border-width: var(--shy-border-width);
+  border-style: solid;
+  border-color: var(--shy-color-border);
+  border-start-start-radius: var(--shy-radius-sm);
+  border-start-end-radius: var(--shy-radius-sm);
+  border-end-start-radius: var(--shy-radius-sm);
+  border-end-end-radius: var(--shy-radius-sm);
+  background-color: var(--shy-color-surface);
+  color: var(--shy-color-text-muted);
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.tramaki-document .tramaki-code-language select:hover,
+.tramaki-document .tramaki-code-language select:focus-visible {
+  border-color: var(--shy-color-primary);
+  color: var(--shy-color-text);
+}
+
+.tramaki-document .tramaki-code-language select:focus-visible {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+  outline-offset: var(--shy-focus-ring-offset);
+}
+
+.tramaki-document .tramaki-code-language span {
+  color: var(--shy-color-text-muted);
+}
+
+/* Toque: o seletor com o alvo mínimo de toque. */
+@media (pointer: coarse) {
+  .tramaki-document .tramaki-code-language select {
+    block-size: var(--shy-size-touch-target);
+  }
+
+  .tramaki-document .tramaki-code-block > pre {
+    padding-block-start: calc(var(--shy-space-3) + var(--shy-size-touch-target));
+  }
+}
+
 .tramaki-document pre code {
   padding-inline-start: 0;
   padding-inline-end: 0;

@@ -32,7 +32,6 @@ import {
   MenuComponent,
   MenuDirective,
   MenuItemComponent,
-  SelectComponent,
   SkeletonComponent,
   SnackbarService,
   TooltipDirective,
@@ -52,12 +51,7 @@ import type { SuggestionProps } from '@tiptap/suggestion';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { ActivityFeed } from '../activity/activity-feed';
 import { AuthService } from '../auth/auth.service';
-import {
-  AUTO_LANGUAGE,
-  CODE_LANGUAGES,
-  highlightedCodeBlock,
-  PasteJsonAsCode,
-} from './code-highlight';
+import { highlightedCodeBlock, PasteJsonAsCode } from './code-highlight';
 import { CurrentWorkspace } from './current-workspace';
 import { TapBelowToAddLine } from './tap-below';
 import { PageViews } from '../production/page-views';
@@ -245,7 +239,6 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSt
     MenuComponent,
     MenuDirective,
     MenuItemComponent,
-    SelectComponent,
     SkeletonComponent,
     TooltipDirective,
   ],
@@ -366,25 +359,6 @@ export class PageEditor {
   protected inTable(): boolean {
     this.version();
     return this.editor()?.isActive('table') ?? false;
-  }
-
-  protected readonly codeLanguages = CODE_LANGUAGES;
-
-  /** Cursor num bloco de código? (mostra o seletor de linguagem) */
-  protected inCodeBlock(): boolean {
-    this.version();
-    return this.editor()?.isActive('codeBlock') ?? false;
-  }
-
-  protected codeLanguage(): string {
-    this.version();
-    const language = this.editor()?.getAttributes('codeBlock')['language'];
-    return typeof language === 'string' && language ? language : AUTO_LANGUAGE;
-  }
-
-  protected setCodeLanguage(value: unknown): void {
-    const language = typeof value === 'string' && value !== AUTO_LANGUAGE ? value : null;
-    this.editor()?.chain().focus().updateAttributes('codeBlock', { language }).run();
   }
 
   protected runTable(action: TableAction): void {

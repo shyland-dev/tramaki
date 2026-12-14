@@ -161,22 +161,6 @@
             <shy-icon name="table" />
           </button>
         </div>
-        @if (inCodeBlock()) {
-          <!-- O seletor abre com o mouse: o mousedown não sobe para a toolbar (que segura o foco). -->
-          <div
-            class="group code-language"
-            role="group"
-            aria-label="Bloco de código"
-            (mousedown)="$event.stopPropagation()"
-          >
-            <shy-select
-              label="Linguagem do bloco de código"
-              [options]="codeLanguages"
-              [value]="codeLanguage()"
-              (valueChange)="setCodeLanguage($event)"
-            />
-          </div>
-        }
         <div class="group" role="group" aria-label="Histórico de edição">
           <button
             shyIconButton
