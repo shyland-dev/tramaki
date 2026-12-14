@@ -1,17 +1,19 @@
 /**
- * Tamanho da fonte (#160). A unidade da lib (--shy-responsive-unit) é `0.1rem + 0.1vmin`: mudar o
- * font-size do <html> (em %) escala texto, espaços e controles juntos, sem quebrar o layout.
+ * Tamanho da fonte (#160). A lib define `html { font-size: var(--shy-text-md) }`, um valor fluido
+ * que cresce com a tela, e a unidade dela (--shy-responsive-unit) é `0.1rem + 0.1vmin`: mudar o
+ * font-size do <html> escala texto, espaços e controles juntos, sem quebrar o layout.
+ * Cada opção multiplica o valor fluido da lib (#193): com porcentagens fixas, o Padrão ficava
+ * maior que o Grande em telas largas. O Padrão é um pouco menor que o da lib.
  * Fica no aparelho (localStorage) e é aplicado no main.ts antes do Angular subir, sem piscar.
  * Não importa a @shyland-dev/ui: este arquivo entra no bundle inicial (ADR 0016).
  */
 export type FontScale = 'sm' | 'md' | 'lg' | 'xl';
 
-/** Os nomes de cada tamanho ficam nos dicionários (`settings.fontScales`, ADR 0020). */
-export const FONT_SCALES: { value: FontScale; percent: string }[] = [
-  { value: 'sm', percent: '90%' },
-  { value: 'md', percent: '100%' },
-  { value: 'lg', percent: '112.5%' },
-  { value: 'xl', percent: '125%' },
+export const FONT_SCALES: { value: FontScale; label: string; factor: number }[] = [
+  { value: 'sm', label: 'Pequena', factor: 0.8 },
+  { value: 'md', label: 'Padrão', factor: 0.9 },
+  { value: 'lg', label: 'Grande', factor: 1.1 },
+  { value: 'xl', label: 'Muito grande', factor: 1.25 },
 ];
 
 const STORAGE_KEY = 'tramaki.font-scale';
@@ -25,10 +27,10 @@ export function storedFontScale(): FontScale {
   }
 }
 
-/** Aplica no <html>; o padrão limpa o estilo e volta ao tamanho do navegador. */
+/** Aplica no <html>: o valor fluido da lib vezes o fator da opção. */
 export function applyFontScale(scale: FontScale): void {
-  const percent = FONT_SCALES.find((item) => item.value === scale)?.percent ?? '100%';
-  document.documentElement.style.fontSize = scale === 'md' ? '' : percent;
+  const factor = FONT_SCALES.find((item) => item.value === scale)?.factor ?? 0.9;
+  document.documentElement.style.fontSize = `calc(var(--shy-text-md) * ${factor})`;
 }
 
 export function setFontScale(scale: FontScale): void {
