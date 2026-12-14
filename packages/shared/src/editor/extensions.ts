@@ -27,8 +27,12 @@ export function createEditorExtensions(
       ...(options.codeBlock && { codeBlock: false }),
     }),
     ...(options.codeBlock ? [options.codeBlock] : []),
-    // Tabelas sem redimensionar colunas: larguras fixas não fazem sentido no Markdown nem no celular.
-    TableKit.configure({ table: { resizable: false } }),
+    /*
+     * Tabelas: o arraste da largura das colunas só entra no editor do web, para quem edita (#156,
+     * apps/web table-resize.ts). As larguras ficam no `colwidth` das células e não vão para o Markdown.
+     * cellMinWidth (px) é a largura mínima de uma coluna sem largura própria.
+     */
+    TableKit.configure({ table: { resizable: false, cellMinWidth: 48 } }),
     PageLink,
   ];
 }
