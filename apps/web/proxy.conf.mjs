@@ -6,6 +6,8 @@ export default {
   '/api': { target, secure: false },
   // Descoberta do OAuth para clientes MCP (RFC 9728 e RFC 8414), na raiz do domínio.
   '/.well-known/oauth-': { target, secure: false },
+  // Endpoint MCP para agentes de IA.
+  '/mcp': { target, secure: false },
   // Sessões colaborativas (WebSocket do Hocuspocus).
   '/collab': { target: collab, ws: true, secure: false },
 };

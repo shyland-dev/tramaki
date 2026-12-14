@@ -26,7 +26,8 @@ const app = await NestFactory.create(
     bodyParser: false,
   },
 );
-app.setGlobalPrefix('api');
+// O MCP fica em /mcp, onde os clientes procuram (ADR 0013).
+app.setGlobalPrefix('api', { exclude: ['mcp'] });
 mountOAuthDiscovery(app, auth);
 app.enableShutdownHooks();
 await app.listen(env.SERVER_PORT);
