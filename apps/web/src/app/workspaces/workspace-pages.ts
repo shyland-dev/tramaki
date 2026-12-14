@@ -6,12 +6,15 @@ import {
   effect,
   inject,
   signal,
+  type TemplateRef,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   AlertComponent,
   ButtonComponent,
+  DialogComponent,
   DialogService,
   EmptyStateComponent,
   IconButtonComponent,
@@ -23,6 +26,8 @@ import {
   SkeletonComponent,
   SnackbarService,
   TooltipDirective,
+  type ShyOverlayContext,
+  type ShyOverlayRef,
 } from '@shyland-dev/ui';
 import {
   buildPageTree,
@@ -44,6 +49,7 @@ import { WikiService } from './wiki.service';
     RouterLink,
     AlertComponent,
     ButtonComponent,
+    DialogComponent,
     EmptyStateComponent,
     IconButtonComponent,
     IconComponent,
@@ -78,6 +84,13 @@ export class WorkspacePages {
     () => this.spaces()?.find((space) => space.id === this.selectedId()) ?? null,
   );
   protected readonly canWrite = computed(() => this.current.can('staging:write'));
+
+  /** Exclusão de página publicada (#157): a página e quais dela (ou das subpáginas) estão publicadas. */
+  protected readonly deleting = signal<{ page: PageTreeNode; published: string[] } | null>(null);
+  protected deleteConfirmation = '';
+  private readonly deletePublishedDialog =
+    viewChild.required<TemplateRef<ShyOverlayContext>>('deletePublishedDialog');
+  private deleteRef: ShyOverlayRef<unknown> | null = null;
 
   // Formulários inline: novo space, página na raiz e subpágina (id do pai em `addingUnder`).
   protected readonly creatingSpace = signal(false);
@@ -189,10 +202,32 @@ export class WorkspacePages {
     this.addingUnder.set(this.addingUnder() === page.id ? null : page.id);
   }
 
+  /** Títulos da página e das subpáginas que estão publicadas (saem da Produção junto). */
+  protected publishedIn(page: PageTreeNode): string[] {
+    const own = this.published().has(page.id) ? [page.title] : [];
+    return [...own, ...page.children.flatMap((child) => this.publishedIn(child))];
+  }
+
+  /** O título digitado bate com o da página? (sem diferenciar espaços nas pontas) */
+  protected deleteConfirmed(): boolean {
+    const target = this.deleting();
+    return !!target && this.deleteConfirmation.trim() === target.page.title.trim();
+  }
+
+  /**
+   * Excluir: página só em rascunho pede uma confirmação; página publicada (ela ou uma subpágina)
+   * pede uma segunda, digitando o título, porque some também do que está publicado (#157).
+   */
   protected async remove(page: PageTreeNode): Promise<void> {
-    const id = this.workspaceId();
-    const spaceId = this.selectedId();
-    if (!id || !spaceId) return;
+    const published = this.publishedIn(page);
+    if (published.length) {
+      this.deleteConfirmation = '';
+      this.deleting.set({ page, published });
+      this.deleteRef = this.dialogs.open(this.deletePublishedDialog(), {
+        ariaLabel: `Excluir página publicada: ${page.title}`,
+      });
+      return;
+    }
     const confirmed = await this.dialogs.confirm({
       title: `Excluir "${page.title}"?`,
       message: page.children.length
@@ -202,7 +237,27 @@ export class WorkspacePages {
       cancelLabel: 'Cancelar',
       intent: 'danger',
     });
-    if (!confirmed) return;
+    if (confirmed) await this.deletePage(page);
+  }
+
+  /** Segunda confirmação da página publicada: só segue com o título certo. */
+  protected async confirmDeletePublished(): Promise<void> {
+    const target = this.deleting();
+    if (!target || !this.deleteConfirmed()) return;
+    this.closeDeletePublished();
+    await this.deletePage(target.page);
+  }
+
+  protected closeDeletePublished(): void {
+    this.deleteRef?.close();
+    this.deleteRef = null;
+    this.deleting.set(null);
+  }
+
+  private async deletePage(page: PageTreeNode): Promise<void> {
+    const id = this.workspaceId();
+    const spaceId = this.selectedId();
+    if (!id || !spaceId) return;
     await this.run(async () => {
       const result = await this.wiki.deletePage(id, page.id);
       if (result.error !== undefined) return result.error;

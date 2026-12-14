@@ -243,3 +243,21 @@
   color: var(--shy-color-primary-text);
   font-weight: var(--shy-weight-semibold);
 }
+
+/* Diálogo de excluir página publicada (#157). */
+.delete-published {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-3);
+}
+
+.delete-published-actions {
+  display: flex;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: var(--shy-space-3);
+  row-gap: var(--shy-space-2);
+}

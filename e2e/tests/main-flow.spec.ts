@@ -125,4 +125,20 @@ test.describe.serial('fluxo principal', () => {
     await expect(page).toHaveURL(pageUrl);
     await expect(page.getByText('Ao vivo')).toBeVisible();
   });
+
+  test('excluir página publicada pede o título (#157)', async () => {
+    const { page } = ana;
+    await page.goto(`/w/${workspace.slug}`);
+    await page.getByRole('button', { name: 'Ações da página Instalação' }).click();
+    await page.getByRole('menuitem', { name: 'Excluir página' }).click();
+    const dialog = page.getByRole('dialog', { name: /Excluir página publicada/ });
+    const confirm = dialog.getByRole('button', { name: 'Excluir página' });
+    await expect(confirm).toBeDisabled();
+    await dialog.getByLabel(/digite o título da página/).fill('Instala');
+    await expect(confirm).toBeDisabled();
+    await dialog.getByLabel(/digite o título da página/).fill('Instalação');
+    await confirm.click();
+    await expect(page.getByText('Página excluída')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Instalação', exact: true })).toHaveCount(0);
+  });
 });
