@@ -8,6 +8,7 @@ import { authConfig } from '../auth/auth-config.js';
 import { mountOAuthDiscovery } from '../auth/oauth-discovery.js';
 import { loadEnv } from '../config.js';
 import type { GitHubApp } from '../integrations/github-app.js';
+import type { Bitbucket } from '../integrations/bitbucket.js';
 import type { Jira } from '../integrations/jira.js';
 
 export const ORIGIN = 'http://localhost';
@@ -41,7 +42,12 @@ export const uniqueEmail = (prefix = 'user') =>
 // Sobe o server inteiro numa porta livre, com o Postgres de DATABASE_URL.
 // As migrations são aplicadas uma vez no globalSetup (src/testing/global-setup.ts).
 export async function createTestApp(
-  options: { mcpRateLimit?: number; githubApp?: GitHubApp; jira?: Jira } = {},
+  options: {
+    mcpRateLimit?: number;
+    githubApp?: GitHubApp;
+    jira?: Jira;
+    bitbucket?: Bitbucket;
+  } = {},
 ): Promise<TestApp> {
   const env = loadEnv({
     ...process.env,
@@ -62,6 +68,7 @@ export async function createTestApp(
       updates: { version: 'dev', check: false },
       githubApp: options.githubApp ?? null,
       jira: options.jira ?? null,
+      bitbucket: options.bitbucket ?? null,
       integrationSecret: env.BETTER_AUTH_SECRET,
     }),
     {

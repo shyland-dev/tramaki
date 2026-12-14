@@ -6,6 +6,7 @@ import { authConfig } from './auth/auth-config.js';
 import { mountOAuthDiscovery } from './auth/oauth-discovery.js';
 import { loadEnv } from './config.js';
 import { createGitHubApp } from './integrations/github-app.js';
+import { createBitbucket } from './integrations/bitbucket.js';
 import { createJira } from './integrations/jira.js';
 import { createMailer } from './mail/mailer.js';
 
@@ -27,6 +28,7 @@ const app = await NestFactory.create(
     updates: { version: env.TRAMAKI_VERSION, check: env.UPDATE_CHECK },
     githubApp: createGitHubApp(env),
     jira: createJira(env),
+    bitbucket: createBitbucket(env),
     integrationSecret: env.BETTER_AUTH_SECRET,
   }),
   {

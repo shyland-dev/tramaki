@@ -27,10 +27,12 @@ import type { Response } from 'express';
 import { userActor } from '../audit/audit.js';
 import { AuditService } from '../audit/audit.service.js';
 import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
+import { BITBUCKET, type Bitbucket } from './bitbucket.js';
 import { GITHUB_APP, type GitHubApp } from './github-app.js';
 import { readState, signState } from './integration-state.js';
 import { IntegrationsService } from './integrations.service.js';
 import { JIRA, type Jira } from './jira.js';
+import type { OAuthIntegration } from './oauth.js';
 import { OAuthTokens } from './oauth-tokens.js';
 import { tokenKey } from './token-crypto.js';
 
@@ -56,6 +58,7 @@ export class IntegrationsController {
     private readonly audit: AuditService,
     @Inject(GITHUB_APP) private readonly github: GitHubApp | null,
     @Inject(JIRA) private readonly jira: Jira | null,
+    @Inject(BITBUCKET) private readonly bitbucket: Bitbucket | null,
     @Inject(INTEGRATION_SECRET) private readonly secret: string,
   ) {
     this.tokens = new OAuthTokens(integrations, tokenKey(secret));
@@ -104,6 +107,7 @@ export class IntegrationsController {
     return this.integrations.list(workspaceId, {
       github: Boolean(this.github),
       jira: Boolean(this.jira),
+      bitbucket: Boolean(this.bitbucket),
     });
   }
 
@@ -118,7 +122,8 @@ export class IntegrationsController {
     const provider = this.provider(providerParam);
     const state = signState(this.secret, { workspaceId, userId: session.user.id });
     if (provider === 'github' && this.github) return { url: this.github.installUrl(state) };
-    if (provider === 'jira' && this.jira) return { url: this.jira.authorizeUrl(state) };
+    const oauth = this.oauth(provider);
+    if (oauth) return { url: oauth.authorizeUrl(state) };
     throw new NotFoundException(`O ${INTEGRATION_LABELS[provider]} não está configurado aqui`);
   }
 
@@ -163,19 +168,26 @@ export class IntegrationsController {
     });
   }
 
-  /** Volta do consentimento da Atlassian (OAuth 3LO): troca o `code` e guarda o site escolhido. */
-  @Get('integrations/jira/callback')
-  async jiraCallback(
+  /**
+   * Volta do consentimento OAuth (Jira: o site escolhido; Bitbucket: a conta): troca o `code` e
+   * guarda a ligação com o refresh token criptografado.
+   */
+  @Get('integrations/:provider/callback')
+  async oauthCallback(
     @Session() session: UserSession,
+    @Param('provider') providerParam: string,
     @Query('state') stateParam: string | undefined,
     @Query('code') code: string | undefined,
     @Query('error') error: string | undefined,
     @Res() res: Response,
   ): Promise<void> {
-    await this.finish(session, 'jira', stateParam, res, async () => {
+    const provider = this.provider(providerParam);
+    if (provider === 'github') throw new NotFoundException('Integração desconhecida');
+    await this.finish(session, provider, stateParam, res, async () => {
       if (error) return 'denied';
-      if (!this.jira || !code) return 'failed';
-      const connection = await this.jira.connect(code).catch(() => null);
+      const oauth = this.oauth(provider);
+      if (!oauth || !code) return 'failed';
+      const connection = await oauth.connect(code).catch(() => null);
       if (!connection) return 'failed';
       return {
         externalId: connection.externalId,
@@ -243,12 +255,25 @@ export class IntegrationsController {
       const connection = await this.integrations.connection(workspaceId, 'github');
       return connection ? this.github.details(connection.externalId, ref) : null;
     }
+    if (ref.provider === 'bitbucket') {
+      if (!this.bitbucket) return null;
+      if (!(await this.integrations.connection(workspaceId, 'bitbucket'))) return null;
+      const token = await this.tokens.get(workspaceId, 'bitbucket', this.bitbucket);
+      return token ? this.bitbucket.details(token, ref) : null;
+    }
     if (!this.jira) return null;
     const connection = await this.integrations.connection(workspaceId, 'jira');
     // Só o site conectado: issue de outro site do Jira fica como link simples.
     if (!connection || connection.account !== ref.site) return null;
     const token = await this.tokens.get(workspaceId, 'jira', this.jira);
     return token ? this.jira.details(token, connection.externalId, ref) : null;
+  }
+
+  /** Cliente OAuth do provedor (Jira, Bitbucket), se o servidor tem o app configurado. */
+  private oauth(provider: IntegrationProvider): OAuthIntegration | null {
+    if (provider === 'jira') return this.jira;
+    if (provider === 'bitbucket') return this.bitbucket;
+    return null;
   }
 
   /** Conectar ou desconectar muda o que o workspace enxerga: cartões e tokens guardados saem. */

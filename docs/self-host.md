@@ -184,6 +184,17 @@ Links de issues do Jira Cloud (`<site>.atlassian.net/browse/CHAVE-12`) viram car
 
 Depois, um admin do workspace conecta na aba **Integrações** e escolhe o site na tela da Atlassian. O Tramaki lê as issues com o acesso dessa conta e guarda o refresh token criptografado, com chave derivada do `BETTER_AUTH_SECRET`; se trocar o segredo, reconecte o Jira. Issues de outros sites ficam como links simples.
 
+### Integração com o Bitbucket
+
+Links de PRs do Bitbucket Cloud (`bitbucket.org/<workspace>/<repo>/pull-requests/12`) viram cartões com título, estado e autor (ADR 0019). Cada servidor usa o próprio consumer OAuth:
+
+1. No Bitbucket, em **Configurações do workspace → OAuth consumers → Add consumer**.
+2. **Callback URL**: `https://wiki.empresa.com/api/integrations/bitbucket/callback`.
+3. **Permissões**: **Pull requests → Read** (que inclui a leitura de repositórios).
+4. Salve e copie a **Key** e o **Secret** para `BITBUCKET_CLIENT_ID` e `BITBUCKET_CLIENT_SECRET` no `.env`.
+
+Depois, um admin do workspace conecta na aba **Integrações**. O Tramaki lê os PRs com o acesso da conta que autorizou e guarda o refresh token criptografado, como no Jira.
+
 ### Email (SMTP)
 
 Com `SMTP_HOST` e `SMTP_FROM` (e usuário e senha, se o servidor pedir), o Tramaki envia convites, confirmação de email e redefinição de senha. Sem SMTP tudo funciona, mas sem confirmação de email nem "esqueci a senha" (ADR 0004).
