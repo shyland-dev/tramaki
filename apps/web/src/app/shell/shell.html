@@ -18,10 +18,17 @@
         </button>
       }
       @if (auth.user(); as user) {
-        <span class="user wide" [attr.title]="user.name">
+        <!-- Nome da pessoa leva às Configurações (#160). -->
+        <a
+          class="user wide"
+          routerLink="/settings"
+          [attr.aria-label]="'Configurações de ' + user.name"
+          shyTooltip="Configurações"
+        >
           <shy-avatar [name]="user.name" [src]="user.image ?? undefined" size="sm" />
           <span class="user-name shy-small">{{ user.name }}</span>
-        </span>
+          <shy-icon name="gear" />
+        </a>
       }
       <button
         class="wide"

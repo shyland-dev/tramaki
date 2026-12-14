@@ -10,6 +10,8 @@ export function fakeAuthClient(
     sessionFailure?: 'throw' | { status?: number };
     signIn?: Result;
     signUp?: Result;
+    accounts?: { providerId: string }[];
+    changePassword?: Result;
   } = {},
 ) {
   const calls: string[] = [];
@@ -37,6 +39,11 @@ export function fakeAuthClient(
         calls.push('signUp');
         return overrides.signUp ?? { data: null, error: null };
       },
+    },
+    listAccounts: async () => ({ data: overrides.accounts ?? [], error: null }),
+    changePassword: async (input: unknown) => {
+      calls.push(`changePassword:${JSON.stringify(input)}`);
+      return overrides.changePassword ?? { data: null, error: null };
     },
     signOut: async () => {
       calls.push('signOut');

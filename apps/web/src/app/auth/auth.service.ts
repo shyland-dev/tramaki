@@ -10,6 +10,9 @@ export interface CurrentUser {
   image?: string | null;
 }
 
+/** Tamanho mínimo da senha (o mesmo do Better Auth no server). */
+export const MIN_PASSWORD = 8;
+
 /** Resultado de uma ação de auth: sem `error`, deu certo. */
 export interface AuthResult {
   error?: string;
@@ -92,6 +95,22 @@ export class AuthService {
       provider,
       callbackURL,
       errorCallbackURL: '/login',
+    });
+    return error ? { error: authErrorMessage(error) } : {};
+  }
+
+  /** A conta tem senha própria? Quem só entra com GitHub, Google ou Microsoft não tem. */
+  async hasPassword(): Promise<boolean> {
+    const { data } = await this.client.listAccounts();
+    return (data ?? []).some((account) => account.providerId === 'credential');
+  }
+
+  /** Troca a senha e encerra as outras sessões (outros aparelhos precisam entrar de novo). */
+  async changePassword(currentPassword: string, newPassword: string): Promise<AuthResult> {
+    const { error } = await this.client.changePassword({
+      currentPassword,
+      newPassword,
+      revokeOtherSessions: true,
     });
     return error ? { error: authErrorMessage(error) } : {};
   }

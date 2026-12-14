@@ -17,12 +17,11 @@ import {
 } from '@shyland-dev/ui';
 import type { SocialProvider } from '@tramaki/shared';
 import { AuthFrame } from './auth-frame';
-import { AuthService } from './auth.service';
+import { AuthService, MIN_PASSWORD } from './auth.service';
 import { safeRedirect } from './guards';
 import { SocialButtons } from './social-buttons';
 
 /** Mínimo padrão do Better Auth. */
-export const MIN_PASSWORD = 8;
 
 @Component({
   selector: 'app-signup',

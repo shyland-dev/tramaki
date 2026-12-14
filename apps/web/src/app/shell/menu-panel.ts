@@ -37,6 +37,9 @@ import { WorkspaceService, type WorkspaceSummary } from '../workspaces/workspace
 
       <nav aria-label="Navegação principal">
         <a class="link" routerLink="/" (click)="close()"><shy-icon name="house-door" /> Início</a>
+        <a class="link" routerLink="/settings" (click)="close()"
+          ><shy-icon name="gear" /> Configurações</a
+        >
         @if (workspaces().length) {
           <p class="section shy-small">Seus workspaces</p>
           @for (workspace of workspaces(); track workspace.id) {
