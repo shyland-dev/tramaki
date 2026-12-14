@@ -38,7 +38,7 @@ export const uniqueEmail = (prefix = 'user') =>
 
 // Sobe o server inteiro numa porta livre, com o Postgres de DATABASE_URL.
 // As migrations são aplicadas uma vez no globalSetup (src/testing/global-setup.ts).
-export async function createTestApp(): Promise<TestApp> {
+export async function createTestApp(options: { mcpRateLimit?: number } = {}): Promise<TestApp> {
   const env = loadEnv({
     ...process.env,
     BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
@@ -53,6 +53,7 @@ export async function createTestApp(): Promise<TestApp> {
       authConfig: authConfig(env, false),
       db,
       collabSecret: env.COLLAB_SECRET,
+      mcpRateLimit: options.mcpRateLimit ?? env.MCP_RATE_LIMIT,
     }),
     {
       bodyParser: false,

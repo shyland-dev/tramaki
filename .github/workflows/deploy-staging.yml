@@ -142,7 +142,7 @@ jobs:
     if: ${{ !cancelled() && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Landing pública e app fechado fora da LAN/VPN, com HTTPS válido
+      - name: Landing pública, app fechado fora da LAN/VPN e MCP aberto, com HTTPS válido
         run: |
           check() {
             local url=$1 want=$2 code
@@ -152,4 +152,8 @@ jobs:
           check https://staging.tramaki.com/ 200
           check https://staging.tramaki.com/en/ 200
           check https://app.staging.tramaki.com/ 403
+          # Opção B (ADR 0015): de fora, só o MCP e os endpoints de máquina do OAuth respondem.
+          check https://app.staging.tramaki.com/api/auth/oauth2/authorize 403
+          check https://app.staging.tramaki.com/.well-known/oauth-protected-resource/mcp 200
+          check https://app.staging.tramaki.com/mcp 401
           echo "smoke ok"
