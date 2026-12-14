@@ -15,6 +15,9 @@ import { createEditorExtensions } from '@tramaki/shared/editor';
 import { highlightedCodeBlock } from '../workspaces/code-highlight';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { pageLinkExtension } from '../workspaces/page-links';
+import { CurrentWorkspace } from '../workspaces/current-workspace';
+import { integrationLinkExtension, integrationPreviewHooks } from '../workspaces/integration-links';
+import { WikiService } from '../workspaces/wiki.service';
 
 // Documento só para leitura (Produção e versões antigas): o mesmo schema e a mesma tipografia do
 // editor, sem toolbar e sem edição. Links entre páginas abrem a página no clique.
@@ -35,6 +38,9 @@ import { pageLinkExtension } from '../workspaces/page-links';
 })
 export class DocumentView {
   private readonly router = inject(Router);
+  private readonly wiki = inject(WikiService);
+  // Opcional: fora do layout do workspace, os cartões de integração ficam só com o link.
+  private readonly current = inject(CurrentWorkspace, { optional: true });
 
   readonly content = input.required<DocumentJson>();
   /** Páginas do workspace: título atual dos links (e links quebrados). */
@@ -63,7 +69,11 @@ export class DocumentView {
                     href: (id) => this.router.serializeUrl(this.router.createUrlTree(link(id))),
                     open: (id) => void this.router.navigate(link(id)),
                   })
-                : extension,
+                : extension.name === 'integrationLink'
+                  ? integrationLinkExtension(
+                      integrationPreviewHooks(this.wiki, () => this.current?.detail()?.id),
+                    )
+                  : extension,
           ),
           content: this.content() as JSONContent,
           editable: false,

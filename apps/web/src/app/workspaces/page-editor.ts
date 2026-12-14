@@ -61,6 +61,7 @@ import { LiveBar } from './live-bar';
 import { LiveSession } from './live-session';
 import { PageBacklinks } from './page-backlinks';
 import { PageLinkMenu } from './page-link-menu';
+import { integrationLinkExtension, integrationPreviewHooks } from './integration-links';
 import { matchPages, pageLinkExtension } from './page-links';
 import { WikiService } from './wiki.service';
 
@@ -543,7 +544,13 @@ export class PageEditor {
     const editor = new Editor({
       extensions: [
         ...(live?.extensions() ?? []),
-        ...base.map((extension) => (extension.name === 'pageLink' ? this.pageLinks() : extension)),
+        ...base.map((extension) =>
+          extension.name === 'pageLink'
+            ? this.pageLinks()
+            : extension.name === 'integrationLink'
+              ? integrationLinkExtension(integrationPreviewHooks(this.wiki, this.workspaceId))
+              : extension,
+        ),
         PasteJsonAsCode,
         TapBelowToAddLine,
         ...(writer && live ? [TableColumnResizing] : []),

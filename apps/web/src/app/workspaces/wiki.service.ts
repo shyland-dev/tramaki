@@ -4,6 +4,7 @@ import type {
   CollabSession,
   StagingDraft,
   AuditEvent,
+  IntegrationPreview,
   IntegrationStatus,
   PageCreate,
   PageImport,
@@ -47,6 +48,11 @@ export class WikiService {
   /** URL do GitHub para instalar o app (com o `state` assinado pelo server). */
   startGitHubInstall(workspaceId: string): Promise<Result<{ url: string }>> {
     return call(`${base(workspaceId)}/integrations/github/install`, 'POST', {});
+  }
+
+  /** Detalhes de uma issue/PR para o cartão de link vivo (cacheado no server). */
+  integrationPreview(workspaceId: string, url: string): Promise<Result<IntegrationPreview>> {
+    return call(`${base(workspaceId)}/integrations/preview?url=${encodeURIComponent(url)}`);
   }
 
   disconnectGitHub(workspaceId: string): Promise<Result<null>> {

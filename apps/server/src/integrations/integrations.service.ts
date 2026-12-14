@@ -79,6 +79,20 @@ export class IntegrationsService {
     return removed.length > 0;
   }
 
+  /** Id externo da ligação (ex.: a instalação do GitHub), ou null se não está conectado. */
+  async externalId(workspaceId: string, provider: IntegrationProvider): Promise<string | null> {
+    const [row] = await this.db
+      .select({ externalId: workspaceIntegration.externalId })
+      .from(workspaceIntegration)
+      .where(
+        and(
+          eq(workspaceIntegration.workspaceId, workspaceId),
+          eq(workspaceIntegration.provider, provider),
+        ),
+      );
+    return row?.externalId ?? null;
+  }
+
   async workspaceSlug(workspaceId: string): Promise<string | null> {
     const [row] = await this.db
       .select({ slug: workspace.slug })

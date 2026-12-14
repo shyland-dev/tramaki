@@ -9,6 +9,14 @@ const fakeGitHub: GitHubApp = {
   verifyInstallation: async (code, installationId) =>
     code === 'ok' && installationId === '42' ? 'acme' : null,
   installationToken: async () => 'token',
+  details: async (_installation, ref) =>
+    ref.repo === 'privado'
+      ? null
+      : {
+          title: `Título de ${ref.ref}`,
+          state: ref.kind === 'pull' ? 'merged' : 'open',
+          author: 'ana',
+        },
 };
 
 describe.skipIf(!hasDatabase)('integração com o GitHub (ADR 0019)', () => {
@@ -89,6 +97,15 @@ describe.skipIf(!hasDatabase)('integração com o GitHub (ADR 0019)', () => {
     expect((await list(owner.cookie))[0]!.connection).toBeNull();
   });
 
+  const preview = async (cookie: string, url: string) =>
+    t.request('GET', `${base()}/preview?url=${encodeURIComponent(url)}`, { cookie });
+
+  it('sem conexão, o cartão sai simples; URL de fora dos provedores é recusada', async () => {
+    const response = await preview(editor.cookie, 'https://github.com/acme/app/issues/3');
+    expect(await response.json()).toMatchObject({ ref: 'acme/app#3', available: false });
+    expect((await preview(editor.cookie, 'https://example.com/a/b/issues/3')).status).toBe(400);
+  });
+
   it('conecta, registra na atividade e desconecta', async () => {
     const state = await stateFrom(owner.cookie);
     expect(await setup(owner.cookie, { installation_id: '42', code: 'ok', state })).toBe(
@@ -96,6 +113,18 @@ describe.skipIf(!hasDatabase)('integração com o GitHub (ADR 0019)', () => {
     );
     const [github] = await list(editor.cookie);
     expect(github!.connection).toMatchObject({ account: 'acme', connectedBy: 'Dona' });
+
+    // Conectado: o cache do cartão simples foi esquecido e agora vem título e estado.
+    expect(
+      await (await preview(editor.cookie, 'https://github.com/acme/app/issues/3')).json(),
+    ).toMatchObject({ available: true, title: 'Título de acme/app#3', state: 'open' });
+    expect(
+      await (await preview(editor.cookie, 'https://github.com/acme/app/pull/9?x=1')).json(),
+    ).toMatchObject({ url: 'https://github.com/acme/app/pull/9', state: 'merged', author: 'ana' });
+    // Repositório fora da instalação.
+    expect(
+      await (await preview(editor.cookie, 'https://github.com/acme/privado/issues/1')).json(),
+    ).toMatchObject({ available: false });
 
     const activity = (await (
       await t.request('GET', `/api/workspaces/${workspaceId}/activity`, { cookie: owner.cookie })
