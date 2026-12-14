@@ -27,6 +27,32 @@ const code = (text: string, language: string | null = null) => ({
 });
 
 describe('syntax highlight dos blocos de código', () => {
+  it('o seletor no canto do bloco mostra e troca a linguagem (#155)', () => {
+    const instance = editor(doc(code('SELECT 1;', 'sql')));
+    const select = instance.view.dom.querySelector<HTMLSelectElement>(
+      '.tramaki-code-language select',
+    )!;
+    expect(select.value).toBe('sql');
+    select.value = 'python';
+    select.dispatchEvent(new Event('change'));
+    expect(instance.getJSON().content?.[0]?.attrs?.['language']).toBe('python');
+    select.value = 'auto';
+    select.dispatchEvent(new Event('change'));
+    expect(instance.getJSON().content?.[0]?.attrs?.['language']).toBeNull();
+    instance.destroy();
+  });
+
+  it('linguagem fora da lista entra no seletor; na leitura vira rótulo', () => {
+    const instance = editor(doc(code('ls -la', 'sh')));
+    const header = instance.view.dom.querySelector<HTMLElement>('.tramaki-code-language')!;
+    expect(header.querySelector('select')!.value).toBe('sh');
+    instance.setEditable(false);
+    expect(header.querySelector('select')!.hidden).toBe(true);
+    expect(header.querySelector('span')!.textContent).toBe('sh');
+    expect(header.querySelector('span')!.hidden).toBe(false);
+    instance.destroy();
+  });
+
   it('marca os tokens pela linguagem do bloco e mantém o schema (cerca com a linguagem)', () => {
     const instance = editor(doc(code('{ "nome": 1 }', 'json')));
     const pre = instance.view.dom.querySelector('pre')!;
