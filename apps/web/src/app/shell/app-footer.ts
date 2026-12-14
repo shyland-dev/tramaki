@@ -1,0 +1,71 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { IconComponent, SnackbarService, TooltipDirective } from '@shyland-dev/ui';
+import type { UpdateInfo } from '@tramaki/shared';
+import { BUILD_INFO } from '../build-info';
+
+/** localStorage: release nova já avisada (o aviso aparece uma vez por versão). */
+export const NOTIFIED_RELEASE_KEY = 'tramaki.update.notified';
+
+/**
+ * Rodapé do app (issue #112): versão e build do web, para saber o que está rodando, e o aviso de
+ * release nova do Tramaki publicada no repositório (para quem cuida do self-host atualizar).
+ */
+@Component({
+  selector: 'app-footer',
+  imports: [IconComponent, TooltipDirective],
+  template: `
+    <footer class="footer shy-small">
+      <span [shyTooltip]="details()">
+        Tramaki {{ version }} · build <code>{{ commit }}</code>
+      </span>
+      @if (update(); as release) {
+        <a class="update" [href]="release.url" target="_blank" rel="noopener">
+          <shy-icon name="arrow-up-circle" />
+          Nova versão {{ release.version }} disponível
+        </a>
+      }
+    </footer>
+  `,
+  styleUrl: './app-footer.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AppFooter {
+  private readonly snackbar = inject(SnackbarService);
+
+  protected readonly version = BUILD_INFO.version;
+  protected readonly commit = BUILD_INFO.commit.slice(0, 7);
+  protected readonly info = signal<UpdateInfo | null>(null);
+  protected readonly update = computed(() => this.info()?.latest ?? null);
+  protected readonly details = computed(() => {
+    const server = this.info()?.current;
+    const web = `Web ${BUILD_INFO.version} (${BUILD_INFO.commit})`;
+    return server && server !== BUILD_INFO.version ? `${web} · servidor ${server}` : web;
+  });
+
+  constructor() {
+    void this.load();
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const response = await fetch('/api/updates');
+      if (!response.ok) return;
+      const info = (await response.json()) as UpdateInfo;
+      this.info.set(info);
+      if (info.latest) await this.notify(info.latest);
+    } catch {
+      // Sem rede: o rodapé fica só com a versão do web.
+    }
+  }
+
+  private async notify(release: NonNullable<UpdateInfo['latest']>): Promise<void> {
+    if (localStorage.getItem(NOTIFIED_RELEASE_KEY) === release.version) return;
+    localStorage.setItem(NOTIFIED_RELEASE_KEY, release.version);
+    const ref = this.snackbar.show(`Saiu o Tramaki ${release.version}.`, {
+      id: 'tramaki-release',
+      action: { label: 'Ver novidades' },
+      duration: 10000,
+    });
+    if ((await ref.closed) === 'action') window.open(release.url, '_blank', 'noopener');
+  }
+}

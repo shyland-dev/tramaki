@@ -18,7 +18,10 @@ RUN pnpm --filter "@tramaki/${APP}..." build
 RUN pnpm --filter "@tramaki/${APP}" deploy --prod --legacy /out
 
 FROM ${NODE_IMAGE}
-ENV NODE_ENV=production
+# Versão e commit do build (o CI preenche; issue #112). O server mostra e compara com a última release.
+ARG TRAMAKI_VERSION=dev
+ARG TRAMAKI_COMMIT=local
+ENV NODE_ENV=production TRAMAKI_VERSION=${TRAMAKI_VERSION} TRAMAKI_COMMIT=${TRAMAKI_COMMIT}
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
 USER node

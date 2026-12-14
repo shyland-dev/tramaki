@@ -7,6 +7,9 @@ import { filter } from 'rxjs';
  * Avisos da PWA: versão nova pronta (o service worker baixou um deploy novo) e queda de conexão.
  * O app shell abre offline, mas a API e as sessões precisam de rede: o aviso deixa isso claro.
  */
+/** Intervalo para a PWA conferir se saiu deploy novo. */
+export const UPDATE_CHECK_MS = 30 * 60 * 1000;
+
 @Injectable({ providedIn: 'root' })
 export class PwaStatus {
   private readonly updates = inject(SwUpdate);
@@ -21,9 +24,16 @@ export class PwaStatus {
         .subscribe(() => void this.offerReload());
       // Cache corrompido ou versão apagada do servidor: só recarregar resolve.
       const broken = this.updates.unrecoverable.subscribe(() => location.reload());
+      // A PWA instalada fica aberta por dias: confere deploy novo de tempos em tempos e ao voltar à aba.
+      const check = () => void this.updates.checkForUpdate().catch(() => undefined);
+      const timer = setInterval(check, UPDATE_CHECK_MS);
+      const visible = () => document.visibilityState === 'visible' && check();
+      document.addEventListener('visibilitychange', visible);
       this.destroyRef.onDestroy(() => {
         versions.unsubscribe();
         broken.unsubscribe();
+        clearInterval(timer);
+        document.removeEventListener('visibilitychange', visible);
       });
     }
 
