@@ -210,9 +210,11 @@
 
 /* Celular em pé: o selo do papel vai para baixo do nome, sem espremer o título. */
 @media (max-aspect-ratio: 3/5) {
+  /* Monograma, nome e papel na mesma linha (#203): o papel fica à direita, como no desktop. */
   .banner {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
     row-gap: var(--shy-space-1);
     padding-block-start: var(--shy-space-4);
     padding-block-end: var(--shy-space-4);
@@ -229,8 +231,19 @@
   }
 
   .role {
-    grid-column-start: 2;
-    justify-self: start;
+    justify-self: end;
+    white-space: nowrap;
+  }
+
+  /* Só o papel à vista; o prefixo fica para o leitor de tela (mesmo efeito do shy-sr-only). */
+  .role-prefix {
+    position: absolute;
+    inline-size: calc(var(--shy-responsive-unit) * 0.5);
+    block-size: calc(var(--shy-responsive-unit) * 0.5);
+    overflow-x: hidden;
+    overflow-y: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* Com header e rodapé fixos sobra menos tela (#120): banner e abas mais perto do topo. */

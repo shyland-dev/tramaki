@@ -12,6 +12,14 @@
   text-decoration-line: none;
 }
 
+/*
+ * No tamanho padrão do logo o nome sai com 6,2 unidades, menor que o texto da tela (#203).
+ * Com 14 o nome fica com ~8,7, um pouco acima do --shy-text-lg, e a marca acompanha.
+ */
+.brand app-logo {
+  --logo-size: calc(var(--shy-responsive-unit) * 14);
+}
+
 /* Toque: o logo também é um alvo (volta ao início). */
 @media (pointer: coarse) {
   .brand {

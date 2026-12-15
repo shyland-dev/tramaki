@@ -46,7 +46,10 @@ import { I18n } from '../i18n/i18n';
             <span class="slug shy-small">/w/{{ workspace.slug }}</span>
           </div>
           @if (current.role(); as role) {
-            <span class="role shy-small">{{ t.yourRole(roleLabel(role)) }}</span>
+            <!-- No celular só o papel fica visível; o prefixo segue para o leitor de tela (#203). -->
+            <span class="role shy-small"
+              ><span class="role-prefix">{{ t.rolePrefix }} </span>{{ roleLabel(role) }}</span
+            >
           }
         </header>
         <nav class="tabs" [attr.aria-label]="t.sections">
