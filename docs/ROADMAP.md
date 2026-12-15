@@ -41,7 +41,7 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [ ] Deploy da landing em `tramaki.com` (hospedagem definida com o Eduardo)
 - [ ] Deploy no Pi: Caddy, Postgres existente, runner self-hosted (portas e DNS definidos com o Eduardo)
 - [ ] Backups, monitoramento e rate limit
-- [ ] Billing (gateway via ADR)
+- [ ] Billing (gateway: Stripe, ADR 0023)
 - [x] Importar `.md` (um ou vários arquivos, com `[[links]]`) e exportar página como `.md` e PDF (#128)
 - [ ] Import do Notion
 
