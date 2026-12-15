@@ -57,7 +57,9 @@ const pageIdArg = z.string().min(1).describe('Id da página (veja get_workspace_
 const markdownArg = z
   .string()
   .max(500_000)
-  .describe('Conteúdo em Markdown. Use [[Título]] para citar outra página do workspace.');
+  .describe(
+    'Conteúdo em Markdown. Use [[Título]] para citar outra página do workspace e @[Nome] para mencionar uma pessoa, que recebe um aviso.',
+  );
 
 /**
  * Tools do MCP (ADR 0013). Só entram as tools dos scopes concedidos, e cada uma confere o papel
@@ -264,7 +266,7 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
           const ws = await workspace(slug, 'staging:write');
           ws.visibleSpace(spaceId);
           const input = pageCreateSchema.parse({ title, parentId: parentId ?? null });
-          const content = await toDocument(s, ws.id, markdown, ws.hiddenPages);
+          const content = await toDocument(s, ws.id, spaceId, markdown, ws.hiddenPages);
           const created = await s.wiki.createPage(ws.id, spaceId, agent.userId, input);
           await s.audit.record({
             workspaceId: ws.id,
@@ -324,7 +326,7 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
               pageId,
               actor: agent.actor,
               origin: 'mcp',
-              content: await toDocument(s, ws.id, markdown, ws.hiddenPages),
+              content: await toDocument(s, ws.id, current.page.spaceId, markdown, ws.hiddenPages),
               baseRevisionId: current.headRevisionId,
             })
             .catch((error: unknown) => {
@@ -389,10 +391,11 @@ export async function stagingContent(s: ToolServices, workspaceId: string, pageI
   };
 }
 
-/** Markdown → documento do editor, ligando `[[Título]]` às páginas do workspace. */
+/** Markdown → documento do editor, ligando `[[Título]]` às páginas e `@[Nome]` a quem vê o space. */
 async function toDocument(
   s: ToolServices,
   workspaceId: string,
+  spaceId: string,
   markdown: string,
   hiddenPages: ReadonlySet<string>,
 ) {
@@ -406,8 +409,18 @@ async function toDocument(
       .filter((page) => !hiddenPages.has(page.id))
       .map((page) => [page.title.toLowerCase(), page.id]),
   );
+  const people = await s.wiki.spacePeople(workspaceId, spaceId);
+  // Nome repetido é ambíguo: fica como texto, para não avisar a pessoa errada.
+  const personByName = (name: string) => {
+    const found = people.filter((person) => person.name.toLowerCase() === name.toLowerCase());
+    return found.length === 1 ? found[0]!.id : null;
+  };
   try {
-    return fromMarkdown(markdown, (title) => byTitle.get(title.toLowerCase()) ?? null);
+    return fromMarkdown(
+      markdown,
+      (title) => byTitle.get(title.toLowerCase()) ?? null,
+      personByName,
+    );
   } catch {
     throw new HttpException('O Markdown tem uma estrutura que o editor não aceita.', 400);
   }

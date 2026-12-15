@@ -52,4 +52,5 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] Permissões por space (space restrito, ADR 0025)
 - [x] SSO (OIDC/SAML por workspace, ADR 0026): livre no self-host; na cloud, pago quando houver billing
 - [x] Busca semântica (modelo local ONNX + pgvector, ADR 0027)
+- [x] Notificações no app: convites, publicação e menções com `@` (ADR 0028)
 - [ ] Migração da cloud para AWS/Cloudflare

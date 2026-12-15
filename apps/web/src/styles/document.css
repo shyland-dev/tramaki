@@ -256,6 +256,25 @@
   outline-color: var(--shy-color-focus);
 }
 
+/* Menção a uma pessoa (@Nome): pílula sem sublinhado, porque não é link. */
+.tramaki-document .tramaki-mention {
+  padding-inline-start: var(--shy-space-1);
+  padding-inline-end: var(--shy-space-1);
+  background-color: var(--shy-color-primary-soft);
+  color: var(--shy-color-on-primary-soft);
+  font-weight: 600;
+  border-start-start-radius: var(--shy-radius-sm);
+  border-start-end-radius: var(--shy-radius-sm);
+  border-end-start-radius: var(--shy-radius-sm);
+  border-end-end-radius: var(--shy-radius-sm);
+}
+
+.tramaki-document .tramaki-mention.ProseMirror-selectednode {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+}
+
 /* Página excluída ou inexistente: riscado e sem cor de link. */
 .tramaki-document .tramaki-page-link.is-broken {
   background-color: var(--shy-color-surface-sunken);

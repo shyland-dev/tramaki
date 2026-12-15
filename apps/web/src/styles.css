@@ -96,7 +96,7 @@ shy-app-shell > footer.footer.footer {
   .tramaki-code-language,
   app-page-editor app-live-bar,
   app-page-editor app-page-backlinks,
-  app-page-editor app-page-link-menu,
+  app-page-editor app-suggestion-menu,
   app-page-production .header > :not(.title),
   app-page-production .official {
     display: none !important;

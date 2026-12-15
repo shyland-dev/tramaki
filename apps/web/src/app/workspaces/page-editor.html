@@ -154,6 +154,18 @@
           >
             <shy-icon name="file-earmark-arrow-up" />
           </button>
+          <button
+            shyIconButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            [label]="tb.mention"
+            [shyTooltip]="tb.mention"
+            (click)="insertMention()"
+          >
+            <shy-icon name="at" />
+          </button>
         </div>
         <div class="group" role="group" [attr.aria-label]="tb.blocks">
           @for (action of blocks; track action.icon) {
@@ -225,15 +237,19 @@
       />
     }
   }
-  <!-- Fora do @if do editor: o plugin do [[ move este elemento para perto do cursor. -->
-  <app-page-link-menu
-    #linkMenu
-    [open]="!!linkSuggestion()"
-    [items]="linkSuggestion()?.items ?? []"
-    [query]="linkSuggestion()?.query ?? ''"
-    [active]="linkSuggestion()?.active ?? 0"
-    [spaces]="spaces()"
-    (pick)="pickLink($event)"
+  <!-- Fora do @if do editor: os plugins do [[ e do @ movem este elemento para perto do cursor. -->
+  @let person = suggestion()?.kind === 'person';
+  @let extras = i18n.t().pageExtras;
+  <app-suggestion-menu
+    #suggestionMenu
+    [open]="!!suggestion()"
+    [hint]="person ? extras.mentionPerson : extras.linkToPage"
+    [empty]="person ? extras.noPeople : extras.noMatches"
+    [icon]="person ? 'at' : 'file-earmark-text'"
+    [items]="suggestion()?.items ?? []"
+    [query]="suggestion()?.query ?? ''"
+    [active]="suggestion()?.active ?? 0"
+    (pick)="suggestion()?.pick($event)"
   />
 } @else if (!loadError()) {
   <shy-skeleton variant="text" />
