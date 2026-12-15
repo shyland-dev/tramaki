@@ -37,7 +37,7 @@ Limitations of this mode:
 ## 1. Requirements
 
 - A Linux server with Docker 24+ and the Compose plugin (`docker compose version`).
-- 1 GB of free RAM is enough for a small team (Postgres, server, collab and web).
+- 1.5 GB of free RAM is enough for a small team (Postgres, server, collab and web). Semantic search uses ~400 MB of that; with `SEMANTIC_SEARCH=false`, 1 GB is enough.
 - A domain or subdomain you control (e.g. `wiki.company.com`).
 - For HTTPS with Caddy: ports 80 and 443 open to the internet.
 
@@ -171,6 +171,14 @@ Admins and the owner set up the company's identity provider (Okta, Entra ID, Goo
 4. Create the TXT record the screen shows in the domain's DNS and click **Verify domain**. Until then, nobody signs in through that provider.
 
 After that, anyone who uses **Sign in with SSO** with an email from the domain joins the workspace with the chosen role. People with a pending invitation keep the invitation's role. `SSO_ENABLED=false` turns SSO off.
+
+### Semantic search
+
+The **Search** tab and the MCP `search_pages` tool find pages by meaning ("how do I request time off?" finds "Leave request"), in English and Portuguese. The model (paraphrase-multilingual-MiniLM-L12-v2, Apache-2.0) runs inside the server and ships in the image: no text leaves your server and no internet is needed.
+
+- Requires pgvector in Postgres. The compose image `ghcr.io/shyland-dev/tramaki-postgres` already has it. On your own Postgres, install pgvector and, if the Tramaki user is not a superuser, run `CREATE EXTENSION IF NOT EXISTS vector;` once in the database as a superuser before upgrading.
+- Uses ~400 MB of extra RAM. `SEMANTIC_SEARCH=false` turns it off and does not load the model; word search keeps working.
+- On startup, the server indexes in the background the pages that changed while it was down. After that, each page is reindexed when it changes.
 
 ### GitHub integration
 

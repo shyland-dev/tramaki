@@ -20,15 +20,23 @@ import {
   SkeletonComponent,
   TooltipDirective,
 } from '@shyland-dev/ui';
-import { foldText, searchTerms, type SearchHit, type SearchStage } from '@tramaki/shared';
+import {
+  foldText,
+  searchTerms,
+  type SearchHit,
+  type SearchMode,
+  type SearchStage,
+} from '@tramaki/shared';
+import { AuthService } from '../auth/auth.service';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { I18n } from '../i18n/i18n';
 
 const DEBOUNCE_MS = 300;
 
 /**
- * Busca full-text do workspace (título e conteúdo), no Staging ou na Produção. O texto e a camada
- * ficam na URL (`?q=&stage=`), para o link da busca poder ser compartilhado.
+ * Busca do workspace no Staging ou na Produção: por palavras (full-text, ADR 0014) ou por
+ * significado (semântica, ADR 0027, quando o server tem o modelo). O texto, a camada e o tipo ficam
+ * na URL (`?q=&stage=&mode=`), para o link da busca poder ser compartilhado.
  */
 @Component({
   selector: 'app-workspace-search',
@@ -56,29 +64,41 @@ export class WorkspaceSearch {
   /** Query params ligados pelo router. */
   readonly q = input<string>();
   readonly stage = input<string>();
+  readonly mode = input<string>();
 
   protected readonly text = signal('');
   protected readonly layer = computed<SearchStage>(() =>
     this.stage() === 'production' ? 'production' : 'staging',
   );
+  /** O server tem a busca semântica ligada (config pública). */
+  protected readonly semanticAvailable = signal(false);
+  protected readonly kind = computed<SearchMode>(() =>
+    this.mode() === 'semantic' && this.semanticAvailable() ? 'semantic' : 'text',
+  );
   protected readonly hits = signal<SearchHit[] | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly slug = computed(() => this.current.detail()?.slug ?? '');
-  /** Palavras da busca, para destacar no trecho. */
-  protected readonly terms = computed(() => searchTerms(this.q() ?? ''));
+  /** Palavras da busca, para destacar no trecho (na semântica o trecho não tem as mesmas palavras). */
+  protected readonly terms = computed(() =>
+    this.kind() === 'semantic' ? [] : searchTerms(this.q() ?? ''),
+  );
   private timer?: ReturnType<typeof setTimeout>;
   private request = 0;
 
   constructor() {
+    void inject(AuthService)
+      .config()
+      .then((config) => this.semanticAvailable.set(config.semanticSearch));
     // A URL manda: ao abrir um link ou voltar no histórico, o campo e o resultado acompanham.
     effect(() => {
       const q = this.q() ?? '';
       const stage = this.layer();
+      const mode = this.kind();
       const workspaceId = this.current.detail()?.id;
       untracked(() => {
         if (this.text() !== q) this.text.set(q);
-        if (workspaceId) void this.run(workspaceId, q, stage);
+        if (workspaceId) void this.run(workspaceId, q, stage, mode);
       });
     });
   }
@@ -91,6 +111,10 @@ export class WorkspaceSearch {
 
   protected setStage(stage: SearchStage): void {
     this.navigate({ stage: stage === 'staging' ? null : stage });
+  }
+
+  protected setMode(mode: SearchMode): void {
+    this.navigate({ mode: mode === 'text' ? null : mode });
   }
 
   protected link(hit: SearchHit): string[] {
@@ -113,7 +137,12 @@ export class WorkspaceSearch {
     void this.router.navigate([], { queryParams, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
-  private async run(workspaceId: string, q: string, stage: SearchStage): Promise<void> {
+  private async run(
+    workspaceId: string,
+    q: string,
+    stage: SearchStage,
+    mode: SearchMode,
+  ): Promise<void> {
     const id = ++this.request;
     if (q.trim().length < 2) {
       this.hits.set(null);
@@ -124,7 +153,7 @@ export class WorkspaceSearch {
     this.error.set(null);
     try {
       const response = await fetch(
-        `/api/workspaces/${workspaceId}/search?${new URLSearchParams({ q, stage })}`,
+        `/api/workspaces/${workspaceId}/search?${new URLSearchParams({ q, stage, mode })}`,
       );
       if (!response.ok) throw new Error();
       const hits = (await response.json()) as SearchHit[];

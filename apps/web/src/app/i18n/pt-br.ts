@@ -506,6 +506,18 @@ export const ptBr = {
     tryPublished: 'Tente outras palavras ou busque no que está publicado.',
     hint: 'Digite ao menos 2 letras. A busca ignora acentos e acha pelo começo da palavra.',
     failed: 'Não foi possível buscar agora. Tente de novo.',
+    mode: 'Tipo de busca',
+    byWords: 'Buscar por palavras',
+    byWordsHint: 'Acha as páginas que contêm as palavras digitadas',
+    words: 'Palavras',
+    byMeaning: 'Buscar por significado',
+    byMeaningHint: 'Acha as páginas com o mesmo sentido, mesmo escritas com outras palavras',
+    meaning: 'Significado',
+    meaningPlaceholder: 'Pergunte ou descreva o que procura',
+    meaningFound: (count: number, published: boolean): string =>
+      `${count} ${count === 1 ? 'página mais parecida' : 'páginas mais parecidas'} ${published ? 'no que está publicado' : 'nos rascunhos'}, da mais parecida para a menos`,
+    meaningHint:
+      'Escreva uma pergunta ou ideia, em português ou inglês: "como peço férias?". A busca acha as páginas com o mesmo sentido.',
   },
   map: {
     intro:

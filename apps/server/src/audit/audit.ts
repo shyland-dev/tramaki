@@ -1,10 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { schema, type Db } from '@tramaki/db';
 import type { AuditAction } from '@tramaki/shared';
-import { publishChange } from '../events/workspace-events.js';
+import { publishChange, publishPageChange } from '../events/workspace-events.js';
 
 /** Banco ou transação: o evento entra junto com a mudança quando há transação. */
 export type DbOrTx = Db | Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/** Ações que mudam o texto ou o título de uma página (reindexar na busca semântica). */
+const PAGE_CONTENT_ACTIONS = new Set<AuditAction>([
+  'page.created',
+  'page.updated',
+  'page.deleted',
+  'revision.created',
+  'session.finalized',
+  'promotion.approved',
+]);
 
 export interface Actor {
   type: 'user' | 'agent' | 'system';
@@ -45,4 +55,6 @@ export async function recordAudit(db: DbOrTx, input: AuditInput): Promise<void> 
   });
   // Avisa as telas abertas (SSE, #162). Tudo que muda o workspace passa por aqui.
   publishChange(input.workspaceId, input.action);
+  if (input.pageId && PAGE_CONTENT_ACTIONS.has(input.action))
+    publishPageChange(input.workspaceId, input.pageId);
 }

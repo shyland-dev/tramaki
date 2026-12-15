@@ -10,7 +10,13 @@ describe('busca', () => {
   it('limita a busca a 8 palavras e exige 2 letras', () => {
     expect(searchTerms('a b c d e f g h i j')).toHaveLength(8);
     expect(searchQuerySchema.safeParse({ q: 'a' }).success).toBe(false);
-    expect(searchQuerySchema.parse({ q: 'guia' })).toEqual({ q: 'guia', stage: 'staging' });
+    expect(searchQuerySchema.parse({ q: 'guia' })).toEqual({
+      q: 'guia',
+      stage: 'staging',
+      mode: 'text',
+    });
+    expect(searchQuerySchema.parse({ q: 'guia', mode: 'semantic' }).mode).toBe('semantic');
+    expect(() => searchQuerySchema.parse({ q: 'guia', mode: 'vetor' })).toThrow();
   });
 
   it('o trecho é a linha onde a palavra aparece, cortada em volta dela', () => {

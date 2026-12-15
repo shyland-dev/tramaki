@@ -51,5 +51,5 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] Edição offline de Staging (Yjs no IndexedDB do app, ADR 0024)
 - [x] Permissões por space (space restrito, ADR 0025)
 - [x] SSO (OIDC/SAML por workspace, ADR 0026): livre no self-host; na cloud, pago quando houver billing
-- [ ] Busca semântica (pgvector)
+- [x] Busca semântica (modelo local ONNX + pgvector, ADR 0027)
 - [ ] Migração da cloud para AWS/Cloudflare

@@ -37,3 +37,20 @@ export function onChange(
   bus.on(workspaceId, listener);
   return () => bus.off(workspaceId, listener);
 }
+
+/**
+ * Conteúdo ou título de uma página mudou (criada, editada, sessão fechada, revisão, publicação ou
+ * exclusão). Usado pela indexação da busca semântica (ADR 0027); só o id, sem conteúdo.
+ */
+const pageBus = new EventEmitter();
+pageBus.setMaxListeners(0);
+
+export function publishPageChange(workspaceId: string, pageId: string): void {
+  // Mesma espera dos avisos acima: quem escuta lê o banco depois do commit da transação.
+  setTimeout(() => pageBus.emit('page', workspaceId, pageId), CHANGE_DELAY_MS).unref();
+}
+
+export function onPageChange(listener: (workspaceId: string, pageId: string) => void): () => void {
+  pageBus.on('page', listener);
+  return () => pageBus.off('page', listener);
+}

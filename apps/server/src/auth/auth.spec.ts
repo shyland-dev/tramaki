@@ -20,6 +20,7 @@ describe.skipIf(!hasDatabase)('auth (integração)', () => {
       socialProviders: [],
       emailEnabled: false,
       ssoEnabled: true,
+      semanticSearch: false,
     });
     expect((await t.request('GET', '/api/me')).status).toBe(401);
   });

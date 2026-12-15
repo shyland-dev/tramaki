@@ -10,3 +10,5 @@ allowBuilds:
   esbuild: false
   lmdb: false
   msgpackr-extract: false
+  # Os binários de CPU já vêm no pacote; o postinstall só baixaria o CUDA (~260 MB).
+  onnxruntime-node: false

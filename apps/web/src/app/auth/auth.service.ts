@@ -86,7 +86,12 @@ export class AuthService {
       .then((response) =>
         response.ok ? (response.json() as Promise<AuthConfig>) : Promise.reject(),
       )
-      .catch(() => ({ socialProviders: [], emailEnabled: false, ssoEnabled: false }));
+      .catch(() => ({
+        socialProviders: [],
+        emailEnabled: false,
+        ssoEnabled: false,
+        semanticSearch: false,
+      }));
     return this.configRequest;
   }
 
