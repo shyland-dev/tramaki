@@ -9,6 +9,8 @@ import {
 } from '@shyland-dev/ui';
 import { ROLE_LABELS_BY_LOCALE, type Role } from '@tramaki/shared';
 import { CurrentWorkspace } from './current-workspace';
+import { AuthService } from '../auth/auth.service';
+import { OfflineSync } from '../offline/offline-sync';
 import { I18n } from '../i18n/i18n';
 
 // /w/:slug: carrega o workspace e mostra a navegação entre as seções.
@@ -46,9 +48,27 @@ import { I18n } from '../i18n/i18n';
             <span class="slug shy-small">/w/{{ workspace.slug }}</span>
           </div>
           @if (current.role(); as role) {
-            <span class="role shy-small">{{ t.yourRole(roleLabel(role)) }}</span>
+            <!-- No celular só o papel fica visível; o prefixo segue para o leitor de tela (#203). -->
+            <span class="role shy-small"
+              ><span class="role-prefix">{{ t.rolePrefix }} </span>{{ roleLabel(role) }}</span
+            >
           }
         </header>
+        @if (auth.offline()) {
+          <shy-alert class="offline" intent="info" [heading]="t.offlineHeading">
+            {{ t.offlineText }}
+            <a
+              slot="action"
+              class="offline-action"
+              shyButton
+              size="sm"
+              variant="outline"
+              intent="info"
+              [routerLink]="['/w', workspace.slug, 'production']"
+              >{{ t.openPublished }}</a
+            >
+          </shy-alert>
+        }
         <nav class="tabs" [attr.aria-label]="t.sections">
           <a
             [routerLink]="['/w', workspace.slug]"
@@ -115,6 +135,8 @@ import { I18n } from '../i18n/i18n';
 export class WorkspaceLayout {
   protected readonly i18n = inject(I18n);
   protected readonly current = inject(CurrentWorkspace);
+  protected readonly auth = inject(AuthService);
+  private readonly offlineSync = inject(OfflineSync);
   readonly slug = input.required<string>();
 
   constructor() {
@@ -123,6 +145,12 @@ export class WorkspaceLayout {
     effect((onCleanup) => {
       const id = this.current.detail()?.id;
       if (id) onCleanup(this.current.listen(id));
+    });
+    // Publicado salvo no aparelho (ADR 0021): ao abrir o workspace e a cada nova publicação.
+    effect(() => {
+      const id = this.current.detail()?.id;
+      this.current.changes.promotions();
+      if (id && !this.auth.offline()) void this.offlineSync.sync(id);
     });
   }
 

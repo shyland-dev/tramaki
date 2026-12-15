@@ -19,6 +19,16 @@ export const en: Messages = {
     genericError: 'Could not finish right now. Try again in a moment.',
     tooManyAttempts: 'Too many attempts. Wait a little and try again.',
   },
+  apiErrors: {
+    offline: 'No connection to the server. Check your internet and try again.',
+    status: {
+      401: 'Your session ended. Reload the page and sign in again.',
+      403: "You don't have permission for this in this workspace. Ask an admin for access.",
+      404: "We couldn't find what you're looking for. It may have been deleted or moved.",
+      413: 'The content is too large to save at once. Split it into more than one page.',
+      429: 'Too many attempts in a row. Wait a little and try again.',
+    },
+  },
   shell: {
     skipToContent: 'Skip to content',
     home: 'Tramaki, home',
@@ -191,7 +201,10 @@ export const en: Messages = {
   workspace: {
     openFailed: 'Could not open',
     notFound: 'Workspace not found, or you are not a member.',
-    yourRole: (role: string) => `Your role: ${role}`,
+    rolePrefix: 'Your role:',
+    offlineHeading: "You're offline",
+    offlineText: 'Showing the Published pages saved on this device. The rest comes back online.',
+    openPublished: 'Open Published',
     sections: 'Workspace sections',
     tabs: {
       pages: 'Pages',
