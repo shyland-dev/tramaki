@@ -38,3 +38,33 @@ test('convidado sem conta cria a conta pelo link e entra no workspace', async ({
   await context.close();
   await owner.page.context().close();
 });
+
+// Quem já tem conta recebe o convite nas notificações, ao vivo e sem link nem email (ADR 0028).
+test('quem já tem conta aceita o convite pela notificação', async ({ browser }) => {
+  const owner = await signUp(browser, 'Dona Aviso');
+  const guest = await signUp(browser, 'Caio Aviso', { width: 390, height: 844 });
+  const slug = `aviso-${stamp}`;
+  const workspace = await owner.api<{ id: string }>('/api/auth/organization/create', 'POST', {
+    name: `Aviso ${stamp}`,
+    slug,
+  });
+  await expect(guest.page.getByRole('button', { name: 'Notificações', exact: true })).toBeVisible();
+  await owner.api('/api/auth/organization/invite-member', 'POST', {
+    email: guest.email,
+    role: 'editor',
+    organizationId: workspace.id,
+  });
+
+  // A contagem chega pelo SSE, sem recarregar a página.
+  await guest.page.getByRole('button', { name: 'Notificações, 1 não lida' }).click();
+  await expect(
+    guest.page.getByText(`Dona Aviso convidou você para o workspace Aviso ${stamp} como Editor.`),
+  ).toBeVisible();
+  await guest.page.getByRole('button', { name: 'Aceitar' }).click();
+
+  await expect(guest.page).toHaveURL(`/w/${slug}`);
+  await expect(guest.page.getByRole('heading', { name: `Aviso ${stamp}` })).toBeVisible();
+
+  await guest.page.context().close();
+  await owner.page.context().close();
+});

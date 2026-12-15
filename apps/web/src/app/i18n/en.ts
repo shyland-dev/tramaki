@@ -46,6 +46,38 @@ export const en: Messages = {
     installTheApp: 'Install the app',
     theme: 'Theme',
   },
+  notifications: {
+    bell: 'Notifications',
+    bellUnread: (count: number) => `Notifications, ${count} unread`,
+    title: 'Notifications',
+    close: 'Close notifications',
+    empty: 'Nothing here',
+    emptyText: 'Invitations, publication requests and mentions show up here, live.',
+    workspaceInvitation: (actor: string, workspace: string, role: string) =>
+      `${actor} invited you to the ${workspace} workspace as ${role}.`,
+    spaceInvitation: (actor: string, space: string) =>
+      `${actor} invited you to the ${space} space.`,
+    promotionRequested: (actor: string, page: string) => `${actor} asked to publish "${page}".`,
+    promotionApproved: (actor: string, page: string) =>
+      `${actor} approved the publication of "${page}".`,
+    promotionRejected: (actor: string, page: string) =>
+      `${actor} rejected the publication of "${page}".`,
+    mention: (actor: string, page: string) => `${actor} mentioned you in "${page}".`,
+    accept: 'Accept',
+    acceptHint: 'Accept the invitation and open the workspace',
+    reject: 'Decline',
+    rejectHint: 'Decline the invitation',
+    open: 'Open',
+    openHint: 'Open where it happened',
+    rejected: 'Invitation declined.',
+    states: {
+      pending: 'Pending',
+      accepted: 'Accepted',
+      rejected: 'Declined',
+      canceled: 'Canceled',
+      expired: 'Expired',
+    },
+  },
   theme: {
     group: 'Theme',
     light: 'Light',
@@ -784,6 +816,8 @@ export const en: Messages = {
     invite: 'Invite someone',
     inviteCreated: 'Invitation created',
     inviteLinkHint: 'Send this link to the person (valid for 48 hours):',
+    inviteNotifiedHint:
+      'If they already have an account here, the invitation also shows up in their notifications.',
     copyLink: 'Copy link',
     role: 'Role',
     send: 'Invite',

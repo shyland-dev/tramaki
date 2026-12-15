@@ -49,6 +49,39 @@ export const ptBr = {
     installTheApp: 'Instalar o app',
     theme: 'Tema',
   },
+  notifications: {
+    bell: 'Notificações',
+    bellUnread: (count: number) =>
+      `Notificações, ${count} ${count === 1 ? 'não lida' : 'não lidas'}`,
+    title: 'Notificações',
+    close: 'Fechar notificações',
+    empty: 'Nada por aqui',
+    emptyText: 'Convites, pedidos de publicação e menções aparecem aqui, ao vivo.',
+    workspaceInvitation: (actor: string, workspace: string, role: string) =>
+      `${actor} convidou você para o workspace ${workspace} como ${role}.`,
+    spaceInvitation: (actor: string, space: string) =>
+      `${actor} convidou você para o space ${space}.`,
+    promotionRequested: (actor: string, page: string) => `${actor} pediu para publicar "${page}".`,
+    promotionApproved: (actor: string, page: string) =>
+      `${actor} aprovou a publicação de "${page}".`,
+    promotionRejected: (actor: string, page: string) =>
+      `${actor} recusou a publicação de "${page}".`,
+    mention: (actor: string, page: string) => `${actor} mencionou você em "${page}".`,
+    accept: 'Aceitar',
+    acceptHint: 'Aceitar o convite e abrir o workspace',
+    reject: 'Recusar',
+    rejectHint: 'Recusar o convite',
+    open: 'Abrir',
+    openHint: 'Abrir onde aconteceu',
+    rejected: 'Convite recusado.',
+    states: {
+      pending: 'Pendente',
+      accepted: 'Aceito',
+      rejected: 'Recusado',
+      canceled: 'Cancelado',
+      expired: 'Vencido',
+    },
+  },
   theme: {
     group: 'Tema',
     light: 'Claro',
@@ -791,6 +824,8 @@ export const ptBr = {
     invite: 'Convidar pessoa',
     inviteCreated: 'Convite criado',
     inviteLinkHint: 'Envie este link para a pessoa (vale 48 horas):',
+    inviteNotifiedHint:
+      'Se ela já tiver conta aqui, o convite também aparece nas notificações dela.',
     copyLink: 'Copiar link',
     role: 'Papel',
     send: 'Convidar',

@@ -1,0 +1,77 @@
+import { z } from 'zod';
+
+/**
+ * Notificações dentro do app (ADR 0028). O aviso leva só nomes e ids; abrir o que ele aponta
+ * passa pelas rotas e permissões de sempre.
+ */
+export const NOTIFICATION_TYPES = [
+  'workspace.invitation',
+  'space.invitation',
+  'promotion.requested',
+  'promotion.approved',
+  'promotion.rejected',
+  'page.mention',
+] as const;
+
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+/** Comum a todos: o workspace onde aconteceu e quem fez. */
+interface NotificationBase {
+  workspaceName: string;
+  workspaceSlug: string;
+  actorName: string;
+}
+
+export interface NotificationDataByType {
+  'workspace.invitation': NotificationBase & { invitationId: string; role: string | null };
+  'space.invitation': NotificationBase & { invitationId: string; spaceName: string };
+  'promotion.requested': NotificationBase & {
+    promotionId: string;
+    pageId: string;
+    pageTitle: string;
+  };
+  'promotion.approved': NotificationBase & {
+    promotionId: string;
+    pageId: string;
+    pageTitle: string;
+  };
+  'promotion.rejected': NotificationBase & {
+    promotionId: string;
+    pageId: string;
+    pageTitle: string;
+  };
+  'page.mention': NotificationBase & { pageId: string; pageTitle: string };
+}
+
+/** Situação de um convite, para mostrar Aceitar e Recusar só enquanto vale. */
+export type InvitationNotificationState =
+  'pending' | 'accepted' | 'rejected' | 'canceled' | 'expired';
+
+export type AppNotification = {
+  [T in NotificationType]: {
+    id: string;
+    type: T;
+    workspaceId: string;
+    data: NotificationDataByType[T];
+    read: boolean;
+    createdAt: string;
+    /** Só nos convites. */
+    state?: InvitationNotificationState;
+  };
+}[NotificationType];
+
+export interface NotificationList {
+  items: AppNotification[];
+  unread: number;
+}
+
+/** Tipos com Aceitar e Recusar. */
+export function isInvitationNotification(type: NotificationType): boolean {
+  return type === 'workspace.invitation' || type === 'space.invitation';
+}
+
+/** `POST /api/me/notifications/read`: sem `ids`, marca todas. */
+export const notificationsReadSchema = z.object({
+  ids: z.array(z.string().min(1).max(64)).max(100).optional(),
+});
+export type NotificationsRead = z.infer<typeof notificationsReadSchema>;
