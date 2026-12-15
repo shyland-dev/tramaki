@@ -22,8 +22,14 @@ export class ProductionController {
     @Session() session: UserSession,
     @Param('workspaceId') workspaceId: string,
   ): Promise<PublishedPage[]> {
-    await this.access.require(session.user.id, workspaceId, 'production:read');
-    return this.promotions.publishedPages(workspaceId);
+    const { hiddenSpaces } = await this.access.scope(
+      session.user.id,
+      workspaceId,
+      'production:read',
+    );
+    return (await this.promotions.publishedPages(workspaceId)).filter(
+      (page) => !hiddenSpaces.has(page.spaceId),
+    );
   }
 
   @Get('pages/:pageId/production')
@@ -34,7 +40,7 @@ export class ProductionController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<ProductionView | undefined> {
-    await this.access.require(session.user.id, workspaceId, 'production:read');
+    await this.access.requirePage(session.user.id, workspaceId, pageId, 'production:read');
     const view = await this.promotions.published(workspaceId, pageId);
     // Muda quando outra revisão é publicada ou quando a página é renomeada.
     const version = JSON.stringify([view.revision?.id ?? null, view.page.title, view.page.slug]);

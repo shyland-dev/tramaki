@@ -20,11 +20,11 @@ export class SearchController {
     @Query() query: unknown,
   ): Promise<SearchHit[]> {
     const { q, stage } = parseBody(searchQuerySchema, query);
-    await this.access.require(
+    const { hiddenSpaces } = await this.access.scope(
       session.user.id,
       workspaceId,
       stage === 'production' ? 'production:read' : 'staging:read',
     );
-    return this.searchService.search(workspaceId, q, stage);
+    return this.searchService.search(workspaceId, q, stage, hiddenSpaces);
   }
 }

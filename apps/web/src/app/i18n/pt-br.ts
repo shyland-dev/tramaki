@@ -280,6 +280,17 @@ export const ptBr = {
     spaceDescriptionPlaceholder: 'Do que tratam as páginas deste space',
     createSpace: 'Criar space',
     spaceCreated: (name: string) => `Space "${name}" criado`,
+    restricted: 'Space restrito',
+    accessLabel: 'Acesso ao space',
+    accessHint: 'Escolha quem vê este space',
+    accessRestrict: 'Só as pessoas escolhidas veem este space',
+    accessOpenNote: 'Todo o workspace vê este space.',
+    accessRestrictedNote:
+      'Quem está marcado usa o papel que já tem no workspace. Admins e o dono veem tudo.',
+    accessAlways: 'Admins e o dono',
+    accessSave: 'Salvar acesso',
+    accessSaved: (name: string) => `Acesso ao space "${name}" salvo`,
+    accessEmpty: 'Nenhuma outra pessoa no workspace ainda.',
     importTooMany: (max: number) => `Importe no máximo ${max} arquivos por vez.`,
     importTooBig: 'Os arquivos passam de 4 MB juntos. Importe em lotes menores.',
     imported: (count: number): string =>

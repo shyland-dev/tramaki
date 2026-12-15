@@ -45,7 +45,7 @@ export class RevisionsController {
     production: RevisionSummary | null;
     promotion: PromotionRequest | null;
   }> {
-    await this.access.require(session.user.id, workspaceId, 'staging:read');
+    await this.access.requirePage(session.user.id, workspaceId, pageId, 'staging:read');
     const page = await this.wiki.getPage(workspaceId, pageId);
     const [revision, draft, production, promotion] = await Promise.all([
       this.revisions.get(workspaceId, pageId, null),
@@ -62,7 +62,7 @@ export class RevisionsController {
     @Param('workspaceId') workspaceId: string,
     @Param('pageId') pageId: string,
   ): Promise<RevisionSummary[]> {
-    await this.access.require(session.user.id, workspaceId, 'staging:read');
+    await this.access.requirePage(session.user.id, workspaceId, pageId, 'staging:read');
     return this.revisions.list(workspaceId, pageId);
   }
 
@@ -75,7 +75,7 @@ export class RevisionsController {
     @Query('from') from?: string,
     @Query('to') to?: string,
   ): Promise<RevisionDiff> {
-    await this.access.require(session.user.id, workspaceId, 'staging:read');
+    await this.access.requirePage(session.user.id, workspaceId, pageId, 'staging:read');
     return this.revisions.diff(workspaceId, pageId, from || null, to || null);
   }
 
@@ -86,7 +86,7 @@ export class RevisionsController {
     @Param('pageId') pageId: string,
     @Param('revisionId') revisionId: string,
   ): Promise<Revision> {
-    await this.access.require(session.user.id, workspaceId, 'staging:read');
+    await this.access.requirePage(session.user.id, workspaceId, pageId, 'staging:read');
     return (await this.revisions.get(workspaceId, pageId, revisionId))!;
   }
 
@@ -97,7 +97,7 @@ export class RevisionsController {
     @Param('pageId') pageId: string,
     @Body() body: unknown,
   ): Promise<Revision> {
-    await this.access.require(session.user.id, workspaceId, 'staging:write');
+    await this.access.requirePage(session.user.id, workspaceId, pageId, 'staging:write');
     const input = parseBody(revisionCreateSchema, body);
     return this.revisions.create({
       workspaceId,

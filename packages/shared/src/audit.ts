@@ -119,6 +119,10 @@ export function describeAudit(event: AuditSummary, locale: Locale = 'pt-BR'): st
     case 'space.created':
       return `criou o space ${label}`;
     case 'space.updated':
+      if (Array.isArray(data['changes']) && data['changes'].includes('access'))
+        return data['restricted']
+          ? `restringiu o acesso ao space ${label}`
+          : `abriu o space ${label} para todo o workspace`;
       return data['from'] && data['from'] !== label
         ? `renomeou o space ${String(data['from'])} para ${label}`
         : `alterou o space ${label}`;
@@ -204,6 +208,10 @@ function describeEn(event: AuditSummary): string {
     case 'space.created':
       return `created the space ${label}`;
     case 'space.updated':
+      if (Array.isArray(data['changes']) && data['changes'].includes('access'))
+        return data['restricted']
+          ? `restricted access to the space ${label}`
+          : `opened the space ${label} to the whole workspace`;
       return data['from'] && data['from'] !== label
         ? `renamed the space ${String(data['from'])} to ${label}`
         : `changed the space ${label}`;

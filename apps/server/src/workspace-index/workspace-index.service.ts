@@ -24,7 +24,11 @@ export class WorkspaceIndexService {
     private readonly wiki: WikiService,
   ) {}
 
-  async build(workspaceId: string): Promise<WorkspaceIndex> {
+  /** `hiddenSpaces`: spaces restritos que a pessoa não vê (ADR 0025); somem do mapa e dos totais. */
+  async build(
+    workspaceId: string,
+    hiddenSpaces: ReadonlySet<string> = new Set(),
+  ): Promise<WorkspaceIndex> {
     const [ws] = await this.db
       .select({ id: workspace.id, name: workspace.name, slug: workspace.slug })
       .from(workspace)
@@ -32,7 +36,7 @@ export class WorkspaceIndexService {
       .limit(1);
     if (!ws) throw new NotFoundException('Workspace não encontrado');
 
-    const [spaces, pages, revisions, drafts, links, published] = await Promise.all([
+    const [allSpaces, allPages, revisions, drafts, links, allPublished] = await Promise.all([
       this.wiki.listSpaces(workspaceId),
       this.wiki.listAllPages(workspaceId),
       // Última revisão de cada página.
@@ -73,7 +77,10 @@ export class WorkspaceIndexService {
         .where(and(eq(productionHead.workspaceId, workspaceId), isNull(page.deletedAt))),
     ]);
 
+    const spaces = allSpaces.filter((s) => !hiddenSpaces.has(s.id));
+    const pages = allPages.filter((p) => !hiddenSpaces.has(p.spaceId));
     const alive = new Set(pages.map((p) => p.id));
+    const published = allPublished.filter((row) => alive.has(row.pageId));
     const latestRevision = new Map(revisions.map((row) => [row.pageId, row]));
     const latestDraft = new Map(drafts.map((row) => [row.pageId, row]));
     const productionOf = new Map(published.map((row) => [row.pageId, row]));

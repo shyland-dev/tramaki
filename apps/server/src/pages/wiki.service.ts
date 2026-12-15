@@ -1,19 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, eq, isNull, schema, sql, type Db } from '@tramaki/db';
+import { and, asc, eq, inArray, isNull, schema, sql, type Db } from '@tramaki/db';
 import {
   slugOr,
   type PageCreate,
   type PageNode,
   type PageUpdate,
   type Space,
+  type SpaceAccessSettings,
   type SpaceCreate,
   type SpaceUpdate,
 } from '@tramaki/shared';
 import { rethrowUniqueViolation } from '../common/validation.js';
 import { DB } from '../db/db.token.js';
 
-const { space, page, pageLink } = schema;
+const { space, page, pageLink, spaceMember, member } = schema;
 
 const spaceColumns = {
   id: space.id,
@@ -21,6 +22,7 @@ const spaceColumns = {
   name: space.name,
   slug: space.slug,
   description: space.description,
+  restricted: space.restricted,
 };
 const pageColumns = {
   id: page.id,
@@ -90,6 +92,46 @@ export class WikiService {
     } catch (error) {
       rethrowUniqueViolation(error, 'Já existe um space com esse slug.');
     }
+  }
+
+  /** Quem acessa o space: aberto ou restrito a algumas pessoas (ADR 0025). */
+  async spaceAccess(workspaceId: string, spaceId: string): Promise<SpaceAccessSettings> {
+    const { restricted } = await this.getSpace(workspaceId, spaceId);
+    const rows = await this.db
+      .select({ userId: spaceMember.userId })
+      .from(spaceMember)
+      .where(and(eq(spaceMember.workspaceId, workspaceId), eq(spaceMember.spaceId, spaceId)));
+    return { restricted, userIds: rows.map((row) => row.userId) };
+  }
+
+  /** Troca o acesso do space. Só aceita membros do workspace. */
+  async setSpaceAccess(
+    workspaceId: string,
+    spaceId: string,
+    input: SpaceAccessSettings,
+  ): Promise<SpaceAccessSettings> {
+    await this.getSpace(workspaceId, spaceId);
+    const userIds = [...new Set(input.userIds)];
+    if (userIds.length) {
+      const members = await this.db
+        .select({ userId: member.userId })
+        .from(member)
+        .where(and(eq(member.workspaceId, workspaceId), inArray(member.userId, userIds)));
+      if (members.length !== userIds.length)
+        throw new BadRequestException('Só dá para dar acesso a membros do workspace.');
+    }
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(space)
+        .set({ restricted: input.restricted })
+        .where(and(eq(space.workspaceId, workspaceId), eq(space.id, spaceId)));
+      await tx.delete(spaceMember).where(eq(spaceMember.spaceId, spaceId));
+      if (userIds.length)
+        await tx
+          .insert(spaceMember)
+          .values(userIds.map((userId) => ({ spaceId, userId, workspaceId })));
+    });
+    return { restricted: input.restricted, userIds };
   }
 
   /** Soft delete do space e das páginas dele. */
