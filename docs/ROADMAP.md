@@ -49,6 +49,7 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 
 - [ ] Sync self-host ↔ cloud (relay pago)
 - [x] Edição offline de Staging (Yjs no IndexedDB do app, ADR 0024)
-- [ ] Permissões por space, SSO (OIDC/SAML) como feature paga
+- [x] Permissões por space (space restrito, ADR 0025)
+- [ ] SSO (OIDC/SAML): livre no self-host, pago na cloud
 - [ ] Busca semântica (pgvector)
 - [ ] Migração da cloud para AWS/Cloudflare
