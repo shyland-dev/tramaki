@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { eq, schema } from '@tramaki/db';
 import type {
   AuditEvent,
+  NotificationList,
   ProductionView,
   PromotionDetail,
   PromotionRequest,
@@ -233,6 +234,84 @@ describe.skipIf(!hasDatabase)('promoção Staging → Produção (integração)'
       status: 403,
     });
     expect((await staging(pageId)).production).toBeNull();
+  });
+
+  describe('notificações (ADR 0028)', () => {
+    const notices = async (person: Person, pageId: string) => {
+      const response = await t.request('GET', '/api/me/notifications', { cookie: person.cookie });
+      const { items } = await json<NotificationList>(response);
+      return items.flatMap((item) =>
+        'pageId' in item.data && item.data.pageId === pageId ? [item.type] : [],
+      );
+    };
+    const ask = async (pageId: string, person: Person) =>
+      json<PromotionRequest>(await post(`/pages/${pageId}/promotions`, person));
+
+    it('pedido avisa quem aprova, menos quem pediu; a decisão avisa quem pediu', async () => {
+      const pageId = await newPage('Aprovar');
+      const request = await ask(pageId, editor);
+      expect(await notices(owner, pageId)).toEqual(['promotion.requested']);
+      expect(await notices(reviewer, pageId)).toEqual(['promotion.requested']);
+      for (const person of [editor, otherEditor, viewer])
+        expect(await notices(person, pageId)).toEqual([]);
+
+      await post(`/promotions/${request.id}/approve`, reviewer);
+      expect(await notices(editor, pageId)).toEqual(['promotion.approved']);
+
+      const rejected = await newPage('Recusar');
+      await post(`/promotions/${(await ask(rejected, editor)).id}/reject`, reviewer);
+      expect(await notices(editor, rejected)).toEqual(['promotion.rejected']);
+    });
+
+    it('quem aprova o próprio pedido não recebe aviso; cancelar não avisa ninguém', async () => {
+      const own = await newPage('Próprio');
+      await post(`/promotions/${(await ask(own, reviewer)).id}/approve`, reviewer);
+      expect(await notices(reviewer, own)).toEqual([]);
+
+      const canceled = await newPage('Cancelar');
+      await post(`/promotions/${(await ask(canceled, editor)).id}/cancel`, reviewer);
+      expect(await notices(editor, canceled)).toEqual([]);
+    });
+
+    it('space restrito: só avisa quem vê o space', async () => {
+      const pageId = await newPage('Restrito');
+      const [row] = await t.db
+        .select({ spaceId: schema.page.spaceId })
+        .from(schema.page)
+        .where(eq(schema.page.id, pageId));
+      const setAccess = (userIds: string[]) =>
+        t.request('PUT', `${base}/spaces/${row!.spaceId}/access`, {
+          cookie: owner.cookie,
+          body: { restricted: true, userIds },
+        });
+      expect((await setAccess([editor.userId])).status).toBe(200);
+      const request = await ask(pageId, editor);
+      expect(await notices(reviewer, pageId)).toEqual([]);
+      expect(await notices(owner, pageId)).toEqual(['promotion.requested']);
+
+      // Quem pediu perdeu o acesso antes da decisão: não recebe o aviso.
+      await setAccess([]);
+      await post(`/promotions/${request.id}/approve`, owner);
+      expect(await notices(editor, pageId)).toEqual([]);
+    });
+
+    it('pedido de agente avisa a pessoa dona dele, no pedido (se aprova) e na decisão', async () => {
+      const service = t.app.get(PromotionsService);
+      const agentOf = (person: Person) => ({
+        type: 'agent' as const,
+        id: person.userId,
+        name: 'Agente',
+      });
+      const byReviewer = await newPage('Agente da revisora');
+      await service.request(workspaceId, byReviewer, agentOf(reviewer), undefined);
+      expect(await notices(reviewer, byReviewer)).toEqual(['promotion.requested']);
+
+      const byEditor = await newPage('Agente do editor');
+      const request = await service.request(workspaceId, byEditor, agentOf(editor), undefined);
+      expect(await notices(editor, byEditor)).toEqual([]);
+      await post(`/promotions/${request.id}/approve`, reviewer);
+      expect(await notices(editor, byEditor)).toEqual(['promotion.approved']);
+    });
   });
 
   it('pedidos de outro workspace não aparecem nem podem ser decididos', async () => {

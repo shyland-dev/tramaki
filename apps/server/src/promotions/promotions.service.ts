@@ -22,6 +22,10 @@ import {
 } from '@tramaki/shared';
 import { recordAudit, type Actor, type DbOrTx } from '../audit/audit.js';
 import { DB } from '../db/db.token.js';
+import {
+  notifyPromotionDecided,
+  notifyPromotionRequested,
+} from '../notifications/notifications.js';
 import { WikiService } from '../pages/wiki.service.js';
 import { RevisionsService } from '../revisions/revisions.service.js';
 import { SessionsService } from '../sessions/sessions.service.js';
@@ -249,6 +253,7 @@ export class PromotionsService {
           removed: lines.filter((line) => line.type === 'removed').length,
         },
       });
+      await notifyPromotionRequested(tx, { workspaceId, promotionId: newId, pageId, actor });
       return newId;
     });
     const [created] = await this.toRequests(await this.rows(eq(promotionRequest.id, id)));
@@ -399,6 +404,13 @@ export class PromotionsService {
           ...(status === 'approved' ? lines : {}),
         },
       });
+      if (status !== 'cancelled')
+        await notifyPromotionDecided(tx, status, {
+          workspaceId,
+          promotionId,
+          pageId: row.pageId,
+          actor,
+        });
     });
   }
 

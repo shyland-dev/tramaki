@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
-import { and, eq, gt, schema, sql } from '@tramaki/db';
-import type { NotificationDataByType, NotificationType } from '@tramaki/shared';
-import type { DbOrTx } from '../audit/audit.js';
+import { and, eq, gt, isNull, schema, sql } from '@tramaki/db';
+import { can, type NotificationDataByType, type NotificationType } from '@tramaki/shared';
+import type { Actor, DbOrTx } from '../audit/audit.js';
 import { CHANGE_DELAY_MS } from '../events/workspace-events.js';
 
 /**
@@ -129,4 +129,115 @@ export async function notifyPendingInvitations(
     ),
   );
   for (const row of rows) await notifyInvitation(db, user.id, row);
+}
+
+/** Membros do workspace que veem o space (ADR 0025): todos, se aberto; senão a lista, admins e dono. */
+export async function spaceAudience(
+  db: DbOrTx,
+  spaceId: string,
+): Promise<{ userId: string; role: string }[]> {
+  const { space, member, spaceMember } = schema;
+  const rows = await db
+    .select({
+      userId: member.userId,
+      role: member.role,
+      restricted: space.restricted,
+      listed: spaceMember.userId,
+    })
+    .from(space)
+    .innerJoin(member, eq(member.workspaceId, space.workspaceId))
+    .leftJoin(
+      spaceMember,
+      and(eq(spaceMember.spaceId, space.id), eq(spaceMember.userId, member.userId)),
+    )
+    .where(eq(space.id, spaceId));
+  return rows
+    .filter((row) => !row.restricted || row.listed !== null || can(row.role, 'workspace:manage'))
+    .map(({ userId, role }) => ({ userId, role }));
+}
+
+/** Página com os nomes que a notificação mostra. */
+async function pageContext(db: DbOrTx, workspaceId: string, pageId: string) {
+  const { page, workspace } = schema;
+  const [row] = await db
+    .select({
+      spaceId: page.spaceId,
+      pageTitle: page.title,
+      workspaceName: workspace.name,
+      workspaceSlug: workspace.slug,
+    })
+    .from(page)
+    .innerJoin(workspace, eq(workspace.id, page.workspaceId))
+    .where(and(eq(page.workspaceId, workspaceId), eq(page.id, pageId), isNull(page.deletedAt)))
+    .limit(1);
+  return row;
+}
+
+interface PromotionNotice {
+  workspaceId: string;
+  promotionId: string;
+  pageId: string;
+  actor: Actor;
+}
+
+async function notifyPromotion(
+  db: DbOrTx,
+  type: 'promotion.requested' | 'promotion.approved' | 'promotion.rejected',
+  { workspaceId, promotionId, pageId, actor }: PromotionNotice,
+  receives: (person: { userId: string; role: string }) => boolean,
+): Promise<void> {
+  const context = await pageContext(db, workspaceId, pageId);
+  if (!context) return;
+  const { spaceId, ...names } = context;
+  for (const person of await spaceAudience(db, spaceId)) {
+    if (!receives(person)) continue;
+    await notify(db, {
+      userId: person.userId,
+      workspaceId,
+      type,
+      refId: promotionId,
+      data: { ...names, actorName: actor.name, promotionId, pageId },
+    });
+  }
+}
+
+/**
+ * Pedido de publicação aberto: avisa quem pode aprovar e vê o space, menos quem pediu. Se foi um
+ * agente de IA, a pessoa dona dele também é avisada, porque ainda precisa revisar (regra 3).
+ */
+export function notifyPromotionRequested(db: DbOrTx, notice: PromotionNotice): Promise<void> {
+  const requester = notice.actor.type === 'user' ? notice.actor.id : null;
+  return notifyPromotion(
+    db,
+    'promotion.requested',
+    notice,
+    ({ userId, role }) => can(role, 'promotion:approve') && userId !== requester,
+  );
+}
+
+/**
+ * Pedido aprovado ou recusado: avisa quem pediu, se ainda vê o space e não foi a própria pessoa que
+ * decidiu. O autor vem da auditoria, que guarda também a pessoa dona do agente de IA.
+ */
+export async function notifyPromotionDecided(
+  db: DbOrTx,
+  status: 'approved' | 'rejected',
+  notice: PromotionNotice,
+): Promise<void> {
+  const { auditEvent } = schema;
+  const [request] = await db
+    .select({ userId: auditEvent.actorId })
+    .from(auditEvent)
+    .where(
+      and(
+        eq(auditEvent.workspaceId, notice.workspaceId),
+        eq(auditEvent.pageId, notice.pageId),
+        eq(auditEvent.action, 'promotion.requested'),
+        sql`${auditEvent.data}->>'promotionId' = ${notice.promotionId}`,
+      ),
+    )
+    .limit(1);
+  const requester = request?.userId;
+  if (!requester || requester === notice.actor.id) return;
+  await notifyPromotion(db, `promotion.${status}`, notice, ({ userId }) => userId === requester);
 }
