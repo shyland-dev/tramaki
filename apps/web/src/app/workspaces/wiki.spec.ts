@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { genericError } from '../auth/auth-errors';
-import { OFFLINE_ERROR, WikiService } from './wiki.service';
+import { WikiService, offlineError } from './wiki.service';
 
 describe('WikiService', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -43,7 +43,7 @@ describe('WikiService', () => {
       'fetch',
       vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))),
     );
-    expect((await service.listSpaces('w1')).error).toBe(OFFLINE_ERROR);
+    expect((await service.listSpaces('w1')).error).toBe(offlineError());
   });
 
   it('exclusão (204) devolve sucesso sem corpo', async () => {

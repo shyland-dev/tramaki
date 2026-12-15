@@ -21,6 +21,16 @@ export const ptBr = {
     genericError: 'Não foi possível concluir agora. Tente de novo em instantes.',
     tooManyAttempts: 'Muitas tentativas. Aguarde um pouco e tente de novo.',
   },
+  apiErrors: {
+    offline: 'Sem conexão com o servidor. Confira a internet e tente de novo.',
+    status: {
+      401: 'Sua sessão terminou. Recarregue a página e entre de novo.',
+      403: 'Você não tem permissão para isso neste workspace. Peça acesso a um admin.',
+      404: 'Não encontramos o que você procura. Pode ter sido excluído ou movido.',
+      413: 'O conteúdo ficou grande demais para salvar de uma vez. Divida em mais de uma página.',
+      429: 'Muitas tentativas seguidas. Espere um pouco e tente de novo.',
+    } as Record<number, string>,
+  },
   shell: {
     skipToContent: 'Pular para o conteúdo',
     home: 'Tramaki, início',
@@ -196,6 +206,9 @@ export const ptBr = {
     openFailed: 'Não foi possível abrir',
     notFound: 'Workspace não encontrado ou você não é membro.',
     rolePrefix: 'Seu papel:',
+    offlineHeading: 'Você está sem conexão',
+    offlineText: 'Mostrando o Publicado salvo neste aparelho. O resto volta com a internet.',
+    openPublished: 'Abrir o Publicado',
     sections: 'Seções do workspace',
     tabs: {
       pages: 'Páginas',
