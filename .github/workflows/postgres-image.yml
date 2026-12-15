@@ -63,11 +63,12 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:${{ matrix.major }}
             ${{ env.IMAGE }}:${{ matrix.major }}-pgvector${{ steps.version.outputs.pgvector }}
+          # Sem o label com.tramaki.project: o prune do infra/deploy.sh apagaria a imagem do Postgres
+          # compartilhado se o container estivesse parado durante um deploy (#220).
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.description=Postgres ${{ matrix.major }} (Alpine) com pgvector ${{ steps.version.outputs.pgvector }}
-            com.tramaki.project=tramaki
           cache-from: type=gha,scope=postgres-${{ matrix.major }}
           cache-to: type=gha,mode=max,scope=postgres-${{ matrix.major }}
 
