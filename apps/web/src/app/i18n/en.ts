@@ -202,6 +202,9 @@ export const en: Messages = {
     openFailed: 'Could not open',
     notFound: 'Workspace not found, or you are not a member.',
     rolePrefix: 'Your role:',
+    offlineHeading: "You're offline",
+    offlineText: 'Showing the Published pages saved on this device. The rest comes back online.',
+    openPublished: 'Open Published',
     sections: 'Workspace sections',
     tabs: {
       pages: 'Pages',

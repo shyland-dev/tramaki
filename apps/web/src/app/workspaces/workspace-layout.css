@@ -21,6 +21,12 @@
   box-shadow: var(--shy-shadow-2);
 }
 
+/* Aviso de modo offline (ADR 0021), entre o banner e as abas. */
+.offline {
+  display: block;
+  margin-block-start: var(--shy-space-4);
+}
+
 .monogram {
   display: grid;
   flex-shrink: 0;
@@ -210,6 +216,11 @@
 
 /* Celular em pé: o selo do papel vai para baixo do nome, sem espremer o título. */
 @media (max-aspect-ratio: 3/5) {
+  /* No celular a aba Publicado já aparece logo abaixo: o atalho do aviso offline sairia repetido. */
+  .offline-action {
+    display: none;
+  }
+
   /* Monograma, nome e papel na mesma linha (#203): o papel fica à direita, como no desktop. */
   .banner {
     display: grid;

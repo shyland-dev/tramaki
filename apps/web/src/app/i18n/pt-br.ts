@@ -206,6 +206,9 @@ export const ptBr = {
     openFailed: 'Não foi possível abrir',
     notFound: 'Workspace não encontrado ou você não é membro.',
     rolePrefix: 'Seu papel:',
+    offlineHeading: 'Você está sem conexão',
+    offlineText: 'Mostrando o Publicado salvo neste aparelho. O resto volta com a internet.',
+    openPublished: 'Abrir o Publicado',
     sections: 'Seções do workspace',
     tabs: {
       pages: 'Páginas',

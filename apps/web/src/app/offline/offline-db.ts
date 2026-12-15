@@ -64,6 +64,5 @@ export function memoryBackend(): OfflineBackend {
 
 export const OFFLINE_BACKEND = new InjectionToken<OfflineBackend>('OFFLINE_BACKEND', {
   providedIn: 'root',
-  factory: () =>
-    typeof indexedDB === 'undefined' ? memoryBackend() : indexedDbBackend(indexedDB),
+  factory: () => (typeof indexedDB === 'undefined' ? memoryBackend() : indexedDbBackend(indexedDB)),
 });

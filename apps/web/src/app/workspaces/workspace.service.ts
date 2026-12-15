@@ -40,6 +40,17 @@ function unreachable(error: { status?: number } | null | undefined): boolean {
   return !error?.status || error.status >= 500;
 }
 
+/** O client do Better Auth lança exceção sem rede: vira um erro sem status (sem resposta). */
+async function reach<T extends { error: unknown }>(
+  request: Promise<T>,
+): Promise<T | { data: null; error: { status?: number; code?: string } }> {
+  try {
+    return await request;
+  } catch {
+    return { data: null, error: {} };
+  }
+}
+
 function fail<T>(error: { code?: string } | null | undefined): Result<T> {
   return {
     error: (error?.code && currentMessages().workspaceErrors[error.code]) || genericError(),
@@ -53,31 +64,39 @@ export class WorkspaceService {
   private readonly offline = inject(OfflineStore);
 
   async list(): Promise<Result<WorkspaceSummary[]>> {
-    const { data, error } = await this.org.list();
+    const { data, error } = await reach(this.org.list());
     if (!error) {
       const list = data ?? [];
       void this.offline.save(offlineKeys.workspaces, list);
       return { data: list };
     }
-    return (unreachable(error) && (await this.saved<WorkspaceSummary[]>(offlineKeys.workspaces))) || fail(error);
+    return (
+      (unreachable(error) && (await this.saved<WorkspaceSummary[]>(offlineKeys.workspaces))) ||
+      fail(error)
+    );
   }
 
   async create(name: string, slug: string): Promise<Result<WorkspaceSummary>> {
-    const { data, error } = await this.org.create({ name, slug });
+    const { data, error } = await reach(this.org.create({ name, slug }));
     return error || !data ? fail(error) : { data };
   }
 
   /** Workspace com membros e convites; só membros conseguem ler. */
   async bySlug(slug: string): Promise<Result<WorkspaceDetail>> {
-    const { data, error } = await this.org.getFullOrganization({
-      query: { organizationSlug: slug },
-    });
+    const { data, error } = await reach(
+      this.org.getFullOrganization({
+        query: { organizationSlug: slug },
+      }),
+    );
     if (!error && data) {
       const detail = data as unknown as WorkspaceDetail;
       void this.offline.save(offlineKeys.workspace(slug), detail);
       return { data: detail };
     }
-    return (unreachable(error) && (await this.saved<WorkspaceDetail>(offlineKeys.workspace(slug)))) || fail(error);
+    return (
+      (unreachable(error) && (await this.saved<WorkspaceDetail>(offlineKeys.workspace(slug)))) ||
+      fail(error)
+    );
   }
 
   /** Papel e permissões de domínio do usuário (GET /api/workspaces/:id/me). */
@@ -93,7 +112,11 @@ export class WorkspaceService {
     } catch {
       // Sem rede: segue para o salvo.
     }
-    return (await this.saved<WorkspaceAccess>(offlineKeys.access(workspaceId))) || { error: genericError() };
+    return (
+      (await this.saved<WorkspaceAccess>(offlineKeys.access(workspaceId))) || {
+        error: genericError(),
+      }
+    );
   }
 
   /** O que está salvo no aparelho, só quando o app está no modo offline (sessão salva válida). */
@@ -109,16 +132,18 @@ export class WorkspaceService {
     role: AssignableRole,
   ): Promise<Result<WorkspaceInvitation>> {
     // Os tipos do client conhecem só os papéis padrão do Better Auth; os do Tramaki vêm do server.
-    const { data, error } = await this.org.inviteMember({
-      organizationId: workspaceId,
-      email,
-      role: role as never,
-    });
+    const { data, error } = await reach(
+      this.org.inviteMember({
+        organizationId: workspaceId,
+        email,
+        role: role as never,
+      }),
+    );
     return error || !data ? fail(error) : { data: data as WorkspaceInvitation };
   }
 
   async cancelInvitation(invitationId: string): Promise<Result<true>> {
-    const { error } = await this.org.cancelInvitation({ invitationId });
+    const { error } = await reach(this.org.cancelInvitation({ invitationId }));
     return error ? fail(error) : { data: true };
   }
 
@@ -127,19 +152,23 @@ export class WorkspaceService {
     memberId: string,
     role: AssignableRole,
   ): Promise<Result<true>> {
-    const { error } = await this.org.updateMemberRole({
-      organizationId: workspaceId,
-      memberId,
-      role,
-    });
+    const { error } = await reach(
+      this.org.updateMemberRole({
+        organizationId: workspaceId,
+        memberId,
+        role,
+      }),
+    );
     return error ? fail(error) : { data: true };
   }
 
   async removeMember(workspaceId: string, memberId: string): Promise<Result<true>> {
-    const { error } = await this.org.removeMember({
-      organizationId: workspaceId,
-      memberIdOrEmail: memberId,
-    });
+    const { error } = await reach(
+      this.org.removeMember({
+        organizationId: workspaceId,
+        memberIdOrEmail: memberId,
+      }),
+    );
     return error ? fail(error) : { data: true };
   }
 
@@ -154,12 +183,12 @@ export class WorkspaceService {
   }
 
   async accept(id: string): Promise<Result<true>> {
-    const { error } = await this.org.acceptInvitation({ invitationId: id });
+    const { error } = await reach(this.org.acceptInvitation({ invitationId: id }));
     return error ? fail(error) : { data: true };
   }
 
   async reject(id: string): Promise<Result<true>> {
-    const { error } = await this.org.rejectInvitation({ invitationId: id });
+    const { error } = await reach(this.org.rejectInvitation({ invitationId: id }));
     return error ? fail(error) : { data: true };
   }
 }

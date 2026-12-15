@@ -20,4 +20,4 @@ O ROADMAP (Fase 2) pede a Produção offline na PWA. Hoje o app shell abre do ca
 
 - Leitura do Publicado funciona em avião, metrô ou servidor fora do ar. Rascunho, busca, mapa e aprovações continuam online.
 - O conteúdo do workspace fica no aparelho por até 30 dias: quem tem acesso ao aparelho desbloqueado e ao navegador pode lê-lo. Sair da conta é o jeito de apagar na hora.
-- Os testes unitários rodam sem IndexedDB: o wrapper vira no-op e o app se comporta como antes.
+- Sem IndexedDB (testes unitários no jsdom), o wrapper guarda em memória, só durante a aba aberta.

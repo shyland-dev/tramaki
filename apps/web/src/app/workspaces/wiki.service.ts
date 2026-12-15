@@ -174,7 +174,10 @@ export class WikiService {
 
   /** Páginas publicadas na Produção (para marcar na árvore). */
   publishedPages(workspaceId: string): Promise<Result<PublishedPage[]>> {
-    return this.withOffline(offlineKeys.published(workspaceId), call(`${base(workspaceId)}/production`));
+    return this.withOffline(
+      offlineKeys.published(workspaceId),
+      call(`${base(workspaceId)}/production`),
+    );
   }
 
   /** Índice global do workspace (tela Mapa). */
@@ -254,7 +257,7 @@ export class WikiService {
    */
   private async withOffline<T>(key: string, request: Promise<Result<T>>): Promise<Result<T>> {
     const result = await request;
-    if (result.data !== undefined && !result.error) {
+    if (result.error === undefined) {
       void this.offline.save(key, result.data);
       return result;
     }
