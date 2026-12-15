@@ -138,7 +138,7 @@ Ver o ADR 0009.
 ## 5. MCP
 
 - Endpoint `POST /mcp` (Streamable HTTP), stateless, alvo spec 2026-07-28 (clientes 2025 pelo fallback stateless do SDK). Token OAuth validado pelo `requireMcpAuth`; origem de browser diferente da `PUBLIC_URL` recebe 403. Ver ADR 0013.
-- **Tools:** `list_workspaces`, `get_workspace_map`, `read_page` (stage: staging|production), `list_revisions`, `create_page`, `update_page` (exige o `version` lido) e `request_publication`. `search_pages` usa a busca full-text (seção 6).
+- **Tools:** `list_workspaces`, `get_workspace_map`, `read_page` (stage: staging|production), `list_revisions`, `create_page`, `update_page` (exige o `version` lido) e `request_publication`. `search_pages` usa a busca full-text ou, com `mode: "semantic"`, a semântica (seção 6).
 - O agente lê e escreve Markdown (`fromMarkdown`/`toMarkdown`); `[[Título]]` liga páginas.
 - Escopos OAuth: `wiki:read`, `wiki:draft`, `promotion:request`. Não existe escopo nem tool para aprovar promoção ou editar a Produção.
 - Com sessão ao vivo aberta, o agente só lê. Toda escrita vira revisão `origin=mcp` com auditoria do ator `agent`.
@@ -150,7 +150,10 @@ Ver o ADR 0009.
 - MVP: Postgres full-text em tempo de consulta, por workspace, sobre o conteúdo atual de cada camada (Staging: rascunho mais novo ou revisão atual; Produção: `production_head`). Dicionário `portuguese`, acentos removidos com `translate` (sem extensão), termos por prefixo, título pesando mais que o conteúdo (ADR 0014).
 - Exposta em `GET /api/workspaces/:id/search`, na aba Busca do workspace e na tool MCP `search_pages`.
 - Se o volume pedir, vira uma tabela de índice com GIN atualizada no fechamento da sessão e na promoção, sem mudar a API.
-- Futuro: busca semântica (pgvector) para os agentes, como fase separada.
+- **Busca semântica** (ADR 0027): modelo local `paraphrase-multilingual-MiniLM-L12-v2` (ONNX, no próprio server) e pgvector.
+  - Trechos de cada página por camada em `page_chunk`, reindexados quando a auditoria avisa que a página mudou, mais uma varredura na subida.
+  - `?mode=semantic` na API, o alternador "Palavras | Significado" na aba Busca e `mode` na tool `search_pages`.
+  - `SEMANTIC_SEARCH=false` desliga. A imagem do server é Debian slim por causa do runtime nativo.
 
 ## 7. PWA e offline
 

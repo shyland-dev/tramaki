@@ -9,6 +9,8 @@ import { createGitHubApp } from './integrations/github-app.js';
 import { createBitbucket } from './integrations/bitbucket.js';
 import { createJira } from './integrations/jira.js';
 import { createMailer } from './mail/mailer.js';
+import { createEmbedder } from './search/embedder.js';
+import { SemanticIndex } from './search/semantic-index.service.js';
 
 const env = loadEnv();
 const db = createDb(env.DATABASE_URL);
@@ -16,12 +18,13 @@ await runMigrations(db);
 
 const mailer = createMailer(env);
 const auth = createAuth(env, db, mailer);
+const embedder = createEmbedder(env);
 
 // O body parser fica com o AuthModule, que o religa para as rotas fora do Better Auth.
 const app = await NestFactory.create(
   AppModule.forRoot({
     auth,
-    authConfig: authConfig(env, Boolean(mailer)),
+    authConfig: authConfig(env, Boolean(mailer), Boolean(embedder)),
     db,
     collabSecret: env.COLLAB_SECRET,
     mcpRateLimit: env.MCP_RATE_LIMIT,
@@ -30,6 +33,7 @@ const app = await NestFactory.create(
     jira: createJira(env),
     bitbucket: createBitbucket(env),
     integrationSecret: env.BETTER_AUTH_SECRET,
+    embedder,
   }),
   {
     bodyParser: false,
@@ -40,3 +44,5 @@ app.setGlobalPrefix('api', { exclude: ['mcp'] });
 mountOAuthDiscovery(app, auth);
 app.enableShutdownHooks();
 await app.listen(env.SERVER_PORT);
+// Índice da busca semântica em segundo plano: pega o que mudou enquanto o server estava parado.
+void app.get(SemanticIndex).sweep();

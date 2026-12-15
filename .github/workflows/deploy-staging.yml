@@ -65,8 +65,8 @@ jobs:
       matrix:
         include:
           - image: server
-            dockerfile: docker/node.Dockerfile
-            build-args: APP=server
+            dockerfile: docker/server.Dockerfile
+            build-args: ''
           - image: collab
             dockerfile: docker/node.Dockerfile
             build-args: APP=collab

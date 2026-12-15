@@ -27,6 +27,14 @@ describe('loadEnv', () => {
     }
   });
 
+  it('busca semântica ligada por padrão, com a pasta do modelo configurável', () => {
+    expect(loadEnv(base)).toMatchObject({
+      SEMANTIC_SEARCH: true,
+      SEMANTIC_MODEL_DIR: 'models/paraphrase-multilingual-minilm',
+    });
+    expect(loadEnv({ ...base, SEMANTIC_SEARCH: 'false' }).SEMANTIC_SEARCH).toBe(false);
+  });
+
   it('lê TRUSTED_PROXIES como lista', () => {
     expect(loadEnv(base).TRUSTED_PROXIES).toEqual([]);
     expect(

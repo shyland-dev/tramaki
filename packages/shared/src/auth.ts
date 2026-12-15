@@ -9,4 +9,6 @@ export interface AuthConfig {
   emailEnabled: boolean;
   /** true quando o login por SSO (OIDC/SAML por workspace, ADR 0026) está ligado. */
   ssoEnabled: boolean;
+  /** Busca semântica ligada e com o modelo instalado (ADR 0027). */
+  semanticSearch: boolean;
 }

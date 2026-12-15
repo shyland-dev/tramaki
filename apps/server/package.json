@@ -11,7 +11,8 @@
     "build": "nest build",
     "dev": "nest start --watch",
     "start": "node dist/main.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "model:download": "node scripts/download-model.mjs"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.30",
@@ -19,6 +20,7 @@
     "@better-auth/mcp": "1.7.30",
     "@better-auth/oauth-provider": "1.7.30",
     "@better-auth/sso": "1.7.30",
+    "@huggingface/tokenizers": "0.2.0",
     "@modelcontextprotocol/server": "2.5.0",
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
@@ -28,6 +30,7 @@
     "@tramaki/shared": "workspace:*",
     "better-auth": "^1.7.30",
     "nodemailer": "^10.6.6",
+    "onnxruntime-node": "1.30.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "zod": "^4.6.7"

@@ -1,4 +1,4 @@
-# Imagem dos apps Node (server e collab). Escolha o app com --build-arg APP=server|collab.
+# Imagem do collab (Alpine). O server tem a própria (server.Dockerfile, Debian slim; ADR 0027).
 # Multi-arch: docker buildx build --platform linux/amd64,linux/arm64 ...
 ARG NODE_IMAGE=node:26-alpine
 

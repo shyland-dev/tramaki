@@ -184,22 +184,28 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
       {
         title: 'Buscar páginas',
         description:
-          'Busca por título e conteúdo no workspace (sem diferenciar acentos; "instal" acha "instalação"). ' +
-          'Devolve até 20 páginas com o id e o trecho onde a busca aparece.',
+          'Busca no workspace. mode "text" (padrão): por palavras no título e no conteúdo, sem ' +
+          'diferenciar acentos ("instal" acha "instalação"), até 20 páginas. mode "semantic": por ' +
+          'significado, com perguntas em linguagem natural ("como peço férias?"), até 10 páginas da ' +
+          'mais parecida para a menos. Devolve o id e um trecho de cada página.',
         inputSchema: z.object({
           workspace: workspaceArg,
           query: z.string().min(2).max(200),
           stage: z.enum(['staging', 'production']).default('staging'),
+          mode: z.enum(['text', 'semantic']).default('text'),
         }),
         annotations: { readOnlyHint: true },
       },
-      ({ workspace: slug, query, stage }) =>
+      ({ workspace: slug, query, stage, mode }) =>
         run(async () => {
           const ws = await workspace(
             slug,
             stage === 'production' ? 'production:read' : 'staging:read',
           );
-          const hits = await s.search.search(ws.id, query, stage, ws.hiddenSpaces);
+          const hits =
+            mode === 'semantic'
+              ? await s.search.semantic(ws.id, query, stage, ws.hiddenSpaces)
+              : await s.search.search(ws.id, query, stage, ws.hiddenSpaces);
           if (!hits.length) return 'Nada encontrado.';
           return hits
             .map(

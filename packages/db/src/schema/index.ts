@@ -6,6 +6,7 @@ export * from './link.ts';
 export * from './oauth.ts';
 export * from './promotion.ts';
 export * from './revision.ts';
+export * from './search.ts';
 export * from './session.ts';
 export * from './sso.ts';
 export * from './wiki.ts';

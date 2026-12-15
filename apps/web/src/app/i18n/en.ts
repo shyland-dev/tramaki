@@ -501,6 +501,18 @@ export const en: Messages = {
     tryPublished: 'Try other words or search what is published.',
     hint: 'Type at least 2 letters. Search ignores accents and matches the start of words.',
     failed: 'Could not search right now. Try again.',
+    mode: 'Search type',
+    byWords: 'Search by words',
+    byWordsHint: 'Finds the pages that contain the words you typed',
+    words: 'Words',
+    byMeaning: 'Search by meaning',
+    byMeaningHint: 'Finds pages with the same meaning, even when written with other words',
+    meaning: 'Meaning',
+    meaningPlaceholder: 'Ask or describe what you are looking for',
+    meaningFound: (count: number, published: boolean) =>
+      `${count} most similar ${count === 1 ? 'page' : 'pages'} ${published ? 'in what is published' : 'in drafts'}, most similar first`,
+    meaningHint:
+      'Write a question or idea, in English or Portuguese: "how do I request time off?". Search finds the pages with the same meaning.',
   },
   map: {
     intro:

@@ -24,7 +24,7 @@ jobs:
     # Postgres para os testes de integração (server, regras de domínio).
     services:
       postgres:
-        image: postgres:19-alpine
+        image: ghcr.io/shyland-dev/tramaki-postgres:19
         env:
           POSTGRES_USER: tramaki
           POSTGRES_PASSWORD: tramaki
@@ -52,6 +52,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm format:check
+      # Modelo da busca semântica para os testes de integração (ADR 0027). A chave é o script, que fixa
+      # a revisão e o sha256; o script confere os arquivos do cache e só baixa o que faltar.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/server/models
+          key: semantic-model-${{ hashFiles('apps/server/scripts/download-model.mjs') }}
+      - run: pnpm --filter @tramaki/server model:download
       - run: pnpm test
       - run: pnpm build
 
@@ -66,7 +73,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:19-alpine
+        image: ghcr.io/shyland-dev/tramaki-postgres:19
         env:
           POSTGRES_USER: tramaki
           POSTGRES_PASSWORD: tramaki
@@ -126,8 +133,8 @@ jobs:
       matrix:
         include:
           - image: server
-            dockerfile: docker/node.Dockerfile
-            build-args: APP=server
+            dockerfile: docker/server.Dockerfile
+            build-args: ''
           - image: collab
             dockerfile: docker/node.Dockerfile
             build-args: APP=collab

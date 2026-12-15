@@ -60,11 +60,11 @@ Qualquer cliente MCP com Streamable HTTP e OAuth (CIMD) funciona: ele descobre o
 
 Na tela de consentimento a pessoa vê o que o app pediu:
 
-| Scope               | O que libera                                                                                                     |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `wiki:read`         | `list_workspaces`, `get_workspace_map`, `read_page` (Staging ou Produção), `list_revisions` e `search_pages`     |
-| `wiki:draft`        | `create_page` e `update_page` (exige o `version` lido; recusa se o Staging mudou ou se há sessão ao vivo aberta) |
-| `promotion:request` | `request_publication` (abre o pedido; uma pessoa revisa)                                                         |
+| Scope               | O que libera                                                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `wiki:read`         | `list_workspaces`, `get_workspace_map`, `read_page` (Staging ou Produção), `list_revisions` e `search_pages` (palavras ou significado) |
+| `wiki:draft`        | `create_page` e `update_page` (exige o `version` lido; recusa se o Staging mudou ou se há sessão ao vivo aberta)                       |
+| `promotion:request` | `request_publication` (abre o pedido; uma pessoa revisa)                                                                               |
 
 O agente lê e escreve Markdown; `[[Título]]` vira link para a página com esse título.
 

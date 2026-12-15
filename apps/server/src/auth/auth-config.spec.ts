@@ -17,7 +17,13 @@ describe('authConfig', () => {
       GOOGLE_CLIENT_ID: 'só-id',
     });
     const config = authConfig(env, true);
-    expect(config).toEqual({ socialProviders: ['github'], emailEnabled: true, ssoEnabled: true });
+    expect(config).toEqual({
+      socialProviders: ['github'],
+      emailEnabled: true,
+      ssoEnabled: true,
+      semanticSearch: false,
+    });
+    expect(authConfig(env, false, true).semanticSearch).toBe(true);
     expect(JSON.stringify(config)).not.toContain('gh-secret');
   });
 });
