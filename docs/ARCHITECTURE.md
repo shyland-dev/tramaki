@@ -126,6 +126,7 @@ Ver o ADR 0009.
 3. **Leitura da Produção:** é servida pela API com cache (ETag) e pode ficar offline na PWA (IndexedDB). A sincronização da wiki continua por pull e cache, sem WebSocket.
 4. **Agente:** o agente autentica via OAuth (MCP), lê páginas, cria ou atualiza rascunhos em Staging (gera Revision com `origin=mcp`) e pode abrir uma PromotionRequest.
 5. **Telas ao vivo (ADR 0018):** com um workspace aberto, o web escuta `GET /api/workspaces/:id/events` (Server-Sent Events, só membros). Cada evento de auditoria vira um aviso `change` com a categoria (`pages`, `members`, `promotions`, `revisions`, `workspace`), sem conteúdo; a tela recarrega pela API o que mostra. Os avisos ficam na memória do processo do server.
+6. **Notificações (ADR 0028):** nas telas logadas, o web escuta `GET /api/me/events` (Server-Sent Events, por pessoa), que só avisa que há novidade; a lista vem de `GET /api/me/notifications` e fica na tabela `notification`.
 
 ## 4. Auth
 

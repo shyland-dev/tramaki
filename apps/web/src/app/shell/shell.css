@@ -80,6 +80,18 @@
   display: none;
 }
 
+/* Contagem de não lidas no canto do sininho. */
+.bell {
+  position: relative;
+}
+
+.bell .count {
+  position: absolute;
+  inset-block-start: calc(var(--shy-responsive-unit) * -1);
+  inset-inline-end: calc(var(--shy-responsive-unit) * -1);
+  pointer-events: none;
+}
+
 /* Tablet em pé: só o avatar (o nome fica no title), para o cabeçalho caber numa linha. */
 @media (max-aspect-ratio: 4/5) {
   .user-name {
