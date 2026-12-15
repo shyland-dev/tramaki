@@ -5,6 +5,7 @@ import Collaboration from '@tiptap/extension-collaboration';
 import CollaborationCaret from '@tiptap/extension-collaboration-caret';
 import { sessionDocumentName, type CollabSession, type SessionMessage } from '@tramaki/shared';
 import * as Y from 'yjs';
+import { continuesFrom, offlineChanges, type SavedDraft } from '../offline/offline-drafts';
 
 /** Pessoa conectada à sessão (presença). */
 export interface Peer {
@@ -31,6 +32,12 @@ function collabUrl(): string {
 
 export type LiveStatus = 'connecting' | 'live' | 'offline';
 
+/** O que fica no aparelho a cada edição (ADR 0024). */
+export type DraftState = Pick<SavedDraft, 'update' | 'base' | 'dirty'>;
+
+/** Intervalo mínimo entre duas gravações do documento no aparelho. */
+const PERSIST_MS = 1000;
+
 /**
  * Conexão com uma sessão colaborativa: documento Yjs, provider do Hocuspocus e presença.
  * As edições de todos se juntam sozinhas (Yjs); não existe conflito nem "descartar" aqui.
@@ -43,6 +50,13 @@ export class LiveSession {
 
   private readonly doc = new Y.Doc();
   private readonly provider: HocuspocusProvider;
+  /** Até onde o collab confirmou (vetor de estado Yjs). */
+  private base: Uint8Array = Y.encodeStateVector(new Y.Doc());
+  private dirty = false;
+  private persistTimer: ReturnType<typeof setTimeout> | null = null;
+  private recovered = false;
+  /** Cópia offline em conflito ainda não salva: não sobrescreve a versão guardada no aparelho. */
+  private holding = false;
 
   constructor(
     readonly session: CollabSession,
@@ -54,7 +68,14 @@ export class LiveSession {
       onClosed: (message: SessionMessage) => void;
       /** O collab recusou a conexão (sessão fechada ou sem permissão). */
       onRejected: (reason: string) => void;
+      /** Quem edita: o documento a guardar no aparelho, para editar offline (ADR 0024). */
+      persist?: (state: DraftState) => void;
+      /** Edições offline que não dá para juntar (a sessão recomeçou de uma revisão nova). */
+      /** Devolve `true` quando a cópia ficou salva (até lá, o aparelho guarda a versão offline). */
+      onConflict?: (draft: DraftState) => Promise<boolean>;
     },
+    /** Rascunho guardado no aparelho, com edições que o servidor ainda não recebeu. */
+    private readonly saved?: DraftState,
   ) {
     this.provider = new HocuspocusProvider({
       url: collabUrl(),
@@ -62,13 +83,20 @@ export class LiveSession {
       document: this.doc,
       // A identidade vem do cookie; o token só precisa existir para o servidor pedir autenticação.
       token: 'cookie',
-      onSynced: () => this.status.set('live'),
+      onSynced: () => {
+        this.status.set('live');
+        this.recover();
+        this.confirm();
+      },
       onStatus: ({ status }) => {
         if (status !== 'connected')
           this.status.set(status === 'connecting' ? 'connecting' : 'offline');
         else if (this.provider?.isSynced) this.status.set('live');
       },
-      onUnsyncedChanges: ({ number }) => this.pending.set(number),
+      onUnsyncedChanges: ({ number }) => {
+        this.pending.set(number);
+        this.confirm();
+      },
       onAwarenessChange: ({ states }) => this.updatePeers(states),
       onAuthenticationFailed: ({ reason }) => this.handlers.onRejected(reason),
       onStateless: ({ payload }) => {
@@ -79,6 +107,59 @@ export class LiveSession {
           // Mensagem que não é nossa: ignora.
         }
       },
+    });
+    if (!readOnly && handlers.persist) {
+      // Edição daqui (não vinda do collab) fica pendente até o collab confirmar.
+      this.doc.on('update', (_update: Uint8Array, origin: unknown) => {
+        if (origin !== this.provider) this.dirty = true;
+        this.schedulePersist();
+      });
+    }
+  }
+
+  /**
+   * Na primeira sincronização, junta as edições offline guardadas: entram no documento e vão para
+   * o collab como qualquer edição. Se a sessão recomeçou de uma revisão nova, não junta (duplicaria
+   * o texto) e avisa quem abriu, que guarda a cópia numa página à parte.
+   */
+  private recover(): void {
+    if (this.recovered || !this.saved?.dirty || this.readOnly) return;
+    this.recovered = true;
+    if (continuesFrom(this.saved.base, Y.encodeStateVector(this.doc)))
+      Y.applyUpdate(this.doc, offlineChanges(this.saved.update, this.saved.base));
+    else if (this.handlers.onConflict) {
+      this.holding = true;
+      void this.handlers.onConflict(this.saved).then((saved) => {
+        this.holding = !saved;
+        if (saved) this.schedulePersist();
+      });
+    }
+  }
+
+  /** Tudo confirmado pelo collab: o estado atual vira a nova base. */
+  private confirm(): void {
+    if (!this.provider?.isSynced || this.provider.hasUnsyncedChanges) return;
+    this.base = Y.encodeStateVector(this.doc);
+    if (this.dirty) {
+      this.dirty = false;
+      this.schedulePersist();
+    }
+  }
+
+  private schedulePersist(): void {
+    if (this.persistTimer) return;
+    this.persistTimer = setTimeout(() => {
+      this.persistTimer = null;
+      this.persistNow();
+    }, PERSIST_MS);
+  }
+
+  private persistNow(): void {
+    if (this.holding) return;
+    this.handlers.persist?.({
+      update: Y.encodeStateAsUpdate(this.doc),
+      base: this.base,
+      dirty: this.dirty,
     });
   }
 
@@ -113,6 +194,12 @@ export class LiveSession {
   }
 
   destroy(): void {
+    // Grava o que estiver pendente antes de soltar o documento.
+    if (this.persistTimer) {
+      clearTimeout(this.persistTimer);
+      this.persistTimer = null;
+      this.persistNow();
+    }
     this.provider.destroy();
     this.doc.destroy();
   }

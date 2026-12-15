@@ -14,6 +14,8 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Editor, type JSONContent } from '@tiptap/core';
+import Collaboration from '@tiptap/extension-collaboration';
+import * as Y from 'yjs';
 import { Placeholder } from '@tiptap/extensions';
 // Só tipos: trazem os comandos (toggleBold, setLink, insertTable...) para o ChainedCommands.
 import type {} from '@tiptap/starter-kit';
@@ -46,7 +48,12 @@ import {
   type Space,
   type StagingDraft,
 } from '@tramaki/shared';
-import { EMPTY_DOCUMENT, createEditorExtensions, toMarkdown } from '@tramaki/shared/editor';
+import {
+  EMPTY_DOCUMENT,
+  createEditorExtensions,
+  toMarkdown,
+  yUpdatesToDocument,
+} from '@tramaki/shared/editor';
 import type { SuggestionProps } from '@tiptap/suggestion';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { ActivityFeed } from '../activity/activity-feed';
@@ -58,7 +65,8 @@ import { TapBelowToAddLine } from './tap-below';
 import { PageViews } from '../production/page-views';
 import { downloadPageMarkdown, printPage } from './page-export';
 import { LiveBar } from './live-bar';
-import { LiveSession } from './live-session';
+import { LiveSession, type DraftState } from './live-session';
+import { OfflineDrafts, type SavedDraft } from '../offline/offline-drafts';
 import { PageBacklinks } from './page-backlinks';
 import { PageLinkMenu } from './page-link-menu';
 import { integrationLinkExtension, integrationPreviewHooks } from './integration-links';
@@ -282,6 +290,14 @@ export class PageEditor {
   protected readonly canWrite = computed(() => this.current.can('staging:write'));
   /** Sessão ao vivo em que o editor está conectado (null = só leitura). */
   protected readonly live = signal<LiveSession | null>(null);
+  /** Sem rede: editando a cópia do rascunho guardada no aparelho (ADR 0024). */
+  protected readonly offlineDoc = signal<Y.Doc | null>(null);
+  /** Toolbar e edição: ao vivo, ou offline com a cópia do aparelho. */
+  protected readonly editing = computed(
+    () => this.canWrite() && (!!this.live() || !!this.offlineDoc()),
+  );
+  private readonly drafts = inject(OfflineDrafts);
+  private stopOffline: (() => void) | null = null;
   /** Rascunho do Staging (conteúdo da sessão mais recente): o que quem só lê vê fora da sessão. */
   protected readonly draft = signal<StagingDraft | null>(null);
   /** Revisão publicada na Produção (null = ainda não publicada). */
@@ -291,8 +307,13 @@ export class PageEditor {
   protected readonly canRequest = computed(() => this.current.can('promotion:request'));
   protected readonly requesting = signal(false);
   protected promotionMessage = '';
+  /** Quando a cópia offline foi salva neste aparelho pela última vez. */
+  private readonly offlineSavedAt = signal<number | null>(null);
   protected readonly status = computed(() => {
     const t = this.i18n.t().editor;
+    const savedAt = this.offlineSavedAt();
+    if (this.offlineDoc() && savedAt)
+      return t.offlineSavedAt(this.i18n.date(new Date(savedAt), DATE_TIME));
     const draft = this.draft();
     if (draft) {
       const by = draft.editors.at(-1);
@@ -340,6 +361,7 @@ export class PageEditor {
       document.removeEventListener('visibilitychange', onVisible);
       this.editor()?.destroy();
       this.live()?.destroy();
+      this.stopOffline?.();
     });
   }
 
@@ -511,10 +533,18 @@ export class PageEditor {
           ? this.wiki.startSession(workspaceId, pageId).then((r) => r.data ?? null)
           : this.wiki.currentSession(workspaceId, pageId).then((r) => r.data?.session ?? null),
     ]);
+    // Sem rede: quem edita continua na cópia do rascunho guardada neste aparelho (ADR 0024).
+    const saved = writer ? await this.drafts.load(workspaceId, pageId) : undefined;
     if (result.error !== undefined) {
+      if (result.status === undefined && saved) {
+        this.allPages.set(pages.data ?? []);
+        this.openOffline(workspaceId, saved);
+        return;
+      }
       this.loadError.set(result.error);
       return;
     }
+    this.stopOffline?.();
     // Sem a lista de páginas o editor ainda funciona; os links só aparecem como quebrados.
     this.allPages.set(pages.data ?? []);
     this.spaces.set(spaces.data ?? []);
@@ -536,10 +566,19 @@ export class PageEditor {
     const me = this.auth.user();
     const live =
       session && me
-        ? new LiveSession(session, me, !writer, {
-            onClosed: (message) => void this.onSessionClosed(message),
-            onRejected: () => void this.onSessionClosed(null),
-          })
+        ? new LiveSession(
+            session,
+            me,
+            !writer,
+            {
+              onClosed: (message) => void this.onSessionClosed(message),
+              onRejected: () => void this.onSessionClosed(null),
+              persist: (state) =>
+                void this.drafts.save(workspaceId, { page, ...state, editedAt: Date.now() }),
+              onConflict: (state) => this.saveOfflineCopy(workspaceId, page, state),
+            },
+            saved?.dirty ? saved : undefined,
+          )
         : null;
     this.live.set(live);
     const base = createEditorExtensions({
@@ -577,6 +616,112 @@ export class PageEditor {
     });
     editor.on('transaction', () => this.version.update((v) => v + 1));
     this.editor.set(editor);
+  }
+
+  /**
+   * Edição sem rede: o editor trabalha no documento Yjs guardado no aparelho, e cada edição volta
+   * para lá. Quando a rede volta, a página recarrega e a sessão ao vivo junta as edições.
+   */
+  private openOffline(workspaceId: string, saved: SavedDraft): void {
+    this.editor()?.destroy();
+    this.live()?.destroy();
+    this.live.set(null);
+    this.stopOffline?.();
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, saved.update);
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const persist = () => {
+      timer = null;
+      const editedAt = Date.now();
+      this.offlineSavedAt.set(editedAt);
+      void this.drafts.save(workspaceId, {
+        ...saved,
+        update: Y.encodeStateAsUpdate(doc),
+        dirty: true,
+        editedAt,
+      });
+    };
+    doc.on('update', () => (timer ??= setTimeout(persist, 500)));
+    const online = () => void this.load(workspaceId, this.pageId());
+    window.addEventListener('online', online, { once: true });
+    this.stopOffline = () => {
+      window.removeEventListener('online', online);
+      if (timer) {
+        clearTimeout(timer);
+        persist();
+      }
+      doc.destroy();
+      this.offlineDoc.set(null);
+      this.stopOffline = null;
+    };
+    this.offlineDoc.set(doc);
+    this.offlineSavedAt.set(saved.editedAt);
+    this.loadError.set(null);
+    this.page.set(saved.page);
+    this.head.set(null);
+    this.draft.set(null);
+    this.production.set(null);
+    this.promotion.set(null);
+    const editor = new Editor({
+      extensions: [
+        Collaboration.configure({ document: doc }),
+        ...createEditorExtensions({ undoRedo: false, codeBlock: highlightedCodeBlock }).map(
+          (extension) => (extension.name === 'pageLink' ? this.pageLinks() : extension),
+        ),
+        PasteJsonAsCode,
+        TapBelowToAddLine,
+        TableColumnResizing,
+        Placeholder.configure({ placeholder: this.i18n.t().editor.placeholder }),
+      ],
+      editable: true,
+      editorProps: {
+        attributes: {
+          class: 'tramaki-document',
+          'aria-label': this.i18n.t().editor.contentOf(saved.page.title),
+        },
+      },
+    });
+    editor.on('transaction', () => this.version.update((v) => v + 1));
+    this.editor.set(editor);
+  }
+
+  /**
+   * As edições offline não dão para juntar (a página ganhou uma revisão nova e a sessão recomeçou):
+   * a versão offline vira uma página irmã no Staging, para a pessoa juntar à mão (ADR 0024).
+   */
+  private async saveOfflineCopy(
+    workspaceId: string,
+    page: PageNode,
+    state: DraftState,
+  ): Promise<boolean> {
+    const t = this.i18n.t().editor;
+    const created = await this.wiki.createPage(workspaceId, page.spaceId, {
+      title: t.offlineCopyTitle(page.title).slice(0, 160),
+      parentId: page.parentId,
+    });
+    const saved =
+      created.error === undefined &&
+      (
+        await this.wiki.saveRevision(workspaceId, created.data.id, {
+          content: yUpdatesToDocument([state.update]) as { type: 'doc' },
+          baseRevisionId: null,
+        })
+      ).error === undefined;
+    if (!saved || created.error !== undefined) {
+      this.snackbar.show(t.offlineCopyFailed, { intent: 'danger' });
+      return false;
+    }
+    const copy = created.data;
+    const toast = this.snackbar.show(t.offlineCopySaved(copy.title), {
+      intent: 'warning',
+      duration: 0,
+      action: { label: t.offlineCopyOpen },
+    });
+    void toast.closed.then((reason) => {
+      if (reason === 'action')
+        void this.router.navigate(['/w', this.current.detail()?.slug ?? '', 'p', copy.id]);
+    });
+    return true;
   }
 
   /**
@@ -671,7 +816,7 @@ export class PageEditor {
    */
   private async refresh(): Promise<void> {
     const workspaceId = this.workspaceId();
-    if (!workspaceId || !this.editor()) return;
+    if (!workspaceId || !this.editor() || this.offlineDoc()) return;
     if (document.visibilityState !== 'visible') return;
     if (this.live()) {
       // Ao vivo o texto chega pelo Yjs; aqui só atualiza o que está publicado e o pedido aberto.

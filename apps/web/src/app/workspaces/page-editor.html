@@ -76,7 +76,7 @@
         </button>
       </shy-menu>
     </ng-template>
-    @if (canRequest()) {
+    @if (canRequest() && !offlineDoc()) {
       <button
         shyButton
         type="button"
@@ -101,10 +101,14 @@
 
   @if (live(); as session) {
     <app-live-bar [live]="session" />
+  } @else if (offlineDoc()) {
+    <shy-alert class="offline" intent="info" [heading]="t.offlineHeading">
+      {{ t.offlineEditing }}
+    </shy-alert>
   }
 
   @if (editor(); as instance) {
-    @if (canWrite() && live()) {
+    @if (editing()) {
       <!-- mousedown sem foco: o clique na toolbar não tira o cursor (nem a seleção) do editor. -->
       <div class="toolbar" (mousedown)="$event.preventDefault()">
         <div class="group" role="group" [attr.aria-label]="tb.text">
