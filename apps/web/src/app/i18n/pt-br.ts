@@ -72,7 +72,7 @@ export const ptBr = {
     newVersion: 'Nova versão do Tramaki disponível.',
     update: 'Atualizar',
     offline:
-      'Sem conexão. O que você editar fica nesta aba e é enviado quando a rede voltar: não feche a aba.',
+      'Sem conexão. O que você editar fica salvo neste aparelho e é enviado quando a rede voltar.',
     online: 'Conexão restabelecida.',
     offlineTitle: 'Sem conexão',
     offlineLead:
@@ -374,6 +374,16 @@ export const ptBr = {
     contentOf: (title: string) => `Conteúdo de ${title}`,
     joinFailed: 'Não deu para entrar na sessão ao vivo agora. Tentando de novo em instantes.',
     sessionReplaced: 'A sessão anterior foi encerrada e o rascunho salvo. Abrindo uma sessão nova.',
+    offlineHeading: 'Editando sem conexão',
+    offlineSavedAt: (when: string) => `Cópia salva neste aparelho · ${when}`,
+    offlineEditing:
+      'As edições ficam salvas neste aparelho e entram no rascunho quando a conexão voltar.',
+    offlineCopyTitle: (title: string) => `${title} (editado offline)`,
+    offlineCopySaved: (title: string) =>
+      `A página ganhou uma revisão nova enquanto você estava offline. Suas edições foram salvas em "${title}" para você juntar.`,
+    offlineCopyOpen: 'Abrir',
+    offlineCopyFailed:
+      'Não deu para salvar as edições offline agora. Elas continuam neste aparelho; tente de novo em instantes.',
   },
   live: {
     you: (name: string) => `${name} (você)`,

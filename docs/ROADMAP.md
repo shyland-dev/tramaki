@@ -48,7 +48,7 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 ## Fase 4 — Escala e sync
 
 - [ ] Sync self-host ↔ cloud (relay pago)
-- [ ] Edição offline de Staging (y-indexeddb)
+- [x] Edição offline de Staging (Yjs no IndexedDB do app, ADR 0024)
 - [ ] Permissões por space, SSO (OIDC/SAML) como feature paga
 - [ ] Busca semântica (pgvector)
 - [ ] Migração da cloud para AWS/Cloudflare

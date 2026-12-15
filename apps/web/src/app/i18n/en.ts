@@ -68,7 +68,7 @@ export const en: Messages = {
     newVersion: 'A new version of Tramaki is available.',
     update: 'Update',
     offline:
-      'You are offline. What you edit stays in this tab and is sent when the network is back: do not close the tab.',
+      'You are offline. What you edit is saved on this device and sent when the network is back.',
     online: 'Back online.',
     offlineTitle: 'You are offline',
     offlineLead:
@@ -368,6 +368,16 @@ export const en: Messages = {
     placeholder: 'Start writing… (type [[ to mention another page)',
     contentOf: (title: string) => `Content of ${title}`,
     joinFailed: 'Could not join the live session right now. Trying again shortly.',
+    offlineHeading: 'Editing offline',
+    offlineSavedAt: (when: string) => `Copy saved on this device · ${when}`,
+    offlineEditing:
+      'Your edits are saved on this device and go into the draft when the connection is back.',
+    offlineCopyTitle: (title: string) => `${title} (edited offline)`,
+    offlineCopySaved: (title: string) =>
+      `The page got a new revision while you were offline. Your edits were saved in "${title}" for you to merge.`,
+    offlineCopyOpen: 'Open',
+    offlineCopyFailed:
+      "Couldn't save the offline edits right now. They stay on this device; try again in a moment.",
     sessionReplaced: 'The previous session ended and the draft was saved. Opening a new session.',
   },
   live: {
