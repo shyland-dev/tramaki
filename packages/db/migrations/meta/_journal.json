@@ -92,6 +92,13 @@
       "when": 1797339400337,
       "tag": "0012_restricted_spaces",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797343287635,
+      "tag": "0013_sso_providers",
+      "breakpoints": true
     }
   ]
 }

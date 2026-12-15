@@ -1,0 +1,177 @@
+@let t = i18n.t().sso;
+@if (visible()) {
+  <shy-card class="sso" [elevation]="1">
+    <h2 slot="header" class="shy-h5">{{ t.title }}</h2>
+    <p class="shy-small muted">{{ t.lead }}</p>
+
+    @if (error(); as message) {
+      <shy-alert intent="danger">{{ message }}</shy-alert>
+    }
+
+    @if (providers(); as list) {
+      @if (!list.length) {
+        <p class="shy-small muted">{{ t.empty }}</p>
+      }
+      <ul class="providers">
+        @for (provider of list; track provider.providerId) {
+          <li class="provider">
+            <div class="provider-head">
+              <span class="provider-name">
+                <shy-icon name="building-lock" />
+                <strong>{{ provider.domain }}</strong>
+                <span class="shy-small muted">
+                  {{ provider.type === 'oidc' ? 'OIDC' : 'SAML' }} ·
+                  {{ roleLabel(provider.defaultRole) }}
+                </span>
+              </span>
+              @if (provider.domainVerified) {
+                <shy-badge intent="success">{{ t.verified }}</shy-badge>
+              } @else {
+                <shy-badge intent="warning">{{ t.pending }}</shy-badge>
+              }
+              <button
+                shyIconButton
+                type="button"
+                size="sm"
+                variant="ghost"
+                intent="danger"
+                [label]="t.remove"
+                [shyTooltip]="t.remove"
+                (click)="remove(provider)"
+              >
+                <shy-icon name="trash" />
+              </button>
+            </div>
+
+            <dl class="facts">
+              <dt class="shy-small">
+                {{ provider.type === 'oidc' ? t.callbackOidc : t.callbackSaml }}
+              </dt>
+              <dd>
+                <code>{{ provider.callbackUrl }}</code>
+                <ng-container
+                  [ngTemplateOutlet]="copyButton"
+                  [ngTemplateOutletContext]="{ $implicit: provider.callbackUrl }"
+                />
+              </dd>
+              @if (provider.metadataUrl; as url) {
+                <dt class="shy-small">{{ t.metadataUrl }}</dt>
+                <dd>
+                  <code>{{ url }}</code>
+                  <ng-container
+                    [ngTemplateOutlet]="copyButton"
+                    [ngTemplateOutletContext]="{ $implicit: url }"
+                  />
+                </dd>
+              }
+            </dl>
+
+            @if (provider.dnsRecord; as record) {
+              <shy-alert intent="warning" [heading]="t.dnsTitle">
+                {{ t.dnsHint }}
+                <dl class="facts">
+                  <dt class="shy-small">{{ t.dnsName }} (TXT)</dt>
+                  <dd>
+                    <code>{{ record.name }}</code>
+                    <ng-container
+                      [ngTemplateOutlet]="copyButton"
+                      [ngTemplateOutletContext]="{ $implicit: record.name }"
+                    />
+                  </dd>
+                  <dt class="shy-small">{{ t.dnsValue }}</dt>
+                  <dd>
+                    <code>{{ record.value }}</code>
+                    <ng-container
+                      [ngTemplateOutlet]="copyButton"
+                      [ngTemplateOutletContext]="{ $implicit: record.value }"
+                    />
+                  </dd>
+                </dl>
+                <button
+                  shyButton
+                  type="button"
+                  size="sm"
+                  [loading]="verifying() === provider.providerId"
+                  (click)="verify(provider)"
+                >
+                  <shy-icon slot="start" name="patch-check" />
+                  {{ t.verify }}
+                </button>
+              </shy-alert>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    <form class="sso-form" (ngSubmit)="add()">
+      <h3 class="shy-h6">{{ t.add }}</h3>
+      <div class="row">
+        <shy-form-field [label]="t.type">
+          <shy-select name="type" [options]="typeOptions" [(ngModel)]="type" />
+        </shy-form-field>
+        <shy-form-field [label]="t.domain">
+          <input
+            shyInput
+            name="domain"
+            autocomplete="off"
+            [placeholder]="t.domainHint"
+            [(ngModel)]="domain"
+          />
+        </shy-form-field>
+        <shy-form-field [label]="t.defaultRole">
+          <shy-select name="defaultRole" [options]="roleOptions()" [(ngModel)]="defaultRole" />
+        </shy-form-field>
+      </div>
+      @if (type === 'oidc') {
+        <shy-form-field [label]="t.issuer">
+          <input
+            shyInput
+            type="url"
+            name="issuer"
+            autocomplete="off"
+            [placeholder]="t.issuerHint"
+            [(ngModel)]="issuer"
+          />
+        </shy-form-field>
+        <div class="row">
+          <shy-form-field [label]="t.clientId">
+            <input shyInput name="clientId" autocomplete="off" [(ngModel)]="clientId" />
+          </shy-form-field>
+          <shy-form-field [label]="t.clientSecret">
+            <input
+              shyInput
+              type="password"
+              name="clientSecret"
+              autocomplete="new-password"
+              [(ngModel)]="clientSecret"
+            />
+          </shy-form-field>
+        </div>
+      } @else {
+        <shy-form-field [label]="t.metadata" [hint]="t.metadataHint">
+          <textarea shyInput name="metadata" rows="6" [(ngModel)]="metadata"></textarea>
+        </shy-form-field>
+      }
+      <button shyButton type="submit" [disabled]="!canSave()" [loading]="busy()">
+        <shy-icon slot="start" name="plus-lg" />
+        {{ t.save }}
+      </button>
+    </form>
+  </shy-card>
+}
+
+<ng-template #copyButton let-text>
+  <button
+    shyIconButton
+    type="button"
+    size="sm"
+    variant="ghost"
+    intent="neutral"
+    [label]="i18n.t().sso.copy"
+    [shyTooltip]="i18n.t().sso.copy"
+    (click)="copy(text)"
+  >
+    <shy-icon name="clipboard" />
+  </button>
+</ng-template>

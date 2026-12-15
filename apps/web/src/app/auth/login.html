@@ -33,6 +33,23 @@
     </button>
   </form>
 
+  @if (ssoEnabled() && !oauthFlow()) {
+    <button
+      shyButton
+      type="button"
+      variant="outline"
+      intent="neutral"
+      class="sso"
+      [block]="true"
+      [loading]="ssoLoading()"
+      [shyTooltip]="t.ssoHint"
+      (click)="signInSso()"
+    >
+      <shy-icon slot="start" name="building-lock" />
+      {{ t.sso }}
+    </button>
+  }
+
   @if (providers().length) {
     <shy-divider class="divider" />
     <app-social-buttons

@@ -161,6 +161,17 @@ https://wiki.empresa.com/api/auth/callback/microsoft
 
 Cada botão só aparece com o par id e segredo preenchido.
 
+### Login único (SSO) da empresa
+
+Admins e o dono cadastram o provedor de identidade da empresa (Okta, Entra ID, Google Workspace, Keycloak...) na aba **Membros** do workspace, por OIDC ou SAML 2.0, sem mexer no `.env`:
+
+1. Escolha o tipo, o domínio do email (ex.: `empresa.com.br`) e o papel de quem entra.
+2. OIDC: emissor (URL https), client ID e client secret. SAML: cole o XML de metadados do provedor.
+3. Cadastre no provedor a URL que a tela mostra (redirecionamento do OIDC, ou ACS e metadados do SAML).
+4. Crie o registro TXT que a tela mostra no DNS do domínio e clique em **Verificar domínio**. Até lá, ninguém entra por esse provedor.
+
+Depois disso, quem usa **Entrar com SSO** com um email do domínio entra no workspace com o papel escolhido. Quem já tem convite pendente fica com o papel do convite. `SSO_ENABLED=false` desliga o SSO.
+
 ### Integração com o GitHub
 
 Com ela, links de issues e PRs viram cartões com título e estado (ADR 0019). Cada servidor usa o próprio GitHub App:

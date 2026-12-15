@@ -2,15 +2,18 @@ import { cimd } from '@better-auth/cimd';
 import { fetchClientMetadataResource } from '@better-auth/cimd/node';
 import { tryGetCurrentAuthEndpointContext } from '@better-auth/core/context';
 import { mcp } from '@better-auth/mcp';
+import { sso } from '@better-auth/sso';
 import { schema, type Db } from '@tramaki/db';
 import { MCP_PATH, MCP_SCOPES, workspaceSlugSchema } from '@tramaki/shared';
 import { APIError, betterAuth } from 'better-auth';
+import { createAuthMiddleware } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { jwt } from 'better-auth/plugins';
 import { organization } from 'better-auth/plugins/organization';
 import { recordAudit, type Actor } from '../audit/audit.js';
 import type { Env } from '../config.js';
 import type { Mailer } from '../mail/mailer.js';
+import { joinByVerifiedDomain, SSO_ROLES } from './sso-provisioning.js';
 import { workspaceAc, workspaceRoles } from './workspace-roles.js';
 
 // Providers sociais só entram quando o id e o segredo estão no ambiente.
@@ -70,6 +73,38 @@ function mcpPlugins(resource: string) {
   ];
 }
 
+/** Prefixo do registro TXT da verificação de domínio: `_tramaki-sso-<providerId>.<domínio>`. */
+export const SSO_DNS_PREFIX = 'tramaki-sso';
+
+/**
+ * SSO por workspace (ADR 0026): provedores OIDC/SAML ligados a um workspace, que só valem depois
+ * que o domínio do email é verificado por DNS. A entrada no workspace é nossa (joinByVerifiedDomain),
+ * com os papéis do Tramaki; a do plugin só conhece member/admin.
+ */
+function ssoPlugin() {
+  return sso({
+    domainVerification: { enabled: true, tokenPrefix: SSO_DNS_PREFIX },
+    organizationProvisioning: { disabled: true },
+    fields: { organizationId: 'workspaceId' },
+    schema: {
+      ssoProvider: {
+        additionalFields: {
+          defaultRole: {
+            type: [...SSO_ROLES],
+            required: false,
+            defaultValue: 'viewer',
+            fieldName: 'defaultRole',
+          },
+        },
+      },
+    },
+  });
+}
+
+/** Callbacks de login: depois deles, a pessoa pode entrar num workspace pelo domínio. */
+const SOCIAL_CALLBACK = /^\/callback\//;
+const SSO_CALLBACK = /^\/sso\/(callback|saml2\/sp\/acs)\//;
+
 /** Quem fez a requisição atual do Better Auth (os hooks da organização não recebem a sessão). */
 function currentActor(fallback?: { id: string; name: string }): Actor {
   const user = tryGetCurrentAuthEndpointContext()?.context.session?.user ?? fallback;
@@ -126,6 +161,31 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
       },
     }),
     socialProviders: socialProviders(env),
+    hooks: {
+      // Provedor de SSO sempre pertence a um workspace: nada de provedor pessoal.
+      before: createAuthMiddleware(async (ctx) => {
+        if (!env.SSO_ENABLED && (ctx.path.startsWith('/sso/') || ctx.path === '/sign-in/sso'))
+          throw new APIError('NOT_FOUND', { message: 'SSO desligado neste servidor' });
+        if (
+          ctx.path === '/sso/register' &&
+          !(ctx.body as { organizationId?: string })?.organizationId
+        )
+          throw new APIError('BAD_REQUEST', {
+            message: 'O provedor de SSO precisa de um workspace',
+            code: 'SSO_WORKSPACE_REQUIRED',
+          });
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        const user = ctx.context.newSession?.user;
+        if (!env.SSO_ENABLED || !user) return;
+        // ctx.path é o padrão da rota (/sso/callback/:providerId): o id vem dos params.
+        const viaProvider = SSO_CALLBACK.test(ctx.path)
+          ? (ctx.params as { providerId?: string } | undefined)?.providerId
+          : undefined;
+        if (viaProvider) await joinByVerifiedDomain(db, user, viaProvider);
+        else if (SOCIAL_CALLBACK.test(ctx.path)) await joinByVerifiedDomain(db, user);
+      }),
+    },
     plugins: [
       // Workspaces = organizations do Better Auth (ADR 0003), com tabelas e colunas renomeadas.
       organization({
@@ -258,6 +318,8 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
         }),
       }),
       ...(resource ? mcpPlugins(resource) : []),
+      // Sempre carregado (tipos de auth.api); com SSO_ENABLED=false o hook `before` fecha as rotas.
+      ssoPlugin(),
     ],
   });
 }

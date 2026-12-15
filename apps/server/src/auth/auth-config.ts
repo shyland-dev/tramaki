@@ -13,5 +13,6 @@ export function authConfig(env: Env, emailEnabled: boolean): AuthConfig {
   return {
     socialProviders: SOCIAL_PROVIDERS.filter((provider) => Boolean(configured[provider])),
     emailEnabled,
+    ssoEnabled: env.SSO_ENABLED,
   };
 }

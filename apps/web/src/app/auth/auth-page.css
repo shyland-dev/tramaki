@@ -37,3 +37,8 @@ form {
   margin-block-end: 0;
   color: var(--shy-color-text-muted);
 }
+
+/* Login por SSO (ADR 0026): logo abaixo do formulário. */
+.sso {
+  margin-block-start: var(--shy-space-3);
+}

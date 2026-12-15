@@ -1,0 +1,123 @@
+/* Login único (SSO) do workspace (ADR 0026). */
+.sso {
+  display: block;
+  margin-block-start: var(--shy-space-8);
+}
+
+.sso h2,
+.sso h3 {
+  margin-block-start: 0;
+  margin-block-end: 0;
+}
+
+.muted {
+  color: var(--shy-color-text-muted);
+}
+
+.providers {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-4);
+  padding-inline-start: 0;
+  margin-block-start: var(--shy-space-3);
+  margin-block-end: var(--shy-space-6);
+  list-style-type: none;
+}
+
+.provider {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-3);
+  padding-block-start: var(--shy-space-3);
+  padding-block-end: var(--shy-space-3);
+  padding-inline-start: var(--shy-space-3);
+  padding-inline-end: var(--shy-space-3);
+  border-block-start-width: var(--shy-border-width);
+  border-block-end-width: var(--shy-border-width);
+  border-inline-start-width: var(--shy-border-width);
+  border-inline-end-width: var(--shy-border-width);
+  border-block-start-style: solid;
+  border-block-end-style: solid;
+  border-inline-start-style: solid;
+  border-inline-end-style: solid;
+  border-block-start-color: var(--shy-color-border);
+  border-block-end-color: var(--shy-color-border);
+  border-inline-start-color: var(--shy-color-border);
+  border-inline-end-color: var(--shy-color-border);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+}
+
+.provider-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--shy-space-3);
+  row-gap: var(--shy-space-2);
+}
+
+.provider-name {
+  display: inline-flex;
+  flex-grow: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--shy-space-1);
+  margin-block-start: var(--shy-space-2);
+  margin-block-end: var(--shy-space-2);
+}
+
+.facts dt {
+  color: var(--shy-color-text-muted);
+}
+
+.facts dd {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+  margin-inline-start: 0;
+  margin-block-end: var(--shy-space-2);
+}
+
+.facts code {
+  overflow-wrap: anywhere;
+}
+
+.sso-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  row-gap: var(--shy-space-3);
+}
+
+.sso-form shy-form-field {
+  inline-size: 100%;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, calc(var(--shy-responsive-unit) * 200)), 1fr)
+  );
+  column-gap: var(--shy-space-3);
+  row-gap: var(--shy-space-3);
+  inline-size: 100%;
+}
+
+/* Itens da grade podem encolher (sem isso o input vaza no celular) e os selects ocupam a coluna. */
+.row > * {
+  min-inline-size: 0;
+}
+
+.sso-form shy-select {
+  display: block;
+  inline-size: 100%;
+}

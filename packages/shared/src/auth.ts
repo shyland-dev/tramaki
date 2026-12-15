@@ -7,4 +7,6 @@ export interface AuthConfig {
   socialProviders: SocialProvider[];
   /** true quando há SMTP: cadastro exige confirmar o email e existe reset de senha. */
   emailEnabled: boolean;
+  /** true quando o login por SSO (OIDC/SAML por workspace, ADR 0026) está ligado. */
+  ssoEnabled: boolean;
 }
