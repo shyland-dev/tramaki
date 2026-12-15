@@ -3,6 +3,7 @@ import type { AssignableRole, InvitationPreview, WorkspaceAccess } from '@tramak
 import { AUTH_CLIENT } from '../auth/auth-client';
 import { genericError } from '../auth/auth-errors';
 import { currentMessages } from '../i18n/i18n';
+import { OfflineStore, offlineKeys } from '../offline/offline-store';
 
 export interface WorkspaceSummary {
   id: string;
@@ -34,6 +35,11 @@ export interface WorkspaceDetail extends WorkspaceSummary {
 export type Result<T> =
   { data: T; error?: undefined } | { data?: undefined; error: string; status?: number };
 
+/** Sem resposta do servidor (rede, VPN, server fora): dá para usar o que está salvo (ADR 0021). */
+function unreachable(error: { status?: number } | null | undefined): boolean {
+  return !error?.status || error.status >= 500;
+}
+
 function fail<T>(error: { code?: string } | null | undefined): Result<T> {
   return {
     error: (error?.code && currentMessages().workspaceErrors[error.code]) || genericError(),
@@ -44,10 +50,16 @@ function fail<T>(error: { code?: string } | null | undefined): Result<T> {
 @Injectable({ providedIn: 'root' })
 export class WorkspaceService {
   private readonly org = inject(AUTH_CLIENT).organization;
+  private readonly offline = inject(OfflineStore);
 
   async list(): Promise<Result<WorkspaceSummary[]>> {
     const { data, error } = await this.org.list();
-    return error ? fail(error) : { data: data ?? [] };
+    if (!error) {
+      const list = data ?? [];
+      void this.offline.save(offlineKeys.workspaces, list);
+      return { data: list };
+    }
+    return (unreachable(error) && (await this.saved<WorkspaceSummary[]>(offlineKeys.workspaces))) || fail(error);
   }
 
   async create(name: string, slug: string): Promise<Result<WorkspaceSummary>> {
@@ -60,19 +72,35 @@ export class WorkspaceService {
     const { data, error } = await this.org.getFullOrganization({
       query: { organizationSlug: slug },
     });
-    return error || !data ? fail(error) : { data: data as unknown as WorkspaceDetail };
+    if (!error && data) {
+      const detail = data as unknown as WorkspaceDetail;
+      void this.offline.save(offlineKeys.workspace(slug), detail);
+      return { data: detail };
+    }
+    return (unreachable(error) && (await this.saved<WorkspaceDetail>(offlineKeys.workspace(slug)))) || fail(error);
   }
 
   /** Papel e permissões de domínio do usuário (GET /api/workspaces/:id/me). */
   async access(workspaceId: string): Promise<Result<WorkspaceAccess>> {
     try {
       const response = await fetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/me`);
-      return response.ok
-        ? { data: (await response.json()) as WorkspaceAccess }
-        : { error: genericError() };
+      if (response.ok) {
+        const access = (await response.json()) as WorkspaceAccess;
+        void this.offline.save(offlineKeys.access(workspaceId), access);
+        return { data: access };
+      }
+      if (response.status < 500) return { error: genericError() };
     } catch {
-      return { error: genericError() };
+      // Sem rede: segue para o salvo.
     }
+    return (await this.saved<WorkspaceAccess>(offlineKeys.access(workspaceId))) || { error: genericError() };
+  }
+
+  /** O que está salvo no aparelho, só quando o app está no modo offline (sessão salva válida). */
+  private async saved<T>(key: string): Promise<Result<T> | null> {
+    if (!(await this.offline.savedUser())) return null;
+    const data = await this.offline.load<T>(key);
+    return data === undefined ? null : { data };
   }
 
   async invite(

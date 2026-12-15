@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import type {
   ActivityQuery,
   CollabSession,
@@ -27,6 +27,8 @@ import type {
   WorkspaceIndex,
 } from '@tramaki/shared';
 import { genericError } from '../auth/auth-errors';
+import { currentMessages } from '../i18n/i18n';
+import { OfflineStore, offlineKeys } from '../offline/offline-store';
 import type { Result } from './workspace.service';
 
 /** Staging de uma página: revisão mais recente, rascunho, o que está publicado e o pedido aberto. */
@@ -41,6 +43,8 @@ export interface StagingView {
 /** Cliente da API de spaces e páginas (/api/workspaces/:workspaceId/...). */
 @Injectable({ providedIn: 'root' })
 export class WikiService {
+  private readonly offline = inject(OfflineStore);
+
   /** Integrações do workspace (ADR 0019). */
   integrations(workspaceId: string): Promise<Result<IntegrationStatus[]>> {
     return call(`${base(workspaceId)}/integrations`);
@@ -77,7 +81,7 @@ export class WikiService {
 
   /** Todas as páginas do workspace (para sugerir links e achar links quebrados). */
   listAllPages(workspaceId: string): Promise<Result<PageNode[]>> {
-    return call(`${base(workspaceId)}/pages`);
+    return this.withOffline(offlineKeys.pages(workspaceId), call(`${base(workspaceId)}/pages`));
   }
 
   /** Páginas que citam esta (painel "Mencionada em"). */
@@ -162,12 +166,15 @@ export class WikiService {
 
   /** Versão oficial da página (o navegador revalida com ETag; 304 vira a resposta guardada). */
   production(workspaceId: string, pageId: string): Promise<Result<ProductionView>> {
-    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/production`);
+    return this.withOffline(
+      offlineKeys.page(workspaceId, pageId),
+      call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/production`),
+    );
   }
 
   /** Páginas publicadas na Produção (para marcar na árvore). */
   publishedPages(workspaceId: string): Promise<Result<PublishedPage[]>> {
-    return call(`${base(workspaceId)}/production`);
+    return this.withOffline(offlineKeys.published(workspaceId), call(`${base(workspaceId)}/production`));
   }
 
   /** Índice global do workspace (tela Mapa). */
@@ -187,7 +194,7 @@ export class WikiService {
         return { error: serverMessage(response.status, null), status: response.status };
       return { data: await response.text() };
     } catch {
-      return { error: OFFLINE_ERROR };
+      return { error: offlineError() };
     }
   }
 
@@ -240,6 +247,21 @@ export class WikiService {
       input,
     );
   }
+
+  /**
+   * Leitura do Publicado que funciona sem rede (ADR 0021): a resposta boa fica salva no aparelho e,
+   * sem resposta do server, volta a versão salva (se a sessão salva ainda vale).
+   */
+  private async withOffline<T>(key: string, request: Promise<Result<T>>): Promise<Result<T>> {
+    const result = await request;
+    if (result.data !== undefined && !result.error) {
+      void this.offline.save(key, result.data);
+      return result;
+    }
+    if (result.status !== undefined || !(await this.offline.savedUser())) return result;
+    const saved = await this.offline.load<T>(key);
+    return saved === undefined ? result : { data: saved };
+  }
 }
 
 const base = (workspaceId: string) => `/api/workspaces/${encodeURIComponent(workspaceId)}`;
@@ -257,24 +279,19 @@ async function call<T>(url: string, method = 'GET', body?: unknown): Promise<Res
     if (response.ok) return { data: payload as T };
     return { error: serverMessage(response.status, payload), status: response.status };
   } catch {
-    return { error: OFFLINE_ERROR };
+    return { error: offlineError() };
   }
 }
 
-/** Sem resposta do server (rede caiu, VPN desligada, server fora). */
-export const OFFLINE_ERROR = 'Sem conexão com o servidor. Confira a internet e tente de novo.';
+/** Sem resposta do server (rede caiu, VPN desligada, server fora). Sem `status` no Result. */
+export function offlineError(): string {
+  return currentMessages().apiErrors.offline;
+}
 
-/** Mensagens para quem não é técnico: o que aconteceu e o que fazer. */
-const STATUS_MESSAGES: Record<number, string> = {
-  401: 'Sua sessão terminou. Recarregue a página e entre de novo.',
-  403: 'Você não tem permissão para isso neste workspace. Peça acesso a um admin.',
-  404: 'Não encontramos o que você procura. Pode ter sido excluído ou movido.',
-  413: 'O conteúdo ficou grande demais para salvar de uma vez. Divida em mais de uma página.',
-  429: 'Muitas tentativas seguidas. Espere um pouco e tente de novo.',
-};
-
+// Mensagens para quem não é técnico: o que aconteceu e o que fazer (no idioma atual).
 function serverMessage(status: number, payload: unknown): string {
-  if (status !== 400 && status !== 409) return STATUS_MESSAGES[status] ?? genericError();
+  if (status !== 400 && status !== 409)
+    return currentMessages().apiErrors.status[status] ?? genericError();
   const message = (payload as { message?: unknown } | null)?.message;
   if (Array.isArray(message) && typeof message[0] === 'string') return message[0];
   return typeof message === 'string' ? message : genericError();

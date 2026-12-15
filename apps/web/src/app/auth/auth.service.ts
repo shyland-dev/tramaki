@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import type { AuthConfig, SocialProvider } from '@tramaki/shared';
+import { OfflineStore } from '../offline/offline-store';
 import { AUTH_CLIENT } from './auth-client';
 import { authErrorMessage } from './auth-errors';
 
@@ -26,10 +27,13 @@ export interface SignInResult extends AuthResult {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly client = inject(AUTH_CLIENT);
+  private readonly store = inject(OfflineStore);
   private configRequest?: Promise<AuthConfig>;
 
   /** `undefined` enquanto a sessão não foi carregada; `null` sem sessão. */
   readonly user = signal<CurrentUser | null | undefined>(undefined);
+  /** Sem rede, usando a última sessão confirmada para ler o Publicado salvo (ADR 0021). */
+  readonly offline = signal(false);
 
   /**
    * Carrega a sessão uma vez (os guards chamam antes de cada navegação). Sem resposta do server
@@ -42,11 +46,37 @@ export class AuthService {
     try {
       const { data, error } = await this.client.getSession();
       if (error && unreachable(error.status)) return 'offline';
-      this.user.set(data?.user ?? null);
+      this.setConfirmed(data?.user ?? null);
     } catch {
       return 'offline';
     }
     return this.user() ?? null;
+  }
+
+  /**
+   * Sem rede: retoma a última sessão confirmada pelo servidor, se tiver menos de 30 dias, para ler
+   * o Publicado salvo. Quando a rede volta, confere a sessão de novo.
+   */
+  async resumeOffline(): Promise<CurrentUser | null> {
+    const user = await this.store.savedUser();
+    if (!user) return null;
+    this.user.set(user);
+    if (!this.offline()) {
+      this.offline.set(true);
+      const online = () => {
+        this.offline.set(false);
+        this.user.set(undefined);
+        void this.ensureSession();
+      };
+      window.addEventListener('online', online, { once: true });
+    }
+    return user;
+  }
+
+  /** Sessão confirmada pelo servidor: guarda a pessoa para o modo offline, ou apaga o salvo. */
+  private setConfirmed(user: CurrentUser | null): void {
+    this.user.set(user);
+    void (user ? this.store.rememberUser(user) : this.store.clear());
   }
 
   /** Config pública do server (providers sociais, email). Em erro, assume o mínimo. */
@@ -65,7 +95,7 @@ export class AuthService {
     // Com a query assinada do OAuth, o server responde com o próximo passo em vez do usuário.
     const next = data as unknown as { redirect?: boolean; url?: string };
     if (next.redirect && next.url) return { continueTo: next.url };
-    this.user.set(data.user);
+    this.setConfirmed(data.user);
     return {};
   }
 
@@ -85,7 +115,7 @@ export class AuthService {
     });
     if (error) return { error: authErrorMessage(error) };
     if (!data.token) return { verifyEmail: true };
-    this.user.set(data.user);
+    this.setConfirmed(data.user);
     return {};
   }
 
@@ -117,7 +147,7 @@ export class AuthService {
 
   async signOut(): Promise<void> {
     await this.client.signOut();
-    this.user.set(null);
+    this.setConfirmed(null);
   }
 }
 
