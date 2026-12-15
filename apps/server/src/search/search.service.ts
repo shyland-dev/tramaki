@@ -19,13 +19,26 @@ const fold = (expr: ReturnType<typeof sql>) =>
 export class SearchService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  async search(workspaceId: string, query: string, stage: SearchStage, limit = 20) {
+  /** `hiddenSpaces`: spaces restritos que a pessoa não vê (ADR 0025), filtrados antes do limite. */
+  async search(
+    workspaceId: string,
+    query: string,
+    stage: SearchStage,
+    hiddenSpaces: ReadonlySet<string> = new Set(),
+    limit = 20,
+  ) {
     const terms = searchTerms(query);
     if (!terms.length) return [];
     // Só letras e números (searchTerms), então a sintaxe do tsquery fica fechada aqui.
     const tsquery = terms.map((term) => `${term}:*`).join(' & ');
     const content =
       stage === 'production' ? productionContent(workspaceId) : stagingContent(workspaceId);
+    const hidden = hiddenSpaces.size
+      ? sql`and space_id not in (${sql.join(
+          [...hiddenSpaces].map((id) => sql`${id}`),
+          sql`, `,
+        )})`
+      : sql``;
     const result = await this.db.execute<{
       page_id: string;
       space_id: string;
@@ -41,7 +54,7 @@ export class SearchService {
       )
       select page_id, space_id, title, content_md
       from ranked, to_tsquery('portuguese', ${tsquery}) as query
-      where document @@ query
+      where document @@ query ${hidden}
       order by ts_rank(document, query) desc, title
       limit ${limit}
     `);

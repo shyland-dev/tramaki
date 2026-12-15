@@ -24,6 +24,7 @@ import type {
   PublishedPage,
   RevisionSummary,
   Space,
+  SpaceAccessSettings,
   SpaceCreate,
   WorkspaceIndex,
 } from '@tramaki/shared';
@@ -74,6 +75,19 @@ export class WikiService {
 
   createSpace(workspaceId: string, input: SpaceCreate): Promise<Result<Space>> {
     return call(`${base(workspaceId)}/spaces`, 'POST', input);
+  }
+
+  /** Quem acessa o space (ADR 0025); só para quem gerencia o workspace. */
+  spaceAccess(workspaceId: string, spaceId: string): Promise<Result<SpaceAccessSettings>> {
+    return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/access`);
+  }
+
+  setSpaceAccess(
+    workspaceId: string,
+    spaceId: string,
+    input: SpaceAccessSettings,
+  ): Promise<Result<SpaceAccessSettings>> {
+    return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/access`, 'PUT', input);
   }
 
   listPages(workspaceId: string, spaceId: string): Promise<Result<PageNode[]>> {

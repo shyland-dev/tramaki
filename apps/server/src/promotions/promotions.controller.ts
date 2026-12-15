@@ -10,11 +10,13 @@ import {
 } from '@tramaki/shared';
 import { userActor } from '../audit/audit.js';
 import { parseBody } from '../common/validation.js';
+import type { Permission } from '@tramaki/shared';
 import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
 import { PromotionsService } from './promotions.service.js';
 
 // Pedidos de publicação (Staging → Produção). Quem lê o Staging vê os pedidos; quem edita pede; só
 // reviewer/admin/owner aprova ou recusa (regra 1). Quem pediu pode cancelar o próprio pedido.
+// Pedido de página num space restrito sem a pessoa (ADR 0025) não aparece e responde 404.
 @Controller('workspaces/:workspaceId')
 export class PromotionsController {
   constructor(
@@ -28,8 +30,9 @@ export class PromotionsController {
     @Param('workspaceId') workspaceId: string,
     @Query() raw: unknown,
   ): Promise<PromotionRequest[]> {
-    await this.access.require(session.user.id, workspaceId, 'staging:read');
-    return this.promotions.list(workspaceId, parseBody(promotionListQuerySchema, raw));
+    const { hiddenPages } = await this.access.scope(session.user.id, workspaceId, 'staging:read');
+    const list = await this.promotions.list(workspaceId, parseBody(promotionListQuerySchema, raw));
+    return list.filter((request) => !hiddenPages.has(request.pageId));
   }
 
   @Get('promotions/:promotionId')
@@ -38,7 +41,7 @@ export class PromotionsController {
     @Param('workspaceId') workspaceId: string,
     @Param('promotionId') promotionId: string,
   ): Promise<PromotionDetail> {
-    await this.access.require(session.user.id, workspaceId, 'staging:read');
+    await this.requirePromotion(session, workspaceId, promotionId, 'staging:read');
     return this.promotions.get(workspaceId, promotionId);
   }
 
@@ -49,7 +52,7 @@ export class PromotionsController {
     @Param('pageId') pageId: string,
     @Body() body: unknown,
   ): Promise<PromotionRequest> {
-    await this.access.require(session.user.id, workspaceId, 'promotion:request');
+    await this.access.requirePage(session.user.id, workspaceId, pageId, 'promotion:request');
     const input = parseBody(promotionCreateSchema, body ?? {});
     return this.promotions.request(workspaceId, pageId, userActor(session.user), input.message);
   }
@@ -62,7 +65,7 @@ export class PromotionsController {
     @Param('promotionId') promotionId: string,
     @Body() body: unknown,
   ): Promise<PromotionDetail> {
-    await this.access.require(session.user.id, workspaceId, 'promotion:approve');
+    await this.requirePromotion(session, workspaceId, promotionId, 'promotion:approve');
     const input = parseBody(promotionDecisionSchema, body ?? {});
     return this.promotions.approve(
       workspaceId,
@@ -80,7 +83,7 @@ export class PromotionsController {
     @Param('promotionId') promotionId: string,
     @Body() body: unknown,
   ): Promise<PromotionDetail> {
-    await this.access.require(session.user.id, workspaceId, 'promotion:approve');
+    await this.requirePromotion(session, workspaceId, promotionId, 'promotion:approve');
     const input = parseBody(promotionDecisionSchema, body ?? {});
     return this.promotions.reject(workspaceId, promotionId, userActor(session.user), input.comment);
   }
@@ -92,11 +95,27 @@ export class PromotionsController {
     @Param('workspaceId') workspaceId: string,
     @Param('promotionId') promotionId: string,
   ): Promise<PromotionDetail> {
-    const role = await this.access.require(session.user.id, workspaceId, 'promotion:request');
+    const role = await this.requirePromotion(
+      session,
+      workspaceId,
+      promotionId,
+      'promotion:request',
+    );
     const requester = await this.promotions.requesterOf(workspaceId, promotionId);
     // Cancelar o pedido de outra pessoa é decisão de revisor.
     if (requester !== session.user.id && !can(role, 'promotion:approve'))
       await this.access.require(session.user.id, workspaceId, 'promotion:approve');
     return this.promotions.cancel(workspaceId, promotionId, userActor(session.user));
+  }
+
+  private async requirePromotion(
+    session: UserSession,
+    workspaceId: string,
+    promotionId: string,
+    permission: Permission,
+  ) {
+    await this.access.require(session.user.id, workspaceId, permission);
+    const pageId = await this.promotions.pageOf(workspaceId, promotionId);
+    return this.access.requirePage(session.user.id, workspaceId, pageId, permission);
   }
 }

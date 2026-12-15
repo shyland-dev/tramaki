@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import { activityQuerySchema, can, type AuditEvent } from '@tramaki/shared';
 import { parseBody } from '../common/validation.js';
@@ -20,8 +20,10 @@ export class ActivityController {
     @Param('workspaceId') workspaceId: string,
     @Query() raw: unknown,
   ): Promise<AuditEvent[]> {
-    const role = await this.access.require(session.user.id, workspaceId, 'staging:read');
     const query = parseBody(activityQuerySchema, raw);
-    return this.audit.list(workspaceId, query, can(role, 'members:manage'));
+    const scope = await this.access.scope(session.user.id, workspaceId, 'staging:read');
+    if (query.pageId && scope.hiddenPages.has(query.pageId))
+      throw new NotFoundException('Página não encontrada');
+    return this.audit.list(workspaceId, query, can(scope.role, 'members:manage'), scope);
   }
 }

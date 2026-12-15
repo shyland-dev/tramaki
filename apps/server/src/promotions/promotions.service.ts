@@ -298,6 +298,19 @@ export class PromotionsService {
   }
 
   /** Quem pediu, para o controller decidir se pode cancelar sem `promotion:approve`. */
+  /** Página do pedido (para conferir o acesso ao space dela, ADR 0025). */
+  async pageOf(workspaceId: string, promotionId: string): Promise<string> {
+    const [row] = await this.db
+      .select({ pageId: promotionRequest.pageId })
+      .from(promotionRequest)
+      .where(
+        and(eq(promotionRequest.workspaceId, workspaceId), eq(promotionRequest.id, promotionId)),
+      )
+      .limit(1);
+    if (!row) throw new NotFoundException('Pedido não encontrado');
+    return row.pageId;
+  }
+
   async requesterOf(workspaceId: string, promotionId: string): Promise<string | null> {
     const [row] = await this.db
       .select({ requestedBy: promotionRequest.requestedBy })

@@ -275,6 +275,17 @@ export const en: Messages = {
     spaceDescriptionPlaceholder: 'What the pages in this space are about',
     createSpace: 'Create space',
     spaceCreated: (name: string) => `Space "${name}" created`,
+    restricted: 'Restricted space',
+    accessLabel: 'Space access',
+    accessHint: 'Choose who sees this space',
+    accessRestrict: 'Only the chosen people see this space',
+    accessOpenNote: 'The whole workspace sees this space.',
+    accessRestrictedNote:
+      'People checked keep the role they already have in the workspace. Admins and the owner see everything.',
+    accessAlways: 'Admins and the owner',
+    accessSave: 'Save access',
+    accessSaved: (name: string) => `Access to space "${name}" saved`,
+    accessEmpty: 'No other people in the workspace yet.',
     importTooMany: (max: number) => `Import at most ${max} files at a time.`,
     importTooBig: 'The files add up to more than 4 MB. Import in smaller batches.',
     imported: (count: number) =>

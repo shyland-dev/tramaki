@@ -46,7 +46,16 @@ export interface Space {
   name: string;
   slug: string;
   description: string | null;
+  /** Restrito (ADR 0025): só as pessoas escolhidas, além de admins e dono, veem o space. */
+  restricted: boolean;
 }
+
+/** Acesso a um space: aberto a todo o workspace ou restrito a algumas pessoas (ADR 0025). */
+export const spaceAccessSchema = z.object({
+  restricted: z.boolean(),
+  userIds: z.array(z.string().min(1)).max(1000),
+});
+export type SpaceAccessSettings = z.infer<typeof spaceAccessSchema>;
 
 /** Página como aparece na árvore (sem conteúdo). */
 export interface PageNode {

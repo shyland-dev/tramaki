@@ -36,7 +36,7 @@ export class PageImportController {
     @Param('spaceId') spaceId: string,
     @Body() body: unknown,
   ): Promise<PageNode[]> {
-    await this.access.require(session.user.id, workspaceId, 'staging:write');
+    await this.access.requireSpace(session.user.id, workspaceId, spaceId, 'staging:write');
     return this.imports.import(
       workspaceId,
       spaceId,
@@ -55,7 +55,7 @@ export class PageImportController {
     @Query('parentId') parentId: string | undefined,
     @Req() request: Request,
   ): Promise<NotionImportResult> {
-    await this.access.require(session.user.id, workspaceId, 'staging:write');
+    await this.access.requireSpace(session.user.id, workspaceId, spaceId, 'staging:write');
     const zip = await readBody(request, MAX_NOTION_ZIP_BYTES);
     return this.imports.importNotion(
       workspaceId,

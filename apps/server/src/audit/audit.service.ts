@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, like, lt, not, or, schema, type Db } from '@tramaki/db';
+import { and, desc, eq, inArray, isNull, like, lt, not, or, schema, type Db } from '@tramaki/db';
+import type { Scope } from '../workspaces/workspace-access.service.js';
 import type { ActivityQuery, AuditAction, AuditEvent } from '@tramaki/shared';
 import { DB } from '../db/db.token.js';
 import { recordAudit, type AuditInput } from './audit.js';
@@ -20,12 +21,21 @@ export class AuditService {
     return recordAudit(this.db, input);
   }
 
-  /** `includeMembers` false esconde eventos de membros e convites (emails e papéis). */
+  /**
+   * `includeMembers` false esconde eventos de membros e convites (emails e papéis). `hidden` tira os
+   * eventos de spaces restritos que a pessoa não vê e das páginas deles (ADR 0025).
+   */
   async list(
     workspaceId: string,
     query: ActivityQuery,
     includeMembers: boolean,
+    hidden: Pick<Scope, 'hiddenSpaces' | 'hiddenPages'> = {
+      hiddenSpaces: new Set(),
+      hiddenPages: new Set(),
+    },
   ): Promise<AuditEvent[]> {
+    const hiddenPages = [...hidden.hiddenPages];
+    const hiddenSpaces = [...hidden.hiddenSpaces];
     const category = {
       all: undefined,
       pages: or(
@@ -48,6 +58,17 @@ export class AuditService {
           query.before ? lt(auditEvent.createdAt, new Date(query.before)) : undefined,
           includeMembers ? undefined : not(memberActions!),
           category,
+          hiddenPages.length
+            ? or(isNull(auditEvent.pageId), not(inArray(auditEvent.pageId, hiddenPages)))
+            : undefined,
+          hiddenSpaces.length
+            ? not(
+                and(
+                  eq(auditEvent.targetType, 'space'),
+                  inArray(auditEvent.targetId, hiddenSpaces),
+                )!,
+              )
+            : undefined,
         ),
       )
       .orderBy(desc(auditEvent.createdAt), desc(auditEvent.id))

@@ -41,6 +41,14 @@ describe('auditoria', () => {
     );
   });
 
+  it('descreve a mudança de acesso do space (ADR 0025)', () => {
+    const access = (restricted: boolean) =>
+      event('space.updated', 'RH', { changes: ['access'], restricted, people: 2 });
+    expect(describeAudit(access(true))).toBe('restringiu o acesso ao space RH');
+    expect(describeAudit(access(false))).toBe('abriu o space RH para todo o workspace');
+    expect(describeAudit(access(true), 'en')).toBe('restricted access to the space RH');
+  });
+
   it('separa categorias e valida a consulta', () => {
     expect(auditCategory('invitation.created')).toBe('members');
     expect(auditCategory('revision.created')).toBe('revisions');

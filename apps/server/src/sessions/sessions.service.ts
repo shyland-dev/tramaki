@@ -172,6 +172,17 @@ export class SessionsService {
     };
   }
 
+  /** Página da sessão (404 se a sessão não é deste workspace). */
+  async pageOf(workspaceId: string, sessionId: string): Promise<string> {
+    const [row] = await this.db
+      .select({ pageId: collabSession.pageId })
+      .from(collabSession)
+      .where(and(eq(collabSession.id, sessionId), eq(collabSession.workspaceId, workspaceId)))
+      .limit(1);
+    if (!row) throw new NotFoundException('Sessão não encontrada');
+    return row.pageId;
+  }
+
   /** Diff do que a sessão mudou (Markdown do início × atual). */
   async diff(workspaceId: string, sessionId: string): Promise<SessionDiff> {
     const [row] = await this.db
@@ -205,6 +216,8 @@ export class SessionsService {
     const role = row ? await this.access.roleOf(person.id, row.workspaceId) : null;
     if (!row || !role || !can(role, 'staging:read'))
       throw new NotFoundException('Sessão não encontrada');
+    // Space restrito sem a pessoa (ADR 0025): 404, como se a sessão não existisse.
+    await this.access.requirePage(person.id, row.workspaceId, row.pageId, 'staging:read');
     if (row.status !== 'open') throw new ConflictException('A sessão já foi encerrada');
     await this.wiki.getPage(row.workspaceId, row.pageId);
     return {
