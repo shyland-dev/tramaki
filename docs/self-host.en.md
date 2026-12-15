@@ -10,6 +10,26 @@ To try Tramaki or use it on your own, with no domain, no SMTP and no open ports 
 
 You only need Docker with the Compose plugin, plus `curl` or `wget`. It works on Linux, macOS, WSL and Git Bash on Windows (with Docker Desktop running).
 
+### Install or update in one command
+
+If you have never downloaded the repository, the installer does everything: it checks Git and Docker (and explains how to install whatever is missing), downloads Tramaki to `~/tramaki` at the latest version (or just fetches new versions if it is already there) and opens the script above. The same command installs and updates.
+
+Linux, macOS, WSL or Git Bash:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/shyland-dev/tramaki/staging/scripts/install.sh | bash
+```
+
+Windows, in CMD or PowerShell (requires [Git for Windows](https://git-scm.com/download/win), which ships Git Bash):
+
+```bat
+powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/shyland-dev/tramaki/staging/scripts/install.ps1 | iex"
+```
+
+To download to another folder, set `TRAMAKI_DIR` (e.g. `curl ... | TRAMAKI_DIR=/opt/tramaki bash`). Arguments after `bash -s --` go to the script (e.g. `curl ... | bash -s -- status`).
+
+### With the repository already downloaded
+
 ```sh
 git clone https://github.com/shyland-dev/tramaki.git
 cd tramaki

@@ -63,10 +63,13 @@ jobs:
       - run: pnpm build
 
       # Deploy do staging (infra/): compose válido com o .env de exemplo e scripts sem avisos do shellcheck.
-      - name: Infra do staging
+      # Em scripts/ o nível é warning: o self-host-tunnel.sh chama as funções por nome ("cmd_$command"),
+      # e o shellcheck as marcaria como não usadas (SC2329, nível info).
+      - name: Infra do staging e scripts
         run: |
           IMAGE_TAG=0000000000000000000000000000000000000000 docker compose -f infra/compose.staging.yaml --env-file infra/env.staging.example config -q
           shellcheck infra/*.sh
+          shellcheck -S warning scripts/*.sh
 
   e2e:
     name: E2E (Playwright)
