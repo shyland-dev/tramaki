@@ -236,6 +236,8 @@ docker compose up -d
 
 The server applies database migrations on startup. Read the release notes before a major version jump (e.g. 1.x → 2.x).
 
+The compose Postgres uses the `ghcr.io/shyland-dev/tramaki-postgres` image: the official `postgres:19-alpine` with the pgvector extension (semantic search). If you were on `postgres:19-alpine`, only the image changes; the data volume stays the same.
+
 ### Rolling back
 
 Migrations are not reverted. To go back, restore the backup taken before the update (section 7) and set the previous version in `TRAMAKI_VERSION`.

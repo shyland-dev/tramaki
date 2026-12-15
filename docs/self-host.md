@@ -236,6 +236,8 @@ docker compose up -d
 
 O server aplica as migrations do banco ao subir. Leia as notas da release antes de pular de versão principal (ex.: 1.x → 2.x).
 
+O Postgres do compose usa a imagem `ghcr.io/shyland-dev/tramaki-postgres`: o `postgres:19-alpine` oficial com a extensão pgvector (busca semântica). Quem já usava o `postgres:19-alpine` só troca a imagem; o volume de dados continua o mesmo.
+
 ### Voltar de versão
 
 Migrations não são desfeitas. Para voltar, restaure o backup feito antes da atualização (seção 7) e ponha a versão anterior em `TRAMAKI_VERSION`.
