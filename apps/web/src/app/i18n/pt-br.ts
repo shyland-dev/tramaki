@@ -195,7 +195,7 @@ export const ptBr = {
   workspace: {
     openFailed: 'Não foi possível abrir',
     notFound: 'Workspace não encontrado ou você não é membro.',
-    yourRole: (role: string) => `Seu papel: ${role}`,
+    rolePrefix: 'Seu papel:',
     sections: 'Seções do workspace',
     tabs: {
       pages: 'Páginas',

@@ -191,7 +191,7 @@ export const en: Messages = {
   workspace: {
     openFailed: 'Could not open',
     notFound: 'Workspace not found, or you are not a member.',
-    yourRole: (role: string) => `Your role: ${role}`,
+    rolePrefix: 'Your role:',
     sections: 'Workspace sections',
     tabs: {
       pages: 'Pages',
