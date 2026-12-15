@@ -8,6 +8,7 @@ import type {
   IntegrationProvider,
   IntegrationStatus,
   PageCreate,
+  NotionImportResult,
   PageImport,
   PageNode,
   Revision,
@@ -109,6 +110,25 @@ export class WikiService {
     input: PageImport,
   ): Promise<Result<PageNode[]>> {
     return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/import`, 'POST', input);
+  }
+
+  /** Import do Notion (ADR 0022): envia o .zip do export como está. */
+  async importNotion(
+    workspaceId: string,
+    spaceId: string,
+    zip: Blob,
+  ): Promise<Result<NotionImportResult>> {
+    try {
+      const response = await fetch(
+        `${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/import/notion`,
+        { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: zip },
+      );
+      const payload = (await response.json().catch(() => null)) as unknown;
+      if (response.ok) return { data: payload as NotionImportResult };
+      return { error: serverMessage(response.status, payload), status: response.status };
+    } catch {
+      return { error: offlineError() };
+    }
   }
 
   createPage(workspaceId: string, spaceId: string, input: PageCreate): Promise<Result<PageNode>> {

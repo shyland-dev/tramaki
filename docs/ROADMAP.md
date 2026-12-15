@@ -43,7 +43,7 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [ ] Backups, monitoramento e rate limit
 - [ ] Billing (gateway via ADR)
 - [x] Importar `.md` (um ou vários arquivos, com `[[links]]`) e exportar página como `.md` e PDF (#128)
-- [ ] Import do Notion
+- [x] Import do Notion (export "Markdown & CSV", ADR 0022)
 
 ## Fase 4 — Escala e sync
 
