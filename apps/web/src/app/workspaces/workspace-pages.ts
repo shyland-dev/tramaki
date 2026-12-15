@@ -14,6 +14,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   AlertComponent,
   ButtonComponent,
+  CheckboxComponent,
   DialogComponent,
   DialogService,
   EmptyStateComponent,
@@ -26,6 +27,7 @@ import {
   SelectComponent,
   SkeletonComponent,
   SnackbarService,
+  SwitchComponent,
   TooltipDirective,
   type ShyOverlayContext,
   type ShyOverlayRef,
@@ -34,6 +36,7 @@ import {
 import {
   buildPageTree,
   MAX_IMPORT_FILES,
+  MAX_NOTION_ZIP_BYTES,
   MAX_IMPORT_TOTAL_CHARS,
   type PageNode,
   type PageTreeNode,
@@ -55,6 +58,7 @@ const ROOT = 'root';
     RouterLink,
     AlertComponent,
     ButtonComponent,
+    CheckboxComponent,
     DialogComponent,
     EmptyStateComponent,
     IconButtonComponent,
@@ -65,6 +69,7 @@ const ROOT = 'root';
     MenuItemComponent,
     SelectComponent,
     SkeletonComponent,
+    SwitchComponent,
     TooltipDirective,
   ],
   templateUrl: './workspace-pages.html',
@@ -129,6 +134,20 @@ export class WorkspacePages {
     walk(this.tree(), 0);
     return options;
   });
+  // Acesso ao space (ADR 0025): aberto a todos ou só às pessoas marcadas.
+  protected readonly canManage = computed(() => this.current.can('workspace:manage'));
+  protected readonly accessRestricted = signal(false);
+  protected readonly accessPeople = signal<ReadonlySet<string>>(new Set());
+  /** Quem dá para marcar: admins e o dono veem tudo e ficam fora da lista. */
+  protected readonly choosable = computed(() =>
+    (this.current.detail()?.members ?? []).filter(
+      (member) => member.role !== 'admin' && member.role !== 'owner',
+    ),
+  );
+  private readonly accessDialog =
+    viewChild.required<TemplateRef<ShyOverlayContext>>('accessDialog');
+  private accessRef: ShyOverlayRef<unknown> | null = null;
+
   protected readonly busy = signal(false);
   protected readonly importing = signal(false);
 
@@ -186,6 +205,53 @@ export class WorkspacePages {
     });
   }
 
+  protected async openAccess(space: Space): Promise<void> {
+    const id = this.workspaceId();
+    if (!id) return;
+    const result = await this.wiki.spaceAccess(id, space.id);
+    if (result.error !== undefined) {
+      this.snackbar.show(result.error, { intent: 'danger' });
+      return;
+    }
+    this.accessRestricted.set(result.data.restricted);
+    this.accessPeople.set(new Set(result.data.userIds));
+    this.accessRef = this.dialogs.open(this.accessDialog(), {
+      ariaLabel: this.i18n.t().pages.accessLabel,
+    });
+  }
+
+  protected closeAccess(): void {
+    this.accessRef?.close();
+    this.accessRef = null;
+  }
+
+  protected togglePerson(userId: string, checked: boolean): void {
+    const next = new Set(this.accessPeople());
+    if (checked) next.add(userId);
+    else next.delete(userId);
+    this.accessPeople.set(next);
+  }
+
+  protected async saveAccess(space: Space): Promise<void> {
+    const id = this.workspaceId();
+    if (!id) return;
+    const members = new Set(this.choosable().map((member) => member.userId));
+    await this.run(async () => {
+      const result = await this.wiki.setSpaceAccess(id, space.id, {
+        restricted: this.accessRestricted(),
+        // Aberto: a lista não vale; restrito: só quem ainda é membro e não é admin/dono.
+        userIds: this.accessRestricted()
+          ? [...this.accessPeople()].filter((userId) => members.has(userId))
+          : [],
+      });
+      if (result.error !== undefined) return result.error;
+      this.closeAccess();
+      this.snackbar.show(this.i18n.t().pages.accessSaved(space.name), { intent: 'success' });
+      await this.loadSpaces(id);
+      return null;
+    });
+  }
+
   /** "Nova página" do topo (parentId null) ou "Nova subpágina" do menu ⋯ da linha. */
   protected openNewPage(parentId: string | null): void {
     this.newPageTitle = '';
@@ -227,6 +293,10 @@ export class WorkspacePages {
     const chosen = [...(input.files ?? [])];
     input.value = '';
     if (!id || !spaceId || !chosen.length) return;
+    if (chosen.some((file) => /\.zip$/i.test(file.name))) {
+      await this.importNotion(id, spaceId, chosen);
+      return;
+    }
     if (chosen.length > MAX_IMPORT_FILES) {
       this.snackbar.show(this.i18n.t().pages.importTooMany(MAX_IMPORT_FILES), {
         intent: 'danger',
@@ -252,6 +322,40 @@ export class WorkspacePages {
       }
       const count = result.data.length;
       this.snackbar.show(this.i18n.t().pages.imported(count), { intent: 'success' });
+      await this.loadPages(id, spaceId);
+    } finally {
+      this.importing.set(false);
+    }
+  }
+
+  /** Import do Notion (ADR 0022): o .zip do export vai inteiro para o server. */
+  private async importNotion(id: string, spaceId: string, chosen: File[]): Promise<void> {
+    const t = this.i18n.t().pages;
+    const zip = chosen[0]!;
+    if (chosen.length > 1) {
+      this.snackbar.show(t.importZipAlone, { intent: 'danger' });
+      return;
+    }
+    if (zip.size > MAX_NOTION_ZIP_BYTES) {
+      this.snackbar.show(t.importZipTooBig(MAX_NOTION_ZIP_BYTES / 1024 / 1024), {
+        intent: 'danger',
+      });
+      return;
+    }
+    this.importing.set(true);
+    // Um toast só: o de progresso vira o resumo (ou o erro) no fim.
+    const toast = 'notion-import';
+    this.snackbar.show(t.importingNotion, { id: toast, loading: true });
+    try {
+      const result = await this.wiki.importNotion(id, spaceId, zip);
+      if (result.error !== undefined) {
+        this.snackbar.show(result.error, { id: toast, intent: 'danger' });
+        return;
+      }
+      this.snackbar.show(t.importedNotion(result.data), {
+        id: toast,
+        intent: result.data.images + result.data.files + result.data.asText ? 'warning' : 'success',
+      });
       await this.loadPages(id, spaceId);
     } finally {
       this.importing.set(false);

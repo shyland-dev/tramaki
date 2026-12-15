@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { notionExport } from '../testing/notion-fixture.js';
 import { createTestApp, hasDatabase, type TestApp } from '../testing/test-app.js';
 
 const suffix = () => randomBytes(4).toString('hex');
@@ -89,6 +90,43 @@ describe.skipIf(!hasDatabase)('importar .md (integração)', () => {
       viewer.cookie,
     );
     expect(response.status).toBe(403);
+  });
+
+  it('importa o export do Notion: árvore, links, tabela do banco e avisos', async () => {
+    const response = await t.request('POST', `${base}/spaces/${spaceId}/import/notion`, {
+      cookie: owner.cookie,
+      zip: notionExport(),
+    });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ pages: 4, images: 1, files: 1, asText: 0 });
+
+    const pages = (await (
+      await t.request('GET', `${base}/pages`, { cookie: owner.cookie })
+    ).json()) as (Created & { parentId: string | null })[];
+    const byTitle = new Map(pages.map((page) => [page.title, page]));
+    const guide = byTitle.get('Guia')!;
+    const tasks = byTitle.get('Tarefas')!;
+    expect(guide.parentId).toBeNull();
+    expect(byTitle.get('Instalação')!.parentId).toBe(guide.id);
+    expect(byTitle.get('Comprar')!.parentId).toBe(tasks.id);
+
+    const { revision } = await staging(guide.id);
+    expect(revision?.origin).toBe('import');
+    expect(revision?.contentMd).toContain('Veja [[Instalação]] e \\[imagem: logo.png\\].');
+    expect(JSON.stringify(revision?.content)).toContain(
+      `"pageId":"${byTitle.get('Instalação')!.id}"`,
+    );
+    expect((await staging(tasks.id)).revision?.contentMd).toContain('[[Comprar]]');
+  });
+
+  it('import do Notion sem arquivo ou com arquivo que não é zip é recusado', async () => {
+    const path = `${base}/spaces/${spaceId}/import/notion`;
+    expect((await t.request('POST', path, { cookie: owner.cookie })).status).toBe(400);
+    const notZip = await t.request('POST', path, {
+      cookie: owner.cookie,
+      zip: Buffer.from('não é zip'),
+    });
+    expect(notZip.status).toBe(400);
   });
 
   it('lote vazio é recusado', async () => {

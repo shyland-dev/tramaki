@@ -40,7 +40,7 @@ export class SessionsController {
     @Param('workspaceId') workspaceId: string,
     @Param('pageId') pageId: string,
   ): Promise<{ session: CollabSession | null }> {
-    await this.access.require(session.user.id, workspaceId, 'staging:read');
+    await this.access.requirePage(session.user.id, workspaceId, pageId, 'staging:read');
     return { session: await this.sessions.current(workspaceId, pageId) };
   }
 
@@ -52,7 +52,7 @@ export class SessionsController {
     @Param('pageId') pageId: string,
     @Res({ passthrough: true }) response: Response,
   ): Promise<CollabSession> {
-    await this.access.require(session.user.id, workspaceId, 'staging:write');
+    await this.access.requirePage(session.user.id, workspaceId, pageId, 'staging:write');
     const result = await this.sessions.start(workspaceId, pageId, userActor(session.user));
     response.status(result.created ? 201 : 200);
     return result.session;
@@ -66,6 +66,8 @@ export class SessionsController {
     @Param('sessionId') sessionId: string,
   ): Promise<SessionDiff> {
     await this.access.require(session.user.id, workspaceId, 'staging:read');
+    const pageId = await this.sessions.pageOf(workspaceId, sessionId);
+    await this.access.requirePage(session.user.id, workspaceId, pageId, 'staging:read');
     return this.sessions.diff(workspaceId, sessionId);
   }
 

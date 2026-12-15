@@ -37,7 +37,7 @@ Limitações deste modo:
 ## 1. Requisitos
 
 - Um servidor Linux com Docker 24+ e o plugin Compose (`docker compose version`).
-- 1 GB de RAM livre é suficiente para uma equipe pequena (Postgres, server, collab e web).
+- 1,5 GB de RAM livre é suficiente para uma equipe pequena (Postgres, server, collab e web). A busca semântica usa ~400 MB desse total; com `SEMANTIC_SEARCH=false`, 1 GB basta.
 - Um domínio ou subdomínio que você controla (ex.: `wiki.empresa.com`).
 - Para HTTPS com o Caddy: portas 80 e 443 do servidor abertas para a internet.
 
@@ -161,6 +161,25 @@ https://wiki.empresa.com/api/auth/callback/microsoft
 
 Cada botão só aparece com o par id e segredo preenchido.
 
+### Login único (SSO) da empresa
+
+Admins e o dono cadastram o provedor de identidade da empresa (Okta, Entra ID, Google Workspace, Keycloak...) na aba **Membros** do workspace, por OIDC ou SAML 2.0, sem mexer no `.env`:
+
+1. Escolha o tipo, o domínio do email (ex.: `empresa.com.br`) e o papel de quem entra.
+2. OIDC: emissor (URL https), client ID e client secret. SAML: cole o XML de metadados do provedor.
+3. Cadastre no provedor a URL que a tela mostra (redirecionamento do OIDC, ou ACS e metadados do SAML).
+4. Crie o registro TXT que a tela mostra no DNS do domínio e clique em **Verificar domínio**. Até lá, ninguém entra por esse provedor.
+
+Depois disso, quem usa **Entrar com SSO** com um email do domínio entra no workspace com o papel escolhido. Quem já tem convite pendente fica com o papel do convite. `SSO_ENABLED=false` desliga o SSO.
+
+### Busca semântica
+
+A aba **Busca** e a tool `search_pages` do MCP acham páginas pelo significado ("como peço férias?" acha "Pedido de folga"), em português e inglês. O modelo (paraphrase-multilingual-MiniLM-L12-v2, Apache-2.0) roda no próprio server e já vem na imagem: nenhum texto sai do servidor e não precisa de internet.
+
+- Precisa do pgvector no Postgres. A imagem `ghcr.io/shyland-dev/tramaki-postgres` do compose já traz. Num Postgres seu, instale o pgvector e, se o usuário do Tramaki não for superusuário, rode uma vez `CREATE EXTENSION IF NOT EXISTS vector;` no banco como superusuário antes de atualizar.
+- Usa ~400 MB de RAM a mais. `SEMANTIC_SEARCH=false` desliga e não carrega o modelo; a busca por palavras continua.
+- Ao subir, o server indexa em segundo plano as páginas que mudaram com ele parado. Depois, cada página é reindexada quando muda.
+
 ### Integração com o GitHub
 
 Com ela, links de issues e PRs viram cartões com título e estado (ADR 0019). Cada servidor usa o próprio GitHub App:
@@ -235,6 +254,8 @@ docker compose up -d
 ```
 
 O server aplica as migrations do banco ao subir. Leia as notas da release antes de pular de versão principal (ex.: 1.x → 2.x).
+
+O Postgres do compose usa a imagem `ghcr.io/shyland-dev/tramaki-postgres`: o `postgres:19-alpine` oficial com a extensão pgvector (busca semântica). Quem já usava o `postgres:19-alpine` só troca a imagem; o volume de dados continua o mesmo.
 
 ### Voltar de versão
 

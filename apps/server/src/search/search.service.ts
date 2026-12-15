@@ -1,7 +1,11 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { sql, type Db } from '@tramaki/db';
 import { type SearchHit, type SearchStage, searchSnippet, searchTerms } from '@tramaki/shared';
 import { DB } from '../db/db.token.js';
+import { chunkSnippet } from './chunks.js';
+import { productionContent, stagingContent } from './content.js';
+import { EMBEDDER } from './embedder.token.js';
+import type { Embedder } from './embedder.js';
 
 // Acentos tirados no banco do mesmo jeito que o `foldText` faz no TypeScript. `translate` é nativo e
 // imutável: dispensa a extensão `unaccent`, que exige permissão para CREATE EXTENSION (ADR 0014).
@@ -17,15 +21,26 @@ const fold = (expr: ReturnType<typeof sql>) =>
  */
 @Injectable()
 export class SearchService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(EMBEDDER) private readonly embedder: Embedder | null,
+  ) {}
 
-  async search(workspaceId: string, query: string, stage: SearchStage, limit = 20) {
+  /** `hiddenSpaces`: spaces restritos que a pessoa não vê (ADR 0025), filtrados antes do limite. */
+  async search(
+    workspaceId: string,
+    query: string,
+    stage: SearchStage,
+    hiddenSpaces: ReadonlySet<string> = new Set(),
+    limit = 20,
+  ) {
     const terms = searchTerms(query);
     if (!terms.length) return [];
     // Só letras e números (searchTerms), então a sintaxe do tsquery fica fechada aqui.
     const tsquery = terms.map((term) => `${term}:*`).join(' & ');
     const content =
       stage === 'production' ? productionContent(workspaceId) : stagingContent(workspaceId);
+    const hidden = notInSpaces(sql`space_id`, hiddenSpaces);
     const result = await this.db.execute<{
       page_id: string;
       space_id: string;
@@ -41,7 +56,7 @@ export class SearchService {
       )
       select page_id, space_id, title, content_md
       from ranked, to_tsquery('portuguese', ${tsquery}) as query
-      where document @@ query
+      where document @@ query ${hidden}
       order by ts_rank(document, query) desc, title
       limit ${limit}
     `);
@@ -52,40 +67,53 @@ export class SearchService {
       snippet: searchSnippet(row.content_md, terms),
     }));
   }
+
+  /**
+   * Busca por significado (ADR 0027): o embedding da pergunta contra os trechos indexados da camada;
+   * cada página vale pelo trecho mais parecido, que vira o resumo. Até 10 páginas, da mais parecida
+   * para a menos. Sem limite de corte: o resultado é "as mais parecidas", não "as que contêm".
+   */
+  async semantic(
+    workspaceId: string,
+    query: string,
+    stage: SearchStage,
+    hiddenSpaces: ReadonlySet<string> = new Set(),
+    limit = 10,
+  ): Promise<SearchHit[]> {
+    if (!this.embedder) throw new NotFoundException('A busca semântica está desligada.');
+    const vector = JSON.stringify(Array.from(await this.embedder.query(query)));
+    const result = await this.db.execute<{
+      page_id: string;
+      space_id: string;
+      title: string;
+      text: string;
+    }>(sql`
+      select page_id, space_id, title, text from (
+        select distinct on (c.page_id) c.page_id, p.space_id, p.title, c.text,
+          c.embedding <=> ${vector}::vector as distance
+        from page_chunk c
+        join page p on p.id = c.page_id
+        where c.workspace_id = ${workspaceId} and c.stage = ${stage} and p.deleted_at is null
+          ${notInSpaces(sql`p.space_id`, hiddenSpaces)}
+        order by c.page_id, distance
+      ) best
+      order by distance
+      limit ${limit}
+    `);
+    return result.rows.map((row) => ({
+      pageId: row.page_id,
+      spaceId: row.space_id,
+      title: row.title,
+      snippet: chunkSnippet(row.text),
+    }));
+  }
 }
 
-/** Conteúdo atual do Staging de cada página não excluída do workspace. */
-function stagingContent(workspaceId: string) {
-  return sql`
-    select p.id as page_id, p.space_id, p.title,
-      coalesce(
-        case when d.page_id is not null and (h.page_id is null or d.updated_at >= h.created_at)
-          then d.content_md end,
-        h.content_md,
-        ''
-      ) as content_md
-    from page p
-    left join (
-      select distinct on (page_id) page_id, content_md, created_at
-      from revision where workspace_id = ${workspaceId}
-      order by page_id, number desc
-    ) h on h.page_id = p.id
-    left join (
-      select distinct on (page_id) page_id, content_md, updated_at
-      from collab_session where workspace_id = ${workspaceId} and content_md is not null
-      order by page_id, created_at desc
-    ) d on d.page_id = p.id
-    where p.workspace_id = ${workspaceId} and p.deleted_at is null
-  `;
-}
-
-/** Revisão publicada de cada página não excluída do workspace. */
-function productionContent(workspaceId: string) {
-  return sql`
-    select p.id as page_id, p.space_id, p.title, r.content_md
-    from production_head ph
-    join page p on p.id = ph.page_id
-    join revision r on r.id = ph.revision_id
-    where ph.workspace_id = ${workspaceId} and p.deleted_at is null
-  `;
+/** Filtro dos spaces restritos que a pessoa não vê (ADR 0025). */
+function notInSpaces(column: ReturnType<typeof sql>, spaces: ReadonlySet<string>) {
+  if (!spaces.size) return sql``;
+  return sql`and ${column} not in (${sql.join(
+    [...spaces].map((id) => sql`${id}`),
+    sql`, `,
+  )})`;
 }

@@ -41,6 +41,23 @@ describe('auditoria', () => {
     );
   });
 
+  it('descreve a mudança de acesso do space (ADR 0025)', () => {
+    const access = (restricted: boolean) =>
+      event('space.updated', 'RH', { changes: ['access'], restricted, people: 2 });
+    expect(describeAudit(access(true))).toBe('restringiu o acesso ao space RH');
+    expect(describeAudit(access(false))).toBe('abriu o space RH para todo o workspace');
+    expect(describeAudit(access(true), 'en')).toBe('restricted access to the space RH');
+  });
+
+  it('descreve o SSO (ADR 0026)', () => {
+    expect(describeAudit(event('workspace.updated', 'empresa.com', { sso: 'added' }))).toBe(
+      'configurou o login por SSO do domínio empresa.com',
+    );
+    expect(describeAudit(event('member.joined', 'Ana', { role: 'editor', via: 'sso' }), 'en')).toBe(
+      'joined the workspace through SSO as Editor',
+    );
+  });
+
   it('separa categorias e valida a consulta', () => {
     expect(auditCategory('invitation.created')).toBe('members');
     expect(auditCategory('revision.created')).toBe('revisions');

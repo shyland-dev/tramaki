@@ -4,7 +4,8 @@ name: tramaki-dev
 
 services:
   postgres:
-    image: postgres:19-alpine
+    # Postgres 19 com pgvector (busca semântica, ADR 0027).
+    image: ghcr.io/shyland-dev/tramaki-postgres:19
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-tramaki}
       POSTGRES_DB: ${POSTGRES_DB:-tramaki}

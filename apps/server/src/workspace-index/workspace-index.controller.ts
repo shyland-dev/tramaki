@@ -20,8 +20,8 @@ export class WorkspaceIndexController {
     @Session() session: UserSession,
     @Param('workspaceId') workspaceId: string,
   ): Promise<WorkspaceIndex> {
-    await this.access.require(session.user.id, workspaceId, 'staging:read');
-    return this.index.build(workspaceId);
+    const { hiddenSpaces } = await this.access.scope(session.user.id, workspaceId, 'staging:read');
+    return this.index.build(workspaceId, hiddenSpaces);
   }
 
   @Get('index.md')
@@ -30,8 +30,8 @@ export class WorkspaceIndexController {
     @Session() session: UserSession,
     @Param('workspaceId') workspaceId: string,
   ): Promise<string> {
-    await this.access.require(session.user.id, workspaceId, 'staging:read');
-    const index = await this.index.build(workspaceId);
+    const { hiddenSpaces } = await this.access.scope(session.user.id, workspaceId, 'staging:read');
+    const index = await this.index.build(workspaceId, hiddenSpaces);
     // Caminho relativo à raiz do app web (o domínio muda entre self-host e cloud).
     return indexToMarkdown(index, (pageId) => `/w/${index.workspace.slug}/p/${pageId}`);
   }

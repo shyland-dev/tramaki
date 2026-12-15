@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import type { AuthConfig, SocialProvider } from '@tramaki/shared';
+import { currentMessages } from '../i18n/i18n';
 import { OfflineStore } from '../offline/offline-store';
 import { AUTH_CLIENT } from './auth-client';
 import { authErrorMessage } from './auth-errors';
@@ -85,7 +86,12 @@ export class AuthService {
       .then((response) =>
         response.ok ? (response.json() as Promise<AuthConfig>) : Promise.reject(),
       )
-      .catch(() => ({ socialProviders: [], emailEnabled: false }));
+      .catch(() => ({
+        socialProviders: [],
+        emailEnabled: false,
+        ssoEnabled: false,
+        semanticSearch: false,
+      }));
     return this.configRequest;
   }
 
@@ -127,6 +133,29 @@ export class AuthService {
       errorCallbackURL: '/login',
     });
     return error ? { error: authErrorMessage(error) } : {};
+  }
+
+  /**
+   * Login por SSO do workspace (ADR 0026): o server acha o provedor pelo domínio do email e devolve a
+   * URL dele. Sem provedor (ou com o domínio ainda não verificado), o server responde 404.
+   */
+  async signInSso(email: string, callbackURL = '/'): Promise<AuthResult & { url?: string }> {
+    const { data, error } = await this.client.$fetch<{ url: string }>('/sign-in/sso', {
+      method: 'POST',
+      body: {
+        email,
+        callbackURL: new URL(callbackURL, location.origin).href,
+        errorCallbackURL: new URL('/login', location.origin).href,
+      },
+    });
+    if (error) {
+      const t = currentMessages().login;
+      if (error.status === 404) return { error: t.ssoNoProvider };
+      // 401: o provedor existe, mas o domínio ainda não foi verificado por DNS.
+      if (error.status === 401) return { error: t.ssoNotVerified };
+      return { error: authErrorMessage(error) };
+    }
+    return { url: data.url };
   }
 
   /** A conta tem senha própria? Quem só entra com GitHub, Google ou Microsoft não tem. */

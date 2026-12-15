@@ -1,13 +1,18 @@
 import { z } from 'zod';
 
-// Busca full-text por workspace (ADR 0014): título e conteúdo, no Staging ou na Produção.
+// Busca por workspace, no Staging ou na Produção: full-text por palavras (ADR 0014) ou semântica,
+// por significado, com o modelo local (ADR 0027).
 
 export const SEARCH_STAGES = ['staging', 'production'] as const;
 export type SearchStage = (typeof SEARCH_STAGES)[number];
 
+export const SEARCH_MODES = ['text', 'semantic'] as const;
+export type SearchMode = (typeof SEARCH_MODES)[number];
+
 export const searchQuerySchema = z.object({
   q: z.string().trim().min(2, 'Digite ao menos 2 letras.').max(200),
   stage: z.enum(SEARCH_STAGES).default('staging'),
+  mode: z.enum(SEARCH_MODES).default('text'),
 });
 export type SearchQuery = z.infer<typeof searchQuerySchema>;
 

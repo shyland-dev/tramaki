@@ -13,7 +13,9 @@ import {
   ButtonComponent,
   DividerComponent,
   FormFieldComponent,
+  IconComponent,
   InputComponent,
+  TooltipDirective,
 } from '@shyland-dev/ui';
 import type { SocialProvider } from '@tramaki/shared';
 import { AuthFrame } from './auth-frame';
@@ -33,8 +35,10 @@ import { I18n } from '../i18n/i18n';
     ButtonComponent,
     DividerComponent,
     FormFieldComponent,
+    IconComponent,
     InputComponent,
     SocialButtons,
+    TooltipDirective,
   ],
   templateUrl: './login.html',
   styleUrl: './auth-page.css',
@@ -59,9 +63,14 @@ export class Login implements OnInit {
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly providers = signal<SocialProvider[]>([]);
+  protected readonly ssoEnabled = signal(false);
+  protected readonly ssoLoading = signal(false);
 
   constructor() {
-    void this.auth.config().then((config) => this.providers.set(config.socialProviders));
+    void this.auth.config().then((config) => {
+      this.providers.set(config.socialProviders);
+      this.ssoEnabled.set(config.ssoEnabled);
+    });
   }
 
   ngOnInit(): void {
@@ -97,5 +106,23 @@ export class Login implements OnInit {
       return;
     }
     await this.router.navigateByUrl(this.target());
+  }
+
+  /** SSO (ADR 0026): só o email importa; o provedor sai do domínio dele. */
+  protected async signInSso(): Promise<void> {
+    const email = this.form.controls.email;
+    if (email.invalid) {
+      email.markAsTouched();
+      return;
+    }
+    this.ssoLoading.set(true);
+    this.error.set(null);
+    const { error, url } = await this.auth.signInSso(email.value, this.target());
+    if (url) {
+      pageNavigation.assign(url);
+      return;
+    }
+    this.ssoLoading.set(false);
+    this.error.set(error ?? null);
   }
 }

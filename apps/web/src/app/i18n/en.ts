@@ -1,3 +1,4 @@
+import type { NotionImportResult } from '@tramaki/shared';
 import type { Messages } from './pt-br';
 
 /** Textos do app em inglês (ADR 0020). O tipo vem do pt-BR: nenhuma chave fica para trás. */
@@ -67,7 +68,7 @@ export const en: Messages = {
     newVersion: 'A new version of Tramaki is available.',
     update: 'Update',
     offline:
-      'You are offline. What you edit stays in this tab and is sent when the network is back: do not close the tab.',
+      'You are offline. What you edit is saved on this device and sent when the network is back.',
     online: 'Back online.',
     offlineTitle: 'You are offline',
     offlineLead:
@@ -86,6 +87,11 @@ export const en: Messages = {
     passwordRequired: 'Enter your password.',
     noAccount: "Don't have an account yet?",
     continueWith: (provider: string) => `Continue with ${provider}`,
+    sso: 'Sign in with SSO',
+    ssoHint: "Uses the email above to find your company's single sign-on (SSO)",
+    ssoNoProvider: "There's no SSO sign-in for this email's domain.",
+    ssoNotVerified:
+      "SSO for this domain isn't active yet: a workspace admin still has to verify the domain.",
   },
   signup: {
     lead: 'Start a wiki with your team in a few minutes.',
@@ -230,8 +236,9 @@ export const en: Messages = {
     newSpace: 'New space',
     newSpaceHint: 'Spaces group pages about the same subject',
     newPage: 'New page',
-    importLabel: 'Import .md files',
-    importHint: 'Import .md: each file becomes a draft page in this space',
+    importLabel: 'Import .md files or from Notion',
+    importHint:
+      'Import .md (each file becomes a draft) or the .zip exported from Notion as "Markdown & CSV"',
     pagesOf: (space: string) => `Pages in ${space}`,
     noPages: 'No pages in this space',
     noPagesWriter: 'Start with the first page or import .md files.',
@@ -273,10 +280,39 @@ export const en: Messages = {
     spaceDescriptionPlaceholder: 'What the pages in this space are about',
     createSpace: 'Create space',
     spaceCreated: (name: string) => `Space "${name}" created`,
+    restricted: 'Restricted space',
+    accessLabel: 'Space access',
+    accessHint: 'Choose who sees this space',
+    accessRestrict: 'Only the chosen people see this space',
+    accessOpenNote: 'The whole workspace sees this space.',
+    accessRestrictedNote:
+      'People checked keep the role they already have in the workspace. Admins and the owner see everything.',
+    accessAlways: 'Admins and the owner',
+    accessSave: 'Save access',
+    accessSaved: (name: string) => `Access to space "${name}" saved`,
+    accessEmpty: 'No other people in the workspace yet.',
     importTooMany: (max: number) => `Import at most ${max} files at a time.`,
     importTooBig: 'The files add up to more than 4 MB. Import in smaller batches.',
     imported: (count: number) =>
       count === 1 ? 'Page imported as a draft' : `${count} pages imported as drafts`,
+    importZipAlone: 'Send the Notion .zip on its own, without other files.',
+    importZipTooBig: (mb: number) =>
+      `The .zip is larger than ${mb} MB. Export from Notion in smaller parts.`,
+    importingNotion: 'Importing from Notion. This can take a few minutes.',
+    importedNotion: (result: NotionImportResult) =>
+      [
+        result.pages === 1
+          ? 'One page imported from Notion as a draft.'
+          : `${result.pages} pages imported from Notion as drafts.`,
+        result.images + result.files === 1
+          ? 'One image or attachment was left out (the editor has no images yet).'
+          : result.images + result.files
+            ? `${result.images + result.files} images and attachments were left out (the editor has no images yet).`
+            : '',
+        result.asText ? `${result.asText} came in as plain text.` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
   },
   editor: {
     toolbar: {
@@ -348,6 +384,16 @@ export const en: Messages = {
     placeholder: 'Start writing… (type [[ to mention another page)',
     contentOf: (title: string) => `Content of ${title}`,
     joinFailed: 'Could not join the live session right now. Trying again shortly.',
+    offlineHeading: 'Editing offline',
+    offlineSavedAt: (when: string) => `Copy saved on this device · ${when}`,
+    offlineEditing:
+      'Your edits are saved on this device and go into the draft when the connection is back.',
+    offlineCopyTitle: (title: string) => `${title} (edited offline)`,
+    offlineCopySaved: (title: string) =>
+      `The page got a new revision while you were offline. Your edits were saved in "${title}" for you to merge.`,
+    offlineCopyOpen: 'Open',
+    offlineCopyFailed:
+      "Couldn't save the offline edits right now. They stay on this device; try again in a moment.",
     sessionReplaced: 'The previous session ended and the draft was saved. Opening a new session.',
   },
   live: {
@@ -455,6 +501,18 @@ export const en: Messages = {
     tryPublished: 'Try other words or search what is published.',
     hint: 'Type at least 2 letters. Search ignores accents and matches the start of words.',
     failed: 'Could not search right now. Try again.',
+    mode: 'Search type',
+    byWords: 'Search by words',
+    byWordsHint: 'Finds the pages that contain the words you typed',
+    words: 'Words',
+    byMeaning: 'Search by meaning',
+    byMeaningHint: 'Finds pages with the same meaning, even when written with other words',
+    meaning: 'Meaning',
+    meaningPlaceholder: 'Ask or describe what you are looking for',
+    meaningFound: (count: number, published: boolean) =>
+      `${count} most similar ${count === 1 ? 'page' : 'pages'} ${published ? 'in what is published' : 'in drafts'}, most similar first`,
+    meaningHint:
+      'Write a question or idea, in English or Portuguese: "how do I request time off?". Search finds the pages with the same meaning.',
   },
   map: {
     intro:
@@ -678,6 +736,43 @@ export const en: Messages = {
       'The app loses access right away, in all your workspaces. To use it again, connect and authorize it again.',
     revoked: (name: string) => `${name} disconnected`,
     revokeFailed: 'Could not disconnect right now. Try again.',
+  },
+  sso: {
+    title: 'Single sign-on (SSO)',
+    lead: "People with an email from the company's domain sign in through the identity provider (Okta, Entra ID, Google Workspace, Keycloak...) and join the workspace with the chosen role.",
+    empty: 'No provider set up.',
+    add: 'Add provider',
+    type: 'Type',
+    domain: 'Email domain',
+    domainHint: 'E.g. company.com',
+    defaultRole: 'Role for new people',
+    issuer: 'Issuer',
+    issuerHint: "Provider's https URL, e.g. https://login.company.com",
+    clientId: 'Client ID',
+    clientSecret: 'Client secret',
+    metadata: 'Provider metadata (XML)',
+    metadataHint: "Copy the IdP metadata XML from the provider's dashboard.",
+    save: 'Add',
+    added: (domain: string) => `Provider for ${domain} added. Now verify the domain.`,
+    verified: 'Verified',
+    pending: 'Domain not verified',
+    dnsTitle: "Prove the domain is the company's",
+    dnsHint:
+      "Create this TXT record in the domain's DNS and click Verify. Until then nobody signs in through this provider.",
+    dnsName: 'Name',
+    dnsValue: 'Value',
+    verify: 'Verify domain',
+    verifyOk: (domain: string) => `Domain ${domain} verified: SSO sign-in is on.`,
+    callbackOidc: 'Redirect URL (register it at the provider)',
+    callbackSaml: 'ACS URL (register it at the provider)',
+    metadataUrl: 'Tramaki metadata (SP)',
+    copy: 'Copy',
+    copied: 'Copied',
+    remove: 'Remove',
+    removeTitle: (domain: string) => `Remove SSO for ${domain}?`,
+    removeMessage:
+      'People who are already members stay in the workspace. Only sign-in through this provider stops working.',
+    removed: (domain: string) => `SSO for ${domain} removed`,
   },
   members: {
     title: (count: number) => `Members (${count})`,

@@ -7,6 +7,7 @@ import { AUTH_CONFIG } from './auth/auth-config.js';
 import { ActivityController } from './audit/activity.controller.js';
 import { AuditService } from './audit/audit.service.js';
 import { AuthConfigController } from './auth/auth-config.controller.js';
+import { SsoController } from './auth/sso.controller.js';
 import { MeController } from './auth/me.controller.js';
 import { DB } from './db/db.token.js';
 import { GITHUB_APP, type GitHubApp } from './integrations/github-app.js';
@@ -36,6 +37,9 @@ import { PromotionsController } from './promotions/promotions.controller.js';
 import { PromotionsService } from './promotions/promotions.service.js';
 import { SearchController } from './search/search.controller.js';
 import { SearchService } from './search/search.service.js';
+import { EMBEDDER } from './search/embedder.token.js';
+import type { Embedder } from './search/embedder.js';
+import { SemanticIndex } from './search/semantic-index.service.js';
 import { RevisionsController } from './revisions/revisions.controller.js';
 import { RevisionsService } from './revisions/revisions.service.js';
 import { COLLAB_SECRET } from './sessions/collab-secret.js';
@@ -65,6 +69,8 @@ export interface AppDeps {
   bitbucket: Bitbucket | null;
   /** Segredo que assina o `state` das integrações e deriva a chave dos refresh tokens. */
   integrationSecret: string;
+  /** Modelo da busca semântica (null desligada ou sem o modelo; ADR 0027). */
+  embedder: Embedder | null;
 }
 
 @Module({})
@@ -81,6 +87,7 @@ export class AppModule {
     jira,
     bitbucket,
     integrationSecret,
+    embedder,
   }: AppDeps): DynamicModule {
     return {
       module: AppModule,
@@ -91,6 +98,7 @@ export class AppModule {
         HealthController,
         MeController,
         AuthConfigController,
+        SsoController,
         WorkspacesController,
         InvitationsController,
         WikiController,
@@ -119,6 +127,7 @@ export class AppModule {
         { provide: JIRA, useValue: jira },
         { provide: BITBUCKET, useValue: bitbucket },
         { provide: INTEGRATION_SECRET, useValue: integrationSecret },
+        { provide: EMBEDDER, useValue: embedder },
         IntegrationsService,
         UpdatesService,
         WorkspaceAccess,
@@ -132,6 +141,7 @@ export class AppModule {
         McpService,
         ConnectedAppsService,
         SearchService,
+        SemanticIndex,
       ],
     };
   }

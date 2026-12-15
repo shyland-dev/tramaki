@@ -7,6 +7,7 @@ import { createAuth } from '../auth/auth.js';
 import { authConfig } from '../auth/auth-config.js';
 import { mountOAuthDiscovery } from '../auth/oauth-discovery.js';
 import { loadEnv } from '../config.js';
+import type { Embedder } from '../search/embedder.js';
 import type { GitHubApp } from '../integrations/github-app.js';
 import type { Bitbucket } from '../integrations/bitbucket.js';
 import type { Jira } from '../integrations/jira.js';
@@ -29,7 +30,7 @@ export interface TestApp {
   request(
     method: string,
     path: string,
-    options?: { body?: unknown; cookie?: string },
+    options?: { body?: unknown; cookie?: string; zip?: Buffer },
   ): Promise<Response>;
   /** Cria um usuário com email único e devolve o cookie da sessão. */
   signUp(name?: string, email?: string): Promise<{ cookie: string; email: string; userId: string }>;
@@ -47,6 +48,8 @@ export async function createTestApp(
     githubApp?: GitHubApp;
     jira?: Jira;
     bitbucket?: Bitbucket;
+    /** Busca semântica (só nos testes dela; os outros não carregam o modelo). */
+    embedder?: Embedder;
   } = {},
 ): Promise<TestApp> {
   const env = loadEnv({
@@ -60,7 +63,7 @@ export async function createTestApp(
   const app = await NestFactory.create(
     AppModule.forRoot({
       auth,
-      authConfig: authConfig(env, false),
+      authConfig: authConfig(env, false, Boolean(options.embedder)),
       db,
       collabSecret: env.COLLAB_SECRET,
       mcpRateLimit: options.mcpRateLimit ?? env.MCP_RATE_LIMIT,
@@ -70,6 +73,7 @@ export async function createTestApp(
       jira: options.jira ?? null,
       bitbucket: options.bitbucket ?? null,
       integrationSecret: env.BETTER_AUTH_SECRET,
+      embedder: options.embedder ?? null,
     }),
     {
       bodyParser: false,
@@ -82,15 +86,16 @@ export async function createTestApp(
   await app.listen(0);
   const url = (await app.getUrl()).replace('[::1]', 'localhost');
 
-  const request: TestApp['request'] = (method, path, { body, cookie } = {}) =>
+  const request: TestApp['request'] = (method, path, { body, cookie, zip } = {}) =>
     fetch(`${url}${path}`, {
       method,
       headers: {
         Origin: ORIGIN,
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(zip && { 'Content-Type': 'application/zip' }),
         ...(cookie && { cookie }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: zip ? new Uint8Array(zip) : body === undefined ? undefined : JSON.stringify(body),
     });
 
   return {

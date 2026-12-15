@@ -41,14 +41,15 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [ ] Deploy da landing em `tramaki.com` (hospedagem definida com o Eduardo)
 - [ ] Deploy no Pi: Caddy, Postgres existente, runner self-hosted (portas e DNS definidos com o Eduardo)
 - [ ] Backups, monitoramento e rate limit
-- [ ] Billing (gateway via ADR)
+- [ ] Billing (gateway: Stripe, ADR 0023)
 - [x] Importar `.md` (um ou vários arquivos, com `[[links]]`) e exportar página como `.md` e PDF (#128)
-- [ ] Import do Notion
+- [x] Import do Notion (export "Markdown & CSV", ADR 0022)
 
 ## Fase 4 — Escala e sync
 
 - [ ] Sync self-host ↔ cloud (relay pago)
-- [ ] Edição offline de Staging (y-indexeddb)
-- [ ] Permissões por space, SSO (OIDC/SAML) como feature paga
-- [ ] Busca semântica (pgvector)
+- [x] Edição offline de Staging (Yjs no IndexedDB do app, ADR 0024)
+- [x] Permissões por space (space restrito, ADR 0025)
+- [x] SSO (OIDC/SAML por workspace, ADR 0026): livre no self-host; na cloud, pago quando houver billing
+- [x] Busca semântica (modelo local ONNX + pgvector, ADR 0027)
 - [ ] Migração da cloud para AWS/Cloudflare

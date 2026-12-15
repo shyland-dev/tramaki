@@ -58,6 +58,20 @@ const envSchema = z.object({
     .default('true')
     .transform((value) => value === 'true'),
 
+  // Login por SSO (OIDC/SAML) configurado por workspace (ADR 0026). Livre no self-host; `false` desliga.
+  SSO_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+
+  // Busca semântica com modelo local (ADR 0027). `false` desliga e não carrega o modelo (~250 MB de RAM).
+  SEMANTIC_SEARCH: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+  // Pasta do modelo (model.onnx e tokenizer). A imagem já traz; no dev: pnpm --filter @tramaki/server model:download.
+  SEMANTIC_MODEL_DIR: z.string().default('models/paraphrase-multilingual-minilm'),
+
   // Pedidos por minuto ao /mcp por agente (pessoa + app). Acima disso, 429.
   MCP_RATE_LIMIT: z.coerce.number().int().positive().default(120),
 

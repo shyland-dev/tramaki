@@ -49,7 +49,14 @@ services:
       # Caddy (host, chega pelo gateway da rede app) e nginx do web: o IP do cliente vem do X-Forwarded-For.
       TRUSTED_PROXIES: 127.0.0.1,172.30.104.0/24
     healthcheck:
-      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/health']
+      # A imagem do server é Debian slim (sem wget nem curl): o próprio Node faz a checagem.
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -57,7 +64,8 @@ services:
     networks:
       app: {}
       postgres: {}
-    mem_limit: 384m
+    # Inclui o modelo da busca semântica (~420 MB estáveis, pico ~520 MB na indexação inicial; ADR 0027).
+    mem_limit: 640m
 
   collab:
     <<: *hardening

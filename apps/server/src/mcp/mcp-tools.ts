@@ -67,7 +67,10 @@ const markdownArg = z
 export function registerTools(server: McpServer, agent: Agent, s: ToolServices): void {
   const has = (scope: McpScope) => agent.scopes.has(scope);
 
-  /** Workspace pelo slug, exigindo a permissão; quem não é membro recebe "não encontrado". */
+  /**
+   * Workspace pelo slug, exigindo a permissão; quem não é membro recebe "não encontrado". Traz o que
+   * fica escondido do agente (spaces restritos sem a pessoa dona do token, ADR 0025).
+   */
   const workspace = async (slug: string, permission: Permission) => {
     const [row] = await s.db
       .select({ id: schema.workspace.id, slug: schema.workspace.slug })
@@ -75,8 +78,15 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
       .where(eq(schema.workspace.slug, slug))
       .limit(1);
     if (!row) throw new HttpException('Workspace não encontrado', 404);
-    await s.access.require(agent.userId, row.id, permission);
-    return row;
+    const { hiddenSpaces, hiddenPages } = await s.access.scope(agent.userId, row.id, permission);
+    /** Página de space restrito vira "não encontrada", como se não existisse. */
+    const visiblePage = (pageId: string) => {
+      if (hiddenPages.has(pageId)) throw new HttpException('Página não encontrada', 404);
+    };
+    const visibleSpace = (spaceId: string) => {
+      if (hiddenSpaces.has(spaceId)) throw new HttpException('Space não encontrado', 404);
+    };
+    return { ...row, hiddenSpaces, hiddenPages, visiblePage, visibleSpace };
   };
 
   if (has('wiki:read')) {
@@ -119,7 +129,7 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
       ({ workspace: slug }) =>
         run(async () => {
           const ws = await workspace(slug, 'staging:read');
-          const index = await s.index.build(ws.id);
+          const index = await s.index.build(ws.id, ws.hiddenSpaces);
           return indexToMarkdown(
             index,
             (pageId) => `page:${pageId}`,
@@ -146,6 +156,7 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
         run(async () => {
           if (stage === 'production') {
             const ws = await workspace(slug, 'production:read');
+            ws.visiblePage(pageId);
             const view = await s.promotions.published(ws.id, pageId);
             if (!view.revision)
               return `# ${view.page.title}\n\n(Esta página ainda não foi publicada.)`;
@@ -157,6 +168,7 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
             ].join('\n');
           }
           const ws = await workspace(slug, 'staging:read');
+          ws.visiblePage(pageId);
           const current = await stagingContent(s, ws.id, pageId);
           return [
             `# ${current.page.title}`,
@@ -172,22 +184,28 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
       {
         title: 'Buscar páginas',
         description:
-          'Busca por título e conteúdo no workspace (sem diferenciar acentos; "instal" acha "instalação"). ' +
-          'Devolve até 20 páginas com o id e o trecho onde a busca aparece.',
+          'Busca no workspace. mode "text" (padrão): por palavras no título e no conteúdo, sem ' +
+          'diferenciar acentos ("instal" acha "instalação"), até 20 páginas. mode "semantic": por ' +
+          'significado, com perguntas em linguagem natural ("como peço férias?"), até 10 páginas da ' +
+          'mais parecida para a menos. Devolve o id e um trecho de cada página.',
         inputSchema: z.object({
           workspace: workspaceArg,
           query: z.string().min(2).max(200),
           stage: z.enum(['staging', 'production']).default('staging'),
+          mode: z.enum(['text', 'semantic']).default('text'),
         }),
         annotations: { readOnlyHint: true },
       },
-      ({ workspace: slug, query, stage }) =>
+      ({ workspace: slug, query, stage, mode }) =>
         run(async () => {
           const ws = await workspace(
             slug,
             stage === 'production' ? 'production:read' : 'staging:read',
           );
-          const hits = await s.search.search(ws.id, query, stage);
+          const hits =
+            mode === 'semantic'
+              ? await s.search.semantic(ws.id, query, stage, ws.hiddenSpaces)
+              : await s.search.search(ws.id, query, stage, ws.hiddenSpaces);
           if (!hits.length) return 'Nada encontrado.';
           return hits
             .map(
@@ -211,6 +229,7 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
       ({ workspace: slug, pageId }) =>
         run(async () => {
           const ws = await workspace(slug, 'staging:read');
+          ws.visiblePage(pageId);
           await s.wiki.getPage(ws.id, pageId);
           const revisions = await s.revisions.list(ws.id, pageId);
           if (!revisions.length) return 'A página ainda não tem revisões.';
@@ -243,8 +262,9 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
       ({ workspace: slug, spaceId, title, parentId, markdown }) =>
         run(async () => {
           const ws = await workspace(slug, 'staging:write');
+          ws.visibleSpace(spaceId);
           const input = pageCreateSchema.parse({ title, parentId: parentId ?? null });
-          const content = await toDocument(s, ws.id, markdown);
+          const content = await toDocument(s, ws.id, markdown, ws.hiddenPages);
           const created = await s.wiki.createPage(ws.id, spaceId, agent.userId, input);
           await s.audit.record({
             workspaceId: ws.id,
@@ -284,6 +304,7 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
       ({ workspace: slug, pageId, version, markdown }) =>
         run(async () => {
           const ws = await workspace(slug, 'staging:write');
+          ws.visiblePage(pageId);
           const current = await stagingContent(s, ws.id, pageId);
           if (current.liveSession)
             throw new HttpException(
@@ -303,7 +324,7 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
               pageId,
               actor: agent.actor,
               origin: 'mcp',
-              content: await toDocument(s, ws.id, markdown),
+              content: await toDocument(s, ws.id, markdown, ws.hiddenPages),
               baseRevisionId: current.headRevisionId,
             })
             .catch((error: unknown) => {
@@ -336,6 +357,7 @@ export function registerTools(server: McpServer, agent: Agent, s: ToolServices):
       ({ workspace: slug, pageId, message }) =>
         run(async () => {
           const ws = await workspace(slug, 'promotion:request');
+          ws.visiblePage(pageId);
           const input = promotionCreateSchema.parse({ message });
           const request = await s.promotions.request(ws.id, pageId, agent.actor, input.message);
           return `Pedido de publicação aberto (id: ${request.id}). Aguarde a revisão de uma pessoa.`;
@@ -368,12 +390,22 @@ export async function stagingContent(s: ToolServices, workspaceId: string, pageI
 }
 
 /** Markdown → documento do editor, ligando `[[Título]]` às páginas do workspace. */
-async function toDocument(s: ToolServices, workspaceId: string, markdown: string) {
+async function toDocument(
+  s: ToolServices,
+  workspaceId: string,
+  markdown: string,
+  hiddenPages: ReadonlySet<string>,
+) {
   const pages = await s.db
     .select({ id: schema.page.id, title: schema.page.title })
     .from(schema.page)
     .where(and(eq(schema.page.workspaceId, workspaceId), isNull(schema.page.deletedAt)));
-  const byTitle = new Map(pages.map((page) => [page.title.toLowerCase(), page.id]));
+  // Páginas de spaces restritos que o agente não vê não viram link (não revela que existem).
+  const byTitle = new Map(
+    pages
+      .filter((page) => !hiddenPages.has(page.id))
+      .map((page) => [page.title.toLowerCase(), page.id]),
+  );
   try {
     return fromMarkdown(markdown, (title) => byTitle.get(title.toLowerCase()) ?? null);
   } catch {

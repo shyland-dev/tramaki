@@ -60,6 +60,11 @@ describe('fromMarkdown', () => {
     expect(toMarkdown(doc)).toBe('\\<script>alert(1)\\</script>\n\nfoto\n\n- tarefa\n');
   });
 
+  it('tabela com célula vazia continua válida', () => {
+    const doc = fromMarkdown('| a | b |\n| --- | --- |\n| 1 |  |');
+    expect(toMarkdown(doc)).toContain('| 1 |');
+  });
+
   it('Markdown vazio vira documento vazio', () => {
     expect(fromMarkdown('')).toEqual({ type: 'doc', content: [{ type: 'paragraph' }] });
   });

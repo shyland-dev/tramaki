@@ -258,3 +258,9 @@ app-page-editor .tiptap p.is-editor-empty:first-child::before {
     min-block-size: var(--shy-size-touch-target);
   }
 }
+
+/* Aviso de edição sem conexão (ADR 0024), no lugar da barra da sessão ao vivo. */
+.offline {
+  display: block;
+  margin-block-end: var(--shy-space-3);
+}

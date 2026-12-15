@@ -7,11 +7,43 @@
     id="workspace-search"
     type="search"
     class="field"
-    [placeholder]="t.placeholder"
+    [placeholder]="kind() === 'semantic' ? t.meaningPlaceholder : t.placeholder"
     autocomplete="off"
     [ngModel]="text()"
     (ngModelChange)="type($event)"
   />
+  @if (semanticAvailable()) {
+    <div class="stages" role="group" [attr.aria-label]="t.mode">
+      <button
+        shyButton
+        type="button"
+        size="sm"
+        class="tramaki-compact"
+        [variant]="kind() === 'text' ? 'soft' : 'ghost'"
+        [attr.aria-pressed]="kind() === 'text'"
+        [attr.aria-label]="t.byWords"
+        [shyTooltip]="t.byWordsHint"
+        (click)="setMode('text')"
+      >
+        <shy-icon slot="start" name="fonts" />
+        <span class="tramaki-wide-label">{{ t.words }}</span>
+      </button>
+      <button
+        shyButton
+        type="button"
+        size="sm"
+        class="tramaki-compact"
+        [variant]="kind() === 'semantic' ? 'soft' : 'ghost'"
+        [attr.aria-pressed]="kind() === 'semantic'"
+        [attr.aria-label]="t.byMeaning"
+        [shyTooltip]="t.byMeaningHint"
+        (click)="setMode('semantic')"
+      >
+        <shy-icon slot="start" name="stars" />
+        <span class="tramaki-wide-label">{{ t.meaning }}</span>
+      </button>
+    </div>
+  }
   <div class="stages" role="group" [attr.aria-label]="t.layer">
     <button
       shyButton
@@ -51,7 +83,11 @@
   <shy-skeleton variant="text" />
 } @else if (hits(); as found) {
   <p class="muted shy-small" aria-live="polite">
-    {{ t.found(found.length, layer() === 'production') }}
+    {{
+      kind() === 'semantic'
+        ? t.meaningFound(found.length, layer() === 'production')
+        : t.found(found.length, layer() === 'production')
+    }}
   </p>
   @if (found.length) {
     <ul class="results">
@@ -86,6 +122,6 @@
   }
 } @else {
   <p class="muted shy-small">
-    {{ t.hint }}
+    {{ kind() === 'semantic' ? t.meaningHint : t.hint }}
   </p>
 }

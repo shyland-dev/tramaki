@@ -85,6 +85,27 @@
       "when": 1797283817767,
       "tag": "0011_integration_secret",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797339400337,
+      "tag": "0012_restricted_spaces",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797343287635,
+      "tag": "0013_sso_providers",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797348764310,
+      "tag": "0014_semantic_search",
+      "breakpoints": true
     }
   ]
 }

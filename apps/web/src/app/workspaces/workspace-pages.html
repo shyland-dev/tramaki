@@ -20,6 +20,9 @@
               (click)="select(space)"
             >
               {{ space.name }}
+              @if (space.restricted) {
+                <shy-icon name="lock" class="space-lock" [label]="t.restricted" />
+              }
             </button>
           </li>
         }
@@ -44,7 +47,12 @@
       @if (selected(); as space) {
         <div class="space-head">
           <div class="space-heading">
-            <h2 class="shy-h4 space-title">{{ space.name }}</h2>
+            <h2 class="shy-h4 space-title">
+              {{ space.name }}
+              @if (space.restricted) {
+                <shy-icon name="lock" class="space-lock" [label]="t.restricted" />
+              }
+            </h2>
             @if (space.description) {
               <p class="muted">{{ space.description }}</p>
             }
@@ -68,11 +76,25 @@
               >
                 <shy-icon name="file-earmark-arrow-up" />
               </button>
+              @if (canManage()) {
+                <button
+                  shyIconButton
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  intent="neutral"
+                  [label]="t.accessLabel"
+                  [shyTooltip]="t.accessHint"
+                  (click)="openAccess(space)"
+                >
+                  <shy-icon name="shield-lock" />
+                </button>
+              }
               <input
                 #importInput
                 class="file-input"
                 type="file"
-                accept=".md,.markdown,text/markdown"
+                accept=".md,.markdown,text/markdown,.zip,application/zip"
                 multiple
                 tabindex="-1"
                 aria-hidden="true"
@@ -316,4 +338,51 @@
       </button>
     </div>
   </shy-dialog>
+</ng-template>
+
+<!-- Acesso ao space (ADR 0025): aberto ao workspace ou só às pessoas marcadas. -->
+<ng-template #accessDialog>
+  @if (selected(); as space) {
+    <shy-dialog
+      [heading]="t.accessLabel + ': ' + space.name"
+      size="md"
+      [closeLabel]="c.close"
+      (dismissed)="closeAccess()"
+    >
+      <div class="access">
+        <shy-switch [(checked)]="accessRestricted">{{ t.accessRestrict }}</shy-switch>
+        @if (accessRestricted()) {
+          <p class="shy-small muted">{{ t.accessRestrictedNote }}</p>
+          @if (choosable().length) {
+            <ul class="access-people">
+              @for (member of choosable(); track member.userId) {
+                <li>
+                  <shy-checkbox
+                    [checked]="accessPeople().has(member.userId)"
+                    (checkedChange)="togglePerson(member.userId, $event)"
+                  >
+                    {{ member.user.name }}
+                    <span class="muted">· {{ member.user.email }}</span>
+                  </shy-checkbox>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="shy-small muted">{{ t.accessEmpty }}</p>
+          }
+        } @else {
+          <p class="shy-small muted">{{ t.accessOpenNote }}</p>
+        }
+      </div>
+      <div slot="footer" class="dialog-actions">
+        <button shyButton type="button" variant="ghost" intent="neutral" (click)="closeAccess()">
+          {{ c.cancel }}
+        </button>
+        <button shyButton type="button" [disabled]="busy()" (click)="saveAccess(space)">
+          <shy-icon slot="start" name="shield-lock" />
+          {{ t.accessSave }}
+        </button>
+      </div>
+    </shy-dialog>
+  }
 </ng-template>

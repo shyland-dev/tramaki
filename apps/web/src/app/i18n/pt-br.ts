@@ -1,3 +1,5 @@
+import type { NotionImportResult } from '@tramaki/shared';
+
 /**
  * Textos do app em pt-BR: a fonte dos dicionários (ADR 0020). Agrupados por tela. Textos com
  * número ou nome são funções, para plural e ordem das palavras ficarem certos em cada idioma.
@@ -70,7 +72,7 @@ export const ptBr = {
     newVersion: 'Nova versão do Tramaki disponível.',
     update: 'Atualizar',
     offline:
-      'Sem conexão. O que você editar fica nesta aba e é enviado quando a rede voltar: não feche a aba.',
+      'Sem conexão. O que você editar fica salvo neste aparelho e é enviado quando a rede voltar.',
     online: 'Conexão restabelecida.',
     offlineTitle: 'Sem conexão',
     offlineLead:
@@ -89,6 +91,11 @@ export const ptBr = {
     passwordRequired: 'Informe a senha.',
     noAccount: 'Ainda não tem conta?',
     continueWith: (provider: string) => `Continuar com ${provider}`,
+    sso: 'Entrar com SSO',
+    ssoHint: 'Usa o email acima para achar o login único (SSO) da sua empresa',
+    ssoNoProvider: 'Não há login por SSO para o domínio deste email.',
+    ssoNotVerified:
+      'O SSO deste domínio ainda não está ativo: falta o admin do workspace verificar o domínio.',
   },
   signup: {
     lead: 'Comece uma wiki com o seu time em poucos minutos.',
@@ -234,8 +241,9 @@ export const ptBr = {
     newSpace: 'Novo space',
     newSpaceHint: 'Spaces agrupam páginas de um mesmo assunto',
     newPage: 'Nova página',
-    importLabel: 'Importar arquivos .md',
-    importHint: 'Importar .md: cada arquivo vira um rascunho de página neste space',
+    importLabel: 'Importar arquivos .md ou do Notion',
+    importHint:
+      'Importar .md (cada arquivo vira um rascunho) ou o .zip exportado do Notion em "Markdown & CSV"',
     pagesOf: (space: string) => `Páginas de ${space}`,
     noPages: 'Nenhuma página neste space',
     noPagesWriter: 'Comece pela primeira página ou importe arquivos .md.',
@@ -277,10 +285,39 @@ export const ptBr = {
     spaceDescriptionPlaceholder: 'Do que tratam as páginas deste space',
     createSpace: 'Criar space',
     spaceCreated: (name: string) => `Space "${name}" criado`,
+    restricted: 'Space restrito',
+    accessLabel: 'Acesso ao space',
+    accessHint: 'Escolha quem vê este space',
+    accessRestrict: 'Só as pessoas escolhidas veem este space',
+    accessOpenNote: 'Todo o workspace vê este space.',
+    accessRestrictedNote:
+      'Quem está marcado usa o papel que já tem no workspace. Admins e o dono veem tudo.',
+    accessAlways: 'Admins e o dono',
+    accessSave: 'Salvar acesso',
+    accessSaved: (name: string) => `Acesso ao space "${name}" salvo`,
+    accessEmpty: 'Nenhuma outra pessoa no workspace ainda.',
     importTooMany: (max: number) => `Importe no máximo ${max} arquivos por vez.`,
     importTooBig: 'Os arquivos passam de 4 MB juntos. Importe em lotes menores.',
     imported: (count: number): string =>
       count === 1 ? 'Página importada como rascunho' : `${count} páginas importadas como rascunho`,
+    importZipAlone: 'Envie o .zip do Notion sozinho, sem outros arquivos.',
+    importZipTooBig: (mb: number) =>
+      `O .zip passa de ${mb} MB. Exporte do Notion em partes menores.`,
+    importingNotion: 'Importando do Notion. Pode levar alguns minutos.',
+    importedNotion: (result: NotionImportResult): string =>
+      [
+        result.pages === 1
+          ? 'Uma página importada do Notion como rascunho.'
+          : `${result.pages} páginas importadas do Notion como rascunho.`,
+        result.images + result.files === 1
+          ? 'Uma imagem ou anexo ficou de fora (o editor ainda não tem imagens).'
+          : result.images + result.files
+            ? `${result.images + result.files} imagens e anexos ficaram de fora (o editor ainda não tem imagens).`
+            : '',
+        result.asText ? `${result.asText} entraram como texto simples.` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
   },
   editor: {
     toolbar: {
@@ -353,6 +390,16 @@ export const ptBr = {
     contentOf: (title: string) => `Conteúdo de ${title}`,
     joinFailed: 'Não deu para entrar na sessão ao vivo agora. Tentando de novo em instantes.',
     sessionReplaced: 'A sessão anterior foi encerrada e o rascunho salvo. Abrindo uma sessão nova.',
+    offlineHeading: 'Editando sem conexão',
+    offlineSavedAt: (when: string) => `Cópia salva neste aparelho · ${when}`,
+    offlineEditing:
+      'As edições ficam salvas neste aparelho e entram no rascunho quando a conexão voltar.',
+    offlineCopyTitle: (title: string) => `${title} (editado offline)`,
+    offlineCopySaved: (title: string) =>
+      `A página ganhou uma revisão nova enquanto você estava offline. Suas edições foram salvas em "${title}" para você juntar.`,
+    offlineCopyOpen: 'Abrir',
+    offlineCopyFailed:
+      'Não deu para salvar as edições offline agora. Elas continuam neste aparelho; tente de novo em instantes.',
   },
   live: {
     you: (name: string) => `${name} (você)`,
@@ -459,6 +506,18 @@ export const ptBr = {
     tryPublished: 'Tente outras palavras ou busque no que está publicado.',
     hint: 'Digite ao menos 2 letras. A busca ignora acentos e acha pelo começo da palavra.',
     failed: 'Não foi possível buscar agora. Tente de novo.',
+    mode: 'Tipo de busca',
+    byWords: 'Buscar por palavras',
+    byWordsHint: 'Acha as páginas que contêm as palavras digitadas',
+    words: 'Palavras',
+    byMeaning: 'Buscar por significado',
+    byMeaningHint: 'Acha as páginas com o mesmo sentido, mesmo escritas com outras palavras',
+    meaning: 'Significado',
+    meaningPlaceholder: 'Pergunte ou descreva o que procura',
+    meaningFound: (count: number, published: boolean): string =>
+      `${count} ${count === 1 ? 'página mais parecida' : 'páginas mais parecidas'} ${published ? 'no que está publicado' : 'nos rascunhos'}, da mais parecida para a menos`,
+    meaningHint:
+      'Escreva uma pergunta ou ideia, em português ou inglês: "como peço férias?". A busca acha as páginas com o mesmo sentido.',
   },
   map: {
     intro:
@@ -683,6 +742,44 @@ export const ptBr = {
       'O app perde o acesso na hora, em todos os seus workspaces. Para usar de novo, conecte e autorize outra vez.',
     revoked: (name: string) => `${name} desconectado`,
     revokeFailed: 'Não foi possível desconectar agora. Tente de novo.',
+  },
+  sso: {
+    title: 'Login único (SSO)',
+    lead: 'Quem tem email do domínio da empresa entra pelo provedor de identidade (Okta, Entra ID, Google Workspace, Keycloak...) e vira membro do workspace com o papel escolhido.',
+    empty: 'Nenhum provedor configurado.',
+    add: 'Adicionar provedor',
+    type: 'Tipo',
+    domain: 'Domínio do email',
+    domainHint: 'Ex.: empresa.com.br',
+    defaultRole: 'Papel de quem entra',
+    issuer: 'Emissor (issuer)',
+    issuerHint: 'URL https do provedor, ex.: https://login.empresa.com',
+    clientId: 'Client ID',
+    clientSecret: 'Client secret',
+    metadata: 'Metadados do provedor (XML)',
+    metadataHint: 'Copie o XML de metadados (IdP metadata) do painel do provedor.',
+    save: 'Adicionar',
+    added: (domain: string) =>
+      `Provedor do domínio ${domain} adicionado. Falta verificar o domínio.`,
+    verified: 'Verificado',
+    pending: 'Domínio não verificado',
+    dnsTitle: 'Prove que o domínio é da empresa',
+    dnsHint:
+      'Crie este registro TXT no DNS do domínio e clique em Verificar. Até lá ninguém entra por este provedor.',
+    dnsName: 'Nome',
+    dnsValue: 'Valor',
+    verify: 'Verificar domínio',
+    verifyOk: (domain: string) => `Domínio ${domain} verificado: o login por SSO já vale.`,
+    callbackOidc: 'URL de redirecionamento (cadastre no provedor)',
+    callbackSaml: 'URL do ACS (cadastre no provedor)',
+    metadataUrl: 'Metadados do Tramaki (SP)',
+    copy: 'Copiar',
+    copied: 'Copiado',
+    remove: 'Remover',
+    removeTitle: (domain: string) => `Remover o SSO do domínio ${domain}?`,
+    removeMessage:
+      'Quem já é membro continua no workspace. Só o login por este provedor deixa de funcionar.',
+    removed: (domain: string) => `SSO do domínio ${domain} removido`,
   },
   members: {
     title: (count: number) => `Membros (${count})`,

@@ -46,7 +46,16 @@ export interface Space {
   name: string;
   slug: string;
   description: string | null;
+  /** Restrito (ADR 0025): só as pessoas escolhidas, além de admins e dono, veem o space. */
+  restricted: boolean;
 }
+
+/** Acesso a um space: aberto a todo o workspace ou restrito a algumas pessoas (ADR 0025). */
+export const spaceAccessSchema = z.object({
+  restricted: z.boolean(),
+  userIds: z.array(z.string().min(1)).max(1000),
+});
+export type SpaceAccessSettings = z.infer<typeof spaceAccessSchema>;
 
 /** Página como aparece na árvore (sem conteúdo). */
 export interface PageNode {
@@ -101,6 +110,18 @@ export const pageImportSchema = z.object({
     ),
 });
 export type PageImport = z.infer<typeof pageImportSchema>;
+
+// Import do export do Notion (ADR 0022): o .zip "Markdown & CSV" vai inteiro para o server.
+export const MAX_NOTION_ZIP_BYTES = 50 * 1024 * 1024;
+
+/** Resumo do import do Notion. Imagens e anexos ficam de fora (o editor ainda não tem imagens). */
+export interface NotionImportResult {
+  pages: number;
+  images: number;
+  files: number;
+  /** Páginas que o editor não aceitou como Markdown e entraram como texto simples. */
+  asText: number;
+}
 
 /** Título da página importada: o nome do arquivo sem pasta e sem a extensão .md/.markdown. */
 export function importTitle(fileName: string): string {

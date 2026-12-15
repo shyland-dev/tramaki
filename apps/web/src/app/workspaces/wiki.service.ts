@@ -8,6 +8,7 @@ import type {
   IntegrationProvider,
   IntegrationStatus,
   PageCreate,
+  NotionImportResult,
   PageImport,
   PageNode,
   Revision,
@@ -23,7 +24,10 @@ import type {
   PublishedPage,
   RevisionSummary,
   Space,
+  SpaceAccessSettings,
   SpaceCreate,
+  SsoProviderCreate,
+  SsoProviderView,
   WorkspaceIndex,
 } from '@tramaki/shared';
 import { genericError } from '../auth/auth-errors';
@@ -67,12 +71,46 @@ export class WikiService {
     return call(`${base(workspaceId)}/integrations/${provider}`, 'DELETE');
   }
 
+  /** Provedores de SSO do workspace (ADR 0026); só para quem gerencia o workspace. */
+  ssoProviders(workspaceId: string): Promise<Result<SsoProviderView[]>> {
+    return call(`${base(workspaceId)}/sso/providers`);
+  }
+
+  createSsoProvider(
+    workspaceId: string,
+    input: SsoProviderCreate,
+  ): Promise<Result<{ providerId: string }>> {
+    return call(`${base(workspaceId)}/sso/providers`, 'POST', input);
+  }
+
+  verifySsoProvider(workspaceId: string, providerId: string): Promise<Result<{ verified: true }>> {
+    const id = encodeURIComponent(providerId);
+    return call(`${base(workspaceId)}/sso/providers/${id}/verify`, 'POST', {});
+  }
+
+  deleteSsoProvider(workspaceId: string, providerId: string): Promise<Result<null>> {
+    return call(`${base(workspaceId)}/sso/providers/${encodeURIComponent(providerId)}`, 'DELETE');
+  }
+
   listSpaces(workspaceId: string): Promise<Result<Space[]>> {
     return call(`${base(workspaceId)}/spaces`);
   }
 
   createSpace(workspaceId: string, input: SpaceCreate): Promise<Result<Space>> {
     return call(`${base(workspaceId)}/spaces`, 'POST', input);
+  }
+
+  /** Quem acessa o space (ADR 0025); só para quem gerencia o workspace. */
+  spaceAccess(workspaceId: string, spaceId: string): Promise<Result<SpaceAccessSettings>> {
+    return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/access`);
+  }
+
+  setSpaceAccess(
+    workspaceId: string,
+    spaceId: string,
+    input: SpaceAccessSettings,
+  ): Promise<Result<SpaceAccessSettings>> {
+    return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/access`, 'PUT', input);
   }
 
   listPages(workspaceId: string, spaceId: string): Promise<Result<PageNode[]>> {
@@ -109,6 +147,25 @@ export class WikiService {
     input: PageImport,
   ): Promise<Result<PageNode[]>> {
     return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/import`, 'POST', input);
+  }
+
+  /** Import do Notion (ADR 0022): envia o .zip do export como está. */
+  async importNotion(
+    workspaceId: string,
+    spaceId: string,
+    zip: Blob,
+  ): Promise<Result<NotionImportResult>> {
+    try {
+      const response = await fetch(
+        `${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/import/notion`,
+        { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: zip },
+      );
+      const payload = (await response.json().catch(() => null)) as unknown;
+      if (response.ok) return { data: payload as NotionImportResult };
+      return { error: serverMessage(response.status, payload), status: response.status };
+    } catch {
+      return { error: offlineError() };
+    }
   }
 
   createPage(workspaceId: string, spaceId: string, input: PageCreate): Promise<Result<PageNode>> {

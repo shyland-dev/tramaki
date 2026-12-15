@@ -29,3 +29,6 @@ playwright-report/
 
 # Backups do banco feitos pelo scripts/self-host-tunnel.sh
 backups/
+
+# Modelo de embeddings da busca semântica (baixado por apps/server/scripts/download-model.mjs)
+apps/server/models/
