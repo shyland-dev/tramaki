@@ -161,6 +161,17 @@ https://wiki.company.com/api/auth/callback/microsoft
 
 Each button only shows up when both id and secret are set.
 
+### Company single sign-on (SSO)
+
+Admins and the owner set up the company's identity provider (Okta, Entra ID, Google Workspace, Keycloak...) in the workspace's **Members** tab, over OIDC or SAML 2.0, without touching `.env`:
+
+1. Pick the type, the email domain (e.g. `company.com`) and the role for new people.
+2. OIDC: issuer (https URL), client ID and client secret. SAML: paste the provider's metadata XML.
+3. Register at the provider the URL the screen shows (OIDC redirect, or SAML ACS and metadata).
+4. Create the TXT record the screen shows in the domain's DNS and click **Verify domain**. Until then, nobody signs in through that provider.
+
+After that, anyone who uses **Sign in with SSO** with an email from the domain joins the workspace with the chosen role. People with a pending invitation keep the invitation's role. `SSO_ENABLED=false` turns SSO off.
+
 ### GitHub integration
 
 It turns issue and PR links into cards with title and state (ADR 0019). Each server uses its own GitHub App:

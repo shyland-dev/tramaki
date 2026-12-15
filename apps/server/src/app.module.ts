@@ -7,6 +7,7 @@ import { AUTH_CONFIG } from './auth/auth-config.js';
 import { ActivityController } from './audit/activity.controller.js';
 import { AuditService } from './audit/audit.service.js';
 import { AuthConfigController } from './auth/auth-config.controller.js';
+import { SsoController } from './auth/sso.controller.js';
 import { MeController } from './auth/me.controller.js';
 import { DB } from './db/db.token.js';
 import { GITHUB_APP, type GitHubApp } from './integrations/github-app.js';
@@ -91,6 +92,7 @@ export class AppModule {
         HealthController,
         MeController,
         AuthConfigController,
+        SsoController,
         WorkspacesController,
         InvitationsController,
         WikiController,

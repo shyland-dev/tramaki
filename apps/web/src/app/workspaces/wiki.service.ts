@@ -26,6 +26,8 @@ import type {
   Space,
   SpaceAccessSettings,
   SpaceCreate,
+  SsoProviderCreate,
+  SsoProviderView,
   WorkspaceIndex,
 } from '@tramaki/shared';
 import { genericError } from '../auth/auth-errors';
@@ -67,6 +69,27 @@ export class WikiService {
 
   disconnectIntegration(workspaceId: string, provider: IntegrationProvider): Promise<Result<null>> {
     return call(`${base(workspaceId)}/integrations/${provider}`, 'DELETE');
+  }
+
+  /** Provedores de SSO do workspace (ADR 0026); só para quem gerencia o workspace. */
+  ssoProviders(workspaceId: string): Promise<Result<SsoProviderView[]>> {
+    return call(`${base(workspaceId)}/sso/providers`);
+  }
+
+  createSsoProvider(
+    workspaceId: string,
+    input: SsoProviderCreate,
+  ): Promise<Result<{ providerId: string }>> {
+    return call(`${base(workspaceId)}/sso/providers`, 'POST', input);
+  }
+
+  verifySsoProvider(workspaceId: string, providerId: string): Promise<Result<{ verified: true }>> {
+    const id = encodeURIComponent(providerId);
+    return call(`${base(workspaceId)}/sso/providers/${id}/verify`, 'POST', {});
+  }
+
+  deleteSsoProvider(workspaceId: string, providerId: string): Promise<Result<null>> {
+    return call(`${base(workspaceId)}/sso/providers/${encodeURIComponent(providerId)}`, 'DELETE');
   }
 
   listSpaces(workspaceId: string): Promise<Result<Space[]>> {

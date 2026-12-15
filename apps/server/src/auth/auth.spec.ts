@@ -16,7 +16,11 @@ describe.skipIf(!hasDatabase)('auth (integração)', () => {
   it('health e auth-config são públicos e /api/me exige sessão', async () => {
     expect((await t.request('GET', '/api/health')).status).toBe(200);
     const config = await t.request('GET', '/api/auth-config');
-    expect(await config.json()).toEqual({ socialProviders: [], emailEnabled: false });
+    expect(await config.json()).toEqual({
+      socialProviders: [],
+      emailEnabled: false,
+      ssoEnabled: true,
+    });
     expect((await t.request('GET', '/api/me')).status).toBe(401);
   });
 

@@ -27,6 +27,7 @@ import {
 } from '@tramaki/shared';
 import { AuthService } from '../auth/auth.service';
 import { CurrentWorkspace } from './current-workspace';
+import { WorkspaceSso } from './workspace-sso';
 import { invitationLink, WorkspaceService, type WorkspaceMember } from './workspace.service';
 import { I18n } from '../i18n/i18n';
 
@@ -45,6 +46,7 @@ import { I18n } from '../i18n/i18n';
     InputComponent,
     SelectComponent,
     TooltipDirective,
+    WorkspaceSso,
   ],
   templateUrl: './members.html',
   styleUrl: './members.css',

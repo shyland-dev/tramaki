@@ -97,6 +97,8 @@ export function describeAudit(event: AuditSummary, locale: Locale = 'pt-BR'): st
     case 'workspace.created':
       return `criou o workspace ${label}`;
     case 'workspace.updated':
+      if (data['sso'] === 'added') return `configurou o login por SSO do domínio ${label}`;
+      if (data['sso'] === 'removed') return `removeu o login por SSO do domínio ${label}`;
       return `alterou o workspace ${label}`;
     case 'integration.connected':
       return `conectou o ${label} ao workspace (conta ${String(data['account'] ?? '')})`;
@@ -109,7 +111,9 @@ export function describeAudit(event: AuditSummary, locale: Locale = 'pt-BR'): st
     case 'invitation.rejected':
       return `recusou o convite`;
     case 'member.joined':
-      return `entrou no workspace como ${roleName(data['role'])}`;
+      return data['via'] === 'sso'
+        ? `entrou no workspace pelo SSO como ${roleName(data['role'])}`
+        : `entrou no workspace como ${roleName(data['role'])}`;
     case 'member.role_changed':
       return `mudou o papel de ${label} de ${roleName(data['from'])} para ${roleName(data['to'])}`;
     case 'member.removed':
@@ -186,6 +190,8 @@ function describeEn(event: AuditSummary): string {
     case 'workspace.created':
       return `created the workspace ${label}`;
     case 'workspace.updated':
+      if (data['sso'] === 'added') return `set up SSO sign-in for the domain ${label}`;
+      if (data['sso'] === 'removed') return `removed SSO sign-in for the domain ${label}`;
       return `changed the workspace ${label}`;
     case 'integration.connected':
       return `connected ${label} to the workspace (account ${String(data['account'] ?? '')})`;
@@ -198,7 +204,9 @@ function describeEn(event: AuditSummary): string {
     case 'invitation.rejected':
       return `declined the invitation`;
     case 'member.joined':
-      return `joined the workspace as ${role(data['role'])}`;
+      return data['via'] === 'sso'
+        ? `joined the workspace through SSO as ${role(data['role'])}`
+        : `joined the workspace as ${role(data['role'])}`;
     case 'member.role_changed':
       return `changed the role of ${label} from ${role(data['from'])} to ${role(data['to'])}`;
     case 'member.removed':
