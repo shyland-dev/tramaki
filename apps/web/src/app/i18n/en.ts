@@ -1,3 +1,4 @@
+import type { NotionImportResult } from '@tramaki/shared';
 import type { Messages } from './pt-br';
 
 /** Textos do app em inglês (ADR 0020). O tipo vem do pt-BR: nenhuma chave fica para trás. */
@@ -230,8 +231,9 @@ export const en: Messages = {
     newSpace: 'New space',
     newSpaceHint: 'Spaces group pages about the same subject',
     newPage: 'New page',
-    importLabel: 'Import .md files',
-    importHint: 'Import .md: each file becomes a draft page in this space',
+    importLabel: 'Import .md files or from Notion',
+    importHint:
+      'Import .md (each file becomes a draft) or the .zip exported from Notion as "Markdown & CSV"',
     pagesOf: (space: string) => `Pages in ${space}`,
     noPages: 'No pages in this space',
     noPagesWriter: 'Start with the first page or import .md files.',
@@ -277,6 +279,24 @@ export const en: Messages = {
     importTooBig: 'The files add up to more than 4 MB. Import in smaller batches.',
     imported: (count: number) =>
       count === 1 ? 'Page imported as a draft' : `${count} pages imported as drafts`,
+    importZipAlone: 'Send the Notion .zip on its own, without other files.',
+    importZipTooBig: (mb: number) =>
+      `The .zip is larger than ${mb} MB. Export from Notion in smaller parts.`,
+    importingNotion: 'Importing from Notion. This can take a few minutes.',
+    importedNotion: (result: NotionImportResult) =>
+      [
+        result.pages === 1
+          ? 'One page imported from Notion as a draft.'
+          : `${result.pages} pages imported from Notion as drafts.`,
+        result.images + result.files === 1
+          ? 'One image or attachment was left out (the editor has no images yet).'
+          : result.images + result.files
+            ? `${result.images + result.files} images and attachments were left out (the editor has no images yet).`
+            : '',
+        result.asText ? `${result.asText} came in as plain text.` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
   },
   editor: {
     toolbar: {

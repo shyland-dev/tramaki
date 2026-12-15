@@ -1,3 +1,5 @@
+import type { NotionImportResult } from '@tramaki/shared';
+
 /**
  * Textos do app em pt-BR: a fonte dos dicionários (ADR 0020). Agrupados por tela. Textos com
  * número ou nome são funções, para plural e ordem das palavras ficarem certos em cada idioma.
@@ -234,8 +236,9 @@ export const ptBr = {
     newSpace: 'Novo space',
     newSpaceHint: 'Spaces agrupam páginas de um mesmo assunto',
     newPage: 'Nova página',
-    importLabel: 'Importar arquivos .md',
-    importHint: 'Importar .md: cada arquivo vira um rascunho de página neste space',
+    importLabel: 'Importar arquivos .md ou do Notion',
+    importHint:
+      'Importar .md (cada arquivo vira um rascunho) ou o .zip exportado do Notion em "Markdown & CSV"',
     pagesOf: (space: string) => `Páginas de ${space}`,
     noPages: 'Nenhuma página neste space',
     noPagesWriter: 'Comece pela primeira página ou importe arquivos .md.',
@@ -281,6 +284,24 @@ export const ptBr = {
     importTooBig: 'Os arquivos passam de 4 MB juntos. Importe em lotes menores.',
     imported: (count: number): string =>
       count === 1 ? 'Página importada como rascunho' : `${count} páginas importadas como rascunho`,
+    importZipAlone: 'Envie o .zip do Notion sozinho, sem outros arquivos.',
+    importZipTooBig: (mb: number) =>
+      `O .zip passa de ${mb} MB. Exporte do Notion em partes menores.`,
+    importingNotion: 'Importando do Notion. Pode levar alguns minutos.',
+    importedNotion: (result: NotionImportResult): string =>
+      [
+        result.pages === 1
+          ? 'Uma página importada do Notion como rascunho.'
+          : `${result.pages} páginas importadas do Notion como rascunho.`,
+        result.images + result.files === 1
+          ? 'Uma imagem ou anexo ficou de fora (o editor ainda não tem imagens).'
+          : result.images + result.files
+            ? `${result.images + result.files} imagens e anexos ficaram de fora (o editor ainda não tem imagens).`
+            : '',
+        result.asText ? `${result.asText} entraram como texto simples.` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
   },
   editor: {
     toolbar: {

@@ -4,6 +4,7 @@ import {
   importTitle,
   slugOr,
   stripTitleHeading,
+  type NotionImportResult,
   type PageImport,
   type PageNode,
 } from '@tramaki/shared';
@@ -12,7 +13,14 @@ import type { Actor } from '../audit/audit.js';
 import { AuditService } from '../audit/audit.service.js';
 import { DB } from '../db/db.token.js';
 import { RevisionsService } from '../revisions/revisions.service.js';
+import {
+  NOTION_LINK,
+  NotionImportError,
+  parseNotionExport,
+  type NotionExport,
+} from './notion-export.js';
 import { WikiService } from './wiki.service.js';
+import { ZipError } from './zip.js';
 
 /**
  * Importação de arquivos Markdown (issue #128). Cada arquivo vira uma página no Staging do space,
@@ -53,14 +61,7 @@ export class PageImportService {
       }
     }
 
-    const taken = new Set(
-      (
-        await this.db
-          .select({ slug: schema.page.slug })
-          .from(schema.page)
-          .where(and(eq(schema.page.spaceId, spaceId), isNull(schema.page.deletedAt)))
-      ).map((row) => row.slug),
-    );
+    const taken = await this.takenSlugs(spaceId);
     const parent = parentId ? await this.wiki.getPage(workspaceId, parentId) : null;
 
     const created: PageNode[] = [];
@@ -101,6 +102,111 @@ export class PageImportService {
     }
     return created;
   }
+
+  /**
+   * Import do export do Notion (ADR 0022): cria a árvore de páginas no space (as do topo ficam em
+   * `parentId`) e depois o conteúdo, com os links internos apontando para as páginas criadas.
+   */
+  async importNotion(
+    workspaceId: string,
+    spaceId: string,
+    userId: string,
+    actor: Actor,
+    parentId: string | null,
+    zip: Buffer,
+  ): Promise<NotionImportResult> {
+    let parsed: NotionExport;
+    try {
+      parsed = parseNotionExport(zip);
+    } catch (error) {
+      if (error instanceof NotionImportError || error instanceof ZipError)
+        throw new BadRequestException(error.message);
+      throw error;
+    }
+
+    const taken = await this.takenSlugs(spaceId);
+    const parent = parentId ? await this.wiki.getPage(workspaceId, parentId) : null;
+    const created: PageNode[] = [];
+    for (const page of parsed.pages) {
+      const above = page.parent === null ? null : created[page.parent]!;
+      const node = await this.wiki.createPage(workspaceId, spaceId, userId, {
+        title: page.title,
+        slug: freeSlug(slugOr(undefined, page.title), taken),
+        parentId: above?.id ?? parentId,
+      });
+      created.push(node);
+      await this.audit.record({
+        workspaceId,
+        actor,
+        action: 'page.created',
+        target: { type: 'page', id: node.id, label: node.title },
+        pageId: node.id,
+        data: { spaceId, parentTitle: above?.title ?? parent?.title ?? null },
+      });
+    }
+
+    const titles = new Map(created.map((page) => [page.id, page.title]));
+    const resolve = (label: string) => {
+      const match = NOTION_LINK.exec(label);
+      return match ? (created[Number(match[1])]?.id ?? null) : null;
+    };
+    let asText = 0;
+    for (const [index, page] of parsed.pages.entries()) {
+      let content: DocNode;
+      try {
+        content = withTitles(fromMarkdown(page.markdown, resolve), titles);
+      } catch {
+        content = plainText(page.markdown);
+        asText++;
+      }
+      await this.revisions.create({
+        workspaceId,
+        pageId: created[index]!.id,
+        actor,
+        origin: 'import',
+        content,
+        baseRevisionId: null,
+      });
+    }
+    return { pages: created.length, images: parsed.images, files: parsed.files, asText };
+  }
+
+  private async takenSlugs(spaceId: string): Promise<Set<string>> {
+    const rows = await this.db
+      .select({ slug: schema.page.slug })
+      .from(schema.page)
+      .where(and(eq(schema.page.spaceId, spaceId), isNull(schema.page.deletedAt)));
+    return new Set(rows.map((row) => row.slug));
+  }
+}
+
+/** Nó do documento do editor (o JSON do Tiptap). */
+interface DocNode {
+  type?: string;
+  attrs?: Record<string, unknown>;
+  content?: DocNode[];
+}
+
+/** Os links do Notion entram como `[[notion:N]]`: o texto do link vira o título da página. */
+function withTitles(node: DocNode, titles: Map<string, string>): DocNode {
+  if (node.type === 'pageLink') {
+    const title = titles.get(String(node.attrs?.['pageId']));
+    return title ? { ...node, attrs: { ...node.attrs, label: title } } : node;
+  }
+  return node.content
+    ? { ...node, content: node.content.map((child) => withTitles(child, titles)) }
+    : node;
+}
+
+/** Markdown que o editor não aceita entra como texto, um parágrafo por linha. */
+function plainText(markdown: string): DocNode {
+  const lines = markdown.split(/\r?\n/).filter((line) => line.trim());
+  return {
+    type: 'doc',
+    content: lines.length
+      ? lines.map((line) => ({ type: 'paragraph', content: [{ type: 'text', text: line }] }))
+      : [{ type: 'paragraph' }],
+  };
 }
 
 /** `slug`, ou `slug-2`, `slug-3`... o primeiro que ainda não existe no space (até 48 caracteres). */

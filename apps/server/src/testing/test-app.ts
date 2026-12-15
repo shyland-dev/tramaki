@@ -29,7 +29,7 @@ export interface TestApp {
   request(
     method: string,
     path: string,
-    options?: { body?: unknown; cookie?: string },
+    options?: { body?: unknown; cookie?: string; zip?: Buffer },
   ): Promise<Response>;
   /** Cria um usuário com email único e devolve o cookie da sessão. */
   signUp(name?: string, email?: string): Promise<{ cookie: string; email: string; userId: string }>;
@@ -82,15 +82,16 @@ export async function createTestApp(
   await app.listen(0);
   const url = (await app.getUrl()).replace('[::1]', 'localhost');
 
-  const request: TestApp['request'] = (method, path, { body, cookie } = {}) =>
+  const request: TestApp['request'] = (method, path, { body, cookie, zip } = {}) =>
     fetch(`${url}${path}`, {
       method,
       headers: {
         Origin: ORIGIN,
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(zip && { 'Content-Type': 'application/zip' }),
         ...(cookie && { cookie }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: zip ? new Uint8Array(zip) : body === undefined ? undefined : JSON.stringify(body),
     });
 
   return {

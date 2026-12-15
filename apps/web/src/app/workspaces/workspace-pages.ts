@@ -34,6 +34,7 @@ import {
 import {
   buildPageTree,
   MAX_IMPORT_FILES,
+  MAX_NOTION_ZIP_BYTES,
   MAX_IMPORT_TOTAL_CHARS,
   type PageNode,
   type PageTreeNode,
@@ -227,6 +228,10 @@ export class WorkspacePages {
     const chosen = [...(input.files ?? [])];
     input.value = '';
     if (!id || !spaceId || !chosen.length) return;
+    if (chosen.some((file) => /\.zip$/i.test(file.name))) {
+      await this.importNotion(id, spaceId, chosen);
+      return;
+    }
     if (chosen.length > MAX_IMPORT_FILES) {
       this.snackbar.show(this.i18n.t().pages.importTooMany(MAX_IMPORT_FILES), {
         intent: 'danger',
@@ -252,6 +257,40 @@ export class WorkspacePages {
       }
       const count = result.data.length;
       this.snackbar.show(this.i18n.t().pages.imported(count), { intent: 'success' });
+      await this.loadPages(id, spaceId);
+    } finally {
+      this.importing.set(false);
+    }
+  }
+
+  /** Import do Notion (ADR 0022): o .zip do export vai inteiro para o server. */
+  private async importNotion(id: string, spaceId: string, chosen: File[]): Promise<void> {
+    const t = this.i18n.t().pages;
+    const zip = chosen[0]!;
+    if (chosen.length > 1) {
+      this.snackbar.show(t.importZipAlone, { intent: 'danger' });
+      return;
+    }
+    if (zip.size > MAX_NOTION_ZIP_BYTES) {
+      this.snackbar.show(t.importZipTooBig(MAX_NOTION_ZIP_BYTES / 1024 / 1024), {
+        intent: 'danger',
+      });
+      return;
+    }
+    this.importing.set(true);
+    // Um toast só: o de progresso vira o resumo (ou o erro) no fim.
+    const toast = 'notion-import';
+    this.snackbar.show(t.importingNotion, { id: toast, loading: true });
+    try {
+      const result = await this.wiki.importNotion(id, spaceId, zip);
+      if (result.error !== undefined) {
+        this.snackbar.show(result.error, { id: toast, intent: 'danger' });
+        return;
+      }
+      this.snackbar.show(t.importedNotion(result.data), {
+        id: toast,
+        intent: result.data.images + result.data.files + result.data.asText ? 'warning' : 'success',
+      });
       await this.loadPages(id, spaceId);
     } finally {
       this.importing.set(false);

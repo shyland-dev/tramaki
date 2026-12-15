@@ -9,6 +9,7 @@ let manager: MarkdownManager | undefined;
 const INLINE = new Set(['text', 'hardBreak', 'pageLink']);
 // Nós cujo conteúdo é só de blocos: inline solto dentro deles vira parágrafo.
 const BLOCK_CONTAINERS = new Set(['doc', 'blockquote', 'listItem', 'tableCell', 'tableHeader']);
+const TABLE_CELLS = new Set(['tableCell', 'tableHeader']);
 const PAGE_LINK = /\[\[((?:\\.|[^\]\\|])+)\]\]/g;
 
 /**
@@ -34,6 +35,8 @@ function normalize(node: JSONContent, resolvePage: (title: string) => string | n
     child.type === 'text' ? pageLinks(child, resolvePage) : [normalize(child, resolvePage)],
   );
   if (BLOCK_CONTAINERS.has(node.type ?? '')) content = wrapInline(content);
+  // Célula vazia (`|  |`) perde o parágrafo vazio acima, mas o schema exige um bloco nela.
+  if (TABLE_CELLS.has(node.type ?? '') && !content.length) content = [{ type: 'paragraph' }];
   return { ...node, content };
 }
 
