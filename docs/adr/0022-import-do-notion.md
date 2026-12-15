@@ -39,4 +39,5 @@ Uma alternativa seria usar a API do Notion, mas ela exige uma integração com t
 - **Imagens:** as imagens se perdem até o editor ter suporte a elas. O aviso no texto mostra onde cada uma estava.
 - **Imports grandes:** o import roda numa requisição só. Com 2.000 páginas no Raspberry Pi ele pode levar alguns minutos, e a tela avisa.
 - **Formato:** se o Notion mudar o formato do export, o leitor precisa acompanhar. Os testes usam um export montado no mesmo formato.
+- **nginx do container web:** o `/api/` passa a aceitar corpo de até 50 MB, com 10 minutos de leitura. Os limites por rota continuam no server: JSON até 5 MB e zip até 50 MB. Um proxy na frente, como o Caddy do Pi, precisa aceitar o mesmo.
 - **Correção no `fromMarkdown`:** uma célula de tabela vazia deixava o documento inválido. Agora ela recebe um parágrafo vazio. Isso vale também para o import de `.md` e para os agentes.
