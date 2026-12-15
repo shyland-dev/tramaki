@@ -131,6 +131,33 @@ export async function notifyPendingInvitations(
   for (const row of rows) await notifyInvitation(db, user.id, row);
 }
 
+/** Convite para space restrito: a pessoa é membro do workspace e já tem conta. */
+export async function notifySpaceInvitation(
+  db: DbOrTx,
+  input: {
+    invitationId: string;
+    workspaceId: string;
+    userId: string;
+    spaceName: string;
+    actorName: string;
+  },
+): Promise<void> {
+  const { invitationId, workspaceId, userId, spaceName, actorName } = input;
+  const [row] = await db
+    .select({ workspaceName: schema.workspace.name, workspaceSlug: schema.workspace.slug })
+    .from(schema.workspace)
+    .where(eq(schema.workspace.id, workspaceId))
+    .limit(1);
+  if (!row) return;
+  await notify(db, {
+    userId,
+    workspaceId,
+    type: 'space.invitation',
+    refId: invitationId,
+    data: { ...row, actorName, invitationId, spaceName },
+  });
+}
+
 /** Membros do workspace que veem o space (ADR 0025): todos, se aberto; senão a lista, admins e dono. */
 export async function spaceAudience(
   db: DbOrTx,

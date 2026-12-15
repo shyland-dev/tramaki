@@ -15,6 +15,8 @@ export const AUDIT_ACTIONS = [
   'space.created',
   'space.updated',
   'space.deleted',
+  'space.joined',
+  'space.invitation_rejected',
   'page.created',
   'page.updated',
   'page.deleted',
@@ -132,6 +134,10 @@ export function describeAudit(event: AuditSummary, locale: Locale = 'pt-BR'): st
         : `alterou o space ${label}`;
     case 'space.deleted':
       return `excluiu o space ${label}`;
+    case 'space.joined':
+      return `aceitou o convite e entrou no space ${label}`;
+    case 'space.invitation_rejected':
+      return `recusou o convite para o space ${label}`;
     case 'page.created':
       return data['parentTitle']
         ? `criou a página ${label} dentro de ${String(data['parentTitle'])}`
@@ -225,6 +231,10 @@ function describeEn(event: AuditSummary): string {
         : `changed the space ${label}`;
     case 'space.deleted':
       return `deleted the space ${label}`;
+    case 'space.joined':
+      return `accepted the invitation and joined the space ${label}`;
+    case 'space.invitation_rejected':
+      return `declined the invitation to the space ${label}`;
     case 'page.created':
       return data['parentTitle']
         ? `created the page ${label} inside ${String(data['parentTitle'])}`

@@ -318,7 +318,8 @@ export const en: Messages = {
     accessRestrict: 'Only the chosen people see this space',
     accessOpenNote: 'The whole workspace sees this space.',
     accessRestrictedNote:
-      'People checked keep the role they already have in the workspace. Admins and the owner see everything.',
+      'People you check get an invitation in their notifications and join once they accept, with the role they already have in the workspace. Admins and the owner see everything.',
+    accessPending: 'Invitation pending',
     accessAlways: 'Admins and the owner',
     accessSave: 'Save access',
     accessSaved: (name: string) => `Access to space "${name}" saved`,

@@ -18,6 +18,7 @@ import {
   notifyWorkspaceInvitation,
   touchNotifications,
 } from '../notifications/notifications.js';
+import { leaveSpaces } from '../pages/space-invitations.service.js';
 import { joinByVerifiedDomain, SSO_ROLES } from './sso-provisioning.js';
 import { workspaceAc, workspaceRoles } from './workspace-roles.js';
 
@@ -318,6 +319,7 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
             });
           },
           afterRemoveMember: async ({ member, user }) => {
+            await leaveSpaces(db, member.organizationId, user.id);
             // Sair do workspace também passa por aqui: o ator é o próprio membro.
             const actor = currentActor();
             await recordAudit(db, {

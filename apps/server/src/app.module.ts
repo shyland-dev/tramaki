@@ -22,6 +22,8 @@ import { WorkspaceEventsController } from './events/workspace-events.controller.
 import { HealthController } from './health/health.controller.js';
 import { ConnectedAppsController } from './mcp/connected-apps.controller.js';
 import { ConnectedAppsService } from './mcp/connected-apps.service.js';
+import { SpaceInvitationsController } from './pages/space-invitations.controller.js';
+import { SpaceInvitationsService } from './pages/space-invitations.service.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
 import { NotificationsService } from './notifications/notifications.service.js';
 import { McpController } from './mcp/mcp.controller.js';
@@ -109,6 +111,7 @@ export class AppModule {
         ActivityController,
         WorkspaceEventsController,
         NotificationsController,
+        SpaceInvitationsController,
         IntegrationsController,
         SessionsController,
         PromotionsController,
@@ -146,6 +149,7 @@ export class AppModule {
         SearchService,
         SemanticIndex,
         NotificationsService,
+        SpaceInvitationsService,
       ],
     };
   }

@@ -324,7 +324,8 @@ export const ptBr = {
     accessRestrict: 'Só as pessoas escolhidas veem este space',
     accessOpenNote: 'Todo o workspace vê este space.',
     accessRestrictedNote:
-      'Quem está marcado usa o papel que já tem no workspace. Admins e o dono veem tudo.',
+      'Quem você marcar recebe um convite nas notificações e entra quando aceitar, com o papel que já tem no workspace. Admins e o dono veem tudo.',
+    accessPending: 'Convite pendente',
     accessAlways: 'Admins e o dono',
     accessSave: 'Salvar acesso',
     accessSaved: (name: string) => `Acesso ao space "${name}" salvo`,

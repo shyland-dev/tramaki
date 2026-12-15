@@ -24,6 +24,7 @@ import type {
   PublishedPage,
   RevisionSummary,
   Space,
+  SpaceAccess,
   SpaceAccessSettings,
   SpaceCreate,
   SsoProviderCreate,
@@ -101,15 +102,21 @@ export class WikiService {
   }
 
   /** Quem acessa o space (ADR 0025); só para quem gerencia o workspace. */
-  spaceAccess(workspaceId: string, spaceId: string): Promise<Result<SpaceAccessSettings>> {
+  spaceAccess(workspaceId: string, spaceId: string): Promise<Result<SpaceAccess>> {
     return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/access`);
+  }
+
+  /** Resposta ao convite para um space restrito (ADR 0028). */
+  answerSpaceInvitation(id: string, accept: boolean): Promise<Result<null>> {
+    const action = accept ? 'accept' : 'reject';
+    return call(`/api/me/space-invitations/${encodeURIComponent(id)}/${action}`, 'POST');
   }
 
   setSpaceAccess(
     workspaceId: string,
     spaceId: string,
     input: SpaceAccessSettings,
-  ): Promise<Result<SpaceAccessSettings>> {
+  ): Promise<Result<SpaceAccess>> {
     return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/access`, 'PUT', input);
   }
 

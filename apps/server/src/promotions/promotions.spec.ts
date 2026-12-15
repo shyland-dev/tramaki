@@ -285,6 +285,13 @@ describe.skipIf(!hasDatabase)('promoção Staging → Produção (integração)'
           body: { restricted: true, userIds },
         });
       expect((await setAccess([editor.userId])).status).toBe(200);
+      const { items } = await json<NotificationList>(
+        await t.request('GET', '/api/me/notifications', { cookie: editor.cookie }),
+      );
+      const invitation = items.find((item) => item.type === 'space.invitation');
+      await t.request('POST', `/api/me/space-invitations/${invitation!.data.invitationId}/accept`, {
+        cookie: editor.cookie,
+      });
       const request = await ask(pageId, editor);
       expect(await notices(reviewer, pageId)).toEqual([]);
       expect(await notices(owner, pageId)).toEqual(['promotion.requested']);

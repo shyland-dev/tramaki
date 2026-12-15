@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   AlertComponent,
+  BadgeComponent,
   ButtonComponent,
   CheckboxComponent,
   DialogComponent,
@@ -57,6 +58,7 @@ const ROOT = 'root';
     NgTemplateOutlet,
     RouterLink,
     AlertComponent,
+    BadgeComponent,
     ButtonComponent,
     CheckboxComponent,
     DialogComponent,
@@ -138,6 +140,8 @@ export class WorkspacePages {
   protected readonly canManage = computed(() => this.current.can('workspace:manage'));
   protected readonly accessRestricted = signal(false);
   protected readonly accessPeople = signal<ReadonlySet<string>>(new Set());
+  /** Convidados que ainda não responderam (ADR 0028): marcados na lista, com selo. */
+  protected readonly accessPending = signal<ReadonlySet<string>>(new Set());
   /** Quem dá para marcar: admins e o dono veem tudo e ficam fora da lista. */
   protected readonly choosable = computed(() =>
     (this.current.detail()?.members ?? []).filter(
@@ -214,7 +218,8 @@ export class WorkspacePages {
       return;
     }
     this.accessRestricted.set(result.data.restricted);
-    this.accessPeople.set(new Set(result.data.userIds));
+    this.accessPeople.set(new Set([...result.data.userIds, ...result.data.pendingIds]));
+    this.accessPending.set(new Set(result.data.pendingIds));
     this.accessRef = this.dialogs.open(this.accessDialog(), {
       ariaLabel: this.i18n.t().pages.accessLabel,
     });
