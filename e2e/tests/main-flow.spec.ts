@@ -114,6 +114,11 @@ test.describe.serial('fluxo principal', () => {
       .getByRole('button', { name: 'Aprovar e publicar' })
       .click();
     await expect(bia.page.getByText(/Publicado: a revisão #1 está publicada/)).toBeVisible();
+
+    // Quem pediu é avisado na hora (ADR 0028).
+    await page.getByRole('button', { name: 'Notificações, 1 não lida' }).click();
+    await expect(page.getByText('Bia Reis aprovou a publicação de "Instalação".')).toBeVisible();
+    await page.keyboard.press('Escape');
     await bia.page.context().close();
   });
 
