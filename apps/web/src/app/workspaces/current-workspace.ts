@@ -14,6 +14,8 @@ export class CurrentWorkspace {
   readonly error = signal<string | null>(null);
   /** Último space aberto na aba Páginas, para voltar a ele ao trocar de aba. */
   readonly lastSpaceId = signal<string | null>(null);
+  /** A seção aberta usa a altura toda no celular (grafo do Mapa): sem banner e sem rolagem. */
+  readonly fullHeight = signal(false);
   readonly role = computed(() => this.access()?.role ?? null);
 
   /**

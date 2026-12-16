@@ -40,7 +40,11 @@ import { I18n } from '../i18n/i18n';
   template: `
     @let t = i18n.t().workspace;
     @let tab = t.tabs;
-    <section class="shy-container page" [class.in-page]="inPage()">
+    <section
+      class="shy-container page"
+      [class.in-page]="inPage() || current.fullHeight()"
+      [class.tramaki-full-height]="current.fullHeight()"
+    >
       @if (current.error(); as message) {
         <shy-alert intent="warning" [heading]="t.openFailed">
           {{ message }}
