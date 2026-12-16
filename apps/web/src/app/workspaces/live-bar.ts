@@ -99,7 +99,8 @@ import { I18n } from '../i18n/i18n';
       margin-block-end: 0;
     }
     /* Celular em pé: a explicação desce para uma linha própria, abaixo do estado e do botão. */
-    @media (max-aspect-ratio: 3/5) {
+    @media (max-aspect-ratio: 3/5),
+      (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
       .hint {
         flex-basis: 100%;
         order: 1;

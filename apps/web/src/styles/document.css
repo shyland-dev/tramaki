@@ -471,7 +471,8 @@
   background-color: var(--shy-color-surface);
 }
 
-@media (max-aspect-ratio: 3/5) {
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
   .tramaki-sheet {
     padding-inline-start: var(--shy-space-3);
     padding-inline-end: var(--shy-space-3);

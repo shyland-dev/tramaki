@@ -331,7 +331,8 @@ function normalize(text: string): string {
     }
 
     /* Celular em pé: o resumo vai para baixo do texto, sem espremer. */
-    @media (max-aspect-ratio: 3/5) {
+    @media (max-aspect-ratio: 3/5),
+      (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
       .hero {
         padding-block-start: var(--shy-space-4);
         padding-block-end: var(--shy-space-4);
