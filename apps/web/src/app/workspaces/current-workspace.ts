@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal, untracked } from '@angular/core';
 import { can, type Permission, type WorkspaceAccess, type WorkspaceChange } from '@tramaki/shared';
 import { WorkspaceService, type WorkspaceDetail } from './workspace.service';
+import { openLiveChannel } from '../live/live-channel';
 import { I18n } from '../i18n/i18n';
 
 /** Workspace aberto em /w/:slug. Fornecido pelo layout; as telas filhas injetam. */
@@ -10,6 +11,8 @@ export class CurrentWorkspace {
   private readonly service = inject(WorkspaceService);
 
   readonly detail = signal<WorkspaceDetail | null>(null);
+  /** Só muda ao trocar de workspace, não a cada recarga do `detail`. */
+  readonly id = computed(() => this.detail()?.id ?? null);
   readonly access = signal<WorkspaceAccess | null>(null);
   readonly error = signal<string | null>(null);
   /** Último space aberto na aba Páginas, para voltar a ele ao trocar de aba. */
@@ -30,19 +33,28 @@ export class CurrentWorkspace {
     workspace: signal(0),
   };
 
+  /** Sobe com qualquer mudança (ex.: a tela de atividade). */
+  readonly anyChange = computed(() =>
+    Object.values(this.changes).reduce((sum, count) => sum + count(), 0),
+  );
+
   /**
-   * Abre o SSE do workspace. O EventSource reconecta sozinho; devolve a função que fecha.
+   * Escuta os avisos do workspace. Devolve a função que fecha.
    * Membros e dados do workspace estão no `detail`, então essas categorias recarregam aqui mesmo.
    */
   listen(workspaceId: string): () => void {
-    if (typeof EventSource === 'undefined') return () => undefined;
-    const source = new EventSource(`/api/workspaces/${workspaceId}/events`);
-    source.addEventListener('change', (event) => {
-      const change = (event as MessageEvent<string>).data as WorkspaceChange;
-      this.changes[change]?.update((n) => n + 1);
-      if (change === 'members' || change === 'workspace') void this.refresh();
+    return openLiveChannel({
+      url: `/api/workspaces/${workspaceId}/events`,
+      event: 'change',
+      onChange: (change) => {
+        this.changes[change as WorkspaceChange]?.update((n) => n + 1);
+        if (change === 'members' || change === 'workspace') void this.refresh();
+      },
+      onResync: () => {
+        for (const count of Object.values(this.changes)) count.update((n) => n + 1);
+        void this.refresh();
+      },
     });
-    return () => source.close();
   }
 
   can(permission: Permission): boolean {

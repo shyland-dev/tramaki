@@ -10,6 +10,7 @@ import {
   input,
   signal,
   viewChild,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -362,6 +363,12 @@ export class PageEditor {
       const workspaceId = this.workspaceId();
       const pageId = this.pageId();
       if (workspaceId) void this.load(workspaceId, pageId);
+    });
+    // Ao vivo (#162): publicação, pedido ou sessão mudou. Quem escreve só atualiza o estado publicado.
+    effect(() => {
+      const changed = this.current.changes.promotions() + this.current.changes.revisions();
+      if (changed)
+        untracked(() => void (this.canWrite() ? this.refreshPublished() : this.refresh()));
     });
     // Fora da sessão: confere de tempos em tempos e ao voltar para a aba.
     const timer = setInterval(() => void this.refresh(), REFRESH_MS);
@@ -869,6 +876,17 @@ export class PageEditor {
     return false;
   }
 
+  /** Atualiza só o que está publicado e o pedido aberto, sem mexer no texto. */
+  private async refreshPublished(): Promise<void> {
+    const workspaceId = this.workspaceId();
+    const pageId = this.pageId();
+    if (!workspaceId || !this.editor() || this.offlineDoc()) return;
+    const result = await this.wiki.staging(workspaceId, pageId);
+    if (!result.data || pageId !== this.pageId()) return;
+    this.production.set(result.data.production);
+    this.promotion.set(result.data.promotion);
+  }
+
   /**
    * Fora da sessão (quem só lê, ou quem edita depois de uma recusa do collab): confere de tempos em
    * tempos se abriu uma sessão ou saiu revisão nova, e recarrega. Na sessão, só atualiza a publicação.
@@ -879,11 +897,7 @@ export class PageEditor {
     if (document.visibilityState !== 'visible') return;
     if (this.live()) {
       // Ao vivo o texto chega pelo Yjs; aqui só atualiza o que está publicado e o pedido aberto.
-      const result = await this.wiki.staging(workspaceId, this.pageId());
-      if (result.data) {
-        this.production.set(result.data.production);
-        this.promotion.set(result.data.promotion);
-      }
+      await this.refreshPublished();
       return;
     }
     if (this.canWrite()) {

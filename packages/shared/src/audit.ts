@@ -47,6 +47,15 @@ export function auditCategory(action: AuditAction): Exclude<AuditCategory, 'all'
 /** Aviso de mudança do SSE do workspace (#162): a categoria do evento de auditoria. */
 export type WorkspaceChange = ReturnType<typeof auditCategory>;
 
+/** Resposta da consulta longa dos avisos ao vivo (ADR 0018), usada quando o proxy segura o SSE. */
+export interface LivePoll<T extends string = string> {
+  /** Vai no `?since=` da próxima consulta. */
+  seq: number;
+  changes: T[];
+  /** O server reiniciou e pode ter perdido avisos: recarregar tudo. */
+  resync: boolean;
+}
+
 export interface AuditEvent {
   id: string;
   actor: { type: 'user' | 'agent' | 'system'; id: string | null; name: string };

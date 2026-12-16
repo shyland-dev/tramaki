@@ -6,6 +6,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -27,6 +28,7 @@ import {
   type DiffLine,
 } from '@tramaki/shared';
 import { RevisionDiffView } from '../revisions/revision-diff';
+import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
 import { I18n } from '../i18n/i18n';
 
@@ -87,6 +89,7 @@ export class ActivityFeed {
   protected readonly i18n = inject(I18n);
   private readonly wiki = inject(WikiService);
   private readonly snackbar = inject(SnackbarService);
+  private readonly current = inject(CurrentWorkspace, { optional: true });
 
   readonly workspaceId = input.required<string>();
   readonly workspaceSlug = input.required<string>();
@@ -126,6 +129,9 @@ export class ActivityFeed {
       this.category();
       this.pageId();
       void this.load(this.workspaceId());
+    });
+    effect(() => {
+      if (this.current?.anyChange()) untracked(() => void this.loadNew());
     });
   }
 
@@ -222,6 +228,19 @@ export class ActivityFeed {
   /** Recarrega do zero (ex.: depois de salvar uma revisão). */
   async refresh(): Promise<void> {
     await this.load(this.workspaceId());
+  }
+
+  /** Ao vivo (#162): põe os eventos novos no topo, sem perder a rolagem nem os diffs abertos. */
+  private async loadNew(): Promise<void> {
+    if (!this.events()) return;
+    const query = this.query();
+    const result = await this.wiki.activity(this.workspaceId(), query);
+    const shown = this.events();
+    // Trocou de filtro ou de página no meio: a carga dela já traz tudo.
+    if (!result.data || !shown || JSON.stringify(query) !== JSON.stringify(this.query())) return;
+    const known = new Set(shown.map((event) => event.id));
+    const fresh = result.data.filter((event) => !known.has(event.id));
+    if (fresh.length) this.events.set([...fresh, ...shown]);
   }
 
   private query() {

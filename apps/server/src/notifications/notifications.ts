@@ -1,27 +1,23 @@
 import { randomUUID } from 'node:crypto';
-import { EventEmitter } from 'node:events';
 import { and, eq, gt, isNull, schema, sql } from '@tramaki/db';
 import { can, type NotificationDataByType, type NotificationType } from '@tramaki/shared';
 import { collectMentions, mentionMarkdown } from '@tramaki/shared/editor';
 import type { Actor, DbOrTx } from '../audit/audit.js';
+import { LiveChannel } from '../events/live-channel.js';
 import { CHANGE_DELAY_MS } from '../events/workspace-events.js';
 
 /**
  * Canal por pessoa (ADR 0028), em memória do processo, como o do workspace (ADR 0018): avisa só
  * que há novidade; a tela busca a lista pela API.
  */
-const bus = new EventEmitter();
-bus.setMaxListeners(0);
+export const userNotices = new LiveChannel<'1'>('notification');
 
-/** Avisa as abas abertas da pessoa. Espera o commit da transação, como os avisos do workspace. */
+/**
+ * Avisa as abas abertas da pessoa: a lista de notificações ou os workspaces dela mudaram. Espera o
+ * commit da transação, como os avisos do workspace.
+ */
 export function publishUserNotice(userId: string): void {
-  setTimeout(() => bus.emit(userId), CHANGE_DELAY_MS).unref();
-}
-
-/** Escuta os avisos de uma pessoa. Devolve a função que para de escutar. */
-export function onUserNotice(userId: string, listener: () => void): () => void {
-  bus.on(userId, listener);
-  return () => bus.off(userId, listener);
+  setTimeout(() => userNotices.publish(userId, '1'), CHANGE_DELAY_MS).unref();
 }
 
 export interface NotifyInput<T extends NotificationType> {

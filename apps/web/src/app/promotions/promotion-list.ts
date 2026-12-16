@@ -112,7 +112,7 @@ export class PromotionList {
 
   constructor() {
     effect(() => {
-      const workspaceId = this.current.detail()?.id;
+      const workspaceId = this.current.id();
       const status = this.filter();
       this.current.changes.promotions(); // SSE (#162)
       if (workspaceId) void this.load(workspaceId, status);
@@ -124,7 +124,6 @@ export class PromotionList {
   }
 
   private async load(workspaceId: string, status: Filter): Promise<void> {
-    this.items.set(null);
     const result = await this.wiki.promotions(workspaceId, { status });
     if (result.error !== undefined) {
       this.items.set([]);
