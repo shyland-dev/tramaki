@@ -10,6 +10,7 @@ import { I18n } from '../i18n/i18n';
   imports: [ActivityFeed, SkeletonComponent],
   template: `
     @if (current.detail(); as workspace) {
+      <h2 class="shy-sr-only">{{ i18n.t().workspace.tabs.activity }}</h2>
       <p class="intro">{{ i18n.t().activity.intro }}</p>
       <app-activity-feed
         [workspaceId]="workspace.id"

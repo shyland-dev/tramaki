@@ -25,6 +25,15 @@
   --tramaki-tabs-height: calc(var(--shy-responsive-unit) * 0);
 }
 
+/*
+ * Foco nunca escondido atrás do header, das abas ou do rodapé fixos (#244, WCAG 2.4.11): ao levar a tela
+ * até o item focado, o navegador desconta estas faixas.
+ */
+html {
+  scroll-padding-block-start: calc(var(--tramaki-header-offset) + var(--shy-size-control-lg));
+  scroll-padding-block-end: calc(var(--shy-responsive-unit) * 30);
+}
+
 shy-app-shell > .header {
   position: sticky;
   inset-block-start: 0;

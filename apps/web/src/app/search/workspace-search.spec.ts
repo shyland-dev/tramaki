@@ -12,6 +12,10 @@ const HIT: SearchHit = {
   snippet: 'Passo de instalação com a VPN.',
 };
 
+/** Botão "Significado", pelo texto visível (que é o nome acessível). */
+const meaningButton = (el: HTMLElement) =>
+  [...el.querySelectorAll('button')].find((button) => button.textContent.includes('Significado'));
+
 describe('WorkspaceSearch', () => {
   let urls: string[];
   let semanticSearch: boolean;
@@ -91,15 +95,13 @@ describe('WorkspaceSearch', () => {
     expect(urls.at(-1)).toBe(
       '/api/workspaces/ws1/search?q=como+pe%C3%A7o+f%C3%A9rias&stage=staging&mode=semantic',
     );
-    expect(
-      el.querySelector('[aria-label="Buscar por significado"]')?.getAttribute('aria-pressed'),
-    ).toBe('true');
+    expect(meaningButton(el)?.getAttribute('aria-pressed')).toBe('true');
     expect(el.querySelectorAll('mark')).toHaveLength(0);
   });
 
   it('sem o modelo no server, esconde o tipo de busca e usa palavras', async () => {
     const { el } = await render({ q: 'férias', mode: 'semantic' });
-    expect(el.querySelector('[aria-label="Buscar por significado"]')).toBeNull();
+    expect(meaningButton(el)).toBeUndefined();
     expect(urls).toEqual(['/api/workspaces/ws1/search?q=f%C3%A9rias&stage=staging&mode=text']);
   });
 });

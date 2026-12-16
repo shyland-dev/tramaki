@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
 import { type Person, signUp, stamp } from './helpers.ts';
 
-// Acessibilidade (axe-core, WCAG 2.1 A/AA) nas telas principais, no desktop e no celular com toque.
+// Acessibilidade (axe-core, WCAG 2.2 A/AA) nas telas principais, no desktop e no celular com toque.
 // Falha em violações sérias ou críticas e em conteúdo mais largo que a tela; as moderadas aparecem no
 // relatório, sem quebrar.
 const axeSource = readFileSync(
@@ -26,7 +26,9 @@ async function axe(page: Page): Promise<Violation[]> {
       }
     ).axe.run(document, {
       resultTypes: ['violations'],
-      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
+      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+      // Experimental no axe, mas é WCAG 2.5.3 (A): o nome acessível contém o texto visível (#244).
+      rules: { 'label-content-name-mismatch': { enabled: true } },
     }),
   );
   return result.violations;
@@ -39,6 +41,9 @@ const describe = (violations: Violation[]) =>
 
 const viewports = {
   desktop: { viewport: { width: 1366, height: 768 } },
+  'desktop, tema claro': { viewport: { width: 1366, height: 768 } },
+  'desktop em meia tela': { viewport: { width: 960, height: 1080 } },
+  'tablet em pé': { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true },
   celular: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
 };
 
@@ -82,6 +87,13 @@ test.describe('acessibilidade', () => {
     const request = await ana.api<{ id: string }>(`${W}/pages/${page.id}/promotions`, 'POST', {
       message: 'Primeira versão',
     });
+    // Uma página já aprovada, para a tela da versão oficial.
+    await ana.api(`${W}/pages/${reqs.id}/revisions`, 'POST', {
+      baseRevisionId: null,
+      content: { type: 'doc', content: [{ type: 'paragraph', content: [text('Node 24.')] }] },
+    });
+    const approved = await ana.api<{ id: string }>(`${W}/pages/${reqs.id}/promotions`, 'POST', {});
+    await ana.api(`${W}/promotions/${approved.id}/approve`, 'POST', {});
     // Email longo de propósito: no celular ele não pode alargar a página.
     await ana.api('/api/auth/organization/invite-member', 'POST', {
       email: `convidado.com.um.email.bem.comprido.${stamp}@example.com`,
@@ -94,6 +106,7 @@ test.describe('acessibilidade', () => {
       páginas: `/w/${slug}`,
       editor: `/w/${slug}/p/${page.id}`,
       produção: `/w/${slug}/p/${page.id}/prod`,
+      'versão oficial': `/w/${slug}/p/${reqs.id}/prod`,
       histórico: `/w/${slug}/p/${page.id}/history`,
       mapa: `/w/${slug}/map`,
       atividade: `/w/${slug}/activity`,
@@ -111,6 +124,8 @@ test.describe('acessibilidade', () => {
         ...options,
         storageState: await ana.page.context().storageState(),
       });
+      if (size.includes('tema claro'))
+        await context.addInitScript(() => localStorage.setItem('shy-theme', 'light'));
       const page = await context.newPage();
       const serious: string[] = [];
       for (const [name, url] of Object.entries(screens)) {
@@ -129,6 +144,11 @@ test.describe('acessibilidade', () => {
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
         if (overflow > 0) serious.push(`${name}: conteúdo passa ${overflow} px da largura da tela`);
+        const hiddenTabs = await page.evaluate(() => {
+          const last = document.querySelector('.tabs a:last-child');
+          return !!last && last.getBoundingClientRect().right > window.innerWidth;
+        });
+        if (hiddenTabs) serious.push(`${name}: a última aba passa da largura da tela`);
         const minor = violations.filter((v) => !blocking.includes(v));
         if (minor.length)
           test.info().annotations.push({
@@ -142,4 +162,26 @@ test.describe('acessibilidade', () => {
       await context.close();
     });
   }
+
+  test('no celular, o filtro ativo mostra o nome e os outros só o ícone (#244)', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      ...viewports.celular,
+      storageState: await ana.page.context().storageState(),
+    });
+    const page = await context.newPage();
+    await page.goto(screens['atividade']!);
+    const width = async (name: string) =>
+      (await page
+        .getByRole('button', { name, exact: true })
+        .locator('.tramaki-wide-label')
+        .boundingBox())!.width;
+    expect(await width('Tudo')).toBeGreaterThan(20);
+    expect(await width('Revisões')).toBeLessThan(5);
+    await page.getByRole('button', { name: 'Revisões', exact: true }).click();
+    await expect.poll(() => width('Revisões')).toBeGreaterThan(20);
+    expect(await width('Tudo')).toBeLessThan(5);
+    await context.close();
+  });
 });

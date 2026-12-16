@@ -67,7 +67,7 @@ export const lazyRoutes: Routes = [
                 path: '',
                 loadComponent: () =>
                   import('./workspaces/workspace-pages').then((m) => m.WorkspacePages),
-                title: 'Workspace · Tramaki',
+                title: 'Páginas · Tramaki',
               },
               {
                 path: 'p/:pageId',

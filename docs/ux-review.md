@@ -40,3 +40,39 @@ Todo alvo clicável das telas logadas mede pelo menos cerca de 42 px no lado men
 ## Como repetir
 
 Rode o app em dev, abra cada tela a 390×844 com toque emulado e liste os elementos `a[href]`, `button`, `input`, `[role=button]` e `shy-select` com lado menor que 44 px (`getBoundingClientRect`). Repita a 1440×900 com a página rolada até a metade: header em `top: 0` e rodapé com `bottom` igual à altura da tela.
+
+---
+
+# Segunda revisão (#239, #240, #243, #244)
+
+- **Data:** 15/12/2026
+- **Escopo:** 14 telas logadas a 1440×900, 960×1080 (meia tela), 820×1180 (tablet em pé) e 390×844 (celular), com uma passada no tema claro. Login, cadastro e consentimento ficaram só com o teste automático do login.
+
+## Referências novas
+
+- **NN/g, menus contextuais:** menu junto do objeto que ele afeta, sempre visível (não só no hover) e sem misturar ações de objetos diferentes. [Contextual menus](https://www.nngroup.com/articles/contextual-menus-guidelines/)
+- **NN/g, proximidade:** o que está perto parece do mesmo grupo. [Gestalt proximity](https://www.nngroup.com/articles/gestalt-proximity/)
+- **WCAG 2.2:** critérios novos, como 2.4.11 (foco não encoberto) e 2.5.8 (tamanho do alvo). [W3C](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/)
+- **ARIA APG, botão de menu:** [Menu button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)
+
+## Achados
+
+| #   | Severidade | Achado                                                                                                                                                                                                               | Status                                                                                                     |
+| --- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 1   | Alta       | Acesso e Excluir do space na mesma fila de "Nova página" e "Importar": pareciam ações das páginas.                                                                                                                   | **Corrigido (#243):** menu ⋯ na linha do space; seção "Páginas" com título e só as ações dela.             |
+| 2   | Alta       | O teclado do Android trocava o layout do celular pelo de desktop.                                                                                                                                                    | **Corrigido (#239):** os breakpoints olham também a proporção da tela do aparelho.                         |
+| 3   | Alta       | No tablet em pé as 8 abas passavam da largura e "Membros" ficava escondida.                                                                                                                                          | **Corrigido (#244):** ícone em cima do nome e largura dividida por igual.                                  |
+| 4   | Alta       | Membros no celular: o email quebrava letra a letra ao lado do seletor de papel.                                                                                                                                      | **Corrigido (#244):** nome e email com a linha toda; papel e remover embaixo.                              |
+| 5   | Alta       | Filtros e visões só com ícone no celular: não dava para saber o que estava ativo.                                                                                                                                    | **Corrigido (#244):** o item ativo mostra o nome; os outros seguem só com ícone.                           |
+| 6   | Média      | O space aberto se perdia ao trocar de aba ou recarregar.                                                                                                                                                             | **Corrigido (#243):** fica na URL e é lembrado no workspace.                                               |
+| 7   | Média      | Rascunho / Publicado / Histórico em lugar diferente em cada tela, duas delas sem "Voltar".                                                                                                                           | **Corrigido (#244):** mesma ordem nas três.                                                                |
+| 8   | Média      | Selo de não lidas solto, longe do sino e apagado.                                                                                                                                                                    | **Corrigido (#244).**                                                                                      |
+| 9   | Média      | Aprovar e Recusar quase encostados.                                                                                                                                                                                  | **Corrigido (#244):** espaço maior.                                                                        |
+| 10  | Média      | Leitor de tela e teclado: nome acessível diferente do texto visível (2.5.3), comando rolável sem foco (2.1.1), dois rodapés, telas sem título, árvore inteira relida a cada mudança, foco perdido depois de excluir. | **Corrigido (#243, #244).**                                                                                |
+| 11  | Média      | O item focado podia ficar atrás do header, das abas ou do rodapé fixos (2.4.11).                                                                                                                                     | **Corrigido (#244):** `scroll-padding`. Sem teste automático.                                              |
+| 12  | Média      | Contraste baixo no nome de quem aprovou, no tema claro (1.4.3).                                                                                                                                                      | **Corrigido (#244).**                                                                                      |
+| 13  | Baixa      | Aba do navegador sem o nome da página (2.4.2).                                                                                                                                                                       | **Corrigido (#244).** Os títulos fixos das outras telas seguem em português também na interface em inglês. |
+| 14  | Baixa      | Renomear o space ou mudar a descrição só pela API.                                                                                                                                                                   | **Sugestão:** "Editar space" no menu ⋯.                                                                    |
+| 15  | Baixa      | No celular, banner e abas ocupam cerca de 190 px em todas as telas, inclusive ao ler uma página.                                                                                                                     | **Sugestão:** esconder o banner dentro de uma página.                                                      |
+
+O teste `e2e/tests/accessibility.spec.ts` cobre agora os quatro tamanhos, o tema claro, as regras da WCAG 2.2 AA e a última aba dentro da tela.

@@ -75,6 +75,7 @@ import { integrationLinkExtension, integrationPreviewHooks } from './integration
 import { matchPages, pageLinkExtension } from './page-links';
 import { WikiService } from './wiki.service';
 import { I18n } from '../i18n/i18n';
+import { usePageTitle } from '../page-title';
 import type { Messages } from '../i18n/pt-br';
 
 /** Botão de formatação da toolbar. `active` diz se a marca ou o bloco está na seleção. */
@@ -352,6 +353,10 @@ export class PageEditor {
   private readonly workspaceId = computed(() => this.current.detail()?.id ?? null);
 
   constructor() {
+    usePageTitle(
+      () => this.page()?.title,
+      () => this.i18n.t().production.draft,
+    );
     effect(() => {
       const workspaceId = this.workspaceId();
       const pageId = this.pageId();
