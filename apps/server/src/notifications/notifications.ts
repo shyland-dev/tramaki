@@ -1,0 +1,312 @@
+import { randomUUID } from 'node:crypto';
+import { EventEmitter } from 'node:events';
+import { and, eq, gt, isNull, schema, sql } from '@tramaki/db';
+import { can, type NotificationDataByType, type NotificationType } from '@tramaki/shared';
+import { collectMentions, mentionMarkdown } from '@tramaki/shared/editor';
+import type { Actor, DbOrTx } from '../audit/audit.js';
+import { CHANGE_DELAY_MS } from '../events/workspace-events.js';
+
+/**
+ * Canal por pessoa (ADR 0028), em memória do processo, como o do workspace (ADR 0018): avisa só
+ * que há novidade; a tela busca a lista pela API.
+ */
+const bus = new EventEmitter();
+bus.setMaxListeners(0);
+
+/** Avisa as abas abertas da pessoa. Espera o commit da transação, como os avisos do workspace. */
+export function publishUserNotice(userId: string): void {
+  setTimeout(() => bus.emit(userId), CHANGE_DELAY_MS).unref();
+}
+
+/** Escuta os avisos de uma pessoa. Devolve a função que para de escutar. */
+export function onUserNotice(userId: string, listener: () => void): () => void {
+  bus.on(userId, listener);
+  return () => bus.off(userId, listener);
+}
+
+export interface NotifyInput<T extends NotificationType> {
+  userId: string;
+  workspaceId: string;
+  type: T;
+  /** Convite, pedido de publicação ou página: repetir a mesma referência não cria outro aviso. */
+  refId: string;
+  data: NotificationDataByType[T];
+}
+
+/** Grava a notificação (uma por pessoa, tipo e referência) e avisa a pessoa. */
+export async function notify<T extends NotificationType>(
+  db: DbOrTx,
+  input: NotifyInput<T>,
+): Promise<void> {
+  const created = await db
+    .insert(schema.notification)
+    .values({ id: randomUUID(), ...input })
+    .onConflictDoNothing()
+    .returning({ id: schema.notification.id });
+  if (created.length > 0) publishUserNotice(input.userId);
+}
+
+/** Avisa quem recebeu notificações de uma referência (ex.: o convite foi aceito ou cancelado). */
+export async function touchNotifications(db: DbOrTx, refId: string): Promise<void> {
+  const owners = await db
+    .selectDistinct({ userId: schema.notification.userId })
+    .from(schema.notification)
+    .where(eq(schema.notification.refId, refId));
+  for (const { userId } of owners) publishUserNotice(userId);
+}
+
+/** Convite pendente com os nomes que a notificação mostra. */
+function invitationQuery(db: DbOrTx) {
+  const { invitation, workspace, user } = schema;
+  return db
+    .select({
+      id: invitation.id,
+      email: invitation.email,
+      role: invitation.role,
+      workspaceId: workspace.id,
+      workspaceName: workspace.name,
+      workspaceSlug: workspace.slug,
+      inviterName: user.name,
+    })
+    .from(invitation)
+    .innerJoin(workspace, eq(workspace.id, invitation.workspaceId))
+    .innerJoin(user, eq(user.id, invitation.inviterId));
+}
+
+type PendingInvitation = Awaited<ReturnType<typeof invitationQuery>>[number];
+
+function notifyInvitation(db: DbOrTx, userId: string, row: PendingInvitation) {
+  return notify(db, {
+    userId,
+    workspaceId: row.workspaceId,
+    type: 'workspace.invitation',
+    refId: row.id,
+    data: {
+      invitationId: row.id,
+      role: row.role,
+      workspaceName: row.workspaceName,
+      workspaceSlug: row.workspaceSlug,
+      actorName: row.inviterName,
+    },
+  });
+}
+
+/**
+ * Convite novo para workspace (ADR 0028, opção 1): a notificação vai para a conta com o email do
+ * convite se o email dela está confirmado ou, no servidor sem email, se a conta já existia agora
+ * (o convite fica preso a ela). Assim ninguém pega o convite criando uma conta com o email de
+ * outra pessoa depois. Quem não tem conta continua com o link.
+ */
+export async function notifyWorkspaceInvitation(
+  db: DbOrTx,
+  invitationId: string,
+  emailEnabled: boolean,
+): Promise<void> {
+  const [row] = await invitationQuery(db).where(eq(schema.invitation.id, invitationId)).limit(1);
+  if (!row) return;
+  const [account] = await db
+    .select({ id: schema.user.id, emailVerified: schema.user.emailVerified })
+    .from(schema.user)
+    .where(sql`lower(${schema.user.email}) = ${row.email.toLowerCase()}`)
+    .limit(1);
+  if (!account || (emailEnabled && !account.emailVerified)) return;
+  await notifyInvitation(db, account.id, row);
+}
+
+/**
+ * A pessoa acabou de confirmar o email (ou entrou por um provedor que já confirma, como o Google):
+ * os convites pendentes para esse email viram notificação.
+ */
+export async function notifyPendingInvitations(
+  db: DbOrTx,
+  user: { id: string; email: string; emailVerified: boolean },
+): Promise<void> {
+  if (!user.emailVerified) return;
+  const rows = await invitationQuery(db).where(
+    and(
+      sql`lower(${schema.invitation.email}) = ${user.email.toLowerCase()}`,
+      eq(schema.invitation.status, 'pending'),
+      gt(schema.invitation.expiresAt, new Date()),
+    ),
+  );
+  for (const row of rows) await notifyInvitation(db, user.id, row);
+}
+
+/** Convite para space restrito: a pessoa é membro do workspace e já tem conta. */
+export async function notifySpaceInvitation(
+  db: DbOrTx,
+  input: {
+    invitationId: string;
+    workspaceId: string;
+    userId: string;
+    spaceName: string;
+    actorName: string;
+  },
+): Promise<void> {
+  const { invitationId, workspaceId, userId, spaceName, actorName } = input;
+  const [row] = await db
+    .select({ workspaceName: schema.workspace.name, workspaceSlug: schema.workspace.slug })
+    .from(schema.workspace)
+    .where(eq(schema.workspace.id, workspaceId))
+    .limit(1);
+  if (!row) return;
+  await notify(db, {
+    userId,
+    workspaceId,
+    type: 'space.invitation',
+    refId: invitationId,
+    data: { ...row, actorName, invitationId, spaceName },
+  });
+}
+
+/** Membros do workspace que veem o space (ADR 0025): todos, se aberto; senão a lista, admins e dono. */
+export async function spaceAudience(
+  db: DbOrTx,
+  spaceId: string,
+): Promise<{ userId: string; name: string; role: string }[]> {
+  const { space, member, spaceMember, user } = schema;
+  const rows = await db
+    .select({
+      userId: member.userId,
+      name: user.name,
+      role: member.role,
+      restricted: space.restricted,
+      listed: spaceMember.userId,
+    })
+    .from(space)
+    .innerJoin(member, eq(member.workspaceId, space.workspaceId))
+    .innerJoin(user, eq(user.id, member.userId))
+    .leftJoin(
+      spaceMember,
+      and(eq(spaceMember.spaceId, space.id), eq(spaceMember.userId, member.userId)),
+    )
+    .where(eq(space.id, spaceId))
+    .orderBy(user.name);
+  return rows
+    .filter((row) => !row.restricted || row.listed !== null || can(row.role, 'workspace:manage'))
+    .map(({ userId, name, role }) => ({ userId, name, role }));
+}
+
+/** Página com os nomes que a notificação mostra. */
+async function pageContext(db: DbOrTx, workspaceId: string, pageId: string) {
+  const { page, workspace } = schema;
+  const [row] = await db
+    .select({
+      spaceId: page.spaceId,
+      pageTitle: page.title,
+      workspaceName: workspace.name,
+      workspaceSlug: workspace.slug,
+    })
+    .from(page)
+    .innerJoin(workspace, eq(workspace.id, page.workspaceId))
+    .where(and(eq(page.workspaceId, workspaceId), eq(page.id, pageId), isNull(page.deletedAt)))
+    .limit(1);
+  return row;
+}
+
+interface PromotionNotice {
+  workspaceId: string;
+  promotionId: string;
+  pageId: string;
+  actor: Actor;
+}
+
+async function notifyPromotion(
+  db: DbOrTx,
+  type: 'promotion.requested' | 'promotion.approved' | 'promotion.rejected',
+  { workspaceId, promotionId, pageId, actor }: PromotionNotice,
+  receives: (person: { userId: string; role: string }) => boolean,
+): Promise<void> {
+  const context = await pageContext(db, workspaceId, pageId);
+  if (!context) return;
+  const { spaceId, ...names } = context;
+  for (const person of await spaceAudience(db, spaceId)) {
+    if (!receives(person)) continue;
+    await notify(db, {
+      userId: person.userId,
+      workspaceId,
+      type,
+      refId: promotionId,
+      data: { ...names, actorName: actor.name, promotionId, pageId },
+    });
+  }
+}
+
+/**
+ * Pedido de publicação aberto: avisa quem pode aprovar e vê o space, menos quem pediu. Se foi um
+ * agente de IA, a pessoa dona dele também é avisada, porque ainda precisa revisar (regra 3).
+ */
+export function notifyPromotionRequested(db: DbOrTx, notice: PromotionNotice): Promise<void> {
+  const requester = notice.actor.type === 'user' ? notice.actor.id : null;
+  return notifyPromotion(
+    db,
+    'promotion.requested',
+    notice,
+    ({ userId, role }) => can(role, 'promotion:approve') && userId !== requester,
+  );
+}
+
+/**
+ * Pedido aprovado ou recusado: avisa quem pediu, se ainda vê o space e não foi a própria pessoa que
+ * decidiu. O autor vem da auditoria, que guarda também a pessoa dona do agente de IA.
+ */
+export async function notifyPromotionDecided(
+  db: DbOrTx,
+  status: 'approved' | 'rejected',
+  notice: PromotionNotice,
+): Promise<void> {
+  const { auditEvent } = schema;
+  const [request] = await db
+    .select({ userId: auditEvent.actorId })
+    .from(auditEvent)
+    .where(
+      and(
+        eq(auditEvent.workspaceId, notice.workspaceId),
+        eq(auditEvent.pageId, notice.pageId),
+        eq(auditEvent.action, 'promotion.requested'),
+        sql`${auditEvent.data}->>'promotionId' = ${notice.promotionId}`,
+      ),
+    )
+    .limit(1);
+  const requester = request?.userId;
+  if (!requester || requester === notice.actor.id) return;
+  await notifyPromotion(db, `promotion.${status}`, notice, ({ userId }) => userId === requester);
+}
+
+/**
+ * Menções novas numa página salva: avisa cada pessoa que vê o space, uma vez por página. Nova é a que
+ * não estava no Markdown anterior (`previousMd`); quem já estava citado não recebe aviso da edição de
+ * outra pessoa. `authors` é quem editou: ninguém é avisado só pela própria edição.
+ */
+export async function notifyMentions(
+  db: DbOrTx,
+  input: {
+    workspaceId: string;
+    pageId: string;
+    content: Parameters<typeof collectMentions>[0];
+    previousMd: string;
+    authors: { id: string | null; name: string }[];
+  },
+): Promise<void> {
+  const { workspaceId, pageId, content, previousMd, authors } = input;
+  const mentioned = new Set(
+    [...collectMentions(content)]
+      .filter(([, label]) => !previousMd.includes(mentionMarkdown(label)))
+      .map(([userId]) => userId),
+  );
+  if (!mentioned.size) return;
+  const context = await pageContext(db, workspaceId, pageId);
+  if (!context) return;
+  const { spaceId, ...names } = context;
+  for (const { userId } of await spaceAudience(db, spaceId)) {
+    const others = authors.filter((author) => author.id !== userId);
+    if (!mentioned.has(userId) || !others.length) continue;
+    await notify(db, {
+      userId,
+      workspaceId,
+      type: 'page.mention',
+      refId: pageId,
+      data: { ...names, actorName: others.map((author) => author.name).join(', '), pageId },
+    });
+  }
+}

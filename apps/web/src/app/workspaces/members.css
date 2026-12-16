@@ -95,8 +95,18 @@ h2 {
 }
 
 /* Celular em pé: o nome/email ocupa a linha toda e as ações ficam embaixo, sem cobrir o texto. */
-@media (max-aspect-ratio: 3/5) {
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
   .who {
     min-inline-size: 0;
+  }
+
+  /* Com papel editável: 100% menos o avatar e o espaço. O seletor e o remover descem para a outra linha. */
+  .member:has(.role-select) .who {
+    flex-basis: calc(100% - var(--shy-responsive-unit) * 30);
+  }
+
+  .role-select {
+    flex-grow: 1;
   }
 }

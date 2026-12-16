@@ -18,13 +18,16 @@ import {
   type StaleRevisionError,
 } from '@tramaki/shared';
 import {
+  collectMentions,
   collectPageLinks,
   parseDocument,
   toMarkdown,
+  withMentionLabels,
   withPageLinkLabels,
 } from '@tramaki/shared/editor';
 import { recordAudit, type Actor, type DbOrTx } from '../audit/audit.js';
 import { DB } from '../db/db.token.js';
+import { notifyMentions, spaceAudience } from '../notifications/notifications.js';
 import { WikiService } from '../pages/wiki.service.js';
 
 const { revision, page, pageLink, user, collabSession } = schema;
@@ -179,10 +182,17 @@ export class RevisionsService {
       throw new BadRequestException('Documento inválido para o editor.');
     }
     const targets = await this.linkTargets(input.workspaceId, parsed);
-    const content = withPageLinkLabels(
+    const linked = withPageLinkLabels(
       parsed,
       new Map(targets.filter((t) => !t.deletedAt).map((t) => [t.id, t.title])),
     );
+    // Menções ficam com o nome atual de quem vê o space.
+    const content = collectMentions(linked).size
+      ? withMentionLabels(
+          linked,
+          new Map((await spaceAudience(this.db, current.spaceId)).map((p) => [p.userId, p.name])),
+        )
+      : linked;
     const contentMd = toMarkdown(content);
 
     const id = await this.db.transaction(async (tx) => {
@@ -250,6 +260,18 @@ export class RevisionsService {
           removed: lines.filter((line) => line.type === 'removed').length,
         },
       });
+      // As da sessão ao vivo são avisadas quando ela fecha, com o nome de quem editou.
+      if (input.origin !== 'session')
+        await notifyMentions(tx, {
+          workspaceId: input.workspaceId,
+          pageId: input.pageId,
+          content,
+          previousMd: head?.contentMd ?? '',
+          // O agente de IA pode avisar a própria pessoa dona dele.
+          authors: [
+            { id: input.actor.type === 'user' ? input.actor.id : null, name: input.actor.name },
+          ],
+        });
       return newId;
     });
     return (await this.get(input.workspaceId, input.pageId, id))!;

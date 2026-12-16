@@ -53,6 +53,7 @@
       @if (lastLink(); as link) {
         <shy-alert intent="success" [heading]="t.inviteCreated">
           {{ t.inviteLinkHint }} <code class="link">{{ link }}</code>
+          <p class="shy-small">{{ t.inviteNotifiedHint }}</p>
           <!-- Abaixo do texto, e não no slot "action": ao lado, no celular, espremia a mensagem. -->
           <div class="link-actions">
             <button

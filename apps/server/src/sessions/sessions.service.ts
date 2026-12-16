@@ -14,6 +14,7 @@ import {
 import { documentToYUpdate, toMarkdown, yUpdatesToDocument } from '@tramaki/shared/editor';
 import { recordAudit, type Actor } from '../audit/audit.js';
 import { DB } from '../db/db.token.js';
+import { notifyMentions } from '../notifications/notifications.js';
 import { WikiService } from '../pages/wiki.service.js';
 import { RevisionsService } from '../revisions/revisions.service.js';
 import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
@@ -255,8 +256,16 @@ export class SessionsService {
     const editors = await this.people(claimed.editorIds);
     const page = await this.wiki.getPage(workspaceId, pageId).catch(() => null);
     // Links do rascunho já valem para "Mencionada em" e para o índice, sem esperar a publicação.
-    if (changed && claimed.contentJson && page)
+    if (changed && claimed.contentJson && page) {
       await this.revisions.syncLinks(workspaceId, pageId, claimed.contentJson);
+      await notifyMentions(this.db, {
+        workspaceId,
+        pageId,
+        content: claimed.contentJson,
+        previousMd: claimed.startMd,
+        authors: editors,
+      });
+    }
     await recordAudit(this.db, {
       workspaceId,
       actor: { type: 'system', id: null, name: 'Sessão ao vivo' },

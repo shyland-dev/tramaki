@@ -13,6 +13,12 @@ import { organization } from 'better-auth/plugins/organization';
 import { recordAudit, type Actor } from '../audit/audit.js';
 import type { Env } from '../config.js';
 import type { Mailer } from '../mail/mailer.js';
+import {
+  notifyPendingInvitations,
+  notifyWorkspaceInvitation,
+  touchNotifications,
+} from '../notifications/notifications.js';
+import { leaveSpaces } from '../pages/space-invitations.service.js';
 import { joinByVerifiedDomain, SSO_ROLES } from './sso-provisioning.js';
 import { workspaceAc, workspaceRoles } from './workspace-roles.js';
 
@@ -151,6 +157,10 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
       emailVerification: {
         sendOnSignUp: true,
         autoSignInAfterVerification: true,
+        // Convites para este email viram notificação quando ele é confirmado (ADR 0028).
+        afterEmailVerification: async (user) => {
+          await notifyPendingInvitations(db, { ...user, emailVerified: true });
+        },
         sendVerificationEmail: async ({ user, url }) => {
           await mailer.send({
             to: user.email,
@@ -161,6 +171,16 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
       },
     }),
     socialProviders: socialProviders(env),
+    databaseHooks: {
+      user: {
+        create: {
+          // Conta criada já com o email confirmado (Google, GitHub, SSO): convites viram notificação.
+          after: async (user) => {
+            await notifyPendingInvitations(db, user);
+          },
+        },
+      },
+    },
     hooks: {
       // Provedor de SSO sempre pertence a um workspace: nada de provedor pessoal.
       before: createAuthMiddleware(async (ctx) => {
@@ -257,6 +277,7 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
               target: { type: 'invitation', id: invitation.id, label: invitation.email },
               data: { role: invitation.role },
             });
+            await notifyWorkspaceInvitation(db, invitation.id, Boolean(mailer));
           },
           afterCancelInvitation: async ({ invitation }) => {
             await audit({
@@ -264,6 +285,7 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
               action: 'invitation.canceled',
               target: { type: 'invitation', id: invitation.id, label: invitation.email },
             });
+            await touchNotifications(db, invitation.id);
           },
           afterRejectInvitation: async ({ invitation, user }) => {
             await audit(
@@ -274,6 +296,7 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
               },
               user,
             );
+            await touchNotifications(db, invitation.id);
           },
           afterAcceptInvitation: async ({ invitation, member, user }) => {
             await audit(
@@ -285,6 +308,7 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
               },
               user,
             );
+            await touchNotifications(db, invitation.id);
           },
           afterUpdateMemberRole: async ({ member, previousRole, user }) => {
             await audit({
@@ -295,6 +319,7 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
             });
           },
           afterRemoveMember: async ({ member, user }) => {
+            await leaveSpaces(db, member.organizationId, user.id);
             // Sair do workspace também passa por aqui: o ator é o próprio membro.
             const actor = currentActor();
             await recordAudit(db, {

@@ -1,11 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import type {
+  AppNotification,
   AuditEvent,
+  NotificationList,
   PageNode,
   SearchHit,
   Space,
-  SpaceAccessSettings,
+  SpaceAccess,
   WorkspaceIndex,
 } from '@tramaki/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -49,6 +51,20 @@ describe.skipIf(!hasDatabase)('spaces restritos (integração)', () => {
     return person;
   }
 
+  const notices = async (person: Person) =>
+    (
+      await json<NotificationList>(
+        await t.request('GET', '/api/me/notifications', { cookie: person.cookie }),
+      )
+    ).items.filter(
+      (item): item is Extract<AppNotification, { type: 'space.invitation' }> =>
+        item.type === 'space.invitation',
+    );
+  /** Convite mais novo da pessoa para um space. */
+  const invitationOf = async (person: Person) => (await notices(person))[0]!.data.invitationId;
+  const answer = (person: Person, id: string, action: 'accept' | 'reject') =>
+    t.request('POST', `/api/me/space-invitations/${id}/${action}`, { cookie: person.cookie });
+
   beforeAll(async () => {
     t = await createTestApp();
     owner = await t.signUp('Dona');
@@ -85,6 +101,7 @@ describe.skipIf(!hasDatabase)('spaces restritos (integração)', () => {
       userIds: [insider.userId],
     });
     expect(saved.status).toBe(200);
+    expect((await answer(insider, await invitationOf(insider), 'accept')).status).toBe(204);
   });
   afterAll(async () => {
     await Promise.all(clients.map((client) => client.close()));
@@ -103,10 +120,8 @@ describe.skipIf(!hasDatabase)('spaces restritos (integração)', () => {
       userIds: [stranger.userId],
     });
     expect(invalid.status).toBe(400);
-    const current = await json<SpaceAccessSettings>(
-      await as(admin, 'GET', `/spaces/${secret.id}/access`),
-    );
-    expect(current).toEqual({ restricted: true, userIds: [insider.userId] });
+    const current = await json<SpaceAccess>(await as(admin, 'GET', `/spaces/${secret.id}/access`));
+    expect(current).toEqual({ restricted: true, userIds: [insider.userId], pendingIds: [] });
   });
 
   it('quem está fora da lista não vê o space nem as páginas (404)', async () => {
@@ -179,6 +194,91 @@ describe.skipIf(!hasDatabase)('spaces restritos (integração)', () => {
     ).toBe(true);
   });
 
+  describe('convite com aceitar e recusar (ADR 0028)', () => {
+    const setPeople = async (...people: Person[]) =>
+      json<SpaceAccess>(
+        await as(owner, 'PUT', `/spaces/${secret.id}/access`, {
+          restricted: true,
+          userIds: people.map((person) => person.userId),
+        }),
+      );
+    const sees = async (person: Person) =>
+      (await as(person, 'GET', `/spaces/${secret.id}`)).status === 200;
+
+    it('só entra depois de aceitar; quem já estava continua', async () => {
+      const guest = await addMember('editor');
+      expect(await setPeople(insider, guest)).toEqual({
+        restricted: true,
+        userIds: [insider.userId],
+        pendingIds: [guest.userId],
+      });
+      expect(await sees(guest)).toBe(false);
+      expect(await sees(insider)).toBe(true);
+
+      // Salvar de novo não repete o convite nem o aviso.
+      await setPeople(insider, guest);
+      const [notice, ...others] = await notices(guest);
+      expect(others).toEqual([]);
+      expect(notice).toMatchObject({
+        state: 'pending',
+        data: { spaceName: 'RH', workspaceSlug: slug, actorName: 'Dona' },
+      });
+
+      // Outra pessoa não responde pelo convidado.
+      const id = notice!.data.invitationId;
+      expect((await answer(outsider, id, 'accept')).status).toBe(404);
+      expect((await answer(guest, id, 'accept')).status).toBe(204);
+      expect(await sees(guest)).toBe(true);
+      expect((await notices(guest))[0]?.state).toBe('accepted');
+      expect((await answer(guest, id, 'reject')).status).toBe(409);
+      expect(await setPeople(insider)).toMatchObject({ userIds: [insider.userId] });
+      expect(await sees(guest)).toBe(false);
+    });
+
+    it('recusar deixa de fora e permite convidar de novo', async () => {
+      const guest = await addMember('editor');
+      await setPeople(insider, guest);
+      expect((await answer(guest, await invitationOf(guest), 'reject')).status).toBe(204);
+      expect(await sees(guest)).toBe(false);
+      const access = await json<SpaceAccess>(await as(owner, 'GET', `/spaces/${secret.id}/access`));
+      expect(access.pendingIds).toEqual([]);
+
+      await setPeople(insider, guest);
+      expect((await notices(guest)).map((item) => item.state)).toEqual(['pending', 'rejected']);
+    });
+
+    it('tirar da lista cancela o convite, que não pode mais ser aceito', async () => {
+      const guest = await addMember('editor');
+      await setPeople(insider, guest);
+      const id = await invitationOf(guest);
+      await setPeople(insider);
+      expect((await notices(guest))[0]?.state).toBe('canceled');
+      expect((await answer(guest, id, 'accept')).status).toBe(409);
+      expect(await sees(guest)).toBe(false);
+    });
+
+    it('quem sai do workspace perde o space e o convite, mesmo se voltar', async () => {
+      const inside = await addMember('editor');
+      const invited = await addMember('editor');
+      await setPeople(insider, inside);
+      await answer(inside, await invitationOf(inside), 'accept');
+      await setPeople(insider, inside, invited);
+      for (const person of [inside, invited]) {
+        const removed = await t.request('POST', '/api/auth/organization/remove-member', {
+          cookie: owner.cookie,
+          body: { memberIdOrEmail: person.email, organizationId: workspaceId },
+        });
+        expect(removed.status).toBe(200);
+      }
+      expect((await notices(invited))[0]?.state).toBe('canceled');
+      expect(await json(await as(owner, 'GET', `/spaces/${secret.id}/access`))).toEqual({
+        restricted: true,
+        userIds: [insider.userId],
+        pendingIds: [],
+      });
+    });
+  });
+
   it('abrir o space devolve o acesso a todos e registra na atividade', async () => {
     await as(owner, 'PUT', `/spaces/${secret.id}/access`, { restricted: false, userIds: [] });
     expect((await as(outsider, 'GET', `/pages/${hiddenPage.id}`)).status).toBe(200);
@@ -186,6 +286,33 @@ describe.skipIf(!hasDatabase)('spaces restritos (integração)', () => {
     const changes = events.filter(
       (event) => event.action === 'space.updated' && event.target.id === secret.id,
     );
-    expect(changes.map((event) => event.data['restricted'])).toEqual([false, true]);
+    expect(changes[0]?.data['restricted']).toBe(false);
+    expect(changes.at(-1)?.data['restricted']).toBe(true);
+    const joined = events.find((event) => event.action === 'space.joined');
+    expect(joined?.target).toMatchObject({ id: secret.id, label: 'RH' });
+  });
+
+  it('excluir o space tira as páginas e cancela o convite pendente', async () => {
+    const doomed = await json<Space>(
+      await as(owner, 'POST', '/spaces', { name: 'Temporário', slug: `tmp-${suffix()}` }),
+    );
+    const page = await json<PageNode>(
+      await as(owner, 'POST', `/spaces/${doomed.id}/pages`, { title: 'Rascunho' }),
+    );
+    const guest = await addMember('editor');
+    await as(owner, 'PUT', `/spaces/${doomed.id}/access`, {
+      restricted: true,
+      userIds: [guest.userId],
+    });
+    const id = await invitationOf(guest);
+
+    expect((await as(admin, 'DELETE', `/spaces/${doomed.id}`)).status).toBe(204);
+    expect((await as(owner, 'GET', `/spaces/${doomed.id}`)).status).toBe(404);
+    expect((await as(owner, 'GET', `/pages/${page.id}`)).status).toBe(404);
+    expect((await notices(guest))[0]).toMatchObject({
+      state: 'canceled',
+      data: { invitationId: id },
+    });
+    expect((await answer(guest, id, 'accept')).ok).toBe(false);
   });
 });

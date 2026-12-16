@@ -71,7 +71,8 @@
 }
 
 /* Compacto: só o ícone, botão redondo. */
-@media (max-aspect-ratio: 3/5) {
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
   .option {
     padding-inline-start: 0;
     padding-inline-end: 0;

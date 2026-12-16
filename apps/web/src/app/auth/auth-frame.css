@@ -102,7 +102,8 @@
 }
 
 /* Retrato (celular e tablet em pé): uma coluna, marca compacta no topo. */
-@media (orientation: portrait) {
+@media (orientation: portrait),
+  (pointer: coarse) and (max-device-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
   :host {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
@@ -136,7 +137,7 @@
   }
 
   /* Tablet em pé: sobra altura, então a marca cresce e os destaques voltam, em linha. */
-  @media (min-aspect-ratio: 3/5) {
+  @media (min-aspect-ratio: 3/5) and (min-device-aspect-ratio: 3/5) {
     .hero {
       min-block-size: calc(var(--shy-dynamic-height-unit) * 42);
     }

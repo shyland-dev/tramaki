@@ -80,15 +80,29 @@
   display: none;
 }
 
+/* Contagem de não lidas no canto do sininho. */
+.bell {
+  position: relative;
+}
+
+.bell .count {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  pointer-events: none;
+}
+
 /* Tablet em pé: só o avatar (o nome fica no title), para o cabeçalho caber numa linha. */
-@media (max-aspect-ratio: 4/5) {
+@media (max-aspect-ratio: 4/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 4/5) and (max-aspect-ratio: 3/2) {
   .user-name {
     display: none;
   }
 }
 
 /* Compacto (celular em pé): conta e sair vão para o painel do hambúrguer; o tema fica só com ícones. */
-@media (max-aspect-ratio: 3/5) {
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
   .header-actions {
     column-gap: var(--shy-space-2);
   }

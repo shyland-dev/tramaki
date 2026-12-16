@@ -25,6 +25,15 @@
   --tramaki-tabs-height: calc(var(--shy-responsive-unit) * 0);
 }
 
+/*
+ * Foco nunca escondido atrás do header, das abas ou do rodapé fixos (#244, WCAG 2.4.11): ao levar a tela
+ * até o item focado, o navegador desconta estas faixas.
+ */
+html {
+  scroll-padding-block-start: calc(var(--tramaki-header-offset) + var(--shy-size-control-lg));
+  scroll-padding-block-end: calc(var(--shy-responsive-unit) * 30);
+}
+
 shy-app-shell > .header {
   position: sticky;
   inset-block-start: 0;
@@ -70,7 +79,8 @@ shy-app-shell > footer.footer.footer {
  * Celular em pé: diálogos "sm" (link, publicação, confirmações) ocupam a largura da tela,
  * menos a margem da lib. Com 120 unidades eles ficavam estreitos e o texto quebrava a cada palavra.
  */
-@media (max-aspect-ratio: 3/5) {
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
   shy-dialog {
     --shy-dialog-width: var(--shy-dynamic-width);
   }
@@ -96,7 +106,7 @@ shy-app-shell > footer.footer.footer {
   .tramaki-code-language,
   app-page-editor app-live-bar,
   app-page-editor app-page-backlinks,
-  app-page-editor app-page-link-menu,
+  app-page-editor app-suggestion-menu,
   app-page-production .header > :not(.title),
   app-page-production .official {
     display: none !important;

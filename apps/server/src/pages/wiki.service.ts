@@ -1,20 +1,28 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, eq, inArray, isNull, schema, sql, type Db } from '@tramaki/db';
+import { and, asc, eq, inArray, isNull, notInArray, schema, sql, type Db } from '@tramaki/db';
 import {
   slugOr,
   type PageCreate,
   type PageNode,
   type PageUpdate,
   type Space,
+  type SpaceAccess,
   type SpaceAccessSettings,
   type SpaceCreate,
+  type SpacePerson,
   type SpaceUpdate,
 } from '@tramaki/shared';
 import { rethrowUniqueViolation } from '../common/validation.js';
+import type { Actor } from '../audit/audit.js';
 import { DB } from '../db/db.token.js';
+import {
+  notifySpaceInvitation,
+  spaceAudience,
+  touchNotifications,
+} from '../notifications/notifications.js';
 
-const { space, page, pageLink, spaceMember, member } = schema;
+const { space, page, pageLink, spaceInvitation, spaceMember, member } = schema;
 
 const spaceColumns = {
   id: space.id,
@@ -94,24 +102,52 @@ export class WikiService {
     }
   }
 
+  /** Quem vê o space, para as sugestões do `@` no editor (ADR 0028). */
+  async spacePeople(workspaceId: string, spaceId: string): Promise<SpacePerson[]> {
+    await this.getSpace(workspaceId, spaceId);
+    return (await spaceAudience(this.db, spaceId)).map(({ userId, name }) => ({
+      id: userId,
+      name,
+    }));
+  }
+
   /** Quem acessa o space: aberto ou restrito a algumas pessoas (ADR 0025). */
-  async spaceAccess(workspaceId: string, spaceId: string): Promise<SpaceAccessSettings> {
+  async spaceAccess(workspaceId: string, spaceId: string): Promise<SpaceAccess> {
     const { restricted } = await this.getSpace(workspaceId, spaceId);
     const rows = await this.db
       .select({ userId: spaceMember.userId })
       .from(spaceMember)
       .where(and(eq(spaceMember.workspaceId, workspaceId), eq(spaceMember.spaceId, spaceId)));
-    return { restricted, userIds: rows.map((row) => row.userId) };
+    const pending = await this.db
+      .select({ userId: spaceInvitation.userId })
+      .from(spaceInvitation)
+      .where(
+        and(
+          eq(spaceInvitation.workspaceId, workspaceId),
+          eq(spaceInvitation.spaceId, spaceId),
+          eq(spaceInvitation.status, 'pending'),
+        ),
+      );
+    return {
+      restricted,
+      userIds: rows.map((row) => row.userId),
+      pendingIds: pending.map((row) => row.userId),
+    };
   }
 
-  /** Troca o acesso do space. Só aceita membros do workspace. */
+  /**
+   * Troca o acesso do space. Só aceita membros do workspace. Quem já está no space continua; quem é
+   * novo na lista recebe um convite e entra quando aceitar (ADR 0028); quem saiu da lista perde o
+   * acesso ou tem o convite cancelado. Abrir o space esvazia a lista e cancela os convites.
+   */
   async setSpaceAccess(
     workspaceId: string,
     spaceId: string,
     input: SpaceAccessSettings,
-  ): Promise<SpaceAccessSettings> {
-    await this.getSpace(workspaceId, spaceId);
-    const userIds = [...new Set(input.userIds)];
+    actor: Actor,
+  ): Promise<SpaceAccess> {
+    const { name: spaceName } = await this.getSpace(workspaceId, spaceId);
+    const userIds = input.restricted ? [...new Set(input.userIds)] : [];
     if (userIds.length) {
       const members = await this.db
         .select({ userId: member.userId })
@@ -125,26 +161,65 @@ export class WikiService {
         .update(space)
         .set({ restricted: input.restricted })
         .where(and(eq(space.workspaceId, workspaceId), eq(space.id, spaceId)));
-      await tx.delete(spaceMember).where(eq(spaceMember.spaceId, spaceId));
-      if (userIds.length)
-        await tx
-          .insert(spaceMember)
-          .values(userIds.map((userId) => ({ spaceId, userId, workspaceId })));
+      // Primeiro os convites: um aceite no mesmo instante termina antes e cai na remoção abaixo.
+      const canceled = await tx
+        .update(spaceInvitation)
+        .set({ status: 'canceled', decidedAt: new Date() })
+        .where(
+          and(
+            eq(spaceInvitation.spaceId, spaceId),
+            eq(spaceInvitation.status, 'pending'),
+            notInArray(spaceInvitation.userId, userIds),
+          ),
+        )
+        .returning({ id: spaceInvitation.id });
+      for (const { id } of canceled) await touchNotifications(tx, id);
+      await tx
+        .delete(spaceMember)
+        .where(and(eq(spaceMember.spaceId, spaceId), notInArray(spaceMember.userId, userIds)));
+      const current = await tx
+        .select({ userId: spaceMember.userId })
+        .from(spaceMember)
+        .where(eq(spaceMember.spaceId, spaceId));
+
+      const inside = new Set(current.map((row) => row.userId));
+      const invited = userIds.filter((userId) => !inside.has(userId));
+      if (!invited.length) return;
+      // Quem já tinha convite pendente continua com ele (índice único), sem outro aviso.
+      const created = await tx
+        .insert(spaceInvitation)
+        .values(invited.map((userId) => ({ id: randomUUID(), workspaceId, spaceId, userId })))
+        .onConflictDoNothing()
+        .returning({ id: spaceInvitation.id, userId: spaceInvitation.userId });
+      for (const { id, userId } of created)
+        await notifySpaceInvitation(tx, {
+          invitationId: id,
+          workspaceId,
+          userId,
+          spaceName,
+          actorName: actor.name,
+        });
     });
-    return { restricted: input.restricted, userIds };
+    return this.spaceAccess(workspaceId, spaceId);
   }
 
-  /** Soft delete do space e das páginas dele. */
+  /** Soft delete do space e das páginas dele; os convites pendentes são cancelados. */
   async deleteSpace(workspaceId: string, spaceId: string): Promise<void> {
     await this.getSpace(workspaceId, spaceId);
     const now = new Date();
-    await this.db.transaction(async (tx) => {
+    const canceled = await this.db.transaction(async (tx) => {
       await tx
         .update(page)
         .set({ deletedAt: now })
         .where(and(eq(page.spaceId, spaceId), isNull(page.deletedAt)));
       await tx.update(space).set({ deletedAt: now }).where(eq(space.id, spaceId));
+      return tx
+        .update(spaceInvitation)
+        .set({ status: 'canceled', decidedAt: now })
+        .where(and(eq(spaceInvitation.spaceId, spaceId), eq(spaceInvitation.status, 'pending')))
+        .returning({ id: spaceInvitation.id });
     });
+    for (const { id } of canceled) await touchNotifications(this.db, id);
   }
 
   async listPages(workspaceId: string, spaceId: string): Promise<PageNode[]> {

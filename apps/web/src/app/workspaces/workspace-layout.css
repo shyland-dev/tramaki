@@ -123,7 +123,7 @@
  * No celular em pé (grade 4×2, mais abaixo) elas voltam a rolar com a página: fixas comeriam
  * um quarto da tela junto com o teclado.
  */
-@media not all and (max-aspect-ratio: 3/5) {
+@media not ((max-aspect-ratio: 3/5) or ((pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2))) {
   :host {
     --tramaki-tabs-height: var(--shy-size-control-lg);
   }
@@ -156,8 +156,31 @@
   outline-offset: var(--shy-focus-ring-offset);
 }
 
+/*
+ * Tablet em pé e janela estreita no desktop (#244): as 8 abas numa linha passavam da largura e "Membros"
+ * ficava escondida. O ícone vai para cima do nome e as abas dividem a linha por igual.
+ */
+@media (max-aspect-ratio: 11/10),
+  (pointer: coarse) and (max-device-aspect-ratio: 4/5) and (max-aspect-ratio: 3/2) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    column-gap: 0;
+  }
+
+  .tabs a {
+    flex-direction: column;
+    justify-content: center;
+    row-gap: var(--shy-space-1);
+    font-size: calc(var(--shy-responsive-unit) * 5.5);
+    line-height: var(--shy-leading-tight);
+    white-space: nowrap;
+  }
+}
+
 /* Compacto (celular em pé): banner mais baixo, título menor e abas mais juntas. */
-@media (max-aspect-ratio: 3/5) {
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
   .banner {
     column-gap: var(--shy-space-3);
     padding-block-start: var(--shy-space-5);
@@ -215,7 +238,8 @@
 }
 
 /* Celular em pé: o selo do papel vai para baixo do nome, sem espremer o título. */
-@media (max-aspect-ratio: 3/5) {
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
   /* No celular a aba Publicado já aparece logo abaixo: o atalho do aviso offline sairia repetido. */
   .offline-action {
     display: none;
@@ -265,5 +289,24 @@
   .tabs {
     margin-block-start: var(--shy-space-3);
     margin-block-end: var(--shy-space-4);
+  }
+
+  /* Lendo ou editando uma página (#249), a tela é do texto. O nome do workspace segue para o leitor de tela. */
+  .in-page .banner {
+    position: absolute;
+    inline-size: calc(var(--shy-responsive-unit) * 0.5);
+    block-size: calc(var(--shy-responsive-unit) * 0.5);
+    min-block-size: 0;
+    padding-block-start: 0;
+    padding-block-end: 0;
+    padding-inline-start: 0;
+    padding-inline-end: 0;
+    overflow-x: hidden;
+    overflow-y: hidden;
+    clip-path: inset(50%);
+  }
+
+  .in-page .tabs {
+    margin-block-start: 0;
   }
 }

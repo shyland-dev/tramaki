@@ -8,11 +8,13 @@ import {
   signal,
   type TemplateRef,
   viewChild,
+  type ElementRef,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   AlertComponent,
+  BadgeComponent,
   ButtonComponent,
   CheckboxComponent,
   DialogComponent,
@@ -57,6 +59,7 @@ const ROOT = 'root';
     NgTemplateOutlet,
     RouterLink,
     AlertComponent,
+    BadgeComponent,
     ButtonComponent,
     CheckboxComponent,
     DialogComponent,
@@ -85,10 +88,14 @@ export class WorkspacePages {
   protected readonly current = inject(CurrentWorkspace);
 
   protected readonly spaces = signal<Space[] | null>(null);
-  // Volta do editor com ?space= mantém o space que estava aberto.
+  private readonly route = inject(ActivatedRoute);
+  // O space aberto fica na URL (?space=): sobrevive ao Voltar e ao recarregar. Vindo por uma aba, sem o
+  // parâmetro, vale o último aberto neste workspace.
   protected readonly selectedId = signal<string | null>(
-    inject(ActivatedRoute).snapshot.queryParamMap.get('space'),
+    this.route.snapshot.queryParamMap.get('space') ?? this.current.lastSpaceId(),
   );
+  private readonly spacesHeading = viewChild<ElementRef<HTMLElement>>('spacesHeading');
+  private readonly pagesHeading = viewChild<ElementRef<HTMLElement>>('pagesHeading');
   protected readonly pages = signal<PageNode[] | null>(null);
   /** Páginas publicadas na Produção (id → número da revisão), para o selo na árvore. */
   protected readonly published = signal<Map<string, number>>(new Map());
@@ -106,9 +113,20 @@ export class WorkspacePages {
     viewChild.required<TemplateRef<ShyOverlayContext>>('deletePublishedDialog');
   private deleteRef: ShyOverlayRef<unknown> | null = null;
 
+  /** Exclusão de space com páginas (#240): o space e quantas páginas (e publicadas) saem junto. */
+  protected readonly deletingSpace = signal<{
+    space: Space;
+    pages: number;
+    published: number;
+  } | null>(null);
+  private readonly deleteSpaceDialog =
+    viewChild.required<TemplateRef<ShyOverlayContext>>('deleteSpaceDialog');
+
   // Criação por diálogo (#158): "Novo space" e "Nova página" (na raiz ou dentro de outra página).
   protected spaceName = '';
   protected spaceDescription = '';
+  /** Space em edição (#248); null = o diálogo está criando um novo. */
+  protected readonly editingSpace = signal<Space | null>(null);
   protected newPageTitle = '';
   /** Página-mãe escolhida no diálogo; ROOT = no topo do space. */
   protected newPageParent: unknown = ROOT;
@@ -136,8 +154,12 @@ export class WorkspacePages {
   });
   // Acesso ao space (ADR 0025): aberto a todos ou só às pessoas marcadas.
   protected readonly canManage = computed(() => this.current.can('workspace:manage'));
+  /** O space do diálogo de acesso: o da linha em que o menu foi aberto, não o selecionado (#247). */
+  protected readonly accessSpace = signal<Space | null>(null);
   protected readonly accessRestricted = signal(false);
   protected readonly accessPeople = signal<ReadonlySet<string>>(new Set());
+  /** Convidados que ainda não responderam (ADR 0028): marcados na lista, com selo. */
+  protected readonly accessPending = signal<ReadonlySet<string>>(new Set());
   /** Quem dá para marcar: admins e o dono veem tudo e ficam fora da lista. */
   protected readonly choosable = computed(() =>
     (this.current.detail()?.members ?? []).filter(
@@ -159,6 +181,7 @@ export class WorkspacePages {
       this.current.changes.pages(); // SSE (#162): space criado, renomeado ou excluído
       if (id) void this.loadSpaces(id);
     });
+    effect(() => this.current.lastSpaceId.set(this.selectedId()));
     effect(() => {
       const id = this.workspaceId();
       const spaceId = this.selectedId();
@@ -171,13 +194,22 @@ export class WorkspacePages {
 
   protected select(space: Space): void {
     this.selectedId.set(space.id);
+    // replaceUrl: trocar de space não enche o histórico do navegador.
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { space: space.id },
+      replaceUrl: true,
+    });
   }
 
-  protected openNewSpace(): void {
-    this.spaceName = '';
-    this.spaceDescription = '';
+  /** O mesmo diálogo cria (sem space) e edita nome e descrição. */
+  protected openSpaceForm(space: Space | null = null): void {
+    const t = this.i18n.t().pages;
+    this.editingSpace.set(space);
+    this.spaceName = space?.name ?? '';
+    this.spaceDescription = space?.description ?? '';
     this.newSpaceRef = this.dialogs.open(this.newSpaceDialog(), {
-      ariaLabel: this.i18n.t().pages.newSpace,
+      ariaLabel: space ? t.editSpaceAria(space.name) : t.newSpace,
     });
   }
 
@@ -186,11 +218,23 @@ export class WorkspacePages {
     this.newSpaceRef = null;
   }
 
-  protected async createSpace(): Promise<void> {
+  protected async saveSpace(): Promise<void> {
     const id = this.workspaceId();
     const name = this.spaceName.trim();
     const description = this.spaceDescription.trim();
     if (!id || !name) return;
+    const editing = this.editingSpace();
+    if (editing) {
+      await this.run(async () => {
+        const result = await this.wiki.updateSpace(id, editing.id, { name, description });
+        if (result.error !== undefined) return result.error;
+        this.closeNewSpace();
+        this.snackbar.show(this.i18n.t().pages.spaceUpdated, { intent: 'success' });
+        await this.loadSpaces(id);
+        return null;
+      });
+      return;
+    }
     await this.run(async () => {
       const result = await this.wiki.createSpace(id, {
         name,
@@ -213,8 +257,10 @@ export class WorkspacePages {
       this.snackbar.show(result.error, { intent: 'danger' });
       return;
     }
+    this.accessSpace.set(space);
     this.accessRestricted.set(result.data.restricted);
-    this.accessPeople.set(new Set(result.data.userIds));
+    this.accessPeople.set(new Set([...result.data.userIds, ...result.data.pendingIds]));
+    this.accessPending.set(new Set(result.data.pendingIds));
     this.accessRef = this.dialogs.open(this.accessDialog(), {
       ariaLabel: this.i18n.t().pages.accessLabel,
     });
@@ -402,15 +448,93 @@ export class WorkspacePages {
   /** Segunda confirmação da página publicada: só segue com o título certo. */
   protected async confirmDeletePublished(): Promise<void> {
     const target = this.deleting();
-    if (!target || !this.deleteConfirmed()) return;
-    this.closeDeletePublished();
+    if (!target || !this.deleteRef || !this.deleteConfirmed()) return;
+    await this.closeDeletePublished();
     await this.deletePage(target.page);
   }
 
-  protected closeDeletePublished(): void {
-    this.deleteRef?.close();
+  /** Espera a saída do diálogo: enquanto ele está aberto, o resto da tela não recebe foco. */
+  protected async closeDeletePublished(): Promise<void> {
+    const ref = this.deleteRef;
     this.deleteRef = null;
+    await ref?.close();
     this.deleting.set(null);
+  }
+
+  /**
+   * Excluir o space: vazio pede uma confirmação; com páginas pede o nome digitado, porque todas saem
+   * junto, inclusive as publicadas. A contagem vem do servidor na hora: a árvore pode estar desatualizada.
+   */
+  protected async removeSpace(space: Space): Promise<void> {
+    const id = this.workspaceId();
+    if (!id) return;
+    const t = this.i18n.t();
+    this.busy.set(true);
+    const [pages, published] = await Promise.all([
+      this.wiki.listPages(id, space.id),
+      this.wiki.publishedPages(id),
+    ]);
+    this.busy.set(false);
+    if (pages.error !== undefined || published.error !== undefined) {
+      this.snackbar.show((pages.error ?? published.error)!, { intent: 'danger' });
+      return;
+    }
+    if (pages.data.length) {
+      const ids = new Set(pages.data.map((page) => page.id));
+      this.deleteConfirmation = '';
+      this.deletingSpace.set({
+        space,
+        pages: ids.size,
+        published: published.data.filter((item) => ids.has(item.pageId)).length,
+      });
+      this.deleteRef = this.dialogs.open(this.deleteSpaceDialog(), {
+        ariaLabel: t.pages.deleteSpaceAria(space.name),
+      });
+      return;
+    }
+    const confirmed = await this.dialogs.confirm({
+      title: t.pages.deleteConfirm(space.name),
+      message: t.pages.deleteSpaceEmpty,
+      confirmLabel: t.common.delete,
+      cancelLabel: t.common.cancel,
+      intent: 'danger',
+    });
+    if (confirmed) await this.deleteSpace(space);
+  }
+
+  /** O nome digitado bate com o do space? (sem diferenciar espaços nas pontas) */
+  protected deleteSpaceConfirmed(): boolean {
+    const target = this.deletingSpace();
+    return !!target && this.deleteConfirmation.trim() === target.space.name.trim();
+  }
+
+  protected async confirmDeleteSpace(): Promise<void> {
+    const target = this.deletingSpace();
+    if (!target || !this.deleteRef || !this.deleteSpaceConfirmed()) return;
+    await this.closeDeleteSpace();
+    await this.deleteSpace(target.space);
+  }
+
+  /** Espera a saída do diálogo: enquanto ele está aberto, o resto da tela não recebe foco. */
+  protected async closeDeleteSpace(): Promise<void> {
+    const ref = this.deleteRef;
+    this.deleteRef = null;
+    await ref?.close();
+    this.deletingSpace.set(null);
+  }
+
+  private async deleteSpace(space: Space): Promise<void> {
+    const id = this.workspaceId();
+    if (!id) return;
+    await this.run(async () => {
+      const result = await this.wiki.deleteSpace(id, space.id);
+      if (result.error !== undefined) return result.error;
+      this.snackbar.show(this.i18n.t().pages.spaceDeleted, { intent: 'success' });
+      await this.loadSpaces(id);
+      // O botão que abriu o menu saiu da tela: sem isso o foco voltaria ao começo da página.
+      this.spacesHeading()?.nativeElement.focus();
+      return null;
+    });
   }
 
   private async deletePage(page: PageTreeNode): Promise<void> {
@@ -422,6 +546,7 @@ export class WorkspacePages {
       if (result.error !== undefined) return result.error;
       this.snackbar.show(this.i18n.t().pages.deleted, { intent: 'success' });
       await this.loadPages(id, spaceId);
+      this.pagesHeading()?.nativeElement.focus();
       return null;
     });
   }
@@ -451,6 +576,8 @@ export class WorkspacePages {
       this.wiki.listPages(workspaceId, spaceId),
       this.wiki.publishedPages(workspaceId),
     ]);
+    // A pessoa trocou de space, ou ele foi excluído, durante a busca: a resposta não vale mais.
+    if (this.selectedId() !== spaceId) return;
     // Sem a lista de publicadas a árvore funciona igual, só sem o selo.
     this.published.set(
       new Map((published.data ?? []).map((item) => [item.pageId, item.revisionNumber])),

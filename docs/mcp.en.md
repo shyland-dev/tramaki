@@ -66,7 +66,7 @@ The consent screen shows what the app asked for:
 | `wiki:draft`        | `create_page` and `update_page` (needs the `version` it read; refused if Staging changed or a live session is open)                 |
 | `promotion:request` | `request_publication` (opens the request; a person reviews it)                                                                      |
 
-Agents read and write Markdown; `[[Title]]` links to the page with that title.
+Agents read and write Markdown; `[[Title]]` links to the page with that title and `@[Name]` mentions the person with that name, who gets a notification (a name shared by two people in the space stays as text).
 
 ## 4. Disconnect
 

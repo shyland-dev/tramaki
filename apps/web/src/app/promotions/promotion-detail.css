@@ -66,11 +66,12 @@
   white-space: pre-line;
 }
 
+/* Aprovar e Recusar são opostos: espaço maior, para o dedo não errar (#244). */
 .actions {
   display: flex;
   flex-wrap: wrap;
-  column-gap: var(--shy-space-3);
-  row-gap: var(--shy-space-2);
+  column-gap: var(--shy-space-5);
+  row-gap: var(--shy-space-4);
 }
 
 .open-page {
@@ -80,7 +81,8 @@
   color: var(--shy-color-primary-text);
 }
 
-@media (max-aspect-ratio: 3/5) {
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
   /* Celular: "Voltar" e o status na primeira linha; o título com a largura toda embaixo. */
   .back {
     flex-basis: auto;

@@ -19,10 +19,25 @@
   min-inline-size: 0;
 }
 
+/* Título de uma seção à esquerda e as ações dela à direita (#243). */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--shy-space-3);
+  min-block-size: var(--shy-size-control-sm);
+  margin-block-end: var(--shy-space-2);
+}
+
 .label {
   margin-block-start: 0;
-  margin-block-end: var(--shy-space-2);
+  margin-block-end: 0;
   color: var(--shy-color-text-muted);
+}
+
+/* Recebem o foco só por código, depois de excluir: o anel aqui pareceria um controle. */
+.label:focus {
+  outline-style: none;
 }
 
 .space-list,
@@ -37,15 +52,34 @@
   display: flex;
   flex-direction: column;
   row-gap: var(--shy-space-1);
-  margin-block-end: var(--shy-space-3);
+}
+
+/* Linha do space: o nome escolhe, o menu ⋯ age sobre ele. O destaque pega a linha toda. */
+.space-row {
+  display: flex;
+  align-items: center;
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+}
+
+.space-row:hover,
+.space-row.active {
+  background-color: var(--shy-color-surface-raised);
 }
 
 .space {
-  inline-size: 100%;
+  display: flex;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  align-items: center;
+  min-inline-size: 0;
   padding-block-start: var(--shy-space-2);
   padding-block-end: var(--shy-space-2);
   padding-inline-start: var(--shy-space-3);
-  padding-inline-end: var(--shy-space-3);
+  padding-inline-end: var(--shy-space-2);
   border-width: 0;
   border-start-start-radius: var(--shy-radius-md);
   border-start-end-radius: var(--shy-radius-md);
@@ -59,12 +93,12 @@
   cursor: pointer;
 }
 
-.space:hover {
-  background-color: var(--shy-color-surface-raised);
+.space-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
-.space.active {
-  background-color: var(--shy-color-surface-raised);
+.space-row.active .space {
   font-weight: 600;
 }
 
@@ -154,7 +188,8 @@
 }
 
 /* Celular em pé: o endereço da página é detalhe técnico e quebra a linha; fica só em telas largas. */
-@media (max-aspect-ratio: 3/5) {
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
   .slug {
     display: none;
   }
@@ -163,6 +198,14 @@
   .spaces {
     flex-grow: 1;
     flex-basis: 100%;
+  }
+
+  /* Empilhadas, as duas seções ganham um fio entre elas. */
+  .pages {
+    padding-block-start: var(--shy-space-5);
+    border-block-start-width: var(--shy-border-width);
+    border-block-start-style: solid;
+    border-block-start-color: var(--shy-color-border);
   }
 }
 
@@ -196,22 +239,9 @@
   row-gap: var(--shy-space-2);
 }
 
-/* Cabeçalho do space (#158): nome e descrição à esquerda, "Nova página" e importar à direita. */
-.space-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  column-gap: var(--shy-space-4);
-  row-gap: var(--shy-space-2);
-  margin-block-end: var(--shy-space-4);
-}
-
+/* Cabeçalho do space (#158, #243): nome e descrição; as ações do space ficam na lista de spaces. */
 .space-heading {
-  flex-grow: 1;
-  flex-shrink: 1;
-  flex-basis: 0;
-  min-inline-size: 0;
+  margin-block-end: var(--shy-space-4);
 }
 
 .space-heading p {
@@ -219,15 +249,18 @@
   margin-block-end: 0;
 }
 
-.space-actions {
+.pages-head {
+  padding-block-end: var(--shy-space-2);
+  border-block-end-width: var(--shy-border-width);
+  border-block-end-style: solid;
+  border-block-end-color: var(--shy-color-border);
+}
+
+.page-actions {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  column-gap: var(--shy-space-2);
-}
-
-.new-space {
-  margin-block-start: var(--shy-space-3);
+  column-gap: var(--shy-space-3);
 }
 
 /* Formulário dos diálogos de criar (#158). */

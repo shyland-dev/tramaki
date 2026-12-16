@@ -24,6 +24,7 @@ import { DocumentView } from './document-view';
 import { PageViews } from './page-views';
 import { PageExport } from '../workspaces/page-export';
 import { I18n } from '../i18n/i18n';
+import { usePageTitle } from '../page-title';
 
 // /w/:slug/p/:pageId/prod: a versão oficial da página, só para leitura. Muda só quando um revisor
 // aprova um pedido de publicação (regra 1).
@@ -46,12 +47,22 @@ import { I18n } from '../i18n/i18n';
       <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
     } @else if (view(); as item) {
       <header class="header">
+        <div class="back">
+          <a
+            shyButton
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            class="tramaki-compact"
+            [shyTooltip]="i18n.t().editor.backHint"
+            [routerLink]="['/w', current.detail()?.slug]"
+            [queryParams]="{ space: item.page.spaceId }"
+          >
+            <shy-icon slot="start" name="arrow-left" />
+            <span class="tramaki-wide-label">{{ i18n.t().editor.back }}</span>
+          </a>
+        </div>
         <h2 class="shy-h4 title">{{ item.page.title }}</h2>
-        <app-page-views
-          [workspaceSlug]="current.detail()?.slug ?? ''"
-          [pageId]="pageId()"
-          active="production"
-        />
         @if (item.revision) {
           <app-page-export
             [title]="item.page.title"
@@ -59,6 +70,12 @@ import { I18n } from '../i18n/i18n';
             [markdown]="productionMarkdown()"
           />
         }
+        <app-page-views
+          class="views"
+          [workspaceSlug]="current.detail()?.slug ?? ''"
+          [pageId]="pageId()"
+          active="production"
+        />
       </header>
 
       @if (item.revision; as revision) {
@@ -130,6 +147,12 @@ import { I18n } from '../i18n/i18n';
       row-gap: var(--shy-space-3);
     }
 
+    /* Mesma ordem do editor (#244): Voltar, título com as ações e, embaixo, as três visões da página. */
+    .back,
+    .views {
+      flex-basis: 100%;
+    }
+
     .title {
       min-inline-size: 0;
       margin-block-start: 0;
@@ -196,12 +219,31 @@ import { I18n } from '../i18n/i18n';
       color: var(--shy-color-text-muted);
     }
 
+    /* Cor do texto: o verde sobre este fundo ficava abaixo de 4,5:1 no tema claro (#244). */
     .official-meta strong {
-      color: var(--shy-color-primary-text);
+      color: var(--shy-color-text);
     }
 
     .suggest {
       flex-shrink: 0;
+    }
+
+    /* Celular em pé, como no editor: Voltar e Exportar na primeira linha, o título embaixo. */
+    @media (max-aspect-ratio: 3/5),
+      (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
+      .back {
+        flex-basis: auto;
+        margin-inline-end: auto;
+      }
+
+      .title {
+        order: 1;
+        flex-basis: 100%;
+      }
+
+      .views {
+        order: 2;
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -224,6 +266,10 @@ export class PageProduction {
   protected readonly error = signal<string | null>(null);
 
   constructor() {
+    usePageTitle(
+      () => this.view()?.page.title,
+      () => this.i18n.t().workspace.tabs.published,
+    );
     effect(() => {
       const workspaceId = this.current.detail()?.id;
       const pageId = this.pageId();

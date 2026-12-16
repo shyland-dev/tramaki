@@ -17,6 +17,28 @@
           {{ t.installApp }}
         </button>
       }
+      <!-- Sininho das notificações (ADR 0028): também no celular, só com o ícone e a contagem. -->
+      <button
+        class="bell"
+        shyIconButton
+        type="button"
+        [label]="unreadLabel()"
+        [shyTooltip]="i18n.t().notifications.bell"
+        aria-haspopup="dialog"
+        (click)="openNotifications()"
+      >
+        <shy-icon name="bell" />
+        @if (notifications.unread() > 0) {
+          <shy-badge
+            class="count"
+            intent="danger"
+            variant="solid"
+            size="sm"
+            [count]="notifications.unread()"
+            [max]="9"
+          />
+        }
+      </button>
       @if (auth.user(); as user) {
         <!-- Nome da pessoa leva às Configurações (#160). Sem aria-label (WCAG 2.5.3): o nome acessível
              vem do avatar (role img com o nome) e do texto só para leitor de tela; o nome visível

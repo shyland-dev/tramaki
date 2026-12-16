@@ -1,0 +1,66 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-2);
+  padding-inline-start: 0;
+  margin-block-start: 0;
+  margin-block-end: 0;
+  list-style-type: none;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  column-gap: var(--shy-space-3);
+  padding-block-start: var(--shy-space-3);
+  padding-block-end: var(--shy-space-3);
+  padding-inline-start: var(--shy-space-3);
+  padding-inline-end: var(--shy-space-3);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+}
+
+/* Não lida: fundo leve na cor da marca. */
+.item.unread {
+  background-color: var(--shy-color-primary-soft);
+}
+
+.kind {
+  flex-shrink: 0;
+  margin-block-start: var(--shy-space-1);
+  color: var(--shy-color-primary);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  row-gap: var(--shy-space-1);
+  min-inline-size: 0;
+}
+
+.text {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+  row-gap: var(--shy-space-2);
+}
+
+.actions:empty {
+  display: none;
+}

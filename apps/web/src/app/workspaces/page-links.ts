@@ -79,7 +79,8 @@ export function matchPages(pages: PageNode[], query: string, limit = 8): PageNod
   return pages.filter((page) => fold(page.title).includes(needle)).slice(0, limit);
 }
 
-function fold(text: string): string {
+/** Sem maiúsculas nem acentos, para comparar textos digitados. */
+export function fold(text: string): string {
   return text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')

@@ -8,7 +8,8 @@ import {
   spaceUpdateSchema,
   type PageNode,
   type Space,
-  type SpaceAccessSettings,
+  type SpaceAccess,
+  type SpacePerson,
 } from '@tramaki/shared';
 import { userActor } from '../audit/audit.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -63,12 +64,23 @@ export class WikiController {
     return this.wiki.getSpace(workspaceId, spaceId);
   }
 
+  /** Quem vê o space e pode ser mencionado nas páginas dele. Só id e nome. */
+  @Get('spaces/:spaceId/people')
+  async spacePeople(
+    @Session() session: UserSession,
+    @Param('workspaceId') workspaceId: string,
+    @Param('spaceId') spaceId: string,
+  ): Promise<SpacePerson[]> {
+    await this.access.requireSpace(session.user.id, workspaceId, spaceId, 'staging:read');
+    return this.wiki.spacePeople(workspaceId, spaceId);
+  }
+
   @Get('spaces/:spaceId/access')
   async getSpaceAccess(
     @Session() session: UserSession,
     @Param('workspaceId') workspaceId: string,
     @Param('spaceId') spaceId: string,
-  ): Promise<SpaceAccessSettings> {
+  ): Promise<SpaceAccess> {
     await this.access.require(session.user.id, workspaceId, 'workspace:manage');
     return this.wiki.spaceAccess(workspaceId, spaceId);
   }
@@ -79,14 +91,15 @@ export class WikiController {
     @Param('workspaceId') workspaceId: string,
     @Param('spaceId') spaceId: string,
     @Body() body: unknown,
-  ): Promise<SpaceAccessSettings> {
+  ): Promise<SpaceAccess> {
     await this.access.require(session.user.id, workspaceId, 'workspace:manage');
     const input = parseBody(spaceAccessSchema, body);
     const space = await this.wiki.getSpace(workspaceId, spaceId);
-    const saved = await this.wiki.setSpaceAccess(workspaceId, spaceId, input);
+    const actor = userActor(session.user);
+    const saved = await this.wiki.setSpaceAccess(workspaceId, spaceId, input, actor);
     await this.audit.record({
       workspaceId,
-      actor: userActor(session.user),
+      actor,
       action: 'space.updated',
       target: { type: 'space', id: spaceId, label: space.name },
       data: { changes: ['access'], restricted: saved.restricted, people: saved.userIds.length },

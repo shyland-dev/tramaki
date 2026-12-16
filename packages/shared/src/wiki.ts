@@ -57,6 +57,17 @@ export const spaceAccessSchema = z.object({
 });
 export type SpaceAccessSettings = z.infer<typeof spaceAccessSchema>;
 
+/** Acesso atual: `userIds` já entrou; `pendingIds` foi convidado e ainda não respondeu (ADR 0028). */
+export interface SpaceAccess extends SpaceAccessSettings {
+  pendingIds: string[];
+}
+
+/** Pessoa que vê um space e pode ser mencionada nas páginas dele (ADR 0028). */
+export interface SpacePerson {
+  id: string;
+  name: string;
+}
+
 /** Página como aparece na árvore (sem conteúdo). */
 export interface PageNode {
   id: string;

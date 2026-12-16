@@ -13,6 +13,7 @@ export const SUMMARY_MAX = 280;
 function textOf(node: JSONContent): string {
   if (node.type === 'text') return node.text ?? '';
   if (node.type === 'pageLink') return String(node.attrs?.['label'] ?? '');
+  if (node.type === 'mention') return `@${String(node.attrs?.['label'] ?? '')}`;
   if (node.type === 'hardBreak') return ' ';
   return (node.content ?? []).map(textOf).join('');
 }

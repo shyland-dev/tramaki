@@ -66,6 +66,37 @@ export const spaceMember = pgTable(
   ],
 );
 
+/**
+ * Convite para um space restrito (ADR 0028): a pessoa só entra em `space_member` quando aceita.
+ * Cancelar, aceitar e recusar mudam o status; um convite novo é outra linha.
+ */
+export const spaceInvitation = pgTable(
+  'space_invitation',
+  {
+    id: text('id').primaryKey(),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    spaceId: text('space_id')
+      .notNull()
+      .references(() => space.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    status: text('status', { enum: ['pending', 'accepted', 'rejected', 'canceled'] })
+      .notNull()
+      .default('pending'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+  },
+  (table) => [
+    // No máximo um convite pendente por pessoa e space.
+    uniqueIndex('space_invitation_pending_idx')
+      .on(table.spaceId, table.userId)
+      .where(sql`${table.status} = 'pending'`),
+  ],
+);
+
 export const page = pgTable(
   'page',
   {

@@ -98,3 +98,11 @@ mark {
   background-color: var(--shy-color-primary-soft);
   color: var(--shy-color-primary-text);
 }
+
+/* Celular em pé: o campo ocupa a linha toda e os dois grupos de filtro ficam juntos embaixo (#244). */
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
+  .field {
+    flex-basis: 100%;
+  }
+}

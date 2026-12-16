@@ -24,8 +24,11 @@ import type {
   PublishedPage,
   RevisionSummary,
   Space,
+  SpaceAccess,
   SpaceAccessSettings,
   SpaceCreate,
+  SpaceUpdate,
+  SpacePerson,
   SsoProviderCreate,
   SsoProviderView,
   WorkspaceIndex,
@@ -100,16 +103,32 @@ export class WikiService {
     return call(`${base(workspaceId)}/spaces`, 'POST', input);
   }
 
+  /** Nome e descrição do space; o endereço (slug) não muda. */
+  updateSpace(workspaceId: string, spaceId: string, input: SpaceUpdate): Promise<Result<Space>> {
+    return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}`, 'PATCH', input);
+  }
+
   /** Quem acessa o space (ADR 0025); só para quem gerencia o workspace. */
-  spaceAccess(workspaceId: string, spaceId: string): Promise<Result<SpaceAccessSettings>> {
+  /** Quem vê o space: sugestões do `@` no editor (ADR 0028). */
+  spacePeople(workspaceId: string, spaceId: string): Promise<Result<SpacePerson[]>> {
+    return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/people`);
+  }
+
+  spaceAccess(workspaceId: string, spaceId: string): Promise<Result<SpaceAccess>> {
     return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/access`);
+  }
+
+  /** Resposta ao convite para um space restrito (ADR 0028). */
+  answerSpaceInvitation(id: string, accept: boolean): Promise<Result<null>> {
+    const action = accept ? 'accept' : 'reject';
+    return call(`/api/me/space-invitations/${encodeURIComponent(id)}/${action}`, 'POST');
   }
 
   setSpaceAccess(
     workspaceId: string,
     spaceId: string,
     input: SpaceAccessSettings,
-  ): Promise<Result<SpaceAccessSettings>> {
+  ): Promise<Result<SpaceAccess>> {
     return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/access`, 'PUT', input);
   }
 
@@ -166,6 +185,11 @@ export class WikiService {
     } catch {
       return { error: offlineError() };
     }
+  }
+
+  /** Exclui o space e todas as páginas dele (só admin e dono). */
+  deleteSpace(workspaceId: string, spaceId: string): Promise<Result<null>> {
+    return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}`, 'DELETE');
   }
 
   createPage(workspaceId: string, spaceId: string, input: PageCreate): Promise<Result<PageNode>> {

@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal, untracked } from '@angular/core';
 import { can, type Permission, type WorkspaceAccess, type WorkspaceChange } from '@tramaki/shared';
 import { WorkspaceService, type WorkspaceDetail } from './workspace.service';
 import { I18n } from '../i18n/i18n';
@@ -12,6 +12,8 @@ export class CurrentWorkspace {
   readonly detail = signal<WorkspaceDetail | null>(null);
   readonly access = signal<WorkspaceAccess | null>(null);
   readonly error = signal<string | null>(null);
+  /** Último space aberto na aba Páginas, para voltar a ele ao trocar de aba. */
+  readonly lastSpaceId = signal<string | null>(null);
   readonly role = computed(() => this.access()?.role ?? null);
 
   /**
@@ -47,6 +49,8 @@ export class CurrentWorkspace {
 
   async load(slug: string): Promise<void> {
     this.error.set(null);
+    // untracked: o layout chama isto num effect, que não pode depender do detail que ele mesmo grava.
+    if (untracked(this.detail)?.slug !== slug) this.lastSpaceId.set(null);
     const detail = await this.service.bySlug(slug);
     if (detail.error !== undefined) {
       this.detail.set(null);

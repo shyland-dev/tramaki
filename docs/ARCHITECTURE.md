@@ -115,7 +115,7 @@ Ver o ADR 0009.
 
 - A matriz fica em `packages/shared/src/roles.ts` (`can(role, permission)`), usada pelo server e pelo web. O papel `owner` só existe pela criação do workspace: convite e troca de papel não atribuem owner.
 - Escopo: toda rota de domínio fica sob `/api/workspaces/:workspaceId/...` e passa pelo `WorkspaceAccess` do server. Quem não é membro recebe 404; membro sem permissão, 403.
-- Spaces e páginas: a árvore usa `parent_id` (filhos de página excluída somem junto). O slug é único entre os itens não excluídos do space (índice único parcial), então excluir libera o slug. "Excluir" é soft delete (`deleted_at`) da página e de toda a subárvore; excluir um space exige `workspace:manage`.
+- Spaces e páginas: a árvore usa `parent_id` (filhos de página excluída somem junto). O slug é único entre os itens não excluídos do space (índice único parcial), então excluir libera o slug. "Excluir" é soft delete (`deleted_at`) da página e de toda a subárvore; excluir um space exige `workspace:manage`, leva junto todas as páginas dele e cancela os convites pendentes (na interface, space com páginas pede o nome digitado).
 - Workspaces, membros e convites usam o plugin `organization` do Better Auth (ADR 0003). Sem SMTP, o admin copia o link do convite (`/invite/:id`, válido por 48 horas).
 - Email por SMTP opcional (ADR 0004). Na cloud, o envio usa o SMTP do Cloudflare Email Service a partir de `noreply@tramaki.com` (ADR 0010).
 
@@ -126,6 +126,7 @@ Ver o ADR 0009.
 3. **Leitura da Produção:** é servida pela API com cache (ETag) e pode ficar offline na PWA (IndexedDB). A sincronização da wiki continua por pull e cache, sem WebSocket.
 4. **Agente:** o agente autentica via OAuth (MCP), lê páginas, cria ou atualiza rascunhos em Staging (gera Revision com `origin=mcp`) e pode abrir uma PromotionRequest.
 5. **Telas ao vivo (ADR 0018):** com um workspace aberto, o web escuta `GET /api/workspaces/:id/events` (Server-Sent Events, só membros). Cada evento de auditoria vira um aviso `change` com a categoria (`pages`, `members`, `promotions`, `revisions`, `workspace`), sem conteúdo; a tela recarrega pela API o que mostra. Os avisos ficam na memória do processo do server.
+6. **Notificações (ADR 0028):** nas telas logadas, o web escuta `GET /api/me/events` (Server-Sent Events, por pessoa), que só avisa que há novidade; a lista vem de `GET /api/me/notifications` e fica na tabela `notification`.
 
 ## 4. Auth
 
@@ -139,7 +140,7 @@ Ver o ADR 0009.
 
 - Endpoint `POST /mcp` (Streamable HTTP), stateless, alvo spec 2026-07-28 (clientes 2025 pelo fallback stateless do SDK). Token OAuth validado pelo `requireMcpAuth`; origem de browser diferente da `PUBLIC_URL` recebe 403. Ver ADR 0013.
 - **Tools:** `list_workspaces`, `get_workspace_map`, `read_page` (stage: staging|production), `list_revisions`, `create_page`, `update_page` (exige o `version` lido) e `request_publication`. `search_pages` usa a busca full-text ou, com `mode: "semantic"`, a semântica (seção 6).
-- O agente lê e escreve Markdown (`fromMarkdown`/`toMarkdown`); `[[Título]]` liga páginas.
+- O agente lê e escreve Markdown (`fromMarkdown`/`toMarkdown`); `[[Título]]` liga páginas e `@[Nome]` menciona pessoas (ADR 0028).
 - Escopos OAuth: `wiki:read`, `wiki:draft`, `promotion:request`. Não existe escopo nem tool para aprovar promoção ou editar a Produção.
 - Com sessão ao vivo aberta, o agente só lê. Toda escrita vira revisão `origin=mcp` com auditoria do ator `agent`.
 - **Apps conectados:** a aba Integrações do workspace (ADR 0019) mostra a URL do MCP, o passo a passo por cliente (`docs/mcp.md`) e os apps que a pessoa autorizou. Desconectar apaga o consentimento e os tokens; o `/mcp` exige consentimento vigente, então o corte vale na hora, mesmo com o JWT ainda dentro da validade.

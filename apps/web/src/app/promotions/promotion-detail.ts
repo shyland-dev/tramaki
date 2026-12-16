@@ -27,6 +27,7 @@ import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
 import { STATUS_INTENTS, formatDate } from './promotion-format';
 import { I18n } from '../i18n/i18n';
+import { usePageTitle } from '../page-title';
 
 type Decision = 'approve' | 'reject' | 'cancel';
 
@@ -80,6 +81,10 @@ export class PromotionDetail {
   });
 
   constructor() {
+    usePageTitle(
+      () => this.detail()?.pageTitle,
+      () => this.i18n.t().workspace.tabs.approvals,
+    );
     effect(() => {
       const workspaceId = this.current.detail()?.id;
       const promotionId = this.promotionId();

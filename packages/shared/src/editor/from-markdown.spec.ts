@@ -49,6 +49,31 @@ describe('fromMarkdown', () => {
     ]);
   });
 
+  it('@[Nome] vira menção quando a pessoa existe e volta ao mesmo Markdown', () => {
+    const person = (name: string) => (name === 'Ana Souza' ? 'u1' : null);
+    const markdown = 'Fale com @[Ana Souza] e `@[Ana Souza]`.\n';
+    const doc = fromMarkdown(markdown, undefined, person);
+    expect(doc.content?.[0]?.content?.[1]).toEqual({
+      type: 'mention',
+      attrs: { userId: 'u1', label: 'Ana Souza' },
+    });
+    expect(doc.content?.[0]?.content?.filter((node) => node.type === 'mention')).toHaveLength(1);
+    expect(toMarkdown(doc)).toBe(markdown);
+    expect(fromMarkdown('@[Outra]', undefined, person).content?.[0]?.content).toEqual([
+      { type: 'text', text: '@[Outra]' },
+    ]);
+  });
+
+  it('parêntese logo depois da menção não vira link', () => {
+    const mention = { type: 'mention', attrs: { userId: 'u1', label: 'Ana' } };
+    const markdown = toMarkdown({
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [mention, { type: 'text', text: '(revisora)' }] }],
+    });
+    const back = fromMarkdown(markdown, undefined, () => 'u1');
+    expect(back.content?.[0]?.content).toEqual([mention, { type: 'text', text: '(revisora)' }]);
+  });
+
   it('não interpreta HTML e encaixa no schema o que o editor não tem', () => {
     const doc = fromMarkdown(
       '<script>alert(1)</script>\n\n![foto](https://x.com/a.png)\n\n- [ ] tarefa',
