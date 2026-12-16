@@ -78,14 +78,9 @@
       </button>
     </div>
     @if (mode() === 'graph') {
-      <label class="hierarchy shy-small">
-        <input
-          type="checkbox"
-          [checked]="withHierarchy()"
-          (change)="withHierarchy.set(!withHierarchy())"
-        />
+      <shy-checkbox class="hierarchy shy-small" [(checked)]="withHierarchy">
         {{ t.showChildren }}
-      </label>
+      </shy-checkbox>
     }
   </div>
 

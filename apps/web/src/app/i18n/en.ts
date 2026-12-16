@@ -577,9 +577,9 @@ export const en: Messages = {
     view: 'Map view',
     list: 'List',
     graph: 'Graph',
-    showChildren: 'Show subpages (dashed)',
+    showChildren: 'Subpages (dashed)',
     graphHelp:
-      'Drag the background to move, use the wheel or two fingers to zoom and tap a page to open it. Solid lines are [[ ]] mentions.',
+      'Drag the background to move and use the wheel or two fingers to zoom. With a mouse, click a page to open it; on touch, the first tap shows its name and the second opens it. Colors are topics: pick one in the legend to highlight it. Solid lines are [[ ]] mentions.',
     empty: 'The map is empty',
     emptyHint: 'Create a space and the first pages in the Pages tab.',
     searchLabel: 'Search the map',
@@ -603,6 +603,11 @@ export const en: Messages = {
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     fit: 'Fit all',
+    expand: 'Open full screen',
+    collapse: 'Exit full screen',
+    otherTopic: 'Other pages',
+    topicsLegend: 'Topics (highlight in the graph)',
+    openPage: 'Open page',
     legendPublished: 'Published',
   },
   activity: {

@@ -2,11 +2,22 @@
 @let t = i18n.t().map;
 <!-- frame() a cada tick do d3-force: as posições abaixo são relidas. -->
 @let tick = frame();
-<div class="graph" [attr.data-tick]="tick">
+<div
+  #box
+  class="graph"
+  tabindex="-1"
+  [class.expanded]="expanded()"
+  [attr.role]="expanded() ? 'dialog' : null"
+  [attr.aria-modal]="expanded() ? 'true' : null"
+  [attr.aria-label]="expanded() ? t.graph : null"
+  [attr.data-tick]="tick"
+  (keydown.tab)="onTab($event)"
+  (keydown.shift.tab)="onTab($event)"
+>
   <svg
     #svg
     class="canvas"
-    role="img"
+    role="group"
     [attr.aria-label]="t.graphLabel(data.nodes.length, data.links.length)"
     (wheel)="onWheel($event)"
     (pointerdown)="onPointerDown($event)"
@@ -20,7 +31,9 @@
           class="link"
           [class.parent]="link.kind === 'parent'"
           [class.active]="linkActive(link)"
-          [class.dim]="!!hovered() && !linkActive(link)"
+          [class.dim]="linkDimmed(link)"
+          [class.own]="!!link.color"
+          [style.--topic]="link.color"
           [attr.x1]="linkEnd(link, 'source').x"
           [attr.y1]="linkEnd(link, 'source').y"
           [attr.x2]="linkEnd(link, 'target').x"
@@ -34,9 +47,11 @@
           tabindex="0"
           [attr.data-node]="node.id"
           [attr.aria-label]="t.open(node.title)"
-          [class.dim]="dimmed(node.id)"
+          [class.dim]="dimmed(node)"
+          [class.hub]="node.hub"
+          [class.selected]="selectedId() === node.id"
           [attr.transform]="'translate(' + (node.x ?? 0) + ' ' + (node.y ?? 0) + ')'"
-          (pointerenter)="hovered.set(node.id)"
+          (pointerenter)="hover($event, node)"
           (pointerleave)="hovered.set(null)"
           (focus)="hovered.set(node.id)"
           (blur)="hovered.set(null)"
@@ -45,11 +60,32 @@
           @if (node.published) {
             <circle class="ring" [attr.r]="radius(node) + 4" />
           }
-          <circle class="dot" [attr.r]="radius(node)" [style.fill]="node.color" />
-          @if (showLabels() || hovered() === node.id || (neighbors()?.has(node.id) ?? false)) {
-            <text class="label" [attr.y]="radius(node) + 14">{{ label(node) }}</text>
+          <path
+            class="dot"
+            [attr.d]="shapePath(node.shape, radius(node))"
+            [style.fill]="node.color"
+          />
+          @if (labeled(node)) {
+            <!-- Tamanho fixo na tela: o zoom não encolhe nem estica o título. -->
+            <text
+              class="label"
+              [attr.y]="line()"
+              [attr.transform]="'translate(0 ' + radius(node) + ') scale(' + 1 / view().k + ')'"
+            >
+              {{ label(node) }}
+            </text>
           }
         </g>
+      }
+    </g>
+    <!-- Os nomes já estão nos links dos nós: aqui são só para ver. -->
+    <g aria-hidden="true">
+      @for (hub of hubLabels(); track hub.id) {
+        <text class="label hub-label" [class.dim]="hub.dim" [attr.x]="hub.x" [attr.y]="hub.y">
+          @for (text of hub.lines; track $index) {
+            <tspan [attr.x]="hub.x" [attr.dy]="$index ? line() : 0">{{ text }}</tspan>
+          }
+        </text>
       }
     </g>
   </svg>
@@ -89,14 +125,61 @@
       [shyTooltip]="t.fit"
       (click)="fit()"
     >
-      <shy-icon name="arrows-fullscreen" />
+      <shy-icon name="bounding-box" />
+    </button>
+    <button
+      shyIconButton
+      type="button"
+      size="sm"
+      variant="outline"
+      intent="neutral"
+      [label]="expanded() ? t.collapse : t.expand"
+      [shyTooltip]="expanded() ? t.collapse : t.expand"
+      (click)="toggleExpanded()"
+    >
+      <shy-icon [name]="expanded() ? 'fullscreen-exit' : 'arrows-fullscreen'" />
     </button>
   </div>
 
-  <ul class="legend" aria-label="Spaces">
-    @for (item of data.legend; track item.id) {
-      <li><span class="swatch" [style.background-color]="item.color"></span>{{ item.name }}</li>
+  <div class="footer">
+    @if (selected(); as node) {
+      <div class="picked" aria-live="polite">
+        <span class="picked-text">
+          <strong>{{ node.title }}</strong>
+          @if (topicNameOf(node); as topic) {
+            <span class="shy-small">{{ topic }}</span>
+          }
+        </span>
+        <a shyButton size="sm" [routerLink]="['/w', workspaceSlug(), 'p', node.id]">{{
+          t.openPage
+        }}</a>
+      </div>
     }
-    <li><span class="swatch swatch--ring"></span>{{ t.legendPublished }}</li>
-  </ul>
+    <!-- Assuntos: cor, forma e nome juntos, para não depender só da cor. -->
+    <ul class="legend" [attr.aria-label]="t.topicsLegend">
+      @for (topic of data.topics; track topic.id) {
+        <li>
+          <button
+            type="button"
+            class="topic"
+            [attr.aria-pressed]="focusedTopic() === topic.id"
+            (click)="toggleTopic(topic)"
+          >
+            <svg class="swatch" viewBox="-10 -10 20 20" aria-hidden="true">
+              <path [attr.d]="shapePath(topic.shape, 7)" [style.fill]="topic.color" />
+            </svg>
+            {{ topicName(topic) }} <span class="count">{{ topic.count }}</span>
+          </button>
+        </li>
+      }
+      @if (anyPublished()) {
+        <li class="topic-note">
+          <svg class="swatch" viewBox="-10 -10 20 20" aria-hidden="true">
+            <circle class="ring" r="7" />
+          </svg>
+          {{ t.legendPublished }}
+        </li>
+      }
+    </ul>
+  </div>
 </div>
