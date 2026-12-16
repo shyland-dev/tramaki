@@ -7,7 +7,12 @@ import {
   type TreeNode,
   type WorkspaceIndex,
 } from '@tramaki/shared';
-import { outlineOf, withPageLinkLabels } from '@tramaki/shared/editor';
+import {
+  outlineOf,
+  pageTitleResolver,
+  withPageLinkLabels,
+  withTitleLinks,
+} from '@tramaki/shared/editor';
 import { DB } from '../db/db.token.js';
 import { WikiService } from '../pages/wiki.service.js';
 
@@ -15,7 +20,8 @@ const { workspace, revision, collabSession, pageLink, productionHead, page } = s
 
 /**
  * Índice global do workspace (issue #40). Para cada página usa o Staging atual: o rascunho da sessão
- * mais recente, se for mais novo que a última revisão; senão, a revisão. Ligações vêm de `page_link`.
+ * mais recente, se for mais novo que a última revisão; senão, a revisão. Ligações vêm de `page_link`
+ * e dos `[[Título]]` em texto que hoje têm página (criada depois de salvar).
  */
 @Injectable()
 export class WorkspaceIndexService {
@@ -84,16 +90,36 @@ export class WorkspaceIndexService {
     const latestRevision = new Map(revisions.map((row) => [row.pageId, row]));
     const latestDraft = new Map(drafts.map((row) => [row.pageId, row]));
     const productionOf = new Map(published.map((row) => [row.pageId, row]));
-    const linksTo = new Map<string, string[]>();
-    const linkedFrom = new Map<string, string[]>();
-    let linkCount = 0;
-    for (const { source, target } of links) {
+    const linksTo = new Map<string, Set<string>>();
+    const linkedFrom = new Map<string, Set<string>>();
+    const connect = (source: string, target: string) => {
       // Ligação com página excluída (de qualquer lado) não aparece no mapa.
-      if (!alive.has(source) || !alive.has(target)) continue;
-      linkCount += 1;
-      linksTo.set(source, [...(linksTo.get(source) ?? []), target]);
-      linkedFrom.set(target, [...(linkedFrom.get(target) ?? []), source]);
-    }
+      if (source === target || !alive.has(source) || !alive.has(target)) return;
+      linksTo.set(source, (linksTo.get(source) ?? new Set()).add(target));
+      linkedFrom.set(target, (linkedFrom.get(target) ?? new Set()).add(source));
+    };
+    for (const { source, target } of links) connect(source, target);
+    // Só as páginas visíveis entram na busca por título: um título escondido nunca é revelado.
+    const resolveTitle = pageTitleResolver(pages);
+    const currentOf = new Map(
+      pages.flatMap((node) => {
+        const head = latestRevision.get(node.id);
+        const draft = latestDraft.get(node.id);
+        const current = draft && (!head || draft.at >= head.at) ? draft : head;
+        if (!current) return [];
+        const titleLinks = new Set<string>();
+        const content = withTitleLinks(
+          current.content as Parameters<typeof outlineOf>[0],
+          (title) => {
+            const target = resolveTitle(title, node.spaceId);
+            if (target) titleLinks.add(target);
+            return target;
+          },
+        );
+        for (const target of titleLinks) connect(node.id, target);
+        return [[node.id, { content, at: current.at }] as const];
+      }),
+    );
     const spaceNames = new Map(spaces.map((s) => [s.id, s.name]));
     const byId = new Map(pages.map((p) => [p.id, p]));
     const titles = new Map(pages.map((p) => [p.id, p.title]));
@@ -107,20 +133,18 @@ export class WorkspaceIndexService {
     };
 
     const toIndexPage = (node: PageNode): IndexPage => {
-      const head = latestRevision.get(node.id);
-      const draft = latestDraft.get(node.id);
-      const current = draft && (!head || draft.at >= head.at) ? draft : head;
+      const current = currentOf.get(node.id);
       // Rótulos dos links com o título atual (o rascunho guarda o título do momento em que citou).
       const outline = current
-        ? outlineOf(withPageLinkLabels(current.content as Parameters<typeof outlineOf>[0], titles))
+        ? outlineOf(withPageLinkLabels(current.content, titles))
         : { summary: '', headings: [] };
       const production = productionOf.get(node.id);
       return {
         ...node,
         path: pathOf(node),
         ...outline,
-        linksTo: linksTo.get(node.id) ?? [],
-        linkedFrom: linkedFrom.get(node.id) ?? [],
+        linksTo: [...(linksTo.get(node.id) ?? [])],
+        linkedFrom: [...(linkedFrom.get(node.id) ?? [])],
         production: production
           ? {
               revisionNumber: production.revisionNumber,
@@ -145,7 +169,7 @@ export class WorkspaceIndexService {
       totals: {
         spaces: spaces.length,
         pages: pages.length,
-        links: linkCount,
+        links: [...linksTo.values()].reduce((total, targets) => total + targets.size, 0),
         published: published.length,
       },
       spaces: indexSpaces,

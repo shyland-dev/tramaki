@@ -5,6 +5,8 @@ import {
   parseDocument,
   toMarkdown,
   withPageLinkLabels,
+  pageTitleResolver,
+  withTitleLinks,
 } from './index.ts';
 
 const text = (value: string, marks?: { type: string; attrs?: Record<string, unknown> }[]) => ({
@@ -140,5 +142,29 @@ describe('pageLink', () => {
     const renamed = withPageLinkLabels(sample, new Map([['b', 'Publicação']]));
     expect(toMarkdown(renamed)).toContain('[[Publicação]]');
     expect(collectPageLinks(renamed)).toEqual(['a', 'b']);
+  });
+
+  it('liga [[Título]] que ficou como texto, menos em código', () => {
+    const code = { type: 'text', text: '[[Guia]]', marks: [{ type: 'code' }] };
+    const block = { type: 'codeBlock', content: [text('[[Guia]]')] };
+    const linked = withTitleLinks(
+      doc(p(text('Veja [[guia]] e [[Nada]]. '), code), block),
+      (title) => (title === 'guia' ? 'a' : null),
+    );
+    expect(linked).toEqual(
+      doc(p(text('Veja '), link('a', 'guia'), text(' e [[Nada]]. '), code), block),
+    );
+  });
+
+  it('título repetido: vale o do mesmo space; sem ele, é ambíguo', () => {
+    const resolve = pageTitleResolver([
+      { id: 'a', title: 'Guia', spaceId: 's1' },
+      { id: 'b', title: 'guia', spaceId: 's2' },
+      { id: 'c', title: 'Deploy', spaceId: 's2' },
+    ]);
+    expect(resolve('GUIA', 's2')).toBe('b');
+    expect(resolve('Guia', 's3')).toBeNull();
+    expect(resolve('deploy', 's1')).toBe('c');
+    expect(resolve('Outra', 's1')).toBeNull();
   });
 });

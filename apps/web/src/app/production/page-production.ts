@@ -109,6 +109,7 @@ import { usePageTitle } from '../page-title';
         <app-document-view
           [content]="revision.content"
           [pages]="pages()"
+          [spaceId]="item.page.spaceId"
           [workspaceSlug]="current.detail()?.slug ?? ''"
           [label]="i18n.t().production.officialOf(item.page.title)"
           [official]="true"

@@ -85,6 +85,7 @@
                     <app-document-view
                       [content]="full.content"
                       [pages]="pages()"
+                      [spaceId]="page()?.spaceId"
                       [workspaceSlug]="current.detail()?.slug ?? ''"
                       [label]="t.revision(full.number)"
                     />
