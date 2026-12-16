@@ -1,11 +1,12 @@
 import { Injectable, inject, signal } from '@angular/core';
 import type { AppNotification, NotificationList } from '@tramaki/shared';
 import { genericError } from '../auth/auth-errors';
+import { openLiveChannel } from '../live/live-channel';
 import { WikiService } from '../workspaces/wiki.service';
 import { WorkspaceService, type Result } from '../workspaces/workspace.service';
 
 /**
- * Notificações da pessoa logada (ADR 0028): a lista vem da API e o SSE `/api/me/events` só avisa
+ * Notificações da pessoa logada (ADR 0028): a lista vem da API e `/api/me/events` só avisa
  * que mudou. Ligado pelo shell das telas logadas.
  */
 @Injectable({ providedIn: 'root' })
@@ -16,14 +17,22 @@ export class NotificationsService {
   readonly items = signal<AppNotification[] | null>(null);
   readonly unread = signal(0);
   readonly error = signal<string | null>(null);
+  /** Sobe a cada aviso ao vivo: a lista de workspaces da Home recarrega junto. */
+  readonly changes = signal(0);
 
-  /** Abre o SSE e carrega a lista. O EventSource reconecta sozinho; devolve a função que fecha. */
+  /** Carrega a lista e escuta os avisos ao vivo. Devolve a função que fecha. */
   listen(): () => void {
     void this.load();
-    if (typeof EventSource === 'undefined') return () => undefined;
-    const source = new EventSource('/api/me/events');
-    source.addEventListener('notification', () => void this.load());
-    return () => source.close();
+    const reload = () => {
+      this.changes.update((n) => n + 1);
+      void this.load();
+    };
+    return openLiveChannel({
+      url: '/api/me/events',
+      event: 'notification',
+      onChange: reload,
+      onResync: reload,
+    });
   }
 
   async load(): Promise<void> {

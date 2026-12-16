@@ -6,6 +6,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -82,9 +83,11 @@ export class PageHistory {
       () => this.i18n.t().production.history,
     );
     effect(() => {
-      const workspaceId = this.current.detail()?.id;
+      const workspaceId = this.current.id();
       const pageId = this.pageId();
-      if (workspaceId) void this.load(workspaceId, pageId);
+      this.current.changes.revisions(); // ao vivo (#162)
+      this.current.changes.promotions();
+      if (workspaceId) untracked(() => void this.load(workspaceId, pageId));
     });
   }
 
@@ -134,8 +137,11 @@ export class PageHistory {
   }
 
   private async load(workspaceId: string, pageId: string): Promise<void> {
-    this.revisions.set(null);
-    this.opened.set(null);
+    // Mesma página (aviso ao vivo): atualiza a lista sem fechar o que está aberto.
+    if (this.page()?.id !== pageId) {
+      this.revisions.set(null);
+      this.opened.set(null);
+    }
     const [staging, revisions, pages] = await Promise.all([
       this.wiki.staging(workspaceId, pageId),
       this.wiki.listRevisions(workspaceId, pageId),

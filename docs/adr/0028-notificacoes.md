@@ -11,7 +11,7 @@ O pedido é ter notificações dentro da própria conta, ao vivo, com Aceitar e 
 
 ## Decisão
 
-- **Dentro do app, sem serviço externo:** tabela `notification` no Postgres (uma linha por pessoa, sempre ligada a um workspace) e um canal SSE por pessoa, `GET /api/me/events`, no mesmo molde do canal do workspace (ADR 0018): avisa só que há novidade, sem conteúdo; a tela busca a lista pela API. Funciona no quick tunnel, sem domínio e sem email.
+- **Dentro do app, sem serviço externo:** tabela `notification` no Postgres (uma linha por pessoa, sempre ligada a um workspace) e um canal SSE por pessoa, `GET /api/me/events`, no mesmo molde do canal do workspace (ADR 0018): avisa só que há novidade, sem conteúdo; a tela busca a lista pela API. Funciona sem domínio e sem email; no quick tunnel, que não suporta SSE, o web usa a consulta longa descrita no ADR 0018.
 - **Interface:** sininho no header (também no celular) com a contagem de não lidas; a lista abre num painel lateral e marca tudo como lido ao abrir.
 - **Tipos:**
   1. **Convite para workspace** (`workspace.invitation`), com Aceitar e Recusar pelo Better Auth.

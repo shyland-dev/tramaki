@@ -6,6 +6,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -272,9 +273,11 @@ export class PageProduction {
       () => this.i18n.t().workspace.tabs.published,
     );
     effect(() => {
-      const workspaceId = this.current.detail()?.id;
+      const workspaceId = this.current.id();
       const pageId = this.pageId();
-      if (workspaceId) void this.load(workspaceId, pageId);
+      this.current.changes.promotions(); // ao vivo (#162): nova versão publicada
+      this.current.changes.pages();
+      if (workspaceId) untracked(() => void this.load(workspaceId, pageId));
     });
   }
 
@@ -283,7 +286,8 @@ export class PageProduction {
   }
 
   private async load(workspaceId: string, pageId: string): Promise<void> {
-    this.view.set(null);
+    // Mesma página (aviso ao vivo): troca o conteúdo sem piscar.
+    if (this.view()?.page.id !== pageId) this.view.set(null);
     const [result, pages] = await Promise.all([
       this.wiki.production(workspaceId, pageId),
       this.wiki.listAllPages(workspaceId),

@@ -179,9 +179,9 @@ export class WorkspaceLayout {
 
   constructor() {
     effect(() => void this.current.load(this.slug()));
-    // Atualização ao vivo das telas (SSE, #162): uma conexão por workspace aberto.
+    // Atualização ao vivo das telas (#162): uma conexão por workspace aberto.
     effect((onCleanup) => {
-      const id = this.current.detail()?.id;
+      const id = this.current.id();
       if (id) onCleanup(this.current.listen(id));
     });
     // Publicado salvo no aparelho (ADR 0021): ao abrir o workspace e a cada nova publicação.
