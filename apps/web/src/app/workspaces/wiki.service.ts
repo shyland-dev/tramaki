@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import type {
+  BlameView,
   ActivityQuery,
   CollabSession,
   StagingDraft,
@@ -203,6 +204,15 @@ export class WikiService {
   /** Página com a revisão mais recente do Staging (null se ainda não houver). */
   staging(workspaceId: string, pageId: string): Promise<Result<StagingView>> {
     return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/staging`);
+  }
+
+  /** Quem editou cada trecho por último (ADR 0029); `blame` null = sem conteúdo ou não publicada. */
+  blame(
+    workspaceId: string,
+    pageId: string,
+    source: 'staging' | 'production',
+  ): Promise<Result<{ blame: BlameView | null }>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/${source}/blame`);
   }
 
   /** Pede a publicação do Staging atual (o rascunho vira revisão e abre o pedido). */

@@ -491,6 +491,26 @@ export const ptBr = {
     unassigned: 'sem responsável',
     unknownAuthor: 'autor desconhecido',
   } as Record<string, string>,
+  blame: {
+    show: 'Autoria',
+    showHint: 'Ver quem editou cada trecho por último',
+    hideHint: 'Voltar ao texto sem a autoria',
+    title: 'Autoria do texto',
+    intro:
+      'Cada cor é de uma pessoa: a última que mexeu naquele trecho. A margem mostra a edição mais recente de cada linha.',
+    authors: 'Destacar o que é de cada autor',
+    hint: 'Clique num trecho ou na margem para ver quem editou e quando.',
+    lines: 'Última edição de cada linha',
+    line: (who: string, when: string, others: number, excerpt: string): string =>
+      `${who}, ${when}${others ? `, e mais ${others} ${others === 1 ? 'autor' : 'autores'}` : ''}: ${excerpt}`,
+    you: 'você',
+    someone: 'Alguém',
+    agent: 'Agente de IA',
+    unknown: 'Autoria não registrada',
+    noDate: 'data não registrada',
+    empty: 'Ainda não há texto',
+    emptyHint: 'A autoria aparece quando alguém escrever nesta página.',
+  },
   production: {
     documentLabel: 'Conteúdo da página',
     noDiff: 'Nenhuma diferença no texto.',

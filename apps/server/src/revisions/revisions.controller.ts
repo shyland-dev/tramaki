@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import {
   revisionCreateSchema,
+  type BlameView,
   type PageNode,
   type PromotionRequest,
   type Revision,
@@ -54,6 +55,17 @@ export class RevisionsController {
       this.promotions.open(workspaceId, pageId),
     ]);
     return { page, revision, draft, production, promotion };
+  }
+
+  /** Quem mexeu por último em cada trecho do Staging (ADR 0029); `blame` null = página sem conteúdo. */
+  @Get('staging/blame')
+  async blame(
+    @Session() session: UserSession,
+    @Param('workspaceId') workspaceId: string,
+    @Param('pageId') pageId: string,
+  ): Promise<{ blame: BlameView | null }> {
+    await this.access.requirePage(session.user.id, workspaceId, pageId, 'staging:read');
+    return { blame: await this.revisions.stagingBlame(workspaceId, pageId) };
   }
 
   @Get('revisions')

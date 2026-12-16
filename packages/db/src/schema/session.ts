@@ -13,7 +13,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { user } from './auth.ts';
-import { revision } from './revision.ts';
+import { revision, type BlameData } from './revision.ts';
 import { page } from './wiki.ts';
 import { workspace } from './workspace.ts';
 
@@ -48,6 +48,8 @@ export const collabSession = pgTable(
     /** Documento atual (JSON do ProseMirror e Markdown), gravado pelo collab junto com o Yjs. */
     contentJson: jsonb('content_json'),
     contentMd: text('content_md'),
+    /** Autoria do rascunho (ADR 0029), gravada pelo collab junto com o documento. */
+    blame: jsonb('blame').$type<BlameData>(),
     revisionId: text('revision_id').references(() => revision.id, { onDelete: 'set null' }),
     startedBy: text('started_by').references(() => user.id, { onDelete: 'set null' }),
     finalizedBy: text('finalized_by').references(() => user.id, { onDelete: 'set null' }),

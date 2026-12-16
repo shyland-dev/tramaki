@@ -1,0 +1,78 @@
+@let t = i18n.t().blame;
+
+@if (error(); as message) {
+  <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
+} @else if (blame(); as view) {
+  <section class="panel" [attr.aria-label]="t.title">
+    <p class="intro shy-small">{{ t.intro }}</p>
+    <div class="authors" role="group" [attr.aria-label]="t.authors">
+      @for (author of authors(); track author.key) {
+        <button
+          type="button"
+          class="author author--{{ author.type }}"
+          [style.--blame]="author.color"
+          [attr.aria-pressed]="focus() === author.key"
+          (click)="toggleFocus(author.key)"
+        >
+          <span class="swatch" aria-hidden="true"></span>
+          <span class="name">{{ authorName(author) }}</span>
+          <span class="share">{{ percent(author.share) }}</span>
+        </button>
+      }
+    </div>
+    <p class="detail shy-small" aria-live="polite">
+      @if (detail(); as picked) {
+        <span class="swatch" aria-hidden="true" [style.--blame]="picked.color"></span>
+        <span>
+          <strong>{{ picked.who }}</strong> · {{ picked.when }}
+          @if (picked.text) {
+            · “{{ picked.text }}”
+          }
+        </span>
+      } @else {
+        <shy-icon name="info-circle" />
+        <span>{{ t.hint }}</span>
+      }
+    </p>
+  </section>
+
+  <div class="sheet">
+    <app-document-view
+      [content]="view.content"
+      [pages]="pages()"
+      [workspaceSlug]="current.detail()?.slug ?? ''"
+      [label]="label()"
+      [official]="source() === 'production'"
+      [extensions]="extensions"
+      [titleLinks]="false"
+      [draftLinks]="source() === 'staging'"
+    />
+    <ol class="lines" [attr.aria-label]="t.lines">
+      @for (line of lines(); track line.pos) {
+        <li [style.inset-block-start.%]="line.top">
+          <button
+            type="button"
+            [style.--blame]="line.color"
+            [class.dim]="focus() && !lineHas(line)"
+            (click)="pickLine(line)"
+          >
+            <span class="shy-sr-only">{{
+              t.line(line.who, line.when, line.others, line.excerpt)
+            }}</span>
+            <span class="full" aria-hidden="true">{{ line.who }}</span>
+            <span class="short" aria-hidden="true">{{ line.initials }}</span>
+            @if (line.others) {
+              <span class="others" aria-hidden="true">+{{ line.others }}</span>
+            }
+            <span class="when" aria-hidden="true">{{ line.when }}</span>
+          </button>
+        </li>
+      }
+    </ol>
+  </div>
+} @else if (loaded()) {
+  <shy-empty-state icon="info-circle" [heading]="t.empty">{{ t.emptyHint }}</shy-empty-state>
+} @else {
+  <shy-skeleton variant="text" />
+  <shy-skeleton variant="text" />
+}

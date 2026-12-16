@@ -16,6 +16,7 @@ import { recordAudit, type Actor } from '../audit/audit.js';
 import { DB } from '../db/db.token.js';
 import { notifyMentions } from '../notifications/notifications.js';
 import { WikiService } from '../pages/wiki.service.js';
+import { stagingBlame } from '../revisions/blame.js';
 import { RevisionsService } from '../revisions/revisions.service.js';
 import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
 
@@ -112,6 +113,8 @@ export class SessionsService {
       previous?.ydoc && (!head || previous.updatedAt.getTime() >= Date.parse(head.createdAt));
     const ydoc = fromDraft ? previous.ydoc : head ? documentToYUpdate(head.content) : null;
     const startMd = (fromDraft ? previous.contentMd : head?.contentMd) ?? '';
+    // A sessão continua com a autoria do texto de onde parte (ADR 0029).
+    const authored = ydoc ? await stagingBlame(this.db, pageId) : null;
     const id = randomUUID();
     try {
       await this.db.transaction(async (tx) => {
@@ -124,6 +127,7 @@ export class SessionsService {
           ydoc,
           startMd,
           contentMd: startMd,
+          blame: authored?.blame ?? null,
           startedBy: actor.id,
         });
         await recordAudit(tx, {

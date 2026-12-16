@@ -27,6 +27,7 @@ export {
   inArray,
   notInArray,
   isNotNull,
+  lte,
   isNull,
   like,
   lt,

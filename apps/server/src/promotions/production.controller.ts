@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import { Controller, Get, Param, Req, Res } from '@nestjs/common';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
-import type { ProductionView, PublishedPage } from '@tramaki/shared';
+import type { BlameView, ProductionView, PublishedPage } from '@tramaki/shared';
 import type { Request, Response } from 'express';
+import { RevisionsService } from '../revisions/revisions.service.js';
 import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
 import { PromotionsService } from './promotions.service.js';
 
@@ -15,6 +16,7 @@ export class ProductionController {
   constructor(
     private readonly access: WorkspaceAccess,
     private readonly promotions: PromotionsService,
+    private readonly revisions: RevisionsService,
   ) {}
 
   @Get('production')
@@ -30,6 +32,20 @@ export class ProductionController {
     return (await this.promotions.publishedPages(workspaceId)).filter(
       (page) => !hiddenSpaces.has(page.spaceId),
     );
+  }
+
+  /** Quem mexeu por último em cada trecho da versão oficial (ADR 0029); null = ainda não publicada. */
+  @Get('pages/:pageId/production/blame')
+  async blame(
+    @Session() session: UserSession,
+    @Param('workspaceId') workspaceId: string,
+    @Param('pageId') pageId: string,
+  ): Promise<{ blame: BlameView | null }> {
+    await this.access.requirePage(session.user.id, workspaceId, pageId, 'production:read');
+    const published = await this.promotions.production(workspaceId, pageId);
+    return {
+      blame: published && (await this.revisions.blame(workspaceId, pageId, published.id)),
+    };
   }
 
   @Get('pages/:pageId/production')

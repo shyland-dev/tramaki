@@ -557,3 +557,34 @@
 .tramaki-document pre .hljs-strong {
   font-weight: var(--shy-weight-bold);
 }
+
+/*
+ * Autoria (ADR 0029): cada trecho com a cor de quem o editou por último. O traço muda com o tipo de autor
+ * (pessoa, agente de IA, não registrada), para não depender só da cor.
+ */
+.tramaki-document .blame-mark {
+  border-block-end-width: calc(var(--shy-responsive-unit) * 0.75);
+  border-block-end-style: solid;
+  border-block-end-color: var(--blame);
+  background-color: color-mix(in srgb, var(--blame) 14%, transparent);
+  cursor: pointer;
+}
+
+.tramaki-document .blame-mark--agent {
+  border-block-end-style: dashed;
+}
+
+.tramaki-document .blame-mark--unknown {
+  border-block-end-style: dotted;
+  background-color: transparent;
+}
+
+.tramaki-document .blame-mark--dim {
+  border-block-end-color: transparent;
+  background-color: transparent;
+  color: var(--shy-color-text-muted);
+}
+
+.tramaki-document .blame-mark--selected {
+  background-color: color-mix(in srgb, var(--blame) 32%, transparent);
+}

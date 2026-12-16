@@ -485,6 +485,26 @@ export const en: Messages = {
     unassigned: 'unassigned',
     unknownAuthor: 'unknown author',
   },
+  blame: {
+    show: 'Authorship',
+    showHint: 'See who last edited each passage',
+    hideHint: 'Back to the text without authorship',
+    title: 'Text authorship',
+    intro:
+      'Each color is one person: the last one to change that passage. The margin shows the latest edit of each line.',
+    authors: 'Highlight what each author wrote',
+    hint: 'Click a passage or the margin to see who edited it and when.',
+    lines: 'Latest edit of each line',
+    line: (who: string, when: string, others: number, excerpt: string) =>
+      `${who}, ${when}${others ? `, and ${others} more ${others === 1 ? 'author' : 'authors'}` : ''}: ${excerpt}`,
+    you: 'you',
+    someone: 'Someone',
+    agent: 'AI agent',
+    unknown: 'Author not recorded',
+    noDate: 'date not recorded',
+    empty: 'No text yet',
+    emptyHint: 'Authorship shows up once someone writes on this page.',
+  },
   production: {
     documentLabel: 'Page content',
     noDiff: 'No differences in the text.',

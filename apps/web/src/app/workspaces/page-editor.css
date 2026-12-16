@@ -108,6 +108,10 @@ app-page-editor .document {
   display: block;
 }
 
+app-page-editor .document--hidden {
+  display: none;
+}
+
 app-page-editor .tiptap {
   min-block-size: calc(var(--shy-responsive-unit) * 120);
   padding-block-start: var(--shy-space-6);
