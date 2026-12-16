@@ -19,7 +19,7 @@
             class="tramaki-compact"
             [label]="t.newSpace"
             [shyTooltip]="t.newSpaceHint"
-            (click)="openNewSpace()"
+            (click)="openSpaceForm()"
           >
             <shy-icon name="folder-plus" />
           </button>
@@ -40,7 +40,7 @@
                 <shy-icon name="lock" class="space-lock" [label]="t.restricted" />
               }
             </button>
-            @if (canManage()) {
+            @if (canWrite()) {
               <button
                 shyIconButton
                 type="button"
@@ -58,14 +58,20 @@
               </button>
               <ng-template #spaceMenu>
                 <shy-menu [label]="t.spaceActions(space.name)">
-                  <button shyMenuItem (click)="openAccess(space)">
-                    <shy-icon slot="start" name="shield-lock" />
-                    {{ t.accessLabel }}
+                  <button shyMenuItem (click)="openSpaceForm(space)">
+                    <shy-icon slot="start" name="pencil-square" />
+                    {{ t.editSpace }}
                   </button>
-                  <button shyMenuItem class="danger" (click)="removeSpace(space)">
-                    <shy-icon slot="start" name="trash3" />
-                    {{ t.deleteSpace }}
-                  </button>
+                  @if (canManage()) {
+                    <button shyMenuItem (click)="openAccess(space)">
+                      <shy-icon slot="start" name="shield-lock" />
+                      {{ t.accessLabel }}
+                    </button>
+                    <button shyMenuItem class="danger" (click)="removeSpace(space)">
+                      <shy-icon slot="start" name="trash3" />
+                      {{ t.deleteSpace }}
+                    </button>
+                  }
                 </shy-menu>
               </ng-template>
             }
@@ -161,7 +167,7 @@
         <shy-empty-state icon="journal-text" [heading]="t.noSpaces">
           {{ canWrite() ? t.noSpacesWriter : t.noSpacesReader }}
           @if (canWrite()) {
-            <button slot="action" shyButton size="sm" type="button" (click)="openNewSpace()">
+            <button slot="action" shyButton size="sm" type="button" (click)="openSpaceForm()">
               <shy-icon slot="start" name="folder-plus" />
               {{ t.firstSpace }}
             </button>
@@ -383,8 +389,13 @@
 
 <!-- Novo space (#158): nome e descrição opcional. -->
 <ng-template #newSpaceDialog>
-  <shy-dialog [heading]="t.newSpace" size="md" [closeLabel]="c.close" (dismissed)="closeNewSpace()">
-    <form id="new-space-form" class="dialog-form" (ngSubmit)="createSpace()">
+  <shy-dialog
+    [heading]="editingSpace() ? t.editSpace : t.newSpace"
+    size="md"
+    [closeLabel]="c.close"
+    (dismissed)="closeNewSpace()"
+  >
+    <form id="new-space-form" class="dialog-form" (ngSubmit)="saveSpace()">
       <label class="shy-small" for="new-space-name">{{ t.spaceName }}</label>
       <input
         shyInput
@@ -416,8 +427,8 @@
         form="new-space-form"
         [disabled]="!spaceName.trim() || busy()"
       >
-        <shy-icon slot="start" name="folder-plus" />
-        {{ t.createSpace }}
+        <shy-icon slot="start" [name]="editingSpace() ? 'pencil-square' : 'folder-plus'" />
+        {{ editingSpace() ? t.editSave : t.createSpace }}
       </button>
     </div>
   </shy-dialog>
@@ -425,7 +436,7 @@
 
 <!-- Acesso ao space (ADR 0025): aberto ao workspace ou só às pessoas marcadas. -->
 <ng-template #accessDialog>
-  @if (selected(); as space) {
+  @if (accessSpace(); as space) {
     <shy-dialog
       [heading]="t.accessLabel + ': ' + space.name"
       size="md"

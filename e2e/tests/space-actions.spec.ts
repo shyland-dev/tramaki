@@ -35,13 +35,93 @@ test.describe('ações do space (#240, #243)', () => {
     await ana?.page.context().close();
   });
 
-  test('quem só edita não vê a opção', async ({ browser }) => {
+  test('quem só edita não vê Acesso nem Excluir', async ({ browser }) => {
     const leo = await signUp(browser, 'Leo Spaces');
     await addMember(ana, leo, workspaceId, 'editor');
     await leo.page.goto(`/w/${slug}`);
     await expect(leo.page.getByRole('button', { name: 'Nova página' }).first()).toBeVisible();
-    await expect(leo.page.getByRole('button', { name: /^Ações do space/ })).toHaveCount(0);
+    await leo.page.getByRole('button', { name: 'Ações do space Guia' }).click();
+    await expect(leo.page.getByRole('menuitem', { name: 'Editar space' })).toBeVisible();
+    await expect(leo.page.getByRole('menuitem')).toHaveCount(1);
     await leo.page.context().close();
+  });
+
+  test('as ações valem para o space da linha, mesmo com outro selecionado (#247, #248)', async () => {
+    const { page } = ana;
+    await page.goto(`/w/${slug}`);
+    await page.getByRole('button', { name: 'Guia', exact: true }).click();
+
+    await page.getByRole('button', { name: 'Ações do space Vazio' }).click();
+    await page.getByRole('menuitem', { name: 'Acesso ao space' }).click();
+    const access = page.getByRole('dialog', { name: 'Acesso ao space' });
+    await expect(access.getByRole('heading', { name: 'Acesso ao space: Vazio' })).toBeVisible();
+    await access.getByText('Só as pessoas escolhidas veem este space').click();
+    await access.getByRole('button', { name: 'Salvar acesso' }).click();
+    await expect(access).toBeHidden();
+    const spaces = await ana.api<{ name: string; restricted: boolean }[]>(
+      `/api/workspaces/${workspaceId}/spaces`,
+    );
+    expect(spaces.filter((space) => space.restricted).map((space) => space.name)).toEqual([
+      'Vazio',
+    ]);
+
+    await page.getByRole('button', { name: 'Ações do space Vazio' }).click();
+    await page.getByRole('menuitem', { name: 'Editar space' }).click();
+    const edit = page.getByRole('dialog', { name: 'Editar space: Vazio' });
+    await expect(edit.getByLabel('Nome')).toHaveValue('Vazio');
+    await edit.getByLabel('Nome').fill('Arquivo');
+    await edit.getByLabel(/Descrição/).fill('Páginas antigas');
+    await edit.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByText('Space atualizado')).toBeVisible();
+    // Continua no Guia, e o outro aparece com o nome novo.
+    await expect(page.getByRole('heading', { name: 'Guia', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: /^Arquivo/ }).click();
+    await expect(page.getByText('Páginas antigas')).toBeVisible();
+
+    // Limpar a descrição e voltar ao nome original também funciona.
+    await page.getByRole('button', { name: 'Ações do space Arquivo' }).click();
+    await page.getByRole('menuitem', { name: 'Editar space' }).click();
+    const back = page.getByRole('dialog', { name: 'Editar space: Arquivo' });
+    await back.getByLabel('Nome').fill('Vazio');
+    await back.getByLabel(/Descrição/).fill('');
+    await back.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('heading', { name: /^Vazio/ })).toBeVisible();
+    await expect(page.getByText('Páginas antigas')).toHaveCount(0);
+    const vazio = (
+      await ana.api<{ id: string; name: string }[]>(`/api/workspaces/${workspaceId}/spaces`)
+    ).find((space) => space.name === 'Vazio')!;
+    await ana.api(`/api/workspaces/${workspaceId}/spaces/${vazio.id}/access`, 'PUT', {
+      restricted: false,
+      userIds: [],
+    });
+  });
+
+  test('no celular, o banner do workspace some dentro de uma página (#249)', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      storageState: await ana.page.context().storageState(),
+    });
+    const page = await context.newPage();
+    const bannerHeight = async () => (await page.locator('.banner').boundingBox())!.height;
+    await page.goto(`/w/${slug}`);
+    await expect(page.locator('.banner')).toBeVisible();
+    expect(await bannerHeight()).toBeGreaterThan(30);
+    await page.getByRole('button', { name: 'Guia', exact: true }).click();
+    await page.getByRole('link', { name: 'Requisitos', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Requisitos' })).toBeVisible();
+    await expect.poll(bannerHeight).toBeLessThan(5);
+    // Direto pelo endereço também, e o nome do workspace segue para o leitor de tela.
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Requisitos' })).toBeVisible();
+    await expect.poll(bannerHeight).toBeLessThan(5);
+    await expect(page.getByRole('heading', { level: 1, name: 'Spaces' })).toBeAttached();
+    await page.getByRole('link', { name: 'Páginas', exact: true }).click();
+    await expect.poll(bannerHeight).toBeGreaterThan(30);
+    await context.close();
   });
 
   test('o space aberto continua o mesmo ao trocar de aba, voltar e recarregar', async () => {

@@ -27,6 +27,7 @@ import type {
   SpaceAccess,
   SpaceAccessSettings,
   SpaceCreate,
+  SpaceUpdate,
   SpacePerson,
   SsoProviderCreate,
   SsoProviderView,
@@ -100,6 +101,11 @@ export class WikiService {
 
   createSpace(workspaceId: string, input: SpaceCreate): Promise<Result<Space>> {
     return call(`${base(workspaceId)}/spaces`, 'POST', input);
+  }
+
+  /** Nome e descrição do space; o endereço (slug) não muda. */
+  updateSpace(workspaceId: string, spaceId: string, input: SpaceUpdate): Promise<Result<Space>> {
+    return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}`, 'PATCH', input);
   }
 
   /** Quem acessa o space (ADR 0025); só para quem gerencia o workspace. */
