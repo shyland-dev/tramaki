@@ -108,6 +108,15 @@ export class WorkspacePages {
     viewChild.required<TemplateRef<ShyOverlayContext>>('deletePublishedDialog');
   private deleteRef: ShyOverlayRef<unknown> | null = null;
 
+  /** Exclusão de space com páginas (#240): o space e quantas páginas (e publicadas) saem junto. */
+  protected readonly deletingSpace = signal<{
+    space: Space;
+    pages: number;
+    published: number;
+  } | null>(null);
+  private readonly deleteSpaceDialog =
+    viewChild.required<TemplateRef<ShyOverlayContext>>('deleteSpaceDialog');
+
   // Criação por diálogo (#158): "Novo space" e "Nova página" (na raiz ou dentro de outra página).
   protected spaceName = '';
   protected spaceDescription = '';
@@ -418,6 +427,78 @@ export class WorkspacePages {
     this.deleting.set(null);
   }
 
+  /**
+   * Excluir o space: vazio pede uma confirmação; com páginas pede o nome digitado, porque todas saem
+   * junto, inclusive as publicadas. A contagem vem do servidor na hora: a árvore pode estar desatualizada.
+   */
+  protected async removeSpace(space: Space): Promise<void> {
+    const id = this.workspaceId();
+    if (!id) return;
+    const t = this.i18n.t();
+    this.busy.set(true);
+    const [pages, published] = await Promise.all([
+      this.wiki.listPages(id, space.id),
+      this.wiki.publishedPages(id),
+    ]);
+    this.busy.set(false);
+    if (pages.error !== undefined || published.error !== undefined) {
+      this.snackbar.show((pages.error ?? published.error)!, { intent: 'danger' });
+      return;
+    }
+    if (pages.data.length) {
+      const ids = new Set(pages.data.map((page) => page.id));
+      this.deleteConfirmation = '';
+      this.deletingSpace.set({
+        space,
+        pages: ids.size,
+        published: published.data.filter((item) => ids.has(item.pageId)).length,
+      });
+      this.deleteRef = this.dialogs.open(this.deleteSpaceDialog(), {
+        ariaLabel: t.pages.deleteSpaceAria(space.name),
+      });
+      return;
+    }
+    const confirmed = await this.dialogs.confirm({
+      title: t.pages.deleteConfirm(space.name),
+      message: t.pages.deleteSpaceEmpty,
+      confirmLabel: t.common.delete,
+      cancelLabel: t.common.cancel,
+      intent: 'danger',
+    });
+    if (confirmed) await this.deleteSpace(space);
+  }
+
+  /** O nome digitado bate com o do space? (sem diferenciar espaços nas pontas) */
+  protected deleteSpaceConfirmed(): boolean {
+    const target = this.deletingSpace();
+    return !!target && this.deleteConfirmation.trim() === target.space.name.trim();
+  }
+
+  protected async confirmDeleteSpace(): Promise<void> {
+    const target = this.deletingSpace();
+    if (!target || !this.deleteSpaceConfirmed()) return;
+    this.closeDeleteSpace();
+    await this.deleteSpace(target.space);
+  }
+
+  protected closeDeleteSpace(): void {
+    this.deleteRef?.close();
+    this.deleteRef = null;
+    this.deletingSpace.set(null);
+  }
+
+  private async deleteSpace(space: Space): Promise<void> {
+    const id = this.workspaceId();
+    if (!id) return;
+    await this.run(async () => {
+      const result = await this.wiki.deleteSpace(id, space.id);
+      if (result.error !== undefined) return result.error;
+      this.snackbar.show(this.i18n.t().pages.spaceDeleted, { intent: 'success' });
+      await this.loadSpaces(id);
+      return null;
+    });
+  }
+
   private async deletePage(page: PageTreeNode): Promise<void> {
     const id = this.workspaceId();
     const spaceId = this.selectedId();
@@ -456,6 +537,8 @@ export class WorkspacePages {
       this.wiki.listPages(workspaceId, spaceId),
       this.wiki.publishedPages(workspaceId),
     ]);
+    // A pessoa trocou de space, ou ele foi excluído, durante a busca: a resposta não vale mais.
+    if (this.selectedId() !== spaceId) return;
     // Sem a lista de publicadas a árvore funciona igual, só sem o selo.
     this.published.set(
       new Map((published.data ?? []).map((item) => [item.pageId, item.revisionNumber])),

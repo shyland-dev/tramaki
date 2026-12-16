@@ -303,6 +303,17 @@ export const ptBr = {
     deleteWithChildren: 'A página e todas as subpáginas saem da árvore.',
     deleteAlone: 'A página sai da árvore.',
     deleted: 'Página excluída',
+    deleteSpace: 'Excluir space',
+    deleteSpaceHint: 'Excluir este space e as páginas dele',
+    deleteSpaceAria: (name: string) => `Excluir space: ${name}`,
+    deleteSpaceEmpty: 'O space está vazio e sai da lista para todo o workspace.',
+    deleteSpaceWarning: (name: string, pages: number, published: number) =>
+      `Excluir "${name}" tira do workspace ${pages === 1 ? 'a página' : `as ${pages} páginas`} do space` +
+      (published
+        ? `, inclusive do que está publicado (${published === 1 ? '1 página' : `${published} páginas`}).`
+        : '.'),
+    confirmSpaceName: 'Para confirmar, digite o nome do space:',
+    spaceDeleted: 'Space excluído',
     title: 'Título',
     titlePlaceholder: 'Ex.: Como instalar',
     where: 'Onde',

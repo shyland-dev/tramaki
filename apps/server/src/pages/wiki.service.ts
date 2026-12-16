@@ -203,17 +203,23 @@ export class WikiService {
     return this.spaceAccess(workspaceId, spaceId);
   }
 
-  /** Soft delete do space e das páginas dele. */
+  /** Soft delete do space e das páginas dele; os convites pendentes são cancelados. */
   async deleteSpace(workspaceId: string, spaceId: string): Promise<void> {
     await this.getSpace(workspaceId, spaceId);
     const now = new Date();
-    await this.db.transaction(async (tx) => {
+    const canceled = await this.db.transaction(async (tx) => {
       await tx
         .update(page)
         .set({ deletedAt: now })
         .where(and(eq(page.spaceId, spaceId), isNull(page.deletedAt)));
       await tx.update(space).set({ deletedAt: now }).where(eq(space.id, spaceId));
+      return tx
+        .update(spaceInvitation)
+        .set({ status: 'canceled', decidedAt: now })
+        .where(and(eq(spaceInvitation.spaceId, spaceId), eq(spaceInvitation.status, 'pending')))
+        .returning({ id: spaceInvitation.id });
     });
+    for (const { id } of canceled) await touchNotifications(this.db, id);
   }
 
   async listPages(workspaceId: string, spaceId: string): Promise<PageNode[]> {
