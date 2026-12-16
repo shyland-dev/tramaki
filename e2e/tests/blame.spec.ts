@@ -12,6 +12,14 @@ const axeSource = readFileSync(
 async function problems(page: Page): Promise<string[]> {
   await page.evaluate(axeSource);
   return page.evaluate(async () => {
+    // No meio de uma transição de cor (0,12 s) o contraste medido não é o que a pessoa vê.
+    await new Promise(requestAnimationFrame);
+    await Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((animation) => animation instanceof CSSTransition)
+        .map((animation) => animation.finished),
+    );
     const { axe } = window as unknown as {
       axe: {
         run(
