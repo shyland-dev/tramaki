@@ -19,7 +19,7 @@
     "@better-auth/oauth-provider": "1.7.30",
     "@floating-ui/dom": "^1.8.0",
     "@hocuspocus/provider": "^4.10.0",
-    "@shyland-dev/ui": "^1.4.0",
+    "@shyland-dev/ui": "^1.5.0",
     "@tiptap/core": "3.35.2",
     "@tiptap/extension-bubble-menu": "3.35.2",
     "@tiptap/extension-code-block": "3.35.2",

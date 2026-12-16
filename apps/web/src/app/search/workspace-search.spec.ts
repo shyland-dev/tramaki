@@ -12,9 +12,11 @@ const HIT: SearchHit = {
   snippet: 'Passo de instalação com a VPN.',
 };
 
-/** Botão "Significado", pelo texto visível (que é o nome acessível). */
-const meaningButton = (el: HTMLElement) =>
-  [...el.querySelectorAll('button')].find((button) => button.textContent.includes('Significado'));
+/** Opção "Significado", pelo texto visível (que é o nome acessível). */
+const meaningOption = (el: HTMLElement) =>
+  [...el.querySelectorAll('shy-segmented-item')].find((item) =>
+    item.textContent.includes('Significado'),
+  );
 
 describe('WorkspaceSearch', () => {
   let urls: string[];
@@ -95,13 +97,13 @@ describe('WorkspaceSearch', () => {
     expect(urls.at(-1)).toBe(
       '/api/workspaces/ws1/search?q=como+pe%C3%A7o+f%C3%A9rias&stage=staging&mode=semantic',
     );
-    expect(meaningButton(el)?.getAttribute('aria-pressed')).toBe('true');
+    expect(meaningOption(el)?.querySelector('input')?.checked).toBe(true);
     expect(el.querySelectorAll('mark')).toHaveLength(0);
   });
 
   it('sem o modelo no server, esconde o tipo de busca e usa palavras', async () => {
     const { el } = await render({ q: 'férias', mode: 'semantic' });
-    expect(meaningButton(el)).toBeUndefined();
+    expect(meaningOption(el)).toBeUndefined();
     expect(urls).toEqual(['/api/workspaces/ws1/search?q=f%C3%A9rias&stage=staging&mode=text']);
   });
 });

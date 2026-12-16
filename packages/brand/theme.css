@@ -170,7 +170,9 @@
  */
 @media (max-aspect-ratio: 3/5),
   (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
-  .tramaki-wide-label:not(:is([aria-pressed='true'], [aria-current='page']) *) {
+  .tramaki-wide-label:not(
+    :is([aria-pressed='true'], [aria-current='page'], shy-segmented-item[data-checked]) *
+  ) {
     position: absolute;
     inline-size: calc(var(--shy-responsive-unit) * 0.5);
     block-size: calc(var(--shy-responsive-unit) * 0.5);

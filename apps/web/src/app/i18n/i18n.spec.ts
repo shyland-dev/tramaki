@@ -89,13 +89,13 @@ describe('idioma (ADR 0020)', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('h1')?.textContent).toBe('Configurações');
 
-    const english = [...el.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((b) =>
-      b.textContent?.includes('English'),
-    )!;
+    const english = [...el.querySelectorAll('shy-segmented-item')]
+      .find((item) => item.textContent?.includes('English'))!
+      .querySelector('input')!;
     english.click();
     await fixture.whenStable();
     expect(el.querySelector('h1')?.textContent).toBe('Settings');
-    expect(english.getAttribute('aria-checked')).toBe('true');
+    expect(english.checked).toBe(true);
     expect(el.textContent).toContain('Font size');
     expect(document.documentElement.lang).toBe('en');
   });

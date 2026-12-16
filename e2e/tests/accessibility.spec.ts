@@ -174,12 +174,12 @@ test.describe('acessibilidade', () => {
     await page.goto(screens['atividade']!);
     const width = async (name: string) =>
       (await page
-        .getByRole('button', { name, exact: true })
+        .locator('shy-segmented-item', { hasText: name })
         .locator('.tramaki-wide-label')
         .boundingBox())!.width;
     expect(await width('Tudo')).toBeGreaterThan(20);
     expect(await width('Revisões')).toBeLessThan(5);
-    await page.getByRole('button', { name: 'Revisões', exact: true }).click();
+    await page.getByRole('radio', { name: 'Revisões', exact: true }).click();
     await expect.poll(() => width('Revisões')).toBeGreaterThan(20);
     expect(await width('Tudo')).toBeLessThan(5);
     await context.close();

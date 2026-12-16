@@ -14,63 +14,23 @@
     (ngModelChange)="type($event)"
   />
   @if (semanticAvailable()) {
-    <div class="stages" role="group" [attr.aria-label]="t.mode">
-      <button
-        shyButton
-        type="button"
-        size="sm"
-        class="tramaki-compact"
-        [variant]="kind() === 'text' ? 'soft' : 'ghost'"
-        [attr.aria-pressed]="kind() === 'text'"
-        [shyTooltip]="t.byWordsHint"
-        (click)="setMode('text')"
-      >
-        <shy-icon slot="start" name="fonts" />
-        <span class="tramaki-wide-label">{{ t.words }}</span>
-      </button>
-      <button
-        shyButton
-        type="button"
-        size="sm"
-        class="tramaki-compact"
-        [variant]="kind() === 'semantic' ? 'soft' : 'ghost'"
-        [attr.aria-pressed]="kind() === 'semantic'"
-        [shyTooltip]="t.byMeaningHint"
-        (click)="setMode('semantic')"
-      >
-        <shy-icon slot="start" name="stars" />
-        <span class="tramaki-wide-label">{{ t.meaning }}</span>
-      </button>
-    </div>
+    <shy-segmented size="sm" [label]="t.mode" [value]="kind()" (valueChange)="setMode($event)">
+      <shy-segmented-item value="text" [shyTooltip]="t.byWordsHint">
+        <shy-icon name="fonts" /><span class="tramaki-wide-label">{{ t.words }}</span>
+      </shy-segmented-item>
+      <shy-segmented-item value="semantic" [shyTooltip]="t.byMeaningHint">
+        <shy-icon name="stars" /><span class="tramaki-wide-label">{{ t.meaning }}</span>
+      </shy-segmented-item>
+    </shy-segmented>
   }
-  <div class="stages" role="group" [attr.aria-label]="t.layer">
-    <button
-      shyButton
-      type="button"
-      size="sm"
-      class="tramaki-compact"
-      [variant]="layer() === 'staging' ? 'soft' : 'ghost'"
-      [attr.aria-pressed]="layer() === 'staging'"
-      [shyTooltip]="t.inDraftsHint"
-      (click)="setStage('staging')"
-    >
-      <shy-icon slot="start" name="pencil-square" />
-      <span class="tramaki-wide-label">{{ t.draft }}</span>
-    </button>
-    <button
-      shyButton
-      type="button"
-      size="sm"
-      class="tramaki-compact"
-      [variant]="layer() === 'production' ? 'soft' : 'ghost'"
-      [attr.aria-pressed]="layer() === 'production'"
-      [shyTooltip]="t.inPublishedHint"
-      (click)="setStage('production')"
-    >
-      <shy-icon slot="start" name="patch-check-fill" />
-      <span class="tramaki-wide-label">{{ t.published }}</span>
-    </button>
-  </div>
+  <shy-segmented size="sm" [label]="t.layer" [value]="layer()" (valueChange)="setStage($event)">
+    <shy-segmented-item value="staging" [shyTooltip]="t.inDraftsHint">
+      <shy-icon name="pencil-square" /><span class="tramaki-wide-label">{{ t.draft }}</span>
+    </shy-segmented-item>
+    <shy-segmented-item value="production" [shyTooltip]="t.inPublishedHint">
+      <shy-icon name="patch-check-fill" /><span class="tramaki-wide-label">{{ t.published }}</span>
+    </shy-segmented-item>
+  </shy-segmented>
 </div>
 
 @if (error(); as message) {
