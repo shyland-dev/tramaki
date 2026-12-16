@@ -1,10 +1,18 @@
 import { ChangeDetectionStrategy, Component, Injector, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { ScrollbarComponent } from '@shyland-dev/ui';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, ScrollbarComponent],
   selector: 'app-root',
-  template: '<router-outlet />',
+  // Barra de rolagem por cima do conteúdo, em todas as telas. Com @defer, a lib segue fora do bundle inicial
+  // (ADR 0016); até ela chegar vale a barra do navegador.
+  template: `
+    <router-outlet />
+    @defer (on idle) {
+      <shy-scrollbar />
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
