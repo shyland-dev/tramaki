@@ -297,6 +297,17 @@ export const en: Messages = {
     deleteWithChildren: 'The page and all its subpages leave the tree.',
     deleteAlone: 'The page leaves the tree.',
     deleted: 'Page deleted',
+    deleteSpace: 'Delete space',
+    deleteSpaceHint: 'Delete this space and its pages',
+    deleteSpaceAria: (name: string) => `Delete space: ${name}`,
+    deleteSpaceEmpty: 'The space is empty and leaves the list for the whole workspace.',
+    deleteSpaceWarning: (name: string, pages: number, published: number) =>
+      `Deleting "${name}" removes ${pages === 1 ? 'its page' : `its ${pages} pages`} from the workspace` +
+      (published
+        ? `, including what is published (${published === 1 ? '1 page' : `${published} pages`}).`
+        : '.'),
+    confirmSpaceName: 'To confirm, type the space name:',
+    spaceDeleted: 'Space deleted',
     title: 'Title',
     titlePlaceholder: 'E.g.: How to install',
     where: 'Where',

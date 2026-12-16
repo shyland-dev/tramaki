@@ -181,6 +181,11 @@ export class WikiService {
     }
   }
 
+  /** Exclui o space e todas as páginas dele (só admin e dono). */
+  deleteSpace(workspaceId: string, spaceId: string): Promise<Result<null>> {
+    return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}`, 'DELETE');
+  }
+
   createPage(workspaceId: string, spaceId: string, input: PageCreate): Promise<Result<PageNode>> {
     return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/pages`, 'POST', input);
   }

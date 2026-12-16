@@ -291,4 +291,28 @@ describe.skipIf(!hasDatabase)('spaces restritos (integração)', () => {
     const joined = events.find((event) => event.action === 'space.joined');
     expect(joined?.target).toMatchObject({ id: secret.id, label: 'RH' });
   });
+
+  it('excluir o space tira as páginas e cancela o convite pendente', async () => {
+    const doomed = await json<Space>(
+      await as(owner, 'POST', '/spaces', { name: 'Temporário', slug: `tmp-${suffix()}` }),
+    );
+    const page = await json<PageNode>(
+      await as(owner, 'POST', `/spaces/${doomed.id}/pages`, { title: 'Rascunho' }),
+    );
+    const guest = await addMember('editor');
+    await as(owner, 'PUT', `/spaces/${doomed.id}/access`, {
+      restricted: true,
+      userIds: [guest.userId],
+    });
+    const id = await invitationOf(guest);
+
+    expect((await as(admin, 'DELETE', `/spaces/${doomed.id}`)).status).toBe(204);
+    expect((await as(owner, 'GET', `/spaces/${doomed.id}`)).status).toBe(404);
+    expect((await as(owner, 'GET', `/pages/${page.id}`)).status).toBe(404);
+    expect((await notices(guest))[0]).toMatchObject({
+      state: 'canceled',
+      data: { invitationId: id },
+    });
+    expect((await answer(guest, id, 'accept')).ok).toBe(false);
+  });
 });

@@ -89,6 +89,19 @@
                 >
                   <shy-icon name="shield-lock" />
                 </button>
+                <button
+                  shyIconButton
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  intent="danger"
+                  [label]="t.deleteSpace"
+                  [shyTooltip]="t.deleteSpaceHint"
+                  [disabled]="busy()"
+                  (click)="removeSpace(space)"
+                >
+                  <shy-icon name="trash3" />
+                </button>
               }
               <input
                 #importInput
@@ -255,6 +268,55 @@
         >
           <shy-icon slot="start" name="trash3" />
           {{ t.deletePage }}
+        </button>
+      </div>
+    </shy-dialog>
+  }
+</ng-template>
+
+<!-- Excluir space com páginas (#240): confirmação digitando o nome. -->
+<ng-template #deleteSpaceDialog>
+  @if (deletingSpace(); as target) {
+    <shy-dialog
+      [heading]="t.deleteSpace"
+      size="md"
+      [closeLabel]="c.cancel"
+      (dismissed)="closeDeleteSpace()"
+    >
+      <form id="delete-space-form" class="delete-published" (ngSubmit)="confirmDeleteSpace()">
+        <shy-alert intent="danger">
+          {{ t.deleteSpaceWarning(target.space.name, target.pages, target.published) }}
+        </shy-alert>
+        <label class="shy-small" for="delete-space-name"
+          >{{ t.confirmSpaceName }} <strong>{{ target.space.name }}</strong></label
+        >
+        <input
+          shyInput
+          id="delete-space-name"
+          name="deleteConfirmation"
+          autocomplete="off"
+          [(ngModel)]="deleteConfirmation"
+        />
+      </form>
+      <div slot="footer" class="dialog-actions">
+        <button
+          shyButton
+          type="button"
+          variant="ghost"
+          intent="neutral"
+          (click)="closeDeleteSpace()"
+        >
+          {{ c.cancel }}
+        </button>
+        <button
+          shyButton
+          type="submit"
+          form="delete-space-form"
+          intent="danger"
+          [disabled]="!deleteSpaceConfirmed() || busy()"
+        >
+          <shy-icon slot="start" name="trash3" />
+          {{ t.deleteSpace }}
         </button>
       </div>
     </shy-dialog>
