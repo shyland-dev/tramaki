@@ -30,10 +30,27 @@ main() {
   title "Abrindo o Tramaki"
   cd "$dir"
   # Com "curl | bash" a entrada é o próprio download: as perguntas do script precisam do terminal.
+  local script
+  script=$(latest_script)
   if [[ ! -t 0 ]] && (: </dev/tty) 2>/dev/null; then
-    exec bash scripts/self-host-tunnel.sh "$@" </dev/tty
+    exec bash "$script" "$@" </dev/tty
   fi
-  exec bash scripts/self-host-tunnel.sh "$@"
+  exec bash "$script" "$@"
+}
+
+# O script mais novo, e não o da versão instalada: senão o menu só mudaria depois de atualizar. A cópia
+# fica em .git/, fora dos arquivos do repo, e de lá o script também acha a raiz (a pasta de cima).
+# Com mudanças locais no script, ou sem a branch no repo, vale o da pasta.
+latest_script() {
+  local current=scripts/self-host-tunnel.sh copy=.git/self-host-tunnel.sh
+  if git diff --quiet HEAD -- "$current" 2>/dev/null &&
+    git show "origin/staging:$current" >"$copy.tmp" 2>/dev/null && [[ -s $copy.tmp ]]; then
+    mv -f "$copy.tmp" "$copy"
+    printf '%s\n' "$copy"
+  else
+    rm -f "$copy.tmp"
+    printf '%s\n' "$current"
+  fi
 }
 
 # ---- Saída ----
