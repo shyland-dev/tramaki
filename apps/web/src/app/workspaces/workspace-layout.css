@@ -21,6 +21,33 @@
   box-shadow: var(--shy-shadow-2);
 }
 
+/*
+ * Tela de altura cheia (grafo do Mapa): o banner sai de vista para o desenho crescer. O nome do workspace
+ * segue para o leitor de tela.
+ */
+.tramaki-full-height .banner {
+  position: absolute;
+  inline-size: calc(var(--shy-responsive-unit) * 0.5);
+  block-size: calc(var(--shy-responsive-unit) * 0.5);
+  padding-block-start: 0;
+  padding-block-end: 0;
+  padding-inline-start: 0;
+  padding-inline-end: 0;
+  overflow-x: hidden;
+  overflow-y: hidden;
+  clip-path: inset(50%);
+}
+
+.page.tramaki-full-height {
+  padding-block-start: 0;
+  padding-block-end: var(--shy-space-3);
+}
+
+.tramaki-full-height .tabs {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-3);
+}
+
 /* Aviso de modo offline (ADR 0021), entre o banner e as abas. */
 .offline {
   display: block;

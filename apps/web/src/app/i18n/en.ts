@@ -34,8 +34,7 @@ export const en: Messages = {
     skipToContent: 'Skip to content',
     home: 'Tramaki, home',
     installApp: 'Install app',
-    settingsHint: 'Settings',
-    settingsSr: ', settings',
+    accountSr: 'Account of',
     openMenu: 'Open menu',
     menu: 'Menu',
     closeMenu: 'Close menu',
@@ -578,8 +577,21 @@ export const en: Messages = {
     list: 'List',
     graph: 'Graph',
     showChildren: 'Subpages (dashed)',
+    colorsBy: 'Colors by',
+    groupings: {
+      topic: 'Topic',
+      links: 'Links',
+      space: 'Space',
+    },
+    groupingHints: {
+      topic:
+        'Each color is a page with its subpages. If one page holds almost everything, colors come from the areas inside it. Without subpages, links are used.',
+      links: 'Each color is a group of pages that link more to each other, even across areas.',
+      space: 'Each color is a space in the workspace.',
+    },
+    graphHelpTitle: 'How to read the graph',
     graphHelp:
-      'Drag the background to move and use the wheel or two fingers to zoom. With a mouse, click a page to open it; on touch, the first tap shows its name and the second opens it. Colors are topics: pick one in the legend to highlight it. Solid lines are [[ ]] mentions.',
+      'Pick a legend item to highlight it. Solid lines are [[ ]] mentions and dashed ones are subpages. Drag the background to move and use the wheel or two fingers to zoom. With a mouse, a click opens the page; on touch, the first tap shows its name and the second opens it.',
     empty: 'The map is empty',
     emptyHint: 'Create a space and the first pages in the Pages tab.',
     searchLabel: 'Search the map',

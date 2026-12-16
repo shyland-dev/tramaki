@@ -183,27 +183,69 @@
   --shy-checkbox-fg: var(--shy-color-text-muted);
 }
 
-.graph-help {
-  margin-block-start: var(--shy-space-2);
+/* Na lista, as duas barras seguem como linhas da tela; no grafo, dividem uma linha só. */
+.bars {
+  display: contents;
 }
 
-/* Celular em pé com o grafo: tudo cabe na tela, e a explicação dá lugar ao grafo. */
+/* Com o grafo, tudo cabe na tela: a explicação dá lugar ao desenho. */
+:host(.graph-mode) {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  row-gap: var(--shy-space-3);
+}
+
+:host(.graph-mode) .intro {
+  display: none;
+}
+
+:host(.graph-mode) .bars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--shy-space-8);
+  row-gap: var(--shy-space-2);
+}
+
+:host(.graph-mode) .views {
+  order: -1;
+  justify-content: flex-start;
+  margin-block-end: 0;
+}
+
+:host(.graph-mode) .toolbar {
+  flex-grow: 1;
+  justify-content: flex-end;
+}
+
+/* Celular ou tablet deitado: falta altura, então os totais (que estão na Lista) saem para caber numa linha. */
+@media (pointer: coarse) and (min-aspect-ratio: 3/2) {
+  :host(.graph-mode) .totals {
+    display: none;
+  }
+}
+
+/* Celular em pé: uma barra por linha, com os totais em duas linhas ao lado dos botões. */
 @media (max-aspect-ratio: 3/5),
   (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
   :host(.graph-mode) {
-    flex-grow: 1;
-    flex-shrink: 1;
-    flex-basis: 0;
-    min-block-size: 0;
     row-gap: var(--shy-space-2);
   }
 
-  :host(.graph-mode) .intro,
-  :host(.graph-mode) .graph-help {
-    display: none;
+  :host(.graph-mode) .toolbar,
+  :host(.graph-mode) .views {
+    flex-grow: 1;
+    flex-shrink: 0;
+    flex-basis: 100%;
+    justify-content: space-between;
   }
 
-  /* Totais em duas linhas ao lado dos botões, em vez de empurrar os botões para baixo. */
+  :host(.graph-mode) .views {
+    order: 0;
+  }
+
   :host(.graph-mode) .toolbar {
     flex-wrap: nowrap;
   }
@@ -212,9 +254,5 @@
     flex-grow: 1;
     flex-shrink: 1;
     flex-basis: 0;
-  }
-
-  :host(.graph-mode) .views {
-    margin-block-end: 0;
   }
 }

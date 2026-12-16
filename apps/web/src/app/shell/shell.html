@@ -3,20 +3,6 @@
   <div slot="header" class="header">
     <a class="brand" routerLink="/" [attr.aria-label]="t.home"><app-logo /></a>
     <div class="header-actions">
-      @if (pwaInstall.mode()) {
-        <button
-          class="wide"
-          shyButton
-          type="button"
-          variant="ghost"
-          intent="neutral"
-          size="sm"
-          (click)="pwaInstall.install()"
-        >
-          <shy-icon slot="start" name="download" />
-          {{ t.installApp }}
-        </button>
-      }
       <!-- Sininho das notificações (ADR 0028): também no celular, só com o ícone e a contagem. -->
       <button
         class="bell"
@@ -40,28 +26,49 @@
         }
       </button>
       @if (auth.user(); as user) {
-        <!-- Nome da pessoa leva às Configurações (#160). Sem aria-label (WCAG 2.5.3): o nome acessível
-             vem do avatar (role img com o nome) e do texto só para leitor de tela; o nome visível
-             fica fora da árvore para não ser lido duas vezes. -->
-        <a class="user wide" routerLink="/settings" [shyTooltip]="t.settingsHint">
-          <shy-avatar [name]="user.name" [src]="user.image ?? undefined" size="sm" />
-          <span class="user-name shy-small" aria-hidden="true">{{ user.name }}</span>
-          <span class="shy-sr-only">{{ t.settingsSr }}</span>
-          <shy-icon name="gear" />
-        </a>
+        <!-- Menu da conta: um alvo só para configurações, instalar e sair. O nome visível faz parte do
+             nome acessível (WCAG 2.5.3); o avatar é decorativo. -->
+        <button
+          class="account wide"
+          type="button"
+          [shyMenu]="accountMenu"
+          shyMenuPlacement="bottom-end"
+        >
+          <shy-avatar
+            [name]="user.name"
+            [src]="user.image ?? undefined"
+            size="sm"
+            aria-hidden="true"
+          />
+          <span class="shy-sr-only">{{ t.accountSr }} {{ user.name }}</span>
+          <span class="account-name" aria-hidden="true">{{ user.name }}</span>
+          <shy-icon name="chevron-down" />
+        </button>
+        <ng-template #accountMenu>
+          <shy-menu>
+            <div class="account-info" role="presentation">
+              <strong>{{ user.name }}</strong>
+              <span class="shy-small">{{ user.email }}</span>
+            </div>
+            <shy-divider />
+            <a shyMenuItem routerLink="/settings">
+              <shy-icon slot="start" name="gear" />
+              {{ t.navSettings }}
+            </a>
+            @if (pwaInstall.mode()) {
+              <button shyMenuItem type="button" (click)="pwaInstall.install()">
+                <shy-icon slot="start" name="download" />
+                {{ t.installApp }}
+              </button>
+            }
+            <shy-divider />
+            <button shyMenuItem type="button" (click)="signOut()">
+              <shy-icon slot="start" name="box-arrow-right" />
+              {{ i18n.t().common.signOut }}
+            </button>
+          </shy-menu>
+        </ng-template>
       }
-      <button
-        class="wide"
-        shyButton
-        type="button"
-        variant="ghost"
-        intent="neutral"
-        size="sm"
-        (click)="signOut()"
-      >
-        <shy-icon slot="start" name="box-arrow-right" />
-        {{ i18n.t().common.signOut }}
-      </button>
       <button
         class="menu-button"
         shyIconButton
