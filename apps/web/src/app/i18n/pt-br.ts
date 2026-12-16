@@ -37,8 +37,7 @@ export const ptBr = {
     skipToContent: 'Pular para o conteúdo',
     home: 'Tramaki, início',
     installApp: 'Instalar app',
-    settingsHint: 'Configurações',
-    settingsSr: ', configurações',
+    accountSr: 'Conta de',
     openMenu: 'Abrir menu',
     menu: 'Menu',
     closeMenu: 'Fechar menu',
@@ -584,8 +583,22 @@ export const ptBr = {
     list: 'Lista',
     graph: 'Grafo',
     showChildren: 'Subpáginas (tracejado)',
+    colorsBy: 'Cores por',
+    groupings: {
+      topic: 'Assunto',
+      links: 'Ligações',
+      space: 'Space',
+    },
+    groupingHints: {
+      topic:
+        'Cada cor é uma página com as subpáginas dela. Se uma página reúne quase tudo, as cores vêm das áreas dentro dela. Sem subpáginas, valem as ligações.',
+      links:
+        'Cada cor é um grupo de páginas que se citam mais entre si, mesmo em áreas diferentes.',
+      space: 'Cada cor é um space do workspace.',
+    },
+    graphHelpTitle: 'Como ler o grafo',
     graphHelp:
-      'Arraste o fundo para mover e use a roda ou dois dedos para o zoom. Com o mouse, clique numa página para abrir; no toque, o primeiro toque mostra o nome e o segundo abre. As cores são os assuntos: escolha um na legenda para destacar. As linhas cheias são citações [[ ]].',
+      'Escolha um item da legenda para destacar. Linhas cheias são citações [[ ]] e as tracejadas, subpáginas. Arraste o fundo para mover e use a roda ou dois dedos para o zoom. Com o mouse, um clique abre a página; no toque, o primeiro mostra o nome e o segundo abre.',
     empty: 'O mapa está vazio',
     emptyHint: 'Crie um space e as primeiras páginas na aba Páginas.',
     searchLabel: 'Buscar no mapa',

@@ -99,6 +99,63 @@ describe('buildMapGraph', () => {
     ]);
   });
 
+  it('página solta ao lado da capa não junta tudo num assunto só', () => {
+    const areas = ['front', 'back'].flatMap((area, i) => [
+      page({ id: area, spaceId: 's', parentId: 'capa', position: i }),
+      page({ id: `${area}1`, spaceId: 's', parentId: area }),
+      page({ id: `${area}2`, spaceId: 's', parentId: area }),
+    ]);
+    const { topics, nodes } = buildMapGraph(
+      oneSpace([
+        page({ id: 'capa', spaceId: 's' }),
+        ...areas,
+        page({ id: 'solta', spaceId: 's', position: 1 }),
+      ]),
+      false,
+    );
+    expect(topics.map((topic) => [topic.id, topic.count])).toEqual([
+      ['front', 3],
+      ['back', 3],
+      [OTHER_TOPIC, 1],
+    ]);
+    expect(nodes.find((n) => n.id === 'capa')).toMatchObject({ hub: true, topicId: null });
+  });
+
+  describe('outros critérios de cor', () => {
+    // Dois grupos que se citam, com uma única citação entre eles e sem hierarquia.
+    const trio = (name: string, extra: string[] = []) => [
+      page({ id: `${name}1`, spaceId: 's', linksTo: [`${name}2`, `${name}3`, ...extra] }),
+      page({ id: `${name}2`, spaceId: 's', linksTo: [`${name}3`] }),
+      page({ id: `${name}3`, spaceId: 's' }),
+    ];
+    const flat = oneSpace([
+      ...trio('a', ['b1']),
+      ...trio('b'),
+      page({ id: 'solta', spaceId: 's' }),
+    ]);
+    const groups = (index: WorkspaceIndex, grouping: 'topic' | 'links' | 'space') =>
+      buildMapGraph(index, false, grouping).topics.map((topic) => [topic.id, topic.count]);
+
+    it('ligações: páginas que se citam ficam juntas, com o nome da mais ligada', () => {
+      const expected = [
+        ['a1', 3],
+        ['b1', 3],
+        [OTHER_TOPIC, 1],
+      ];
+      expect(groups(flat, 'links')).toEqual(expected);
+      // Sem subpáginas, o critério padrão cai nas ligações.
+      expect(groups(flat, 'topic')).toEqual(expected);
+    });
+
+    it('space: uma cor por space', () => {
+      expect(groups(flat, 'space')).toEqual([['s', 7]]);
+      expect(groups(index, 'space')).toEqual([
+        ['s1', 2],
+        ['s2', 1],
+      ]);
+    });
+  });
+
   it('com muitos assuntos, cor e forma juntas não se repetem e o excesso vira "outras"', () => {
     const pages = Array.from({ length: 26 }, (_, i) => [
       page({ id: `h${i}`, spaceId: 's' }),

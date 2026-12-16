@@ -10,6 +10,10 @@ const NEUTRAL = 'var(--shy-color-text-muted)';
 /** Páginas soltas e assuntos além do limite de cores e formas. */
 export const OTHER_TOPIC = 'other';
 
+/** O que a cor do grafo representa; a pessoa escolhe na legenda. */
+export const GRAPH_GROUPINGS = ['topic', 'links', 'space'] as const;
+export type GraphGrouping = (typeof GRAPH_GROUPINGS)[number];
+
 export type TopicShape = (typeof TOPIC_SHAPES)[number];
 
 export interface GraphTopic {
@@ -60,8 +64,9 @@ export interface GraphLink {
 export function buildMapGraph(
   index: WorkspaceIndex,
   withHierarchy: boolean,
+  grouping: GraphGrouping = 'topic',
 ): { nodes: GraphNode[]; links: GraphLink[]; topics: GraphTopic[] } {
-  const { topicOf, hubs, topics } = findTopics(index);
+  const { topicOf, hubs, topics } = findTopics(index, grouping);
   const topicById = new Map(topics.map((topic) => [topic.id, topic]));
   const pages = index.spaces.flatMap((space) => space.pages);
   const ids = new Set(pages.map((page) => page.id));
@@ -103,38 +108,26 @@ export function buildMapGraph(
   return { nodes, links, topics };
 }
 
-/**
- * Assunto = ramo da árvore. Em cada space, desce pelas páginas-raiz únicas (ex.: "Mapa do
- * Conhecimento") até o primeiro nível com mais de uma página: ali, cada página com subpáginas dá nome
- * a um assunto e leva todas as descendentes. Space sem essa divisão é um assunto só.
- */
-function findTopics(index: WorkspaceIndex) {
-  const topicOf = new Map<string, string>();
-  const hubs = new Set<string>();
-  const found: { id: string; name: string; members: string[] }[] = [];
-  const loose: string[] = [];
+interface Grouping {
+  found: { id: string; name: string; members: string[] }[];
+  /** Páginas com destaque: raízes acima dos assuntos e a página que dá nome a cada um. */
+  hubs: string[];
+  loose: string[];
+}
 
-  for (const space of index.spaces) {
-    if (!space.pages.length) continue;
-    const roots: string[] = [];
-    let level = buildPageTree(space.pages);
-    while (level.length === 1 && level[0]!.children.length) {
-      roots.push(level[0]!.id);
-      level = level[0]!.children;
-    }
-    const branches = level.filter((node) => node.children.length);
-    if (!branches.length) {
-      found.push({ id: space.id, name: space.name, members: space.pages.map((page) => page.id) });
-      continue;
-    }
-    for (const id of roots) hubs.add(id);
-    for (const branch of branches) {
-      hubs.add(branch.id);
-      found.push({ id: branch.id, name: branch.title, members: idsOf(branch) });
-    }
-    loose.push(...level.filter((node) => !node.children.length).map((node) => node.id));
+/** Uma página com mais que isso do space não é um assunto: é a capa, e os assuntos estão dentro dela. */
+const COVER_SHARE = 0.7;
+
+function findTopics(index: WorkspaceIndex, grouping: GraphGrouping) {
+  let { found, hubs, loose } =
+    grouping === 'space' ? bySpace(index) : grouping === 'links' ? byLinks(index) : byTree(index);
+  // Wiki sem hierarquia: uma cor só não diz nada, então as ligações separam os assuntos.
+  if (grouping === 'topic' && found.length < 2) {
+    const linked = byLinks(index);
+    if (linked.found.length > 1) ({ found, hubs, loose } = linked);
   }
 
+  const topicOf = new Map<string, string>();
   const limit = TOPIC_COLORS.length * TOPIC_SHAPES.length;
   const topics: GraphTopic[] = found.slice(0, limit).map(({ id, name, members }, i) => {
     for (const member of members) topicOf.set(member, id);
@@ -157,7 +150,141 @@ function findTopics(index: WorkspaceIndex) {
       count: others.length,
     });
   }
-  return { topicOf, hubs, topics };
+  return { topicOf, hubs: new Set(hubs), topics };
+}
+
+function bySpace(index: WorkspaceIndex): Grouping {
+  const found = index.spaces
+    .filter((space) => space.pages.length)
+    .map(({ id, name, pages }) => ({ id, name, members: pages.map((page) => page.id) }));
+  return { found, hubs: [], loose: [] };
+}
+
+/**
+ * Assunto = ramo da árvore. Em cada space, abre a "capa" (ex.: "Mapa do Conhecimento": a única raiz, ou
+ * a que reúne quase todas as páginas) até achar os ramos de verdade: cada página com subpáginas dá nome
+ * a um assunto e leva todas as descendentes. Space sem essa divisão é um assunto só.
+ */
+function byTree(index: WorkspaceIndex): Grouping {
+  const result: Grouping = { found: [], hubs: [], loose: [] };
+  for (const space of index.spaces) {
+    if (!space.pages.length) continue;
+    const covers: string[] = [];
+    let level = buildPageTree(space.pages);
+    for (;;) {
+      const cover = level.find((node) => isCover(node, level, space.pages.length));
+      if (!cover) break;
+      covers.push(cover.id);
+      level = level.flatMap((node) => (node === cover ? node.children : [node]));
+    }
+    const branches = level.filter((node) => node.children.length);
+    if (!branches.length) {
+      result.found.push({
+        id: space.id,
+        name: space.name,
+        members: space.pages.map((page) => page.id),
+      });
+      continue;
+    }
+    result.hubs.push(...covers);
+    for (const branch of branches) {
+      result.hubs.push(branch.id);
+      result.found.push({ id: branch.id, name: branch.title, members: idsOf(branch) });
+    }
+    result.loose.push(...level.filter((node) => !node.children.length).map((node) => node.id));
+  }
+  return result;
+}
+
+function isCover(node: TreeNode<IndexPage>, level: TreeNode<IndexPage>[], total: number): boolean {
+  if (level.length === 1) return node.children.length > 0;
+  const branches = node.children.filter((child) => child.children.length).length;
+  return branches > 1 && idsOf(node).length > total * COVER_SHARE;
+}
+
+/**
+ * Comunidades de páginas que se citam mais entre si do que com o resto (método de Louvain, sem sorteio:
+ * o mesmo mapa dá sempre os mesmos grupos). A página mais ligada dá nome ao grupo.
+ */
+function byLinks(index: WorkspaceIndex): Grouping {
+  const pages = index.spaces.flatMap((space) => space.pages);
+  const weights = new Map(pages.map((page) => [page.id, new Map<string, number>()]));
+  const join = (a: string, b: string) => {
+    if (a === b || !weights.has(a) || !weights.has(b)) return;
+    weights.get(a)!.set(b, 1);
+    weights.get(b)!.set(a, 1);
+  };
+  for (const page of pages) {
+    for (const target of page.linksTo) join(page.id, target);
+    if (page.parentId) join(page.id, page.parentId);
+  }
+  const degree = (id: string) => weights.get(id)!.size;
+
+  let groups = new Map(pages.map((page) => [page.id, [page.id]]));
+  let graph = weights;
+  for (;;) {
+    const community = moveNodes(graph);
+    const merged = new Map<string, string[]>();
+    for (const [id, members] of groups) {
+      const target = community.get(id)!;
+      merged.set(target, [...(merged.get(target) ?? []), ...members]);
+    }
+    if (merged.size === groups.size) break;
+    // Cada comunidade vira um nó; o peso dentro dela fica na ligação com ela mesma.
+    const next = new Map([...merged.keys()].map((id) => [id, new Map<string, number>()]));
+    for (const [id, edges] of graph)
+      for (const [other, weight] of edges) {
+        const row = next.get(community.get(id)!)!;
+        const to = community.get(other)!;
+        row.set(to, (row.get(to) ?? 0) + weight);
+      }
+    groups = merged;
+    graph = next;
+  }
+
+  const result: Grouping = { found: [], hubs: [], loose: [] };
+  const title = new Map(pages.map((page) => [page.id, page.title]));
+  for (const members of [...groups.values()].sort((a, b) => b.length - a.length)) {
+    if (members.length < 2) {
+      result.loose.push(...members);
+      continue;
+    }
+    const hub = members.reduce((best, id) => (degree(id) > degree(best) ? id : best));
+    result.hubs.push(hub);
+    result.found.push({ id: hub, name: title.get(hub)!, members });
+  }
+  return result;
+}
+
+/** Um passo do Louvain: cada nó vai para a comunidade vizinha que mais aumenta a modularidade. */
+function moveNodes(graph: Map<string, Map<string, number>>): Map<string, string> {
+  const strength = new Map(
+    [...graph].map(([id, edges]) => [id, [...edges.values()].reduce((sum, w) => sum + w, 0)]),
+  );
+  const total = [...strength.values()].reduce((sum, w) => sum + w, 0) || 1;
+  const community = new Map([...graph.keys()].map((id) => [id, id]));
+  const size = new Map(strength);
+  for (let pass = 0, moved = true; moved && pass < 20; pass++) {
+    moved = false;
+    for (const [id, edges] of graph) {
+      const own = community.get(id)!;
+      const k = strength.get(id)!;
+      size.set(own, size.get(own)! - k);
+      const toward = new Map<string, number>([[own, 0]]);
+      for (const [other, weight] of edges)
+        if (other !== id) {
+          const target = community.get(other)!;
+          toward.set(target, (toward.get(target) ?? 0) + weight);
+        }
+      const gain = (target: string) => toward.get(target)! - (size.get(target)! * k) / total;
+      let best = own;
+      for (const target of toward.keys()) if (gain(target) > gain(best) + 1e-9) best = target;
+      community.set(id, best);
+      size.set(best, size.get(best)! + k);
+      if (best !== own) moved = true;
+    }
+  }
+  return community;
 }
 
 function idsOf(node: TreeNode<IndexPage>): string[] {
@@ -176,7 +303,7 @@ export function topicCenters(
   const size = (topic: GraphTopic) => 30 * Math.sqrt(topic.count) + 20;
   const total = topics.reduce((sum, topic) => sum + size(topic), 0);
   const radius = Math.max(total / Math.PI, size(topics[0]!));
-  const stretch = Math.sqrt(Math.min(2.2, Math.max(0.5, aspect)));
+  const stretch = Math.sqrt(Math.min(4, Math.max(0.45, aspect)));
   const centers = new Map<string, { x: number; y: number }>();
   // O primeiro fica no topo, no meio: dois lado a lado ali batiam os títulos na tela estreita.
   let walked = -size(topics[0]!) / 2;

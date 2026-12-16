@@ -3,63 +3,69 @@
 @if (index(); as data) {
   <p class="intro">{{ t.intro }}</p>
 
-  <div class="toolbar">
-    <p class="totals shy-small">
-      <span
-        ><strong>{{ data.totals.spaces }}</strong> {{ t.spaces }}</span
-      >
-      <span
-        ><strong>{{ data.totals.pages }}</strong> {{ t.pages }}</span
-      >
-      <span
-        ><strong>{{ data.totals.links }}</strong> {{ t.links }}</span
-      >
-      <span
-        ><strong>{{ data.totals.published }}</strong> {{ t.published }}</span
-      >
-    </p>
-    <div class="actions">
-      <button
-        shyButton
-        type="button"
-        class="tramaki-compact"
-        [shyTooltip]="t.copyForAiHint"
-        [disabled]="copying()"
-        (click)="copyForAi()"
-      >
-        <shy-icon slot="start" name="robot" />
-        <span class="tramaki-wide-label">{{ t.copyForAi }}</span>
-      </button>
-      @if (markdownUrl(); as url) {
-        <a
-          shyButton
-          variant="outline"
-          intent="neutral"
-          class="tramaki-compact"
-          [shyTooltip]="t.downloadHint"
-          [href]="url"
-          download="index.md"
+  <div class="bars">
+    <div class="toolbar">
+      <p class="totals shy-small">
+        <span
+          ><strong>{{ data.totals.spaces }}</strong> {{ t.spaces }}</span
         >
-          <shy-icon slot="start" name="download" />
-          <span class="tramaki-wide-label">{{ t.download }}</span>
-        </a>
+        <span
+          ><strong>{{ data.totals.pages }}</strong> {{ t.pages }}</span
+        >
+        <span
+          ><strong>{{ data.totals.links }}</strong> {{ t.links }}</span
+        >
+        <span
+          ><strong>{{ data.totals.published }}</strong> {{ t.published }}</span
+        >
+      </p>
+      <div class="actions">
+        <button
+          shyButton
+          type="button"
+          size="sm"
+          class="tramaki-compact"
+          [shyTooltip]="t.copyForAiHint"
+          [disabled]="copying()"
+          (click)="copyForAi()"
+        >
+          <shy-icon slot="start" name="robot" />
+          <span class="tramaki-wide-label">{{ t.copyForAi }}</span>
+        </button>
+        @if (markdownUrl(); as url) {
+          <a
+            shyButton
+            variant="outline"
+            intent="neutral"
+            size="sm"
+            class="tramaki-compact"
+            [shyTooltip]="t.downloadHint"
+            [href]="url"
+            download="index.md"
+          >
+            <shy-icon slot="start" name="download" />
+            <span class="tramaki-wide-label">{{ t.download }}</span>
+          </a>
+        }
+      </div>
+    </div>
+
+    <!-- Lista ou grafo (#161). O grafo (d3-force) vem num chunk lazy. -->
+    <div class="views">
+      <shy-segmented size="sm" [label]="t.view" [(value)]="mode">
+        <shy-segmented-item value="list"
+          ><shy-icon name="list-ul" />{{ t.list }}</shy-segmented-item
+        >
+        <shy-segmented-item value="graph"
+          ><shy-icon name="diagram-3" />{{ t.graph }}</shy-segmented-item
+        >
+      </shy-segmented>
+      @if (mode() === 'graph') {
+        <shy-checkbox class="hierarchy shy-small" [(checked)]="withHierarchy">
+          {{ t.showChildren }}
+        </shy-checkbox>
       }
     </div>
-  </div>
-
-  <!-- Lista ou grafo (#161). O grafo (d3-force) vem num chunk lazy. -->
-  <div class="views">
-    <shy-segmented size="sm" [label]="t.view" [(value)]="mode">
-      <shy-segmented-item value="list"><shy-icon name="list-ul" />{{ t.list }}</shy-segmented-item>
-      <shy-segmented-item value="graph"
-        ><shy-icon name="diagram-3" />{{ t.graph }}</shy-segmented-item
-      >
-    </shy-segmented>
-    @if (mode() === 'graph') {
-      <shy-checkbox class="hierarchy shy-small" [(checked)]="withHierarchy">
-        {{ t.showChildren }}
-      </shy-checkbox>
-    }
   </div>
 
   @if (mode() === 'graph') {
@@ -70,9 +76,6 @@
           [workspaceSlug]="data.workspace.slug"
           [withHierarchy]="withHierarchy()"
         />
-        <p class="shy-small muted graph-help">
-          {{ t.graphHelp }}
-        </p>
       } @placeholder {
         <shy-skeleton variant="rect" />
       }

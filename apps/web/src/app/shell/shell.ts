@@ -4,10 +4,13 @@ import {
   AppShellComponent,
   AvatarComponent,
   BadgeComponent,
-  ButtonComponent,
+  DividerComponent,
   DrawerService,
   IconButtonComponent,
   IconComponent,
+  MenuComponent,
+  MenuDirective,
+  MenuItemComponent,
   TooltipDirective,
 } from '@shyland-dev/ui';
 import { AuthService } from '../auth/auth.service';
@@ -19,7 +22,7 @@ import { NotificationsPanel } from '../notifications/notifications-panel';
 import { NotificationsService } from '../notifications/notifications.service';
 import { I18n } from '../i18n/i18n';
 
-// Moldura das telas logadas: header com marca, usuário, tema e sair.
+// Moldura das telas logadas: header com marca, notificações e menu da conta.
 @Component({
   selector: 'app-shell',
   imports: [
@@ -28,9 +31,12 @@ import { I18n } from '../i18n/i18n';
     AppShellComponent,
     AvatarComponent,
     BadgeComponent,
-    ButtonComponent,
+    DividerComponent,
     IconButtonComponent,
     IconComponent,
+    MenuComponent,
+    MenuDirective,
+    MenuItemComponent,
     TooltipDirective,
     Logo,
     AppFooter,

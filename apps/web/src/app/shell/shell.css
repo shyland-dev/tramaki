@@ -37,43 +37,92 @@
 .header-actions {
   display: flex;
   align-items: center;
-  column-gap: var(--shy-space-5);
+  column-gap: var(--shy-space-4);
 }
 
-.user {
-  display: flex;
+/* Botão da conta: avatar, nome e seta, com respiro entre os três e a mesma altura do sininho. */
+.account {
+  display: inline-flex;
   align-items: center;
-  column-gap: var(--shy-space-2);
+  column-gap: var(--shy-space-4);
+  box-sizing: border-box;
+  min-block-size: var(--shy-size-control-md);
   padding-block-start: var(--shy-space-1);
   padding-block-end: var(--shy-space-1);
-  padding-inline-start: var(--shy-space-1);
-  padding-inline-end: var(--shy-space-2);
+  padding-inline-start: var(--shy-space-2);
+  padding-inline-end: var(--shy-space-5);
+  border-width: var(--shy-border-width);
+  border-style: solid;
+  border-color: var(--shy-color-border);
   border-start-start-radius: var(--shy-radius-full);
   border-start-end-radius: var(--shy-radius-full);
   border-end-start-radius: var(--shy-radius-full);
   border-end-end-radius: var(--shy-radius-full);
+  background-color: transparent;
   color: var(--shy-color-text);
-  text-decoration-line: none;
+  font-family: inherit;
+  font-size: var(--shy-text-sm);
+  cursor: pointer;
 }
 
-/* O nome leva às Configurações (#160): fundo leve no hover, anel no foco. */
-.user:hover {
+.account:hover,
+.account[aria-expanded='true'] {
+  border-color: var(--shy-color-border-strong);
   background-color: var(--shy-color-neutral-soft);
 }
 
-.user:focus-visible {
+.account:focus-visible {
   outline-width: var(--shy-focus-ring-width);
   outline-style: solid;
   outline-color: var(--shy-color-focus);
   outline-offset: var(--shy-focus-ring-offset);
 }
 
-.user shy-icon {
+/* Contorno na cor da marca: sem ele o avatar sumia no fundo do header. */
+.account shy-avatar {
+  border-start-start-radius: var(--shy-radius-full);
+  border-start-end-radius: var(--shy-radius-full);
+  border-end-start-radius: var(--shy-radius-full);
+  border-end-end-radius: var(--shy-radius-full);
+  outline-width: var(--shy-border-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-primary);
+}
+
+.account shy-icon {
+  --shy-icon-size: var(--shy-size-icon-sm);
   color: var(--shy-color-text-muted);
 }
 
-.user-name {
+.account-name {
+  max-inline-size: calc(var(--shy-responsive-unit) * 80);
+  overflow-x: hidden;
+  overflow-y: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.account-info {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-1);
+  max-inline-size: calc(var(--shy-responsive-unit) * 120);
+  padding-block-start: var(--shy-space-2);
+  padding-block-end: var(--shy-space-2);
+  padding-inline-start: var(--shy-space-4);
+  padding-inline-end: var(--shy-space-4);
+  overflow-wrap: anywhere;
+}
+
+.account-info .shy-small {
+  color: var(--shy-color-text-muted);
+}
+
+/* Toque: a conta também tem a altura mínima de alvo. */
+@media (pointer: coarse) {
+  .account {
+    min-block-size: var(--shy-size-touch-target);
+  }
 }
 
 .menu-button {
@@ -92,15 +141,15 @@
   pointer-events: none;
 }
 
-/* Tablet em pé: só o avatar (o nome fica no title), para o cabeçalho caber numa linha. */
+/* Tablet em pé: só o avatar e a seta (o nome está no menu), para o cabeçalho caber numa linha. */
 @media (max-aspect-ratio: 4/5),
   (pointer: coarse) and (max-device-aspect-ratio: 4/5) and (max-aspect-ratio: 3/2) {
-  .user-name {
+  .account-name {
     display: none;
   }
 }
 
-/* Compacto (celular em pé): conta e sair vão para o painel do hambúrguer; o tema fica só com ícones. */
+/* Compacto (celular em pé): conta e sair vão para o painel do hambúrguer. */
 @media (max-aspect-ratio: 3/5),
   (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
   .header-actions {

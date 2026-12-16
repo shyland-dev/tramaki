@@ -42,6 +42,8 @@ test.describe('grafo do mapa', () => {
     const create = (title: string, parentId?: string) =>
       ana.api<{ id: string }>(`${W}/spaces/${space.id}/pages`, 'POST', { title, parentId });
     const root = await create('Mapa do Conhecimento');
+    // Página solta ao lado da raiz: não pode juntar todo o resto numa cor só.
+    await create('Rascunhos');
     const link = (pageId: string) => ({ type: 'pageLink', attrs: { pageId, label: 'x' } });
     const save = (pageId: string, targets: string[]) =>
       ana.api(`${W}/pages/${pageId}/revisions`, 'POST', {
@@ -81,14 +83,33 @@ test.describe('grafo do mapa', () => {
     return page;
   }
 
-  async function violations(page: Page): Promise<string[]> {
+  async function violations(page: Page, root = 'app-map-graph'): Promise<string[]> {
     await page.evaluate(axeSource);
-    return page.evaluate(async () => {
+    return page.evaluate(async (root) => {
       type Result = { violations: { id: string; impact: string }[] };
       const { axe } = window as unknown as { axe: { run(root: string): Promise<Result> } };
-      const result = await axe.run('app-map-graph');
+      const result = await axe.run(root);
       return result.violations.map((item) => `${item.impact} ${item.id}`);
+    }, root);
+  }
+
+  /** Nada para rolar, e todas as páginas dentro da área do grafo. */
+  async function fits(page: Page): Promise<void> {
+    const state = await page.evaluate(() => {
+      const box = document.querySelector('app-map-graph .canvas')!.getBoundingClientRect();
+      const dots = [...document.querySelectorAll('app-map-graph .dot')];
+      return {
+        y: document.documentElement.scrollHeight - window.innerHeight,
+        x: document.documentElement.scrollWidth - window.innerWidth,
+        outside: dots.filter((dot) => {
+          const r = dot.getBoundingClientRect();
+          return (
+            r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom
+          );
+        }).length,
+      };
     });
+    expect(state).toEqual({ x: 0, y: 0, outside: 0 });
   }
 
   const phone = { viewport: { width: 412, height: 815 }, hasTouch: true, isMobile: true };
@@ -97,24 +118,11 @@ test.describe('grafo do mapa', () => {
     browser,
   }) => {
     const page = await openGraph(browser, phone);
-    const overflow = await page.evaluate(() => ({
-      y: document.documentElement.scrollHeight - window.innerHeight,
-      x: document.documentElement.scrollWidth - window.innerWidth,
-    }));
-    expect(overflow).toEqual({ x: 0, y: 0 });
+    await fits(page);
     const legend = page.getByRole('list', { name: 'Assuntos (destacar no grafo)' });
-    await expect(legend.getByRole('button')).toHaveCount(areas.length);
+    await expect(legend.getByRole('button')).toHaveCount(areas.length + 1);
     const svg = (await page.locator('app-map-graph .canvas').boundingBox())!;
     expect(svg.height).toBeGreaterThan(815 * 0.5);
-    // Todas as páginas dentro da área do grafo.
-    const outside = await page.evaluate(() => {
-      const box = document.querySelector('app-map-graph .canvas')!.getBoundingClientRect();
-      return [...document.querySelectorAll('app-map-graph .dot')].filter((dot) => {
-        const r = dot.getBoundingClientRect();
-        return r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom;
-      }).length;
-    });
-    expect(outside).toBe(0);
     if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/phone.png` });
 
     expect(await violations(page)).toEqual([]);
@@ -127,6 +135,15 @@ test.describe('grafo do mapa', () => {
     await expect(page.locator('app-map-graph .link.parent')).toHaveCount(0);
     await page.locator('shy-checkbox').click();
     await expect(page.locator('app-map-graph .link.parent')).not.toHaveCount(0);
+
+    // O painel das cores cabe na tela do celular.
+    await page.getByRole('button', { name: /^Cores por/ }).click();
+    await page.waitForTimeout(400);
+    if (process.env['SHOTS'])
+      await page.screenshot({ path: `${process.env['SHOTS']}/phone-colors.png` });
+    await expect(page.locator('.colors-panel')).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.colors-panel')).toBeHidden();
 
     // Legenda: destaca e aproxima um assunto.
     const backend = legend.getByRole('button', { name: /^Backend/ });
@@ -159,6 +176,71 @@ test.describe('grafo do mapa', () => {
     if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/full.png` });
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+    await page.context().close();
+  });
+
+  for (const [width, height] of [
+    [360, 640],
+    [815, 412],
+    [768, 1024],
+    [1024, 768],
+    [1280, 720],
+    [1366, 650],
+    [1920, 950],
+    [2000, 727],
+    [2560, 1080],
+    [3840, 2160],
+  ] as const)
+    test(`${width}×${height}: o grafo cabe sem rolar a página`, async ({ browser }) => {
+      const touch = Math.min(width, height) < 500 ? { hasTouch: true, isMobile: true } : {};
+      const page = await openGraph(browser, { viewport: { width, height }, ...touch });
+      if (process.env['SHOTS'])
+        await page.screenshot({ path: `${process.env['SHOTS']}/${width}x${height}.png` });
+      await fits(page);
+      const canvas = (await page.locator('app-map-graph .canvas').boundingBox())!;
+      expect(canvas.height).toBeGreaterThan(height * 0.4);
+      await page.context().close();
+    });
+
+  test('as cores podem seguir o assunto, as ligações ou o space, e a escolha fica', async ({
+    browser,
+  }) => {
+    const page = await openGraph(browser, { viewport: { width: 1440, height: 900 } });
+    const legend = page.getByRole('list', { name: 'Assuntos (destacar no grafo)' });
+    await page.getByRole('button', { name: /^Cores por/ }).click();
+    await expect(page.getByRole('radio', { name: /^Assunto/ })).toBeChecked();
+    // O painel entra com animação.
+    await page.waitForTimeout(400);
+    if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/colors.png` });
+    expect(await violations(page, '.shy-overlay-container')).toEqual([]);
+    await expect(page.locator('.colors-panel')).toBeInViewport({ ratio: 1 });
+    await page.getByText('Cada cor é um space do workspace.').click();
+    await expect(legend.getByRole('button')).toHaveCount(1);
+    await expect(legend.getByRole('button', { name: /^Base/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.reload();
+    await page.getByRole('radio', { name: 'Grafo' }).click();
+    await expect(page.getByRole('button', { name: 'Cores por: Space' })).toBeVisible();
+    await page.context().close();
+  });
+
+  test('menu da conta: configurações e sair num alvo só, sem falha de acessibilidade', async ({
+    browser,
+  }) => {
+    const page = await openGraph(browser, { viewport: { width: 1440, height: 900 } });
+    const account = page.getByRole('button', { name: /Ana Grafo/ });
+    await account.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Configurações' })).toBeFocused();
+    await page.waitForTimeout(400);
+    if (process.env['SHOTS'])
+      await page.screenshot({ path: `${process.env['SHOTS']}/account.png` });
+    expect(await violations(page, '.shy-overlay-container')).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(account).toBeFocused();
+    await account.click();
+    await page.getByRole('menuitem', { name: 'Configurações' }).click();
+    await expect(page).toHaveURL(/\/settings$/);
     await page.context().close();
   });
 
