@@ -29,4 +29,5 @@ O quick tunnel da Cloudflare, usado no self-host sem domínio, [não suporta SSE
 - Unidirecional e leve, sem lib nova nem protocolo novo nos proxies. A edição ao vivo continua só no Hocuspocus.
 - Com mais de uma instância do server, cada uma só avisa os próprios clientes. Para escalar horizontalmente, trocar o `EventEmitter` por `LISTEN/NOTIFY` do Postgres, sem mudar o protocolo.
 - Um membro removido segue conectado até a conexão cair, mas só recebe nomes de categorias; os dados continuam protegidos na API.
-- Uma conexão HTTP aberta por aba com workspace aberto. No HTTP/2 (Caddy na cloud) isso não consome o limite de conexões do navegador.
+- Duas conexões HTTP (workspace e pessoa), só na aba visível: 5 s depois de escondida, a aba solta as duas, e ao voltar reconecta e recarrega. Em HTTP sem TLS o navegador abre no máximo 6 conexões por endereço, somando as abas; sem isso, 3 abas travavam o app no self-host local. No HTTP/2 (Caddy ou tunnel) esse limite não pesa.
+- Três janelas visíveis ao mesmo tempo no mesmo navegador, em HTTP sem TLS, ainda chegam ao limite.
