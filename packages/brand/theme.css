@@ -42,6 +42,19 @@
   --tramaki-on-accent: var(--shy-neutral-950);
   --tramaki-accent-text: var(--tramaki-accent-400);
 
+  /*
+   * Assuntos no grafo do Mapa: oito cores em ordem fixa, escolhidas para cada tema e conferidas para
+   * daltonismo e contraste (3:1) sobre --shy-color-surface-sunken. Não trocar a ordem.
+   */
+  --tramaki-topic-1: #338ced;
+  --tramaki-topic-2: #e76624;
+  --tramaki-topic-3: #00a888;
+  --tramaki-topic-4: #d28e05;
+  --tramaki-topic-5: #e24d8b;
+  --tramaki-topic-6: #0aac23;
+  --tramaki-topic-7: #9887ef;
+  --tramaki-topic-8: #eb6263;
+
   --shy-gradient-brand: linear-gradient(
     135deg,
     var(--shy-primary-600) 0%,
@@ -72,6 +85,14 @@
 }
 
 :root[data-theme='light'] {
+  --tramaki-topic-1: #257de0;
+  --tramaki-topic-2: #e0601e;
+  --tramaki-topic-3: #009a7c;
+  --tramaki-topic-4: #b67c00;
+  --tramaki-topic-5: #d9578c;
+  --tramaki-topic-6: #008a17;
+  --tramaki-topic-7: #6a4ce2;
+  --tramaki-topic-8: #ec4647;
   --tramaki-accent-text: var(--tramaki-accent-700);
   --tramaki-gradient-ink: linear-gradient(
     90deg,
@@ -149,7 +170,9 @@
  */
 @media (max-aspect-ratio: 3/5),
   (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
-  .tramaki-wide-label:not(:is([aria-pressed='true'], [aria-current='page']) *) {
+  .tramaki-wide-label:not(
+    :is([aria-pressed='true'], [aria-current='page'], shy-segmented-item[data-checked]) *
+  ) {
     position: absolute;
     inline-size: calc(var(--shy-responsive-unit) * 0.5);
     block-size: calc(var(--shy-responsive-unit) * 0.5);

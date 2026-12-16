@@ -5,7 +5,10 @@
 /* Área do grafo: boa parte da altura da tela, com fundo da folha e borda. */
 .graph {
   position: relative;
-  block-size: calc(var(--shy-dynamic-height-unit) * 65);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  block-size: calc(var(--shy-dynamic-height-unit) * 70);
   min-block-size: calc(var(--shy-responsive-unit) * 160);
   border-width: var(--shy-border-width);
   border-style: solid;
@@ -19,12 +22,36 @@
   overflow-y: hidden;
 }
 
+/* Tela cheia: por cima do header, das abas e do rodapé, respeitando o recorte da tela do celular. */
+.graph.expanded {
+  position: fixed;
+  inset-block-start: 0;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
+  z-index: var(--shy-z-modal);
+  block-size: auto;
+  padding-block-start: var(--shy-safe-area-top);
+  padding-block-end: var(--shy-safe-area-bottom);
+  border-width: 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
 /* touch-action none: o navegador não rola nem dá zoom na página enquanto o dedo move o grafo. */
 .canvas {
   display: block;
   inline-size: 100%;
-  block-size: 100%;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  min-block-size: 0;
   touch-action: none;
+  /* Letra dos títulos: o componente lê daqui para espaçar as linhas. */
+  font-size: var(--shy-text-xs);
+  -webkit-tap-highlight-color: transparent;
   cursor: grab;
   user-select: none;
 }
@@ -36,13 +63,19 @@
 .link {
   stroke: var(--shy-color-border-strong);
   stroke-width: 1.5;
+  opacity: 0.35;
   transition-property: opacity, stroke;
   transition-duration: 150ms;
 }
 
+/* Ligação dentro do mesmo assunto: na cor dele. Entre assuntos fica cinza e discreta. */
+.link.own {
+  stroke: var(--topic);
+  opacity: 0.5;
+}
+
 .link.parent {
   stroke-dasharray: 4 4;
-  opacity: 0.6;
 }
 
 .link.active {
@@ -51,8 +84,9 @@
   opacity: 1;
 }
 
-.link.dim {
-  opacity: 0.15;
+/* O .link.link sobe a especificidade acima da cor do assunto. */
+.link.link.dim {
+  opacity: 0.08;
 }
 
 .node {
@@ -62,7 +96,7 @@
 }
 
 .node.dim {
-  opacity: 0.25;
+  opacity: 0.2;
 }
 
 .node:focus {
@@ -75,7 +109,8 @@
 }
 
 .node:focus-visible .dot,
-.node:hover .dot {
+.node:hover .dot,
+.node.selected .dot {
   stroke: var(--shy-color-text);
 }
 
@@ -88,7 +123,6 @@
 
 .label {
   fill: var(--shy-color-text);
-  font-size: var(--shy-text-xs);
   text-anchor: middle;
   paint-order: stroke;
   stroke: var(--shy-color-surface-sunken);
@@ -96,64 +130,181 @@
   pointer-events: none;
 }
 
+.hub-label {
+  font-weight: var(--shy-weight-bold);
+}
+
+.hub-label.dim {
+  opacity: 0.2;
+}
+
 .controls {
   position: absolute;
-  inset-block-start: var(--shy-space-3);
+  inset-block-start: calc(
+    var(--shy-space-3) + var(--graph-safe-top, calc(var(--shy-responsive-unit) * 0))
+  );
   inset-inline-end: var(--shy-space-3);
   display: flex;
-  flex-direction: column;
-  row-gap: var(--shy-space-1);
+  column-gap: var(--shy-space-1);
+}
+
+.expanded .controls {
+  --graph-safe-top: var(--shy-safe-area-top);
 }
 
 .controls button {
   background-color: var(--shy-color-surface);
 }
 
+.footer {
+  flex-shrink: 0;
+  border-block-start-width: var(--shy-border-width);
+  border-block-start-style: solid;
+  border-block-start-color: var(--shy-color-border);
+  background-color: var(--shy-color-surface);
+}
+
+/* Página tocada: nome, assunto e o botão de abrir. */
+.picked {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--shy-space-3);
+  padding-block-start: var(--shy-space-2);
+  padding-block-end: var(--shy-space-2);
+  padding-inline-start: var(--shy-space-4);
+  padding-inline-end: var(--shy-space-3);
+  border-block-end-width: var(--shy-border-width);
+  border-block-end-style: solid;
+  border-block-end-color: var(--shy-color-border);
+}
+
+.picked-text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.picked-text .shy-small {
+  color: var(--shy-color-text-muted);
+}
+
 .legend {
-  position: absolute;
-  inset-block-end: var(--shy-space-3);
-  inset-inline-start: var(--shy-space-3);
   display: flex;
   flex-wrap: wrap;
-  column-gap: var(--shy-space-3);
+  column-gap: var(--shy-space-1);
   row-gap: var(--shy-space-1);
-  max-inline-size: calc(100% - var(--shy-space-6));
   margin-block-start: 0;
   margin-block-end: 0;
-  padding-block-start: var(--shy-space-1);
-  padding-block-end: var(--shy-space-1);
-  padding-inline-start: var(--shy-space-2);
-  padding-inline-end: var(--shy-space-2);
-  border-start-start-radius: var(--shy-radius-md);
-  border-start-end-radius: var(--shy-radius-md);
-  border-end-start-radius: var(--shy-radius-md);
-  border-end-end-radius: var(--shy-radius-md);
-  background-color: var(--shy-color-surface);
-  font-size: var(--shy-text-xs);
+  padding-block-start: var(--shy-space-2);
+  padding-block-end: var(--shy-space-2);
+  padding-inline-start: var(--shy-space-3);
+  padding-inline-end: var(--shy-space-3);
+  font-size: var(--shy-text-sm);
   list-style-type: none;
-  pointer-events: none;
 }
 
 .legend li {
-  display: inline-flex;
-  align-items: center;
-  column-gap: var(--shy-space-1);
+  flex-shrink: 0;
 }
 
-.swatch {
-  display: inline-block;
-  inline-size: calc(var(--shy-responsive-unit) * 4);
-  block-size: calc(var(--shy-responsive-unit) * 4);
+.topic,
+.topic-note {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+  padding-block-start: var(--shy-space-1);
+  padding-block-end: var(--shy-space-1);
+  padding-inline-start: var(--shy-space-2);
+  padding-inline-end: var(--shy-space-3);
+  white-space: nowrap;
+}
+
+.topic {
+  border-width: var(--shy-border-width);
+  border-style: solid;
+  border-color: transparent;
   border-start-start-radius: var(--shy-radius-full);
   border-start-end-radius: var(--shy-radius-full);
   border-end-start-radius: var(--shy-radius-full);
   border-end-end-radius: var(--shy-radius-full);
+  background-color: transparent;
+  color: var(--shy-color-text);
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
 }
 
-.swatch--ring {
-  border-width: var(--shy-border-width-strong);
-  border-style: solid;
-  border-color: var(--shy-color-success-text);
+.topic:hover {
+  background-color: var(--shy-color-neutral-soft);
+}
+
+.topic[aria-pressed='true'] {
+  border-color: var(--shy-color-text);
+  background-color: var(--shy-color-neutral-soft);
+}
+
+.topic:focus-visible {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+}
+
+.count {
+  color: var(--shy-color-text-muted);
+}
+
+.swatch {
+  flex-shrink: 0;
+  inline-size: calc(var(--shy-responsive-unit) * 7);
+  block-size: calc(var(--shy-responsive-unit) * 7);
+}
+
+@media (pointer: coarse) {
+  .topic {
+    min-block-size: var(--shy-size-touch-target);
+  }
+}
+
+/*
+ * Celular em pé: o grafo ocupa a altura que sobra na tela (a tela do Mapa fica sem rolagem, ver
+ * styles.css) e os assuntos ficam numa faixa só, que desliza para o lado.
+ */
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
+  :host {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-block-size: calc(var(--shy-responsive-unit) * 120);
+  }
+
+  .graph:not(.expanded) {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    block-size: auto;
+    min-block-size: 0;
+  }
+
+  .legend {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-block-start: 0;
+    padding-block-end: 0;
+    padding-inline-end: calc(var(--shy-responsive-unit) * 16);
+    scrollbar-width: none;
+    /* O fim da faixa some aos poucos: sinal de que há mais assuntos ao deslizar. */
+    mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - var(--shy-responsive-unit) * 16),
+      transparent 100%
+    );
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

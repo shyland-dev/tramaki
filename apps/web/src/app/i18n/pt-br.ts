@@ -583,9 +583,9 @@ export const ptBr = {
     view: 'Visualização do mapa',
     list: 'Lista',
     graph: 'Grafo',
-    showChildren: 'Mostrar subpáginas (tracejado)',
+    showChildren: 'Subpáginas (tracejado)',
     graphHelp:
-      'Arraste o fundo para mover, use a roda ou dois dedos para o zoom e toque numa página para abrir. As linhas cheias são citações [[ ]].',
+      'Arraste o fundo para mover e use a roda ou dois dedos para o zoom. Com o mouse, clique numa página para abrir; no toque, o primeiro toque mostra o nome e o segundo abre. As cores são os assuntos: escolha um na legenda para destacar. As linhas cheias são citações [[ ]].',
     empty: 'O mapa está vazio',
     emptyHint: 'Crie um space e as primeiras páginas na aba Páginas.',
     searchLabel: 'Buscar no mapa',
@@ -610,6 +610,11 @@ export const ptBr = {
     zoomIn: 'Aproximar',
     zoomOut: 'Afastar',
     fit: 'Enquadrar tudo',
+    expand: 'Abrir em tela cheia',
+    collapse: 'Sair da tela cheia',
+    otherTopic: 'Outras páginas',
+    topicsLegend: 'Assuntos (destacar no grafo)',
+    openPage: 'Abrir página',
     legendPublished: 'Publicada',
   },
   activity: {

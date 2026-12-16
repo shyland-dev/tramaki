@@ -49,43 +49,16 @@
 
   <!-- Lista ou grafo (#161). O grafo (d3-force) vem num chunk lazy. -->
   <div class="views">
-    <div class="view-switch" role="radiogroup" [attr.aria-label]="t.view">
-      <button
-        shyButton
-        type="button"
-        size="sm"
-        role="radio"
-        [variant]="mode() === 'list' ? 'soft' : 'ghost'"
-        [intent]="mode() === 'list' ? 'primary' : 'neutral'"
-        [attr.aria-checked]="mode() === 'list'"
-        (click)="mode.set('list')"
+    <shy-segmented size="sm" [label]="t.view" [(value)]="mode">
+      <shy-segmented-item value="list"><shy-icon name="list-ul" />{{ t.list }}</shy-segmented-item>
+      <shy-segmented-item value="graph"
+        ><shy-icon name="diagram-3" />{{ t.graph }}</shy-segmented-item
       >
-        <shy-icon slot="start" name="list-ul" />
-        {{ t.list }}
-      </button>
-      <button
-        shyButton
-        type="button"
-        size="sm"
-        role="radio"
-        [variant]="mode() === 'graph' ? 'soft' : 'ghost'"
-        [intent]="mode() === 'graph' ? 'primary' : 'neutral'"
-        [attr.aria-checked]="mode() === 'graph'"
-        (click)="mode.set('graph')"
-      >
-        <shy-icon slot="start" name="diagram-3" />
-        {{ t.graph }}
-      </button>
-    </div>
+    </shy-segmented>
     @if (mode() === 'graph') {
-      <label class="hierarchy shy-small">
-        <input
-          type="checkbox"
-          [checked]="withHierarchy()"
-          (change)="withHierarchy.set(!withHierarchy())"
-        />
+      <shy-checkbox class="hierarchy shy-small" [(checked)]="withHierarchy">
         {{ t.showChildren }}
-      </label>
+      </shy-checkbox>
     }
   </div>
 

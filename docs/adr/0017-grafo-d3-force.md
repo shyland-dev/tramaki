@@ -14,6 +14,13 @@ O Mapa (#40) mostra o workspace como lista e árvore. O pedido #161 é uma visã
 - O componente fica num `@defer` dentro do Mapa: o `d3-force` vai para um chunk lazy (`map-graph`) que só baixa quando alguém abre a visão em grafo. O bundle inicial não muda (ADR 0016).
 - Os dados vêm do mesmo índice do Mapa (`GET .../index`); o grafo não tem endpoint próprio. A função `buildMapGraph` (pura e testada) monta nós, arestas e legenda.
 
+### Assuntos (16/12/2026)
+
+- A cor deixou de ser por space: com um space só, o grafo inteiro saía da mesma cor. Agora é por **assunto**, tirado da árvore de páginas, sem cadastro: descendo pelas páginas-raiz únicas, cada página com subpáginas do primeiro nível dividido dá nome a um assunto e leva as descendentes. Space sem essa divisão é um assunto só; página solta entra em "Outras páginas".
+- Oito cores (`--tramaki-topic-*`), conferidas para daltonismo e contraste nos dois temas. Do nono assunto em diante muda a forma (quadrado, losango): cor e forma juntas não se repetem até 24 assuntos; o excesso vai para "Outras páginas".
+- Cada assunto fica agrupado (`forceX`/`forceY` para o centro dele), com o nome sempre visível. A legenda destaca e aproxima um assunto.
+- Celular em pé: a tela do grafo cabe inteira, sem rolagem (`CurrentWorkspace.fullHeight`), e há um botão de tela cheia. O primeiro toque mostra o nome da página e o segundo abre.
+
 ## Consequências
 
 - Uma dependência pequena e estável, sem efeitos colaterais no resto do app.

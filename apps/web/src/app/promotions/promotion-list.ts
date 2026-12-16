@@ -9,12 +9,13 @@ import {
 import { RouterLink } from '@angular/router';
 import {
   BadgeComponent,
-  ButtonComponent,
   EmptyStateComponent,
   IconComponent,
   SkeletonComponent,
   SnackbarService,
   TooltipDirective,
+  SegmentedComponent,
+  SegmentedItemComponent,
 } from '@shyland-dev/ui';
 import { PROMOTION_STATUS_LABELS_BY_LOCALE, type PromotionRequest } from '@tramaki/shared';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
@@ -30,11 +31,12 @@ type Filter = 'open' | 'all';
   imports: [
     RouterLink,
     BadgeComponent,
-    ButtonComponent,
     EmptyStateComponent,
     IconComponent,
     SkeletonComponent,
     TooltipDirective,
+    SegmentedComponent,
+    SegmentedItemComponent,
   ],
   template: `
     @let t = i18n.t().approvals;
@@ -42,24 +44,15 @@ type Filter = 'open' | 'all';
     <p class="intro">
       {{ current.can('promotion:approve') ? t.introReviewer : t.introOther }}
     </p>
-    <div class="filters" role="group" [attr.aria-label]="t.filter">
+    <shy-segmented size="sm" [label]="t.filter" [(value)]="filter">
       @for (option of options; track option.value) {
-        <button
-          shyButton
-          type="button"
-          size="sm"
-          [variant]="filter() === option.value ? 'soft' : 'ghost'"
-          [intent]="filter() === option.value ? 'primary' : 'neutral'"
-          class="tramaki-compact"
-          [attr.aria-pressed]="filter() === option.value"
-          [shyTooltip]="t.show(t[option.value])"
-          (click)="filter.set(option.value)"
-        >
-          <shy-icon slot="start" [name]="option.icon" />
-          <span class="tramaki-wide-label">{{ t[option.value] }}</span>
-        </button>
+        <shy-segmented-item [value]="option.value" [shyTooltip]="t.show(t[option.value])">
+          <shy-icon [name]="option.icon" /><span class="tramaki-wide-label">{{
+            t[option.value]
+          }}</span>
+        </shy-segmented-item>
       }
-    </div>
+    </shy-segmented>
 
     @if (items(); as list) {
       @if (list.length) {

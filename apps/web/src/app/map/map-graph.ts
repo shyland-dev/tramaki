@@ -3,15 +3,22 @@ import {
   Component,
   DestroyRef,
   type ElementRef,
+  afterNextRender,
   computed,
   effect,
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
-import { IconButtonComponent, IconComponent, TooltipDirective } from '@shyland-dev/ui';
+import { Router, RouterLink } from '@angular/router';
+import {
+  ButtonComponent,
+  IconButtonComponent,
+  IconComponent,
+  TooltipDirective,
+} from '@shyland-dev/ui';
 import type { WorkspaceIndex } from '@tramaki/shared';
 import {
   forceCenter,
@@ -19,33 +26,60 @@ import {
   forceLink,
   forceManyBody,
   forceSimulation,
+  forceX,
+  forceY,
   type Simulation,
 } from 'd3-force';
-import { buildMapGraph, type GraphLink, type GraphNode } from './map-graph-data';
+import {
+  buildMapGraph,
+  type GraphLink,
+  type GraphNode,
+  type GraphTopic,
+  OTHER_TOPIC,
+  shapePath,
+  topicCenters,
+  wrapTitle,
+} from './map-graph-data';
 import { I18n } from '../i18n/i18n';
 
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 4;
 /** Até quantos pixels de movimento um toque no nó ainda conta como clique (abre a página). */
 const CLICK_SLOP = 5;
+/** Toque: o dedo acerta a página mais próxima até esta distância, em pixels. */
+const TOUCH_REACH = 24;
+/** Espaço livre em volta do grafo ao enquadrar, em pixels; em cima ficam os botões. */
+const PAD = { x: 40, top: 84, bottom: 24 };
+
+/** Título de um assunto (ou da raiz), em pixels da tela. */
+interface HubLabel {
+  id: string;
+  x: number;
+  y: number;
+  lines: string[];
+  dim: boolean;
+}
 
 type Gesture =
-  | { kind: 'pan'; x: number; y: number }
+  | { kind: 'pan'; x: number; y: number; travel: number; node: GraphNode | undefined }
   | { kind: 'node'; node: GraphNode; startX: number; startY: number; moved: boolean }
   | { kind: 'pinch'; distance: number; zoom: number };
 
 /**
- * Grafo do Mapa (#161, ADR 0017): páginas como nós (cor do space, anel = publicada) e citações
- * [[ ]] como arestas; a hierarquia (mãe → subpágina) entra tracejada. Layout do d3-force em SVG,
- * num chunk lazy (@defer na tela do Mapa). Zoom com roda ou pinça, arrastar o fundo move a vista,
- * arrastar um nó o reposiciona e um clique (ou Enter) abre a página.
+ * Grafo do Mapa (#161, ADR 0017): páginas como nós (cor e forma do assunto, anel = publicada) e
+ * citações [[ ]] como arestas; a hierarquia (mãe → subpágina) entra tracejada. Cada assunto fica num
+ * grupo, e a legenda destaca um deles. Layout do d3-force em SVG, num chunk lazy (@defer na tela do
+ * Mapa). Zoom com roda ou pinça, arrastar o fundo move a vista e um clique (ou Enter) abre a página.
+ * Com o mouse, arrastar um nó o reposiciona. No toque, o primeiro toque mostra qual é a página e o
+ * segundo abre: sem cursor, não havia como saber o nome de um ponto antes de sair da tela.
  */
 @Component({
   selector: 'app-map-graph',
-  imports: [IconButtonComponent, IconComponent, TooltipDirective],
+  imports: [RouterLink, ButtonComponent, IconButtonComponent, IconComponent, TooltipDirective],
   templateUrl: './map-graph.html',
   styleUrl: './map-graph.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'collapse()' },
 })
 export class MapGraph {
   protected readonly i18n = inject(I18n);
@@ -54,6 +88,7 @@ export class MapGraph {
   readonly withHierarchy = input(true);
 
   private readonly router = inject(Router);
+  private readonly frameBox = viewChild.required<ElementRef<HTMLElement>>('box');
   private readonly svg = viewChild.required<ElementRef<SVGSVGElement>>('svg');
 
   protected readonly graph = computed(() => buildMapGraph(this.index(), this.withHierarchy()));
@@ -61,13 +96,64 @@ export class MapGraph {
   protected readonly frame = signal(0);
   protected readonly view = signal({ x: 0, y: 0, k: 1 });
   protected readonly hovered = signal<string | null>(null);
+  /** Página escolhida com um toque: aparece no cartão, com o botão de abrir. */
+  protected readonly selectedId = signal<string | null>(null);
+  protected readonly selected = computed(
+    () => this.graph().nodes.find((node) => node.id === this.selectedId()) ?? null,
+  );
+  protected readonly active = computed(() => this.hovered() ?? this.selected()?.id ?? null);
+  /** Assunto destacado pela legenda. */
+  protected readonly topicId = signal<string | null>(null);
+  protected readonly focusedTopic = computed(
+    () => this.graph().topics.find((topic) => topic.id === this.topicId())?.id ?? null,
+  );
+  protected readonly anyPublished = computed(() => this.graph().nodes.some((n) => n.published));
+  protected readonly expanded = signal(false);
+  private readonly width = signal(0);
+  /** Letra dos títulos, em pixels (muda com o tamanho da tela). */
+  private readonly letter = signal(12);
+  protected readonly line = computed(() => this.letter() * 1.25);
+  /**
+   * Títulos dos assuntos numa camada por cima de tudo: acima do grupo (a raiz, embaixo dela), para
+   * nenhum ponto cobrir o nome.
+   */
+  protected readonly hubLabels = computed<HubLabel[]>(() => {
+    this.frame();
+    const { x, y, k } = this.view();
+    const { nodes } = this.graph();
+    const width = this.width();
+    const line = this.line();
+    return nodes
+      .filter((node) => node.hub)
+      .map((node) => {
+        const group = node.topicId ? nodes.filter((item) => item.topicId === node.topicId) : [node];
+        const xs = group.map((item) => item.x ?? 0);
+        const tops = group.map((item) => (item.y ?? 0) - this.radius(item));
+        const lines = wrapTitle(node.title);
+        const top = node.topicId
+          ? Math.min(...tops) * k + y - 6 - line * (lines.length - 1)
+          : ((node.y ?? 0) + this.radius(node)) * k + y + line;
+        const middle = ((Math.min(...xs) + Math.max(...xs)) / 2) * k + x;
+        const half = Math.max(...lines.map((text) => text.length)) * this.letter() * 0.33 + 4;
+        // Perto da borda o título entra para dentro da tela; fora dela, acompanha o grupo.
+        const inside = middle > 0 && middle < width && width > half * 2;
+        return {
+          id: node.id,
+          x: inside ? clamp(middle, half, width - half) : middle,
+          y: top,
+          lines,
+          dim: this.dimmed(node),
+        };
+      });
+  });
+  protected readonly shapePath = shapePath;
   protected readonly transform = computed(() => {
     const { x, y, k } = this.view();
     return `translate(${x} ${y}) scale(${k})`;
   });
   /** Vizinhos do nó sob o cursor (ou com foco): eles e as arestas deles ficam em destaque. */
   protected readonly neighbors = computed(() => {
-    const id = this.hovered();
+    const id = this.active();
     if (!id) return null;
     const set = new Set([id]);
     for (const link of this.graph().links) {
@@ -79,7 +165,7 @@ export class MapGraph {
   });
   /** Com muitas páginas, os títulos só aparecem de perto (ou no destaque). */
   protected readonly showLabels = computed(
-    () => this.graph().nodes.length <= 40 || this.view().k >= 1.2,
+    () => this.graph().nodes.length <= 40 || this.view().k >= 1.8,
   );
 
   private simulation: Simulation<GraphNode, GraphLink> | null = null;
@@ -90,18 +176,35 @@ export class MapGraph {
 
   constructor() {
     effect((onCleanup) => {
-      const { nodes, links } = this.graph();
+      const { nodes, links, topics } = this.graph();
       this.autoFit = true;
+      const box = this.svg().nativeElement.getBoundingClientRect();
+      const centers = topicCenters(topics, box.height ? box.width / box.height : 1);
+      const grouped = topics.length > 1;
+      const centerOf = (node: GraphNode) => centers.get(node.topicId ?? '') ?? { x: 0, y: 0 };
+      // Começa já perto do lugar: assenta mais rápido e os grupos não se cruzam.
+      nodes.forEach((node, i) => {
+        const { x, y } = centerOf(node);
+        node.x = x + Math.cos(i * 2.4) * 40;
+        node.y = y + Math.sin(i * 2.4) * 40;
+      });
       const simulation = forceSimulation(nodes)
         .force(
           'link',
           forceLink<GraphNode, GraphLink>(links)
             .id((node) => node.id)
-            .distance((link) => (link.kind === 'parent' ? 50 : 80))
-            .strength((link) => (link.kind === 'parent' ? 0.6 : 0.3)),
+            .distance((link) => (grouped ? 55 : link.kind === 'parent' ? 50 : 80))
+            // Ligação entre assuntos quase não puxa: senão os grupos viram um bolo só.
+            .strength((link) =>
+              grouped && !link.topicId ? 0.005 : link.kind === 'parent' ? 0.6 : 0.3,
+            ),
         )
-        .force('charge', forceManyBody().strength(-220))
-        .force('center', forceCenter(0, 0))
+        .force(
+          'charge',
+          forceManyBody()
+            .strength(-220)
+            .distanceMax(grouped ? 260 : Infinity),
+        )
         .force(
           'collide',
           forceCollide<GraphNode>((node) => this.radius(node) + 6),
@@ -110,16 +213,32 @@ export class MapGraph {
           this.frame.update((n) => n + 1);
           // Acompanha o layout enquanto ele assenta (o enquadramento de um tick só ficava torto
           // quando os nós ainda se espalhavam depois dele).
-          if (this.autoFit && simulation.alpha() < 0.5) this.fit();
+          if (this.autoFit && simulation.alpha() < 0.5) this.fitView();
         });
+      if (grouped)
+        simulation
+          .force('x', forceX<GraphNode>((node) => centerOf(node).x).strength(0.3))
+          .force('y', forceY<GraphNode>((node) => centerOf(node).y).strength(0.3));
+      else simulation.force('center', forceCenter(0, 0));
       this.simulation = simulation;
       onCleanup(() => simulation.stop());
     });
-    inject(DestroyRef).onDestroy(() => this.simulation?.stop());
+    const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => this.simulation?.stop());
+    // Girar o aparelho, abrir em tela cheia ou mostrar o cartão muda a área: enquadra de novo.
+    afterNextRender(() => {
+      const observer = new ResizeObserver(() => {
+        this.width.set(this.svg().nativeElement.getBoundingClientRect().width);
+        this.letter.set(parseFloat(getComputedStyle(this.svg().nativeElement).fontSize) || 12);
+        if (this.autoFit) this.fitView();
+      });
+      observer.observe(this.svg().nativeElement);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
   }
 
   protected radius(node: GraphNode): number {
-    return 6 + Math.min(node.degree, 8) * 1.5;
+    return node.hub ? 20 : 6 + Math.min(node.degree, 8) * 1;
   }
 
   protected label(node: GraphNode): string {
@@ -130,13 +249,70 @@ export class MapGraph {
     return link[end] as GraphNode;
   }
 
-  protected dimmed(id: string): boolean {
+  protected dimmed(node: GraphNode): boolean {
     const set = this.neighbors();
-    return !!set && !set.has(id);
+    if (set) return !set.has(node.id);
+    const topic = this.focusedTopic();
+    return !!topic && node.topicId !== topic;
+  }
+
+  protected linkDimmed(link: GraphLink): boolean {
+    if (this.active()) return !this.linkActive(link);
+    const topic = this.focusedTopic();
+    return !!topic && link.topicId !== topic;
+  }
+
+  /** Título da página: de perto ou em destaque. Os dos assuntos têm camada própria (hubLabels). */
+  protected labeled(node: GraphNode): boolean {
+    if (node.hub) return false;
+    if (this.neighbors()?.has(node.id)) return true;
+    const topic = this.focusedTopic();
+    if (topic) return node.topicId === topic;
+    return this.showLabels();
+  }
+
+  protected topicName(topic: GraphTopic | undefined): string {
+    if (!topic) return '';
+    return topic.id === OTHER_TOPIC ? this.i18n.t().map.otherTopic : topic.name;
+  }
+
+  protected topicNameOf(node: GraphNode): string {
+    return this.topicName(this.graph().topics.find((topic) => topic.id === node.topicId));
+  }
+
+  /** Legenda: destaca o assunto e aproxima dele; de novo, volta a mostrar tudo. */
+  protected toggleTopic(topic: GraphTopic): void {
+    this.selectedId.set(null);
+    this.topicId.set(this.focusedTopic() === topic.id ? null : topic.id);
+    this.fit();
+  }
+
+  // ---- Tela cheia ----
+
+  protected toggleExpanded(): void {
+    this.expanded.update((value) => !value);
+    this.autoFit = true;
+  }
+
+  protected collapse(): void {
+    if (this.expanded()) this.toggleExpanded();
+  }
+
+  /** Em tela cheia o Tab dá a volta aqui dentro, sem ir para o que está coberto. */
+  protected onTab(event: Event): void {
+    if (!this.expanded()) return;
+    const items = this.frameBox().nativeElement.querySelectorAll<HTMLElement | SVGElement>(
+      'a[href], button, [tabindex="0"]',
+    );
+    const [first, last] = [items[0], items[items.length - 1]];
+    const back = (event as KeyboardEvent).shiftKey;
+    if (document.activeElement !== (back ? first : last)) return;
+    event.preventDefault();
+    (back ? last : first)?.focus();
   }
 
   protected linkActive(link: GraphLink): boolean {
-    const id = this.hovered();
+    const id = this.active();
     return !!id && (endId(link.source) === id || endId(link.target) === id);
   }
 
@@ -158,11 +334,19 @@ export class MapGraph {
     });
   }
 
-  /** Enquadra todas as páginas na área visível. */
+  /** Enquadra o grafo (ou o assunto em destaque) e volta a acompanhar o tamanho da tela. */
   protected fit(): void {
-    const nodes = this.graph().nodes;
+    this.autoFit = true;
+    this.fitView();
+  }
+
+  private fitView(): void {
+    const { nodes: all } = untracked(this.graph);
+    const topic = untracked(this.focusedTopic);
+    const nodes = topic ? all.filter((node) => node.topicId === topic) : all;
     const rect = this.svg().nativeElement.getBoundingClientRect();
-    if (!nodes.length || !rect.width) return;
+    this.width.set(rect.width);
+    if (!nodes.length || !rect.width || !rect.height) return;
     const xs = nodes.map((node) => node.x ?? 0);
     const ys = nodes.map((node) => node.y ?? 0);
     const [minX, maxX, minY, maxY] = [
@@ -171,15 +355,16 @@ export class MapGraph {
       Math.min(...ys),
       Math.max(...ys),
     ];
-    const pad = 60;
+    const width = Math.max(rect.width - PAD.x * 2, 1);
+    const height = Math.max(rect.height - PAD.top - PAD.bottom, 1);
     const k = clamp(
-      Math.min(rect.width / (maxX - minX + pad * 2), rect.height / (maxY - minY + pad * 2)),
+      Math.min(width / Math.max(maxX - minX, 1), height / Math.max(maxY - minY, 1)),
       MIN_ZOOM,
-      1.6,
+      topic ? 1.8 : 1.6,
     );
     this.view.set({
       x: rect.width / 2 - ((minX + maxX) / 2) * k,
-      y: rect.height / 2 - ((minY + maxY) / 2) * k,
+      y: PAD.top + height / 2 - ((minY + maxY) / 2) * k,
       k,
     });
   }
@@ -201,11 +386,16 @@ export class MapGraph {
       this.gesture = { kind: 'pinch', distance: distance(a!, b!), zoom: this.view().k };
       return;
     }
+    if (event.pointerType === 'touch') {
+      // O dedo sempre move a vista: com muitas páginas, quase todo arraste começaria num nó.
+      this.gesture = { kind: 'pan', ...point, travel: 0, node: this.nearest(point) };
+      return;
+    }
     const id = (event.target as Element).closest('[data-node]')?.getAttribute('data-node');
     const node = id ? this.graph().nodes.find((item) => item.id === id) : undefined;
     this.gesture = node
       ? { kind: 'node', node, startX: point.x, startY: point.y, moved: false }
-      : { kind: 'pan', x: point.x, y: point.y };
+      : { kind: 'pan', ...point, travel: 0, node: undefined };
   }
 
   protected onPointerMove(event: PointerEvent): void {
@@ -224,6 +414,9 @@ export class MapGraph {
       );
       this.zoomBy(target / this.view().k, center);
     } else if (gesture.kind === 'pan') {
+      gesture.travel += Math.hypot(point.x - gesture.x, point.y - gesture.y);
+      // Tremor do dedo num toque não conta como arraste.
+      if (gesture.travel <= CLICK_SLOP) return;
       this.autoFit = false;
       this.view.update((view) => ({
         ...view,
@@ -251,10 +444,35 @@ export class MapGraph {
     if (gesture?.kind === 'node' && !gesture.moved && event.type === 'pointerup') {
       this.open(gesture.node);
     }
+    if (gesture?.kind === 'pan' && gesture.travel <= CLICK_SLOP && event.type === 'pointerup') {
+      const { node } = gesture;
+      if (node && node.id === this.selectedId()) this.open(node);
+      else this.selectedId.set(node?.id ?? null);
+    }
     if (this.pointers.size === 0) {
       this.releaseNode();
       this.gesture = null;
     }
+  }
+
+  /** Página mais perto do dedo, se houver alguma ao alcance. */
+  private nearest(point: { x: number; y: number }): GraphNode | undefined {
+    const { x, y, k } = this.view();
+    let best: GraphNode | undefined;
+    let reach = Infinity;
+    for (const node of this.graph().nodes) {
+      const gap = distance(point, { x: (node.x ?? 0) * k + x, y: (node.y ?? 0) * k + y });
+      if (gap < reach && gap <= Math.max(TOUCH_REACH, this.radius(node) * k)) {
+        best = node;
+        reach = gap;
+      }
+    }
+    return best;
+  }
+
+  /** O toque também dispara pointerenter; nele quem destaca é a seleção. */
+  protected hover(event: PointerEvent, node: GraphNode): void {
+    if (event.pointerType !== 'touch') this.hovered.set(node.id);
   }
 
   private releaseNode(): void {

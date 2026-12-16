@@ -1,5 +1,11 @@
 import type { IndexPage, WorkspaceIndex } from '@tramaki/shared';
-import { buildMapGraph, SPACE_COLORS } from './map-graph-data';
+import {
+  buildMapGraph,
+  OTHER_TOPIC,
+  TOPIC_COLORS,
+  topicCenters,
+  wrapTitle,
+} from './map-graph-data';
 
 const page = (over: Partial<IndexPage> & { id: string; spaceId: string }): IndexPage => ({
   title: over.id,
@@ -47,21 +53,82 @@ const index: WorkspaceIndex = {
   ],
 };
 
+const oneSpace = (pages: IndexPage[]): WorkspaceIndex => ({
+  ...index,
+  spaces: [{ id: 's', name: 'Base', slug: 'base', description: null, pages }],
+});
+
 describe('buildMapGraph', () => {
-  it('cria um nó por página, colorido pelo space, e marca as publicadas', () => {
-    const { nodes, legend } = buildMapGraph(index, false);
+  it('cria um nó por página e marca as publicadas; space sem divisão é um assunto só', () => {
+    const { nodes, topics } = buildMapGraph(index, false);
     expect(nodes.map((n) => n.id)).toEqual(['a', 'b', 'c']);
-    expect(legend).toEqual([
-      { id: 's1', name: 'Guia', color: SPACE_COLORS[0] },
-      { id: 's2', name: 'API', color: SPACE_COLORS[1] },
+    expect(topics.map(({ id, name, color, count }) => ({ id, name, color, count }))).toEqual([
+      { id: 's1', name: 'Guia', color: TOPIC_COLORS[0], count: 2 },
+      { id: 's2', name: 'API', color: TOPIC_COLORS[1], count: 1 },
     ]);
-    expect(nodes.find((n) => n.id === 'c')!.color).toBe(SPACE_COLORS[1]);
+    expect(nodes.find((n) => n.id === 'c')!.color).toBe(TOPIC_COLORS[1]);
     expect(nodes.filter((n) => n.published).map((n) => n.id)).toEqual(['a']);
+  });
+
+  it('cada ramo abaixo da raiz é um assunto, com todas as descendentes', () => {
+    const { nodes, topics, links } = buildMapGraph(
+      oneSpace([
+        page({ id: 'raiz', spaceId: 's' }),
+        page({ id: 'front', spaceId: 's', parentId: 'raiz', linksTo: ['angular', 'back'] }),
+        page({ id: 'angular', spaceId: 's', parentId: 'front' }),
+        page({ id: 'signals', spaceId: 's', parentId: 'angular' }),
+        page({ id: 'back', spaceId: 's', parentId: 'raiz', position: 1 }),
+        page({ id: 'nest', spaceId: 's', parentId: 'back' }),
+        page({ id: 'solta', spaceId: 's', parentId: 'raiz', position: 2 }),
+      ]),
+      false,
+    );
+    expect(topics.map((topic) => [topic.id, topic.count])).toEqual([
+      ['front', 3],
+      ['back', 2],
+      [OTHER_TOPIC, 1],
+    ]);
+    const topicOf = new Map(nodes.map((n) => [n.id, n.topicId]));
+    expect(topicOf.get('signals')).toBe('front');
+    expect(topicOf.get('raiz')).toBeNull();
+    expect(nodes.filter((n) => n.hub).map((n) => n.id)).toEqual(['raiz', 'front', 'back']);
+    // Só a ligação dentro do assunto ganha a cor dele.
+    expect(links.map((l) => [l.target, l.color])).toEqual([
+      ['angular', TOPIC_COLORS[0]],
+      ['back', null],
+    ]);
+  });
+
+  it('com muitos assuntos, cor e forma juntas não se repetem e o excesso vira "outras"', () => {
+    const pages = Array.from({ length: 26 }, (_, i) => [
+      page({ id: `h${i}`, spaceId: 's' }),
+      page({ id: `p${i}`, spaceId: 's', parentId: `h${i}` }),
+    ]).flat();
+    const { topics } = buildMapGraph(oneSpace(pages), false);
+    expect(topics).toHaveLength(25);
+    expect(new Set(topics.slice(0, 24).map((topic) => topic.color + topic.shape)).size).toBe(24);
+    expect(topics.at(-1)).toMatchObject({ id: OTHER_TOPIC, count: 4 });
+  });
+
+  it('quebra o título comprido perto do meio', () => {
+    expect(wrapTitle('Redes')).toEqual(['Redes']);
+    expect(wrapTitle('Arquitetura de Software')).toEqual(['Arquitetura', 'de Software']);
+    expect(wrapTitle('Telecomunicações')).toEqual(['Telecomunicações']);
+  });
+
+  it('em tela alta os grupos se espalham para baixo', () => {
+    const { topics } = buildMapGraph(index, false);
+    const centers = [
+      ...topicCenters([...topics, ...topics.map((t) => ({ ...t, id: t.id + 2 }))], 0.5).values(),
+    ];
+    const span = (axis: 'x' | 'y') =>
+      Math.max(...centers.map((c) => c[axis])) - Math.min(...centers.map((c) => c[axis]));
+    expect(span('y')).toBeGreaterThan(span('x'));
   });
 
   it('junta citações nos dois sentidos e ignora alvos inexistentes e autocitação', () => {
     const { links, nodes } = buildMapGraph(index, false);
-    expect(links).toEqual([
+    expect(links).toMatchObject([
       { source: 'a', target: 'b', kind: 'cites' },
       { source: 'c', target: 'a', kind: 'cites' },
     ]);
@@ -71,7 +138,9 @@ describe('buildMapGraph', () => {
 
   it('com hierarquia, liga a página-mãe à subpágina', () => {
     const { links } = buildMapGraph(index, true);
-    expect(links).toContainEqual({ source: 'a', target: 'b', kind: 'parent' });
+    expect(links).toContainEqual(
+      expect.objectContaining({ source: 'a', target: 'b', kind: 'parent' }),
+    );
     expect(links).toHaveLength(3);
   });
 });

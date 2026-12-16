@@ -8,6 +8,8 @@ import {
   SkeletonComponent,
   SnackbarService,
   TooltipDirective,
+  SegmentedComponent,
+  SegmentedItemComponent,
 } from '@shyland-dev/ui';
 import { MCP_SCOPES, SCOPE_DESCRIPTIONS_BY_LOCALE, type ConnectedApp } from '@tramaki/shared';
 import { ConnectedAppsStore } from './connected-apps';
@@ -61,6 +63,8 @@ export const CLIENT_GUIDES: ClientGuide[] = [
     IconComponent,
     SkeletonComponent,
     TooltipDirective,
+    SegmentedComponent,
+    SegmentedItemComponent,
   ],
   templateUrl: './connect-agents.html',
   styleUrl: './connect-agents.css',

@@ -60,13 +60,6 @@
   font-weight: var(--shy-weight-semibold);
 }
 
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--shy-space-2);
-  row-gap: var(--shy-space-2);
-}
-
 /* "Aa" de exemplo em tamanhos crescentes, ao lado do nome de cada tamanho. */
 .sample {
   font-weight: var(--shy-weight-bold);

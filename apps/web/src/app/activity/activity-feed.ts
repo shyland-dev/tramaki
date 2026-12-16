@@ -16,6 +16,8 @@ import {
   SkeletonComponent,
   SnackbarService,
   TooltipDirective,
+  SegmentedComponent,
+  SegmentedItemComponent,
 } from '@shyland-dev/ui';
 import {
   describeAudit,
@@ -74,6 +76,8 @@ interface DayGroup {
     IconComponent,
     SkeletonComponent,
     TooltipDirective,
+    SegmentedComponent,
+    SegmentedItemComponent,
   ],
   templateUrl: './activity-feed.html',
   styleUrl: './activity-feed.css',

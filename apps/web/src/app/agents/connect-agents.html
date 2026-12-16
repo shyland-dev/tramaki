@@ -24,21 +24,11 @@
         </button>
       </div>
 
-      <div class="clients" role="group" [attr.aria-label]="t.chooseApp">
+      <shy-segmented size="sm" [label]="t.chooseApp" [(value)]="selected">
         @for (item of guides; track item.id) {
-          <button
-            shyButton
-            type="button"
-            size="sm"
-            class="tramaki-touch"
-            [variant]="selected() === item.id ? 'soft' : 'ghost'"
-            [attr.aria-pressed]="selected() === item.id"
-            (click)="selected.set(item.id)"
-          >
-            {{ item.label }}
-          </button>
+          <shy-segmented-item [value]="item.id">{{ item.label }}</shy-segmented-item>
         }
-      </div>
+      </shy-segmented>
       <ol class="steps">
         @for (step of guide().steps; track $index) {
           <li>{{ step }}</li>

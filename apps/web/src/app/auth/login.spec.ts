@@ -36,7 +36,7 @@ describe('Login', () => {
     await fixture.whenStable();
     expect(el.textContent).toContain('Continuar com GitHub');
 
-    const [email, password] = Array.from(el.querySelectorAll('input'));
+    const [email, password] = Array.from(el.querySelectorAll<HTMLInputElement>('form input'));
     email!.value = 'ana@example.com';
     email!.dispatchEvent(new Event('input'));
     password!.value = 'errada-123';

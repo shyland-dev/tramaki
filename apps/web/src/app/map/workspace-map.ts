@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   signal,
@@ -12,12 +13,15 @@ import { RouterLink } from '@angular/router';
 import {
   BadgeComponent,
   ButtonComponent,
+  CheckboxComponent,
   EmptyStateComponent,
   IconComponent,
   InputComponent,
   SkeletonComponent,
   SnackbarService,
   TooltipDirective,
+  SegmentedComponent,
+  SegmentedItemComponent,
 } from '@shyland-dev/ui';
 import {
   buildPageTree,
@@ -46,16 +50,20 @@ interface SpaceView {
     RouterLink,
     BadgeComponent,
     ButtonComponent,
+    CheckboxComponent,
     EmptyStateComponent,
     IconComponent,
     InputComponent,
     SkeletonComponent,
     TooltipDirective,
     MapGraph,
+    SegmentedComponent,
+    SegmentedItemComponent,
   ],
   templateUrl: './workspace-map.html',
   styleUrl: './workspace-map.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.graph-mode]': "mode() === 'graph'" },
 })
 export class WorkspaceMap {
   protected readonly i18n = inject(I18n);
@@ -97,6 +105,9 @@ export class WorkspaceMap {
   });
 
   constructor() {
+    // No celular o grafo toma a tela (sem banner e sem rolagem), como dentro de uma página.
+    effect(() => this.current.fullHeight.set(this.mode() === 'graph'));
+    inject(DestroyRef).onDestroy(() => this.current.fullHeight.set(false));
     effect(() => {
       const workspaceId = this.current.detail()?.id;
       // SSE (#162): páginas e spaces criados, renomeados ou excluídos, e publicações.

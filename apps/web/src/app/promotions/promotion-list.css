@@ -10,13 +10,6 @@
   color: var(--shy-color-text-muted);
 }
 
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--shy-space-2);
-  row-gap: var(--shy-space-2);
-}
-
 .requests {
   display: flex;
   flex-direction: column;

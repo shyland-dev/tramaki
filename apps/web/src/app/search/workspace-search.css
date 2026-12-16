@@ -18,11 +18,6 @@
   flex-basis: calc(var(--shy-responsive-unit) * 120);
 }
 
-.stages {
-  display: flex;
-  column-gap: var(--shy-space-1);
-}
-
 .muted {
   margin-block-start: 0;
   margin-block-end: 0;
