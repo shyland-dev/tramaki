@@ -10,12 +10,17 @@ import {
   type SpaceAccess,
   type SpaceAccessSettings,
   type SpaceCreate,
+  type SpacePerson,
   type SpaceUpdate,
 } from '@tramaki/shared';
 import { rethrowUniqueViolation } from '../common/validation.js';
 import type { Actor } from '../audit/audit.js';
 import { DB } from '../db/db.token.js';
-import { notifySpaceInvitation, touchNotifications } from '../notifications/notifications.js';
+import {
+  notifySpaceInvitation,
+  spaceAudience,
+  touchNotifications,
+} from '../notifications/notifications.js';
 
 const { space, page, pageLink, spaceInvitation, spaceMember, member } = schema;
 
@@ -95,6 +100,15 @@ export class WikiService {
     } catch (error) {
       rethrowUniqueViolation(error, 'Já existe um space com esse slug.');
     }
+  }
+
+  /** Quem vê o space, para as sugestões do `@` no editor (ADR 0028). */
+  async spacePeople(workspaceId: string, spaceId: string): Promise<SpacePerson[]> {
+    await this.getSpace(workspaceId, spaceId);
+    return (await spaceAudience(this.db, spaceId)).map(({ userId, name }) => ({
+      id: userId,
+      name,
+    }));
   }
 
   /** Quem acessa o space: aberto ou restrito a algumas pessoas (ADR 0025). */

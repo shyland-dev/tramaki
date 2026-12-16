@@ -27,6 +27,7 @@ import type {
   SpaceAccess,
   SpaceAccessSettings,
   SpaceCreate,
+  SpacePerson,
   SsoProviderCreate,
   SsoProviderView,
   WorkspaceIndex,
@@ -102,6 +103,11 @@ export class WikiService {
   }
 
   /** Quem acessa o space (ADR 0025); só para quem gerencia o workspace. */
+  /** Quem vê o space: sugestões do `@` no editor (ADR 0028). */
+  spacePeople(workspaceId: string, spaceId: string): Promise<Result<SpacePerson[]>> {
+    return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/people`);
+  }
+
   spaceAccess(workspaceId: string, spaceId: string): Promise<Result<SpaceAccess>> {
     return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/access`);
   }

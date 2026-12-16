@@ -9,6 +9,7 @@ import {
   type PageNode,
   type Space,
   type SpaceAccess,
+  type SpacePerson,
 } from '@tramaki/shared';
 import { userActor } from '../audit/audit.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -61,6 +62,17 @@ export class WikiController {
   ): Promise<Space> {
     await this.access.requireSpace(session.user.id, workspaceId, spaceId, 'staging:read');
     return this.wiki.getSpace(workspaceId, spaceId);
+  }
+
+  /** Quem vê o space e pode ser mencionado nas páginas dele. Só id e nome. */
+  @Get('spaces/:spaceId/people')
+  async spacePeople(
+    @Session() session: UserSession,
+    @Param('workspaceId') workspaceId: string,
+    @Param('spaceId') spaceId: string,
+  ): Promise<SpacePerson[]> {
+    await this.access.requireSpace(session.user.id, workspaceId, spaceId, 'staging:read');
+    return this.wiki.spacePeople(workspaceId, spaceId);
   }
 
   @Get('spaces/:spaceId/access')

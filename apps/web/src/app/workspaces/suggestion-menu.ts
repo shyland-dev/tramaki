@@ -7,45 +7,52 @@ import {
   output,
 } from '@angular/core';
 import { IconComponent } from '@shyland-dev/ui';
-import type { PageNode, Space } from '@tramaki/shared';
-import { I18n } from '../i18n/i18n';
+
+/** Uma linha da lista: página (com o space ao lado) ou pessoa. */
+export interface SuggestionItem {
+  id: string;
+  title: string;
+  note?: string;
+}
 
 /**
- * Lista de páginas sugeridas ao digitar `[[` no editor. O plugin de sugestão do Tiptap move este
- * elemento para perto do cursor (`mount`); o teclado (setas, Enter, Esc) é tratado no editor.
+ * Lista de sugestões do editor: páginas ao digitar `[[` e pessoas ao digitar `@`. O plugin de
+ * sugestão do Tiptap move este elemento para perto do cursor (`mount`); o teclado (setas, Enter, Esc) é tratado no editor.
  */
 @Component({
-  selector: 'app-page-link-menu',
+  selector: 'app-suggestion-menu',
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[hidden]': '!open()' },
   template: `
-    <p class="hint shy-small" id="page-link-hint">
-      {{ i18n.t().pageExtras.linkToPage }}
+    <p class="hint shy-small" id="suggestion-hint">
+      {{ hint() }}
       @if (query()) {
         · “{{ query() }}”
       }
     </p>
     @if (items().length) {
-      <ul role="listbox" aria-labelledby="page-link-hint" (mousedown)="$event.preventDefault()">
-        @for (page of items(); track page.id; let i = $index) {
+      <ul role="listbox" aria-labelledby="suggestion-hint" (mousedown)="$event.preventDefault()">
+        @for (item of items(); track item.id; let i = $index) {
           <li
             role="option"
-            [id]="'page-link-option-' + i"
+            [id]="'suggestion-option-' + i"
             [attr.aria-selected]="i === active()"
             [class.active]="i === active()"
             tabindex="-1"
-            (click)="pick.emit(page)"
-            (keydown.enter)="pick.emit(page)"
+            (click)="pick.emit(i)"
+            (keydown.enter)="pick.emit(i)"
           >
-            <shy-icon name="file-earmark-text" />
-            <span class="title">{{ page.title }}</span>
-            <span class="space shy-small">{{ spaceName(page) }}</span>
+            <shy-icon [name]="icon()" />
+            <span class="title">{{ item.title }}</span>
+            @if (item.note) {
+              <span class="note shy-small">{{ item.note }}</span>
+            }
           </li>
         }
       </ul>
     } @else {
-      <p class="empty shy-small">{{ i18n.t().pageExtras.noMatches }}</p>
+      <p class="empty shy-small">{{ empty() }}</p>
     }
   `,
   styles: `
@@ -112,23 +119,21 @@ import { I18n } from '../i18n/i18n';
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .space {
+    .note {
       flex-shrink: 0;
       color: var(--shy-color-text-muted);
     }
   `,
 })
-export class PageLinkMenu {
-  protected readonly i18n = inject(I18n);
+export class SuggestionMenu {
   readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   readonly open = input(false);
-  readonly items = input<PageNode[]>([]);
+  readonly hint = input('');
+  readonly empty = input('');
+  readonly icon = input('file-earmark-text');
+  readonly items = input<SuggestionItem[]>([]);
   readonly query = input('');
   readonly active = input(0);
-  readonly spaces = input<Space[]>([]);
-  readonly pick = output<PageNode>();
-
-  protected spaceName(page: PageNode): string {
-    return this.spaces().find((space) => space.id === page.spaceId)?.name ?? '';
-  }
+  /** Posição do item escolhido. */
+  readonly pick = output<number>();
 }

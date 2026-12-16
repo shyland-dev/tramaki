@@ -1,4 +1,5 @@
 import type { JSONContent } from '@tiptap/core';
+import { mentionMarkdown } from './mention.ts';
 
 /**
  * Converte o documento do editor (JSON do ProseMirror) em Markdown (CommonMark com ~~riscado~~).
@@ -86,11 +87,14 @@ function prefixLines(text: string, prefix: string, emptyPrefix: string): string 
 
 function inline(nodes: JSONContent[]): string {
   return nodes
-    .map((node) => {
+    .map((node, index) => {
       if (node.type === 'hardBreak') return '\\\n';
       if (node.type === 'pageLink') return pageLink(node);
+      if (node.type === 'mention') return mentionMarkdown(String(node.attrs?.['label'] ?? ''));
       if (node.type !== 'text' || !node.text) return '';
-      return applyMarks(node);
+      const text = applyMarks(node);
+      // `@[Nome](...)` viraria um link: o parêntese logo depois da menção é escapado.
+      return nodes[index - 1]?.type === 'mention' && text.startsWith('(') ? `\\${text}` : text;
     })
     .join('');
 }

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { and, eq, gt, isNull, schema, sql } from '@tramaki/db';
 import { can, type NotificationDataByType, type NotificationType } from '@tramaki/shared';
+import { collectMentions, mentionMarkdown } from '@tramaki/shared/editor';
 import type { Actor, DbOrTx } from '../audit/audit.js';
 import { CHANGE_DELAY_MS } from '../events/workspace-events.js';
 
@@ -162,25 +163,28 @@ export async function notifySpaceInvitation(
 export async function spaceAudience(
   db: DbOrTx,
   spaceId: string,
-): Promise<{ userId: string; role: string }[]> {
-  const { space, member, spaceMember } = schema;
+): Promise<{ userId: string; name: string; role: string }[]> {
+  const { space, member, spaceMember, user } = schema;
   const rows = await db
     .select({
       userId: member.userId,
+      name: user.name,
       role: member.role,
       restricted: space.restricted,
       listed: spaceMember.userId,
     })
     .from(space)
     .innerJoin(member, eq(member.workspaceId, space.workspaceId))
+    .innerJoin(user, eq(user.id, member.userId))
     .leftJoin(
       spaceMember,
       and(eq(spaceMember.spaceId, space.id), eq(spaceMember.userId, member.userId)),
     )
-    .where(eq(space.id, spaceId));
+    .where(eq(space.id, spaceId))
+    .orderBy(user.name);
   return rows
     .filter((row) => !row.restricted || row.listed !== null || can(row.role, 'workspace:manage'))
-    .map(({ userId, role }) => ({ userId, role }));
+    .map(({ userId, name, role }) => ({ userId, name, role }));
 }
 
 /** Página com os nomes que a notificação mostra. */
@@ -267,4 +271,42 @@ export async function notifyPromotionDecided(
   const requester = request?.userId;
   if (!requester || requester === notice.actor.id) return;
   await notifyPromotion(db, `promotion.${status}`, notice, ({ userId }) => userId === requester);
+}
+
+/**
+ * Menções novas numa página salva: avisa cada pessoa que vê o space, uma vez por página. Nova é a que
+ * não estava no Markdown anterior (`previousMd`); quem já estava citado não recebe aviso da edição de
+ * outra pessoa. `authors` é quem editou: ninguém é avisado só pela própria edição.
+ */
+export async function notifyMentions(
+  db: DbOrTx,
+  input: {
+    workspaceId: string;
+    pageId: string;
+    content: Parameters<typeof collectMentions>[0];
+    previousMd: string;
+    authors: { id: string | null; name: string }[];
+  },
+): Promise<void> {
+  const { workspaceId, pageId, content, previousMd, authors } = input;
+  const mentioned = new Set(
+    [...collectMentions(content)]
+      .filter(([, label]) => !previousMd.includes(mentionMarkdown(label)))
+      .map(([userId]) => userId),
+  );
+  if (!mentioned.size) return;
+  const context = await pageContext(db, workspaceId, pageId);
+  if (!context) return;
+  const { spaceId, ...names } = context;
+  for (const { userId } of await spaceAudience(db, spaceId)) {
+    const others = authors.filter((author) => author.id !== userId);
+    if (!mentioned.has(userId) || !others.length) continue;
+    await notify(db, {
+      userId,
+      workspaceId,
+      type: 'page.mention',
+      refId: pageId,
+      data: { ...names, actorName: others.map((author) => author.name).join(', '), pageId },
+    });
+  }
 }

@@ -46,6 +46,7 @@ import {
   type RevisionSummary,
   type SessionMessage,
   type Space,
+  type SpacePerson,
   type StagingDraft,
 } from '@tramaki/shared';
 import {
@@ -54,7 +55,7 @@ import {
   toMarkdown,
   yUpdatesToDocument,
 } from '@tramaki/shared/editor';
-import type { SuggestionProps } from '@tiptap/suggestion';
+import type { SuggestionOptions, SuggestionProps } from '@tiptap/suggestion';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { ActivityFeed } from '../activity/activity-feed';
 import { AuthService } from '../auth/auth.service';
@@ -68,7 +69,8 @@ import { LiveBar } from './live-bar';
 import { LiveSession, type DraftState } from './live-session';
 import { OfflineDrafts, type SavedDraft } from '../offline/offline-drafts';
 import { PageBacklinks } from './page-backlinks';
-import { PageLinkMenu } from './page-link-menu';
+import { mentionExtension, matchPeople } from './mentions';
+import { SuggestionMenu, type SuggestionItem } from './suggestion-menu';
 import { integrationLinkExtension, integrationPreviewHooks } from './integration-links';
 import { matchPages, pageLinkExtension } from './page-links';
 import { WikiService } from './wiki.service';
@@ -222,12 +224,13 @@ const TABLE_ACTIONS: TableAction[] = [
 
 const DATE_TIME: Intl.DateTimeFormatOptions = { dateStyle: 'short', timeStyle: 'short' };
 
-/** Estado da lista aberta por `[[` (null = fechada). */
-interface LinkSuggestion {
+/** Estado da lista aberta por `[[` (páginas) ou `@` (pessoas); null = fechada. */
+interface OpenSuggestion {
+  kind: 'page' | 'person';
   query: string;
-  items: PageNode[];
+  items: SuggestionItem[];
   active: number;
-  command: (page: PageNode) => void;
+  pick: (index: number) => void;
 }
 
 // Editor do Staging de uma página (/w/:slug/p/:pageId). Quem edita entra na sessão ao vivo (ADR 0008).
@@ -239,7 +242,7 @@ interface LinkSuggestion {
     TiptapEditorDirective,
     ActivityFeed,
     PageBacklinks,
-    PageLinkMenu,
+    SuggestionMenu,
     LiveBar,
     PageViews,
     DrawerComponent,
@@ -331,8 +334,10 @@ export class PageEditor {
   protected readonly allPages = signal<PageNode[]>([]);
   protected readonly spaces = signal<Space[]>([]);
   protected readonly backlinks = signal<PageNode[]>([]);
-  protected readonly linkSuggestion = signal<LinkSuggestion | null>(null);
-  private readonly linkMenu = viewChild<PageLinkMenu>('linkMenu');
+  /** Quem vê o space da página: sugestões do `@`. */
+  private readonly people = signal<SpacePerson[]>([]);
+  protected readonly suggestion = signal<OpenSuggestion | null>(null);
+  private readonly suggestionMenu = viewChild<SuggestionMenu>('suggestionMenu');
 
   // Toda transação do editor incrementa a versão, para a toolbar recalcular os estados ativos.
   private readonly version = signal(0);
@@ -432,8 +437,14 @@ export class PageEditor {
     this.editor()?.chain().focus().insertContent('[[').run();
   }
 
-  protected pickLink(page: PageNode): void {
-    this.linkSuggestion()?.command(page);
+  /** Botão da toolbar: escreve `@` (com espaço antes, se preciso) e a lista de pessoas abre. */
+  protected insertMention(): void {
+    const editor = this.editor();
+    if (!editor) return;
+    const { $from } = editor.state.selection;
+    const before = $from.parent.textBetween(0, $from.parentOffset, undefined, ' ');
+    const text = before && !/\s$/.test(before) ? ' @' : '@';
+    editor.chain().focus().insertContent(text).run();
   }
 
   protected openLink(): void {
@@ -552,6 +563,11 @@ export class PageEditor {
     const { page, revision, draft, production, promotion } = result.data;
     this.loadError.set(null);
     this.page.set(page);
+    // Sem esperar: a lista do `@` só é usada quando a pessoa digita.
+    if (writer)
+      void this.wiki
+        .spacePeople(workspaceId, page.spaceId)
+        .then((people) => this.people.set(people.data ?? []));
     this.head.set(revision);
     this.draft.set(draft);
     this.production.set(production);
@@ -593,7 +609,9 @@ export class PageEditor {
             ? this.pageLinks()
             : extension.name === 'integrationLink'
               ? integrationLinkExtension(integrationPreviewHooks(this.wiki, this.workspaceId))
-              : extension,
+              : extension.name === 'mention'
+                ? this.mentions()
+                : extension,
         ),
         PasteJsonAsCode,
         TapBelowToAddLine,
@@ -746,14 +764,6 @@ export class PageEditor {
   private pageLinks() {
     const byId = new Map(this.allPages().map((page) => [page.id, page]));
     const slug = () => this.current.detail()?.slug ?? '';
-    const show = (props: SuggestionProps<PageNode, PageNode>) =>
-      this.linkSuggestion.set({
-        query: props.query,
-        items: props.items,
-        active: 0,
-        command: (page) => props.command(page),
-      });
-    let unmount: (() => void) | null = null;
     return pageLinkExtension({
       page: (id) => byId.get(id),
       href: (id) => this.router.serializeUrl(this.router.createUrlTree(['/w', slug(), 'p', id])),
@@ -775,36 +785,77 @@ export class PageEditor {
             ])
             .run();
         },
-        render: () => ({
-          onStart: (props) => {
-            show(props);
-            const menu = this.linkMenu();
-            if (menu) unmount = props.mount(menu.element);
-          },
-          onUpdate: show,
-          onExit: () => {
-            unmount?.();
-            unmount = null;
-            this.linkSuggestion.set(null);
-          },
-          onKeyDown: ({ event }) => this.onSuggestionKey(event),
-        }),
+        render: this.suggestionList('page', (page) => ({
+          id: page.id,
+          title: page.title,
+          note: this.spaces().find((space) => space.id === page.spaceId)?.name,
+        })),
       },
     });
   }
 
-  /** Setas mudam a página destacada, Enter ou Tab escolhem; Esc fica com o plugin (fecha a lista). */
+  /** Nó `mention` com as sugestões do `@`: quem vê o space desta página (ADR 0028). */
+  private mentions() {
+    return mentionExtension({
+      items: ({ query }) => matchPeople(this.people(), query),
+      command: ({ editor, range, props: person }) => {
+        editor
+          .chain()
+          .focus()
+          .insertContentAt(range, [
+            { type: 'mention', attrs: { userId: person.id, label: person.name } },
+            { type: 'text', text: ' ' },
+          ])
+          .run();
+      },
+      render: this.suggestionList('person', (person) => ({ id: person.id, title: person.name })),
+    });
+  }
+
+  /** Liga um plugin de sugestão à lista única da tela. */
+  private suggestionList<T>(
+    kind: OpenSuggestion['kind'],
+    toItem: (value: T) => SuggestionItem,
+  ): NonNullable<SuggestionOptions<T, T>['render']> {
+    return () => {
+      let unmount: (() => void) | null = null;
+      const show = (props: SuggestionProps<T, T>) =>
+        this.suggestion.set({
+          kind,
+          query: props.query,
+          items: props.items.map(toItem),
+          active: 0,
+          pick: (index) => props.command(props.items[index]!),
+        });
+      return {
+        onStart: (props) => {
+          show(props);
+          const menu = this.suggestionMenu();
+          if (menu) unmount = props.mount(menu.element);
+        },
+        onUpdate: show,
+        onExit: () => {
+          unmount?.();
+          unmount = null;
+          this.suggestion.set(null);
+        },
+        onKeyDown: ({ event }) => this.onSuggestionKey(event),
+      };
+    };
+  }
+
+  /** Setas mudam o item destacado, Enter ou Tab escolhem; Esc fica com o plugin (fecha a lista). */
   private onSuggestionKey(event: KeyboardEvent): boolean {
-    const state = this.linkSuggestion();
+    const state = this.suggestion();
     if (!state || !state.items.length) return false;
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (step) {
       const active = (state.active + step + state.items.length) % state.items.length;
-      this.linkSuggestion.set({ ...state, active });
+      this.suggestion.set({ ...state, active });
       return true;
     }
     if (event.key === 'Enter' || event.key === 'Tab') {
-      state.command(state.items[state.active]!);
+      state.pick(state.active);
       return true;
     }
     return false;

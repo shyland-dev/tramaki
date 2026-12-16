@@ -2,6 +2,7 @@ import type { AnyExtension } from '@tiptap/core';
 import { TableKit } from '@tiptap/extension-table';
 import StarterKit from '@tiptap/starter-kit';
 import { IntegrationLink } from './integration-link.ts';
+import { Mention } from './mention.ts';
 import { PageLink } from './page-link.ts';
 
 /**
@@ -35,6 +36,7 @@ export function createEditorExtensions(
      */
     TableKit.configure({ table: { resizable: false, cellMinWidth: 48 } }),
     PageLink,
+    Mention,
     IntegrationLink,
   ];
 }
