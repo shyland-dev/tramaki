@@ -363,6 +363,9 @@
                   >
                     {{ member.user.name }}
                     <span class="muted">· {{ member.user.email }}</span>
+                    @if (accessPending().has(member.userId)) {
+                      <shy-badge size="sm" intent="warning">{{ t.accessPending }}</shy-badge>
+                    }
                   </shy-checkbox>
                 </li>
               }

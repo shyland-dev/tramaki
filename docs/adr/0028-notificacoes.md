@@ -15,7 +15,7 @@ O pedido é ter notificações dentro da própria conta, ao vivo, com Aceitar e 
 - **Interface:** sininho no header (também no celular) com a contagem de não lidas; a lista abre num painel lateral e marca tudo como lido ao abrir.
 - **Tipos:**
   1. **Convite para workspace** (`workspace.invitation`), com Aceitar e Recusar pelo Better Auth.
-  2. **Convite para space restrito** (`space.invitation`), recurso novo: em vez de adicionar a pessoa direto à lista do space (ADR 0025), admin ou dono convida, e ela aceita ou recusa.
+  2. **Convite para space restrito** (`space.invitation`), recurso novo: em vez de adicionar a pessoa direto à lista do space (ADR 0025), admin ou dono convida, e ela aceita ou recusa. O convite fica em `space_invitation`, não vence, e o diálogo "Acesso ao space" mostra os pendentes; desmarcar a pessoa cancela.
   3. **Publicação:** pedido aberto avisa quem pode aprovar (`promotion.requested`: reviewer, admin e dono com acesso ao space, menos quem pediu); aprovação e recusa avisam quem pediu (`promotion.approved`, `promotion.rejected`).
   4. **Menção** (`page.mention`): `@` no editor cita um membro com acesso ao space; a pessoa recebe um aviso por página.
 - **Convite sem email confirmado (opção 1 do Eduardo):** o convite é endereçado a um email, e sem SMTP ninguém confirma que o email de uma conta é de quem a criou. Para ninguém pegar o convite de outra pessoa criando uma conta com o email dela:

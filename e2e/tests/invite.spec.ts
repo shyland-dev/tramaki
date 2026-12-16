@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signUp, stamp } from './helpers.ts';
+import { addMember, signUp, stamp } from './helpers.ts';
 
 // Convite para quem ainda não tem conta: o link abre sem sessão, leva ao cadastro com o email
 // preenchido e, depois do cadastro, aceita sozinho e abre o workspace.
@@ -64,6 +64,44 @@ test('quem já tem conta aceita o convite pela notificação', async ({ browser 
 
   await expect(guest.page).toHaveURL(`/w/${slug}`);
   await expect(guest.page.getByRole('heading', { name: `Aviso ${stamp}` })).toBeVisible();
+
+  await guest.page.context().close();
+  await owner.page.context().close();
+});
+
+// Space restrito (ADR 0025 e 0028): marcar a pessoa envia um convite; ela só vê o space ao aceitar.
+test('convite para space restrito: pendente, aceito e visível', async ({ browser }) => {
+  const owner = await signUp(browser, 'Dona Space');
+  const guest = await signUp(browser, 'Duda Space');
+  const slug = `space-${stamp}`;
+  const workspace = await owner.api<{ id: string }>('/api/auth/organization/create', 'POST', {
+    name: `Space ${stamp}`,
+    slug,
+  });
+  await addMember(owner, guest, workspace.id, 'editor');
+  await owner.api(`/api/workspaces/${workspace.id}/spaces`, 'POST', { name: 'Financeiro' });
+
+  await owner.page.goto(`/w/${slug}`);
+  await owner.page.getByRole('button', { name: 'Acesso ao space' }).click();
+  const dialog = owner.page.getByRole('dialog', { name: 'Acesso ao space' });
+  await dialog.getByText('Só as pessoas escolhidas veem este space').click();
+  await dialog.getByText('Duda Space').click();
+  await dialog.getByRole('button', { name: 'Salvar acesso' }).click();
+  await expect(dialog).toBeHidden();
+  await owner.page.getByRole('button', { name: 'Acesso ao space' }).click();
+  await expect(dialog.getByText('Convite pendente')).toBeVisible();
+
+  await guest.page.goto(`/w/${slug}`);
+  await expect(guest.page.getByText('Financeiro')).toHaveCount(0);
+  await guest.page.getByRole('button', { name: /^Notificações, / }).click();
+  await expect(
+    guest.page.getByText('Dona Space convidou você para o space Financeiro.'),
+  ).toBeVisible();
+  // O convite do workspace já foi aceito: só o do space tem os botões.
+  await guest.page.getByRole('button', { name: 'Aceitar' }).click();
+  // Com o painel já fechado, o nome só pode vir da tela do workspace.
+  await expect(guest.page.getByText('convidou você para o space')).toHaveCount(0);
+  await expect(guest.page.getByText('Financeiro').first()).toBeVisible();
 
   await guest.page.context().close();
   await owner.page.context().close();

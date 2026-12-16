@@ -25,6 +25,7 @@ export {
   eq,
   gt,
   inArray,
+  notInArray,
   isNotNull,
   isNull,
   like,

@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import type { AppNotification, NotificationList } from '@tramaki/shared';
 import { genericError } from '../auth/auth-errors';
+import { WikiService } from '../workspaces/wiki.service';
 import { WorkspaceService, type Result } from '../workspaces/workspace.service';
 
 /**
@@ -10,6 +11,7 @@ import { WorkspaceService, type Result } from '../workspaces/workspace.service';
 @Injectable({ providedIn: 'root' })
 export class NotificationsService {
   private readonly workspaces = inject(WorkspaceService);
+  private readonly wiki = inject(WikiService);
 
   readonly items = signal<AppNotification[] | null>(null);
   readonly unread = signal(0);
@@ -51,11 +53,19 @@ export class NotificationsService {
   }
 
   /** Aceita ou recusa um convite e recarrega a lista (o estado do aviso muda). */
-  async answer(item: AppNotification, accept: boolean): Promise<Result<true>> {
-    if (item.type !== 'workspace.invitation') return { error: genericError() };
-    const id = item.data.invitationId;
-    const result = accept ? await this.workspaces.accept(id) : await this.workspaces.reject(id);
+  async answer(item: AppNotification, accept: boolean): Promise<Result<unknown>> {
+    const result = await this.send(item, accept);
     await this.load();
     return result;
+  }
+
+  private send(item: AppNotification, accept: boolean): Promise<Result<unknown>> {
+    if (item.type === 'space.invitation')
+      return this.wiki.answerSpaceInvitation(item.data.invitationId, accept);
+    if (item.type === 'workspace.invitation')
+      return accept
+        ? this.workspaces.accept(item.data.invitationId)
+        : this.workspaces.reject(item.data.invitationId);
+    return Promise.resolve({ error: genericError() });
   }
 }
