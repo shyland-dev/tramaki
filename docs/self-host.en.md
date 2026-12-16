@@ -43,7 +43,7 @@ The script:
 - binds the port to this machine only (`WEB_BIND=127.0.0.1`): outside access only goes through the tunnel;
 - writes the tunnel URL to `PUBLIC_URL`, which sign-in and MCP require.
 
-Run it again while the app is up and the script shows the current version and address, then offers a menu: **update** to another version, **fix the address**, **shut down** or show the status. Before updating, you choose whether to take a database backup (recommended: `backups/tramaki-<date>.dump`, kept out of Git; to restore, see [Restore](#restore)) or go on without one. Without a backup, you cannot [roll back](#rolling-back). Then, in a Git clone with no local changes, it moves the repo files to the tag of the chosen version.
+The installer always opens the newest menu, even with an older version installed. Run it again while the app is up and the script shows the current version and address, then offers a menu: **update** to another version, **fix the address**, **shut down** or show the status. Before updating, you choose whether to take a database backup (recommended: `backups/tramaki-<date>.dump`, kept out of Git; to restore, see [Restore](#restore)) or go on without one. Without a backup, you cannot [roll back](#rolling-back). Then, in a Git clone with no local changes, it moves the repo files to the tag of the chosen version.
 
 Other commands: `update` (straight to the update; with `--no-backup`, no database backup), `status` (containers and address), `url` (just the address), `stop` (stops everything and keeps the data) and `--yes` (no questions; with the app up, it only fixes the address). After the first run, `docker compose ps`, `logs` and `down` already include the tunnel, with no `-f`.
 
