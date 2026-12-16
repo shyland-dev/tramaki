@@ -179,11 +179,6 @@
   margin-block-end: var(--shy-space-3);
 }
 
-.view-switch {
-  display: flex;
-  column-gap: var(--shy-space-1);
-}
-
 .hierarchy {
   --shy-checkbox-fg: var(--shy-color-text-muted);
 }

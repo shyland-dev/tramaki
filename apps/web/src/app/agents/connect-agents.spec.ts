@@ -75,10 +75,10 @@ describe('ConnectAgents', () => {
 
   it('troca o passo a passo pelo app escolhido', async () => {
     const { fixture, el } = await render();
-    const cursor = Array.from(el.querySelectorAll('.clients button')).find((button) =>
-      button.textContent?.includes('Cursor'),
+    const cursor = Array.from(el.querySelectorAll('shy-segmented-item')).find((item) =>
+      item.textContent?.includes('Cursor'),
     );
-    await click(fixture, cursor);
+    await click(fixture, cursor?.querySelector('input') ?? undefined);
     expect(JSON.parse(el.querySelector('.snippet code')!.textContent!)).toEqual({
       mcpServers: { tramaki: { url: 'https://app.example.com/mcp' } },
     });

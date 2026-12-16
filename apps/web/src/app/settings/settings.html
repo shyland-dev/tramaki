@@ -10,49 +10,39 @@
       <shy-icon name="circle-half" /> {{ t.appearance }}
     </h2>
     <div class="field">
-      <span class="field-label" id="settings-theme">{{ t.theme }}</span>
+      <span class="field-label">{{ t.theme }}</span>
       <app-theme-switch labels="always" />
     </div>
     <div class="field">
-      <span class="field-label" id="settings-font">{{ t.fontSize }}</span>
-      <div class="choices" role="radiogroup" aria-labelledby="settings-font">
+      <span class="field-label">{{ t.fontSize }}</span>
+      <shy-segmented
+        size="sm"
+        [label]="t.fontSize"
+        [value]="fontScale()"
+        (valueChange)="chooseFontScale($event)"
+      >
         @for (scale of fontScales; track scale.value) {
-          <button
-            shyButton
-            type="button"
-            size="sm"
-            role="radio"
-            [variant]="fontScale() === scale.value ? 'soft' : 'ghost'"
-            [intent]="fontScale() === scale.value ? 'primary' : 'neutral'"
-            [attr.aria-checked]="fontScale() === scale.value"
-            (click)="chooseFontScale(scale.value)"
-          >
+          <shy-segmented-item [value]="scale.value">
             <span class="sample" [attr.data-scale]="scale.value" aria-hidden="true">Aa</span>
             {{ t.fontScales[scale.value] }}
-          </button>
+          </shy-segmented-item>
         }
-      </div>
+      </shy-segmented>
     </div>
     <div class="field">
-      <span class="field-label" id="settings-language">{{ t.language }}</span>
-      <div class="choices" role="radiogroup" aria-labelledby="settings-language">
+      <span class="field-label">{{ t.language }}</span>
+      <shy-segmented
+        size="sm"
+        [label]="t.language"
+        [value]="i18n.locale()"
+        (valueChange)="chooseLocale($event)"
+      >
         @for (locale of locales; track locale) {
-          <button
-            shyButton
-            type="button"
-            size="sm"
-            role="radio"
-            [variant]="i18n.locale() === locale ? 'soft' : 'ghost'"
-            [intent]="i18n.locale() === locale ? 'primary' : 'neutral'"
-            [attr.aria-checked]="i18n.locale() === locale"
-            [attr.lang]="locale"
-            (click)="chooseLocale(locale)"
-          >
-            <shy-icon slot="start" name="translate" />
-            {{ localeNames[locale] }}
-          </button>
+          <shy-segmented-item [value]="locale" [attr.lang]="locale">
+            <shy-icon name="translate" />{{ localeNames[locale] }}
+          </shy-segmented-item>
         }
-      </div>
+      </shy-segmented>
       <p class="shy-small muted">{{ t.deviceNote }}</p>
     </div>
   </section>

@@ -8,6 +8,8 @@ import {
   InputComponent,
   SkeletonComponent,
   SnackbarService,
+  SegmentedComponent,
+  SegmentedItemComponent,
 } from '@shyland-dev/ui';
 import type { ConnectedApp } from '@tramaki/shared';
 import { ConnectedAppsStore } from '../agents/connected-apps';
@@ -33,6 +35,8 @@ import { FONT_SCALES, setFontScale, storedFontScale, type FontScale } from './fo
     InputComponent,
     SkeletonComponent,
     ThemeSwitch,
+    SegmentedComponent,
+    SegmentedItemComponent,
   ],
   templateUrl: './settings.html',
   styleUrl: './settings.css',

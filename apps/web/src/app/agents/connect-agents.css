@@ -46,13 +46,6 @@ h2 {
   overflow-wrap: anywhere;
 }
 
-.clients {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--shy-space-1);
-  row-gap: var(--shy-space-1);
-}
-
 .steps {
   display: flex;
   flex-direction: column;

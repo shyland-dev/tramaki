@@ -1,24 +1,18 @@
 @let t = i18n.t().activity;
 
 @if (!pageId()) {
-  <div class="filters" role="group" [attr.aria-label]="t.filter">
+  <shy-segmented
+    size="sm"
+    [label]="t.filter"
+    [value]="category()"
+    (valueChange)="setCategory($event)"
+  >
     @for (filter of filters(); track filter.value) {
-      <button
-        shyButton
-        type="button"
-        size="sm"
-        [variant]="category() === filter.value ? 'soft' : 'ghost'"
-        [intent]="category() === filter.value ? 'primary' : 'neutral'"
-        class="tramaki-compact"
-        [attr.aria-pressed]="category() === filter.value"
-        [shyTooltip]="t.show(filter.label)"
-        (click)="setCategory(filter.value)"
-      >
-        <shy-icon slot="start" [name]="filter.icon" />
-        <span class="tramaki-wide-label">{{ filter.label }}</span>
-      </button>
+      <shy-segmented-item [value]="filter.value" [shyTooltip]="t.show(filter.label)">
+        <shy-icon [name]="filter.icon" /><span class="tramaki-wide-label">{{ filter.label }}</span>
+      </shy-segmented-item>
     }
-  </div>
+  </shy-segmented>
 }
 
 @if (events() === null) {

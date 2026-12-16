@@ -12,3 +12,7 @@ allowBuilds:
   msgpackr-extract: false
   # Os binários de CPU já vêm no pacote; o postinstall só baixaria o CUDA (~260 MB).
   onnxruntime-node: false
+
+# O pnpm segura versões recém-publicadas (proteção da cadeia de suprimentos). Exceção só para a nossa lib.
+minimumReleaseAgeExclude:
+  - '@shyland-dev/ui@1.5.0'
