@@ -95,7 +95,8 @@ h2 {
 }
 
 /* Celular em pé: o nome/email ocupa a linha toda e as ações ficam embaixo, sem cobrir o texto. */
-@media (max-aspect-ratio: 3/5) {
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
   .who {
     min-inline-size: 0;
   }

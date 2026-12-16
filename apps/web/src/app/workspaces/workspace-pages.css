@@ -154,7 +154,8 @@
 }
 
 /* Celular em pé: o endereço da página é detalhe técnico e quebra a linha; fica só em telas largas. */
-@media (max-aspect-ratio: 3/5) {
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
   .slug {
     display: none;
   }

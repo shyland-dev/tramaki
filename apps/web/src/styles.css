@@ -70,7 +70,8 @@ shy-app-shell > footer.footer.footer {
  * Celular em pé: diálogos "sm" (link, publicação, confirmações) ocupam a largura da tela,
  * menos a margem da lib. Com 120 unidades eles ficavam estreitos e o texto quebrava a cada palavra.
  */
-@media (max-aspect-ratio: 3/5) {
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
   shy-dialog {
     --shy-dialog-width: var(--shy-dynamic-width);
   }

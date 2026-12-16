@@ -139,8 +139,14 @@
  * Telas compactas (celular em pé, proporção até 3:5): botões só com ícone.
  * O texto continua no DOM (só para leitor de tela), então segue sendo o nome acessível do botão.
  * Tablet, notebook e desktop mostram o texto. Sem px: a consulta usa só a proporção da tela.
+ *
+ * Todo breakpoint de proporção tem duas partes (#239). A primeira é a proporção da janela. A segunda é a
+ * da tela do aparelho: no Android o teclado encolhe a altura da janela (#149), e sem ela o celular
+ * passaria para o layout de desktop ao digitar. O limite de 3/2 deixa de fora o iPhone deitado, que
+ * continua informando a tela em pé.
  */
-@media (max-aspect-ratio: 3/5) {
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
   .tramaki-wide-label {
     position: absolute;
     inline-size: calc(var(--shy-responsive-unit) * 0.5);
