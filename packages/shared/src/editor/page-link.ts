@@ -1,4 +1,5 @@
 import { mergeAttributes, Node, type JSONContent } from '@tiptap/core';
+import { PAGE_LINK_TEXT, replaceInText, unescapeLabel } from './text-nodes.ts';
 
 /**
  * Link para outra página do workspace (issue #39). Nó inline atômico: guarda o id da página, então
@@ -71,4 +72,58 @@ export function withPageLinkLabels(doc: JSONContent, titles: Map<string, string>
     return node.content ? { ...node, content: node.content.map(visit) } : node;
   };
   return visit(doc);
+}
+
+/**
+ * Página citada por um `[[Título]]` que ficou como texto (a página ainda não existia ao salvar), ou
+ * null. Não diferencia maiúsculas. Com título repetido, vale a do mesmo space (`spaceId`); se ainda
+ * houver mais de uma, é ambíguo e continua texto. `pages` deve ter só o que a pessoa pode ver.
+ */
+export function pageTitleResolver(
+  pages: readonly { id: string; title: string; spaceId: string }[],
+): (title: string, spaceId?: string) => string | null {
+  const byTitle = new Map<string, { id: string; spaceId: string }[]>();
+  for (const page of pages) {
+    const key = page.title.toLowerCase();
+    const same = byTitle.get(key);
+    if (same) same.push(page);
+    else byTitle.set(key, [page]);
+  }
+  return (title, spaceId) => {
+    const found = byTitle.get(title.toLowerCase()) ?? [];
+    const near = found.filter((page) => page.spaceId === spaceId);
+    const candidates = near.length ? near : found;
+    return candidates.length === 1 ? candidates[0]!.id : null;
+  };
+}
+
+/** Cópia do documento com os `[[Título]]` em texto que `resolve` reconhece trocados por links. */
+export function withTitleLinks(
+  doc: JSONContent,
+  resolve: (title: string) => string | null,
+): JSONContent {
+  const visit = (node: JSONContent): JSONContent => {
+    if (node.type === 'codeBlock' || !node.content) return node;
+    return {
+      ...node,
+      content: node.content.flatMap((child) =>
+        child.type === 'text'
+          ? replaceInText(child, PAGE_LINK_TEXT, (label) => {
+              const pageId = resolve(label);
+              return pageId ? { type: 'pageLink', attrs: { pageId, label } } : null;
+            })
+          : [visit(child)],
+      ),
+    };
+  };
+  return visit(doc);
+}
+
+/** Trechos `[[Título]]` de um texto, com a posição de cada um. */
+export function findTitleLinks(text: string): { title: string; from: number; to: number }[] {
+  return [...text.matchAll(PAGE_LINK_TEXT)].map((match) => ({
+    title: unescapeLabel(match[1]!),
+    from: match.index,
+    to: match.index + match[0].length,
+  }));
 }

@@ -201,9 +201,7 @@ export class WikiController {
   ): Promise<PageNode[]> {
     await this.access.requirePage(session.user.id, workspaceId, pageId, 'staging:read');
     const { hiddenSpaces } = await this.access.scope(session.user.id, workspaceId, 'staging:read');
-    return (await this.wiki.backlinks(workspaceId, pageId)).filter(
-      (page) => !hiddenSpaces.has(page.spaceId),
-    );
+    return this.wiki.backlinks(workspaceId, pageId, hiddenSpaces);
   }
 
   @Get('pages/:pageId')

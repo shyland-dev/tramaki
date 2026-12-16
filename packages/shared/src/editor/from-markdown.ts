@@ -3,6 +3,7 @@ import { MarkdownManager } from '@tiptap/markdown';
 import { parseIntegrationUrl } from '../integration.ts';
 import { parseDocument } from './document.ts';
 import { editorExtensions } from './extensions.ts';
+import { PAGE_LINK_TEXT, replaceInText } from './text-nodes.ts';
 
 let manager: MarkdownManager | undefined;
 
@@ -11,7 +12,6 @@ const INLINE = new Set(['text', 'hardBreak', 'pageLink', 'mention']);
 const BLOCK_CONTAINERS = new Set(['doc', 'blockquote', 'listItem', 'tableCell', 'tableHeader']);
 const TABLE_CELLS = new Set(['tableCell', 'tableHeader']);
 const MENTION = /@\[((?:\\.|[^[\]\\])+)\]/g;
-const PAGE_LINK = /\[\[((?:\\.|[^\]\\|])+)\]\]/g;
 
 /**
  * Converte Markdown (o que os agentes de IA escrevem) no documento do editor. Mesmo formato do
@@ -40,9 +40,11 @@ function normalize(
   node: JSONContent,
   resolvers: { resolvePage: Resolve; resolvePerson: Resolve },
 ): JSONContent {
+  // Código é literal: o schema nem aceita link ou menção dentro dele.
+  if (node.type === 'codeBlock') return node;
   let content = (node.content ?? []).flatMap((child) =>
     child.type === 'text'
-      ? replaceInText(child, PAGE_LINK, (label) => {
+      ? replaceInText(child, PAGE_LINK_TEXT, (label) => {
           const pageId = resolvers.resolvePage(label);
           return pageId ? { type: 'pageLink', attrs: { pageId, label } } : null;
         }).flatMap((part) =>
@@ -87,29 +89,5 @@ function wrapInline(content: JSONContent[]): JSONContent[] {
     result.push(child);
   }
   flush();
-  return result;
-}
-
-/**
- * Quebra um nó de texto nos trechos de `pattern` (`[[Título]]`, `@[Nome]`) que `toNode` reconhece;
- * os outros continuam texto. Código inline não muda.
- */
-function replaceInText(
-  node: JSONContent,
-  pattern: RegExp,
-  toNode: (label: string) => JSONContent | null,
-): JSONContent[] {
-  if (node.type !== 'text' || node.marks?.some((mark) => mark.type === 'code')) return [node];
-  const text = node.text ?? '';
-  const result: JSONContent[] = [];
-  let last = 0;
-  for (const match of text.matchAll(pattern)) {
-    const replacement = toNode(match[1]!.replace(/\\(.)/g, '$1'));
-    if (!replacement) continue;
-    if (match.index > last) result.push({ ...node, text: text.slice(last, match.index) });
-    result.push(replacement);
-    last = match.index + match[0].length;
-  }
-  if (last < text.length) result.push({ ...node, text: text.slice(last) });
   return result;
 }

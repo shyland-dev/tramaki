@@ -13,6 +13,7 @@ import {
   type SpacePerson,
   type SpaceUpdate,
 } from '@tramaki/shared';
+import { collectPageLinks, pageTitleResolver, withTitleLinks } from '@tramaki/shared/editor';
 import { rethrowUniqueViolation } from '../common/validation.js';
 import type { Actor } from '../audit/audit.js';
 import { DB } from '../db/db.token.js';
@@ -22,7 +23,8 @@ import {
   touchNotifications,
 } from '../notifications/notifications.js';
 
-const { space, page, pageLink, spaceInvitation, spaceMember, member } = schema;
+const { space, page, pageLink, revision, collabSession, spaceInvitation, spaceMember, member } =
+  schema;
 
 const spaceColumns = {
   id: space.id,
@@ -245,9 +247,61 @@ export class WikiService {
       .orderBy(asc(page.title));
   }
 
-  /** Páginas (não excluídas) que citam `pageId` na revisão mais recente: o painel "Mencionada em". */
-  async backlinks(workspaceId: string, pageId: string): Promise<PageNode[]> {
+  /**
+   * Páginas (não excluídas) que citam `pageId`: o painel "Mencionada em". Além dos links salvos, conta
+   * o `[[Título]]` que ficou como texto porque a página foi criada depois. `hiddenSpaces`: spaces
+   * restritos que a pessoa não vê (ADR 0025).
+   */
+  async backlinks(
+    workspaceId: string,
+    pageId: string,
+    hiddenSpaces: ReadonlySet<string> = new Set(),
+  ): Promise<PageNode[]> {
     await this.getPage(workspaceId, pageId);
+    const [saved, all, texts] = await Promise.all([
+      this.savedBacklinks(workspaceId, pageId),
+      this.listAllPages(workspaceId),
+      this.pagesWithTitleText(workspaceId),
+    ]);
+    const visible = all.filter((node) => !hiddenSpaces.has(node.spaceId));
+    const resolve = pageTitleResolver(visible);
+    const sources = new Map(visible.map((node) => [node.id, node]));
+    const found = new Map(
+      saved.filter((node) => !hiddenSpaces.has(node.spaceId)).map((node) => [node.id, node]),
+    );
+    for (const { pageId: sourceId, content } of texts) {
+      const source = sources.get(sourceId);
+      if (!source || sourceId === pageId || found.has(sourceId)) continue;
+      const linked = withTitleLinks(content, (title) =>
+        resolve(title, source.spaceId) === pageId ? pageId : null,
+      );
+      if (collectPageLinks(linked).includes(pageId)) found.set(sourceId, source);
+    }
+    return [...found.values()].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+  }
+
+  /** Conteúdo atual do Staging (revisão ou rascunho, o mais novo) das páginas com `[[` no texto. */
+  private async pagesWithTitleText(workspaceId: string) {
+    const result = await this.db.execute<{
+      pageId: string;
+      content: Parameters<typeof withTitleLinks>[0];
+    }>(sql`
+      select page_id as "pageId", content from (
+        select distinct on (page_id) page_id, content from (
+          select page_id, content_json as content, created_at as at, 0 as draft
+          from ${revision} where workspace_id = ${workspaceId}
+          union all
+          select page_id, content_json, updated_at, 1
+          from ${collabSession} where workspace_id = ${workspaceId} and content_json is not null
+        ) as versions
+        order by page_id, at desc, draft desc
+      ) as latest
+      where content::text like '%[[%'
+    `);
+    return result.rows;
+  }
+
+  private savedBacklinks(workspaceId: string, pageId: string): Promise<PageNode[]> {
     return this.db
       .select(pageColumns)
       .from(pageLink)

@@ -38,6 +38,11 @@ describe('fromMarkdown', () => {
     expect(toMarkdown(fromMarkdown(alone))).toBe(`${alone}\n`);
   });
 
+  it('não liga [[Título]] dentro de bloco de código', () => {
+    const doc = fromMarkdown('```\n[[Guia]]\n```', () => 'p1');
+    expect(doc.content).toMatchObject([{ type: 'codeBlock', content: [{ text: '[[Guia]]' }] }]);
+  });
+
   it('liga [[Título]] à página quando ela existe e deixa o resto como texto', () => {
     const doc = fromMarkdown('Veja [[Guia]] e [[Sumida]].', (title) =>
       title === 'Guia' ? 'p1' : null,
