@@ -98,3 +98,40 @@ for (const mode of ['sse', 'proxy sem SSE'] as const) {
     };
   }
 }
+
+// Em HTTP sem TLS o navegador abre no máximo 6 conexões por endereço, somando as abas.
+test('ao vivo: muitas abas abertas não travam o app', async ({ browser }) => {
+  const { page, api } = await signUp(browser, 'Caio Abas');
+  const slug = `abas-${stamp}`;
+  const ws = await api<{ id: string }>('/api/auth/organization/create', 'POST', {
+    name: 'Abas',
+    slug,
+  });
+  // No modo headless toda aba conta como visível: o teste diz qual está escondida.
+  const setHidden = (tab: typeof page, hidden: boolean) =>
+    tab.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+
+  const tabs: (typeof page)[] = [];
+  for (let i = 0; i < 4; i++) {
+    const tab = await page.context().newPage();
+    await tab.goto(`/w/${slug}/members`);
+    await expect(tab.getByText('Caio Abas').first()).toBeVisible();
+    tabs.push(tab);
+    await setHidden(tab, true);
+    // Passa do prazo em que a aba escondida solta as conexões.
+    await tab.waitForTimeout(6_000);
+  }
+
+  // De volta à primeira aba: reconecta e mostra o que mudou enquanto estava escondida.
+  await api('/api/auth/organization/invite-member', 'POST', {
+    email: `abas-${stamp}@example.com`,
+    role: 'editor',
+    organizationId: ws.id,
+  });
+  await setHidden(tabs[0]!, false);
+  await expect(tabs[0]!.getByText(`abas-${stamp}@example.com`)).toBeVisible();
+  await page.context().close();
+});
