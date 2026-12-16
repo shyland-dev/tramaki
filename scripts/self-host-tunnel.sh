@@ -7,7 +7,8 @@
 # Uso (na raiz do repo; Linux, macOS, WSL ou Git Bash no Windows):
 #   bash scripts/self-host-tunnel.sh            # = start: sobe tudo; se já estiver rodando, mostra um menu
 #   bash scripts/self-host-tunnel.sh start --yes  # sem perguntas, com os padrões
-#   bash scripts/self-host-tunnel.sh update     # atualiza para outra versão (com backup do banco)
+#   bash scripts/self-host-tunnel.sh update     # atualiza para outra versão (pergunta se faz backup)
+#   bash scripts/self-host-tunnel.sh update --no-backup  # atualiza sem backup do banco
 #   bash scripts/self-host-tunnel.sh status     # containers e URL atual
 #   bash scripts/self-host-tunnel.sh url        # só a URL atual
 #   bash scripts/self-host-tunnel.sh stop       # para tudo (os dados ficam no volume do Postgres)
@@ -22,6 +23,7 @@ readonly URL_PATTERN='https://[a-z0-9-]+\.trycloudflare\.com'
 
 ASSUME_YES=false
 BUILD=false
+NO_BACKUP=false
 
 # ---- Saída ----
 
@@ -381,6 +383,7 @@ current_version_label() {
 app_running() { running server || running web; }
 
 # Backup do banco antes de atualizar (pg_dump em formato custom, restaurável com pg_restore).
+# Devolve 1 se o dump falhar.
 backup_database() {
   if ! running postgres; then
     warn "O Postgres não está rodando: sem backup."
@@ -397,20 +400,56 @@ backup_database() {
     info "Backup pronto ($(du -h "$file" | cut -f1)). Para restaurar, veja \"Restaurar\" no docs/self-host.md."
   else
     rm -f "$file"
-    die "O backup falhou; nada foi atualizado."
+    return 1
   fi
+}
+
+# O backup é recomendado, mas quem atualiza decide. Sem perguntas (--yes ou sem terminal), faz o
+# backup, e só o --no-backup dispensa.
+offer_backup() {
+  if $NO_BACKUP; then
+    warn "Atualizando sem backup do banco (--no-backup)."
+    return 0
+  fi
+  app_running || return 0
+  step "Backup do banco"
+  info "Uma versão nova pode mudar o banco, e isso não é desfeito: sem backup, não dá para voltar de versão."
+  info "1) Fazer backup e atualizar (recomendado)"
+  info "2) Atualizar sem backup"
+  info "3) Cancelar"
+  local choice
+  choice=$(ask "Escolha" 1)
+  case $choice in
+    1)
+      backup_database && return 0
+      warn "O backup falhou."
+      if ! $ASSUME_YES && [[ -t 0 ]]; then
+        choice=$(ask "Atualizar mesmo assim, sem backup? (s/n)" n)
+        [[ $choice =~ ^[sSyY] ]] && return 0
+      fi
+      die "Nada foi atualizado."
+      ;;
+    2) warn "Atualizando sem backup do banco." ;;
+    3)
+      info "Nada mudou."
+      exit 0
+      ;;
+    *) die "Opção inválida: $choice" ;;
+  esac
 }
 
 # Leva os arquivos do repo (compose, script, docs) para a tag da versão escolhida.
 checkout_release() {
   local version=$1 tag="v$1"
   if [[ ! -d .git ]] || ! command -v git >/dev/null 2>&1; then return 0; fi
-  if [[ $(git describe --tags --exact-match 2>/dev/null) == "$tag" ]]; then return 0; fi
-  if ! git fetch --quiet --tags origin 2>/dev/null; then
+  # --force: uma pré-release pode ser refeita com a mesma tag, e sem isso o fetch recusa a tag nova.
+  if ! git fetch --quiet --tags --force origin 2>/dev/null; then
     warn "Não consegui buscar as tags no GitHub: os arquivos do repo ficam como estão."
     return 0
   fi
   git rev-parse -q --verify "refs/tags/$tag" >/dev/null || return 0
+  # Já nos arquivos desta versão (conferido depois do fetch, porque a tag pode ter mudado).
+  if [[ $(git rev-parse HEAD) == "$(git rev-parse "$tag^{commit}")" ]]; then return 0; fi
   if [[ -n $(git status --porcelain --untracked-files=no) ]]; then
     warn "Há mudanças nos arquivos do repo: não troquei para a tag $tag. O app atualiza mesmo assim."
     return 0
@@ -425,10 +464,8 @@ checkout_release() {
 cmd_update() {
   check_requirements
   [[ -f $ENV_FILE ]] || die "Nada instalado ainda. Rode: bash scripts/self-host-tunnel.sh"
-  if app_running && confirm "Fazer backup do banco antes de atualizar?"; then
-    load_build_flag
-    backup_database
-  fi
+  load_build_flag
+  offer_backup
   BUILD=false
   choose_version update
   if ! $BUILD; then checkout_release "$(get_env TRAMAKI_VERSION)"; fi
@@ -449,7 +486,7 @@ running_menu() {
     warn "O endereço do tunnel mudou e o app ainda usa o antigo: escolha a opção 2."
   fi
   printf '\n'
-  info "1) Atualizar para outra versão (com backup do banco)"
+  info "1) Atualizar para outra versão (com ou sem backup do banco)"
   info "2) Conferir e acertar o endereço (sobe o que estiver parado)"
   info "3) Desligar (os dados ficam guardados)"
   info "4) Ver o status"
@@ -522,7 +559,7 @@ cmd_stop() {
   info "Parado. Os dados continuam no volume do Postgres; suba de novo com: bash scripts/self-host-tunnel.sh"
 }
 
-usage() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; }
 
 main() {
   local command=start
@@ -530,6 +567,7 @@ main() {
     case $1 in
       start | update | status | url | stop) command=$1 ;;
       -y | --yes) ASSUME_YES=true ;;
+      --no-backup) NO_BACKUP=true ;;
       -h | --help | help)
         usage
         exit 0
