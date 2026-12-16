@@ -87,8 +87,8 @@
 
 .bell .count {
   position: absolute;
-  inset-block-start: calc(var(--shy-responsive-unit) * -1);
-  inset-inline-end: calc(var(--shy-responsive-unit) * -1);
+  inset-block-start: 0;
+  inset-inline-end: 0;
   pointer-events: none;
 }
 

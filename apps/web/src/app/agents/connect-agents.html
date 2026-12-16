@@ -46,7 +46,12 @@
       </ol>
       @if (guide().snippet; as snippet) {
         <div class="snippet">
-          <pre><code>{{ snippet(url) }}</code></pre>
+          <!-- Rola para o lado: precisa de foco para quem usa teclado. -->
+          <pre
+            tabindex="0"
+            role="group"
+            [attr.aria-label]="t.snippetWord"
+          ><code>{{ snippet(url) }}</code></pre>
           <button
             shyButton
             type="button"

@@ -13,6 +13,12 @@
   row-gap: var(--shy-space-3);
 }
 
+/* Mesma ordem do editor (#244): Voltar, título e, embaixo, as três visões da página. */
+.back,
+.views {
+  flex-basis: 100%;
+}
+
 .heading {
   min-inline-size: 0;
 }

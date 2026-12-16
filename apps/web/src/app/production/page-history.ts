@@ -7,13 +7,16 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   AlertComponent,
   BadgeComponent,
   ButtonComponent,
   EmptyStateComponent,
+  IconComponent,
   SkeletonComponent,
   SnackbarService,
+  TooltipDirective,
 } from '@shyland-dev/ui';
 import {
   REVISION_ORIGIN_LABELS_BY_LOCALE,
@@ -29,6 +32,7 @@ import { WikiService } from '../workspaces/wiki.service';
 import { DocumentView } from './document-view';
 import { PageViews } from './page-views';
 import { I18n } from '../i18n/i18n';
+import { usePageTitle } from '../page-title';
 
 type Opened =
   | { id: string; mode: 'diff'; lines: DiffLine[] | null }
@@ -46,7 +50,10 @@ type Opened =
     BadgeComponent,
     ButtonComponent,
     EmptyStateComponent,
+    IconComponent,
+    RouterLink,
     SkeletonComponent,
+    TooltipDirective,
   ],
   templateUrl: './page-history.html',
   styleUrl: './page-history.css',
@@ -70,6 +77,10 @@ export class PageHistory {
   protected readonly origins = computed(() => REVISION_ORIGIN_LABELS_BY_LOCALE[this.i18n.locale()]);
 
   constructor() {
+    usePageTitle(
+      () => this.page()?.title,
+      () => this.i18n.t().production.history,
+    );
     effect(() => {
       const workspaceId = this.current.detail()?.id;
       const pageId = this.pageId();

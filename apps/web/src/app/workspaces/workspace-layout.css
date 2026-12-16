@@ -156,6 +156,28 @@
   outline-offset: var(--shy-focus-ring-offset);
 }
 
+/*
+ * Tablet em pé e janela estreita no desktop (#244): as 8 abas numa linha passavam da largura e "Membros"
+ * ficava escondida. O ícone vai para cima do nome e as abas dividem a linha por igual.
+ */
+@media (max-aspect-ratio: 11/10),
+  (pointer: coarse) and (max-device-aspect-ratio: 4/5) and (max-aspect-ratio: 3/2) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    column-gap: 0;
+  }
+
+  .tabs a {
+    flex-direction: column;
+    justify-content: center;
+    row-gap: var(--shy-space-1);
+    font-size: calc(var(--shy-responsive-unit) * 5.5);
+    line-height: var(--shy-leading-tight);
+    white-space: nowrap;
+  }
+}
+
 /* Compacto (celular em pé): banner mais baixo, título menor e abas mais juntas. */
 @media (max-aspect-ratio: 3/5),
   (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {

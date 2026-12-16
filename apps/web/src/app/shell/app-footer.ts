@@ -15,7 +15,8 @@ export const NOTIFIED_RELEASE_KEY = 'tramaki.update.notified';
   selector: 'app-footer',
   imports: [IconComponent, TooltipDirective],
   template: `
-    <footer class="footer shy-small">
+    <!-- div: o <footer> já é o do shell; dois marcos iguais confundem o leitor de tela. -->
+    <div class="footer shy-small">
       <span [shyTooltip]="details()">
         Tramaki {{ version }} · build <code>{{ commit }}</code>
       </span>
@@ -25,7 +26,7 @@ export const NOTIFIED_RELEASE_KEY = 'tramaki.update.notified';
           {{ i18n.t().footer.newVersion(release.version) }}
         </a>
       }
-    </footer>
+    </div>
   `,
   styleUrl: './app-footer.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

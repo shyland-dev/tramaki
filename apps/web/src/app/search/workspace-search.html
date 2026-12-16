@@ -1,5 +1,6 @@
 @let t = i18n.t().search;
 
+<h2 class="shy-sr-only">{{ t.label }}</h2>
 <div class="toolbar">
   <label class="shy-sr-only" for="workspace-search">{{ t.label }}</label>
   <input
@@ -21,7 +22,6 @@
         class="tramaki-compact"
         [variant]="kind() === 'text' ? 'soft' : 'ghost'"
         [attr.aria-pressed]="kind() === 'text'"
-        [attr.aria-label]="t.byWords"
         [shyTooltip]="t.byWordsHint"
         (click)="setMode('text')"
       >
@@ -35,7 +35,6 @@
         class="tramaki-compact"
         [variant]="kind() === 'semantic' ? 'soft' : 'ghost'"
         [attr.aria-pressed]="kind() === 'semantic'"
-        [attr.aria-label]="t.byMeaning"
         [shyTooltip]="t.byMeaningHint"
         (click)="setMode('semantic')"
       >
@@ -52,7 +51,6 @@
       class="tramaki-compact"
       [variant]="layer() === 'staging' ? 'soft' : 'ghost'"
       [attr.aria-pressed]="layer() === 'staging'"
-      [attr.aria-label]="t.inDrafts"
       [shyTooltip]="t.inDraftsHint"
       (click)="setStage('staging')"
     >
@@ -66,7 +64,6 @@
       class="tramaki-compact"
       [variant]="layer() === 'production' ? 'soft' : 'ghost'"
       [attr.aria-pressed]="layer() === 'production'"
-      [attr.aria-label]="t.inPublished"
       [shyTooltip]="t.inPublishedHint"
       (click)="setStage('production')"
     >

@@ -4,6 +4,21 @@
   <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
 } @else {
   <header class="header">
+    <div class="back">
+      <a
+        shyButton
+        size="sm"
+        variant="ghost"
+        intent="neutral"
+        class="tramaki-compact"
+        [shyTooltip]="i18n.t().editor.backHint"
+        [routerLink]="['/w', current.detail()?.slug]"
+        [queryParams]="{ space: page()?.spaceId }"
+      >
+        <shy-icon slot="start" name="arrow-left" />
+        <span class="tramaki-wide-label">{{ i18n.t().editor.back }}</span>
+      </a>
+    </div>
     <div class="heading">
       <h2 class="shy-h4 title">{{ page()?.title }}</h2>
       <p class="meta shy-small">
@@ -11,6 +26,7 @@
       </p>
     </div>
     <app-page-views
+      class="views"
       [workspaceSlug]="current.detail()?.slug ?? ''"
       [pageId]="pageId()"
       active="history"

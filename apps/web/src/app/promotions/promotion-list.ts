@@ -38,6 +38,7 @@ type Filter = 'open' | 'all';
   ],
   template: `
     @let t = i18n.t().approvals;
+    <h2 class="shy-sr-only">{{ i18n.t().workspace.tabs.approvals }}</h2>
     <p class="intro">
       {{ current.can('promotion:approve') ? t.introReviewer : t.introOther }}
     </p>
