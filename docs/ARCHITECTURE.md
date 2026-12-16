@@ -91,7 +91,7 @@ Ver o ADR 0009.
 
 ### Índice global (mapa)
 
-- `GET /api/workspaces/:id/index` (JSON) e `GET /api/workspaces/:id/index.md` (Markdown), com `staging:read`. Para cada página: caminho, resumo (primeiro parágrafo), assuntos (títulos internos, `outlineOf` no shared), ligações (cita e é citada por, de `page_link`), publicação e última mudança. A página usa o Staging atual: o rascunho da sessão mais recente, se for mais novo que a última revisão.
+- `GET /api/workspaces/:id/index` (JSON) e `GET /api/workspaces/:id/index.md` (Markdown), com `staging:read`. Para cada página: caminho, resumo (primeiro parágrafo), assuntos (títulos internos, `outlineOf` no shared), ligações (cita e é citada por, de `page_link` e dos `[[Título]]` em texto), publicação e última mudança. A página usa o Staging atual: o rascunho da sessão mais recente, se for mais novo que a última revisão.
 - Os rótulos dos links passam pelo título atual antes do resumo. Ao fechar a sessão ao vivo, o server refaz `page_link` a partir do rascunho (`RevisionsService.syncLinks`), então "Mencionada em" e o índice não esperam a publicação.
 - Web: aba "Mapa" (árvore com subpáginas em `<details>`, busca por título, assunto e resumo, "Copiar para IA" e "Baixar index.md"). Na Fase 2 o mesmo índice vira resource MCP.
 
@@ -101,6 +101,7 @@ Ver o ADR 0009.
 - Ao salvar uma revisão, o server troca o rótulo de cada link pelo título atual (só páginas do mesmo workspace) e refaz a tabela `page_link` (origem → destino) na mesma transação. Link para página de outro workspace não entra na tabela nem recebe título.
 - `GET /api/workspaces/:id/pages/:pageId/backlinks` alimenta o painel "Mencionada em"; `GET /api/workspaces/:id/pages` lista todas as páginas (sugestões e links quebrados).
 - No editor: digitar `[[` (ou o botão da toolbar) abre a lista de páginas (`@tiptap/suggestion`, MIT). O link mostra o título atual, abre a página no clique e aparece riscado quando a página foi excluída.
+- **`[[Título]]` antes de a página existir:** ao salvar, fica como texto no documento. Quando uma página com esse título existir (criada, renomeada, importada ou restaurada), ele passa a valer como link na leitura: no editor, na Produção, no Histórico, em "Mencionada em" e no índice (`pageTitleResolver` e `withTitleLinks` no shared). Nada é gravado na página que cita: a revisão é imutável, o histórico não ganha ruído e o `version` lido por um agente continua valendo. Não diferencia maiúsculas; título repetido vale o do mesmo space e, se ainda for ambíguo, continua texto. Só entram páginas que a pessoa vê (ADR 0025). Por ser pelo título, esse link se desfaz se a página for renomeada; vira link por id quando o `update_page` salva a página de novo.
 - A `page_link` é a base do índice global para agentes (#40).
 
 ### Papéis

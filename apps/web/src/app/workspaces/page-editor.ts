@@ -52,6 +52,7 @@ import {
 import {
   EMPTY_DOCUMENT,
   createEditorExtensions,
+  pageTitleResolver,
   toMarkdown,
   yUpdatesToDocument,
 } from '@tramaki/shared/editor';
@@ -768,9 +769,11 @@ export class PageEditor {
   /** Nó `pageLink` com a view do navegador e as sugestões do `[[` (ver page-links.ts). */
   private pageLinks() {
     const byId = new Map(this.allPages().map((page) => [page.id, page]));
+    const byTitle = pageTitleResolver(this.allPages());
     const slug = () => this.current.detail()?.slug ?? '';
     return pageLinkExtension({
       page: (id) => byId.get(id),
+      byTitle: (title) => byTitle(title, this.page()?.spaceId),
       href: (id) => this.router.serializeUrl(this.router.createUrlTree(['/w', slug(), 'p', id])),
       open: (id) => void this.router.navigate(['/w', slug(), 'p', id]),
       suggestion: {

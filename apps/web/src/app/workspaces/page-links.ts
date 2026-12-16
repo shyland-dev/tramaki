@@ -1,6 +1,8 @@
 import type { PageNode } from '@tramaki/shared';
-import { PageLink } from '@tramaki/shared/editor';
-import { PluginKey } from '@tiptap/pm/state';
+import { findTitleLinks, PageLink } from '@tramaki/shared/editor';
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { Suggestion, type SuggestionOptions } from '@tiptap/suggestion';
 import { currentMessages } from '../i18n/i18n';
 
@@ -10,6 +12,8 @@ export interface PageLinkHooks {
   page: (id: string) => PageNode | undefined;
   href: (id: string) => string;
   open: (id: string) => void;
+  /** Página de um `[[Título]]` que ficou como texto (criada depois de salvar), ou null. */
+  byTitle?: (title: string) => string | null;
   /** Sugestões ao digitar `[[` (itens, comando e render vêm do componente). Sem isso, só leitura. */
   suggestion?: Omit<SuggestionOptions<PageNode, PageNode>, 'editor'>;
 }
@@ -57,8 +61,10 @@ export function pageLinkExtension(hooks: PageLinkHooks) {
     },
 
     addProseMirrorPlugins() {
-      if (!hooks.suggestion) return [];
+      const titleLinks = hooks.byTitle ? [titleLinksPlugin(hooks, hooks.byTitle)] : [];
+      if (!hooks.suggestion) return titleLinks;
       return [
+        ...titleLinks,
         Suggestion<PageNode, PageNode>({
           editor: this.editor,
           pluginKey: new PluginKey('pageLinkSuggestion'),
@@ -69,6 +75,64 @@ export function pageLinkExtension(hooks: PageLinkHooks) {
           ...hooks.suggestion,
         }),
       ];
+    },
+  });
+}
+
+/**
+ * `[[Título]]` em texto cuja página já existe: aparece e abre como link, sem mudar o documento (abrir
+ * a página não pode virar uma edição na sessão ao vivo).
+ */
+function titleLinksPlugin(hooks: PageLinkHooks, byTitle: (title: string) => string | null): Plugin {
+  const decorate = (doc: ProseMirrorNode) => {
+    const decorations: Decoration[] = [];
+    doc.descendants((node, pos, parent) => {
+      if (node.type.spec.code) return false;
+      if (!node.isText || parent?.type.spec.code) return true;
+      if (node.marks.some((mark) => mark.type.name === 'code')) return true;
+      for (const { title, from, to } of findTitleLinks(node.text ?? '')) {
+        const pageId = byTitle(title);
+        const target = pageId ? hooks.page(pageId) : undefined;
+        if (!target) continue;
+        decorations.push(
+          Decoration.inline(pos + from, pos + to, {
+            nodeName: 'a',
+            class: 'tramaki-page-link',
+            href: hooks.href(target.id),
+            title: currentMessages().pageExtras.openPage(target.title),
+            'data-title-link': target.id,
+          }),
+        );
+      }
+      return true;
+    });
+    return DecorationSet.create(doc, decorations);
+  };
+  const key = new PluginKey<DecorationSet>('titleLinks');
+  return new Plugin<DecorationSet>({
+    key,
+    state: {
+      init: (_, state) => decorate(state.doc),
+      apply: (tr, current) => (tr.docChanged ? decorate(tr.doc) : current),
+    },
+    props: {
+      decorations: (state) => key.getState(state),
+      handleDOMEvents: {
+        // Sem isto o cursor entra no `[[`, a lista de sugestões abre e o trecho é redesenhado antes do clique.
+        mousedown: (_, event) => {
+          if (event.button !== 0) return false;
+          if (!(event.target as Element).closest?.('[data-title-link]')) return false;
+          event.preventDefault();
+          return true;
+        },
+        click: (_, event) => {
+          const link = (event.target as Element).closest?.('[data-title-link]');
+          if (!link) return false;
+          event.preventDefault();
+          hooks.open(link.getAttribute('data-title-link')!);
+          return true;
+        },
+      },
     },
   });
 }

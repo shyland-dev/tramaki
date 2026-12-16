@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { and, desc, eq, schema } from '@tramaki/db';
-import type { PageNode, PromotionRequest } from '@tramaki/shared';
+import type { PageNode, PromotionRequest, WorkspaceIndex } from '@tramaki/shared';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { RevisionsService } from '../revisions/revisions.service.js';
 import { EMPTY_VERSION } from './mcp-tools.js';
@@ -227,6 +227,37 @@ describe.skipIf(!hasDatabase)('MCP (integração)', () => {
       .from(schema.pageLink)
       .where(eq(schema.pageLink.sourcePageId, pageId));
     expect(link?.targetPageId).toBe(guide.id);
+  });
+
+  it('[[Título]] salvo antes de a página existir passa a ligar quando ela é criada', async () => {
+    const client = await agent('wiki:read wiki:draft');
+    const title = `Folha_${suffix()}`;
+    const created = await call(client, 'create_page', {
+      workspace: slug,
+      spaceId,
+      title: `Raiz ${suffix()}`,
+      markdown: `Comece pela [[${title.toUpperCase()}]].`,
+    });
+    const rootId = /id: ([\w-]+)/.exec(created.output)![1]!;
+    const version = await versionOf(client, rootId);
+
+    const leaf = (await (await post(`/spaces/${spaceId}/pages`, { title })).json()) as PageNode;
+
+    const get = async (path: string) =>
+      (
+        await t.request('GET', `/api/workspaces/${workspaceId}${path}`, { cookie: owner.cookie })
+      ).json();
+    const backlinks = (await get(`/pages/${leaf.id}/backlinks`)) as PageNode[];
+    expect(backlinks.map((page) => page.id)).toEqual([rootId]);
+    const index = (await get('/index')) as WorkspaceIndex;
+    const pages = new Map(index.spaces.flatMap((s) => s.pages).map((page) => [page.id, page]));
+    expect(pages.get(rootId)).toMatchObject({
+      linksTo: [leaf.id],
+      summary: `Comece pela ${title}.`,
+    });
+    expect(pages.get(leaf.id)?.linkedFrom).toEqual([rootId]);
+    // Nada foi gravado na página que cita: o version lido antes continua valendo.
+    expect(await versionOf(client, rootId)).toBe(version);
   });
 
   describe('página vazia (sem revisão nem rascunho)', () => {

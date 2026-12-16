@@ -122,8 +122,9 @@ get_repo() {
   if [[ -d $dir/.git ]]; then
     [[ -f $dir/scripts/self-host-tunnel.sh ]] ||
       stop "A pasta $dir já existe e não é o Tramaki." "Escolha outra pasta: TRAMAKI_DIR=/outro/caminho"
-    # Só busca as versões novas: trocar de versão é com o "Atualizar" do menu, que faz backup antes.
-    git -C "$dir" fetch --quiet --tags origin ||
+    # Só busca as versões novas: trocar de versão é com o "Atualizar" do menu, que oferece o backup.
+    # --force: uma pré-release pode ser refeita com a mesma tag, e sem isso o fetch recusa a tag nova.
+    git -C "$dir" fetch --quiet --tags --force origin ||
       info "Sem acesso ao GitHub agora: sigo com a versão que já está na pasta."
     ok "Já baixado em $dir"
     return

@@ -11,7 +11,7 @@ import {
 import { Router } from '@angular/router';
 import { Editor, type JSONContent } from '@tiptap/core';
 import type { DocumentJson, PageNode } from '@tramaki/shared';
-import { createEditorExtensions } from '@tramaki/shared/editor';
+import { createEditorExtensions, pageTitleResolver, withTitleLinks } from '@tramaki/shared/editor';
 import { highlightedCodeBlock } from '../workspaces/code-highlight';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { pageLinkExtension } from '../workspaces/page-links';
@@ -47,6 +47,8 @@ export class DocumentView {
   readonly content = input.required<DocumentJson>();
   /** Páginas do workspace: título atual dos links (e links quebrados). */
   readonly pages = input<PageNode[]>([]);
+  /** Space da página: desempata um `[[Título]]` repetido. */
+  readonly spaceId = input<string>();
   readonly workspaceSlug = input.required<string>();
   /** Vazio: "Conteúdo da página" no idioma atual. */
   readonly label = input('');
@@ -58,6 +60,8 @@ export class DocumentView {
   constructor() {
     effect(() => {
       const byId = new Map(this.pages().map((page) => [page.id, page]));
+      const byTitle = pageTitleResolver(this.pages());
+      const spaceId = this.spaceId();
       const slug = this.workspaceSlug();
       const link = (id: string) => ['/w', slug, 'p', id, 'prod'];
       // untracked: ler o editor anterior aqui faria o effect rodar de novo a cada set (loop).
@@ -78,7 +82,10 @@ export class DocumentView {
                     )
                   : extension,
           ),
-          content: this.content() as JSONContent,
+          // `[[Título]]` de página criada depois de salvar já aparece como link.
+          content: withTitleLinks(this.content() as JSONContent, (title) =>
+            byTitle(title, spaceId),
+          ),
           editable: false,
           editorProps: {
             attributes: {

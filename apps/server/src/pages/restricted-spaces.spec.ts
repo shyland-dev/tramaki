@@ -148,6 +148,39 @@ describe.skipIf(!hasDatabase)('spaces restritos (integração)', () => {
     expect(events.some((event) => event.target.id === secret.id)).toBe(false);
   });
 
+  it('[[Título]] em texto só liga para quem vê a página', async () => {
+    const citing = await json<PageNode>(
+      await as(owner, 'POST', `/spaces/${open.id}/pages`, { title: 'Citações' }),
+    );
+    await as(owner, 'POST', `/pages/${citing.id}/revisions`, {
+      content: { type: 'doc', content: [{ type: 'paragraph', content: [text('[[Salários]]')] }] },
+      baseRevisionId: null,
+    });
+    const linksSeenBy = async (person: Person) => {
+      const index = await json<WorkspaceIndex>(await as(person, 'GET', '/index'));
+      return index.spaces.flatMap((s) => s.pages).find((p) => p.id === citing.id)?.linksTo;
+    };
+    expect(await linksSeenBy(insider)).toEqual([hiddenPage.id]);
+    expect(await linksSeenBy(outsider)).toEqual([]);
+
+    // O contrário: página escondida que cita uma aberta não aparece em "Mencionada em".
+    const source = await json<PageNode>(
+      await as(owner, 'POST', `/spaces/${secret.id}/pages`, { title: 'Folha de pagamento' }),
+    );
+    await as(owner, 'POST', `/pages/${source.id}/revisions`, {
+      content: { type: 'doc', content: [{ type: 'paragraph', content: [text('[[Citações]]')] }] },
+      baseRevisionId: null,
+    });
+    const backlinksSeenBy = async (person: Person) =>
+      (await json<PageNode[]>(await as(person, 'GET', `/pages/${citing.id}/backlinks`))).map(
+        (page) => page.id,
+      );
+    expect(await backlinksSeenBy(insider)).toEqual([source.id]);
+    expect(await backlinksSeenBy(outsider)).toEqual([]);
+
+    for (const page of [citing, source]) await as(owner, 'DELETE', `/pages/${page.id}`);
+  });
+
   it('quem está na lista e o admin veem tudo', async () => {
     for (const person of [insider, admin]) {
       const spaces = await json<Space[]>(await as(person, 'GET', '/spaces'));
