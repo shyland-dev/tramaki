@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
+  ActivatedRoute,
   type IsActiveMatchOptions,
+  NavigationEnd,
+  Router,
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
@@ -12,6 +16,7 @@ import {
   SkeletonComponent,
   TooltipDirective,
 } from '@shyland-dev/ui';
+import { filter, map } from 'rxjs';
 import { ROLE_LABELS_BY_LOCALE, type Role } from '@tramaki/shared';
 import { CurrentWorkspace } from './current-workspace';
 import { AuthService } from '../auth/auth.service';
@@ -35,7 +40,7 @@ import { I18n } from '../i18n/i18n';
   template: `
     @let t = i18n.t().workspace;
     @let tab = t.tabs;
-    <section class="shy-container page">
+    <section class="shy-container page" [class.in-page]="inPage()">
       @if (current.error(); as message) {
         <shy-alert intent="warning" [heading]="t.openFailed">
           {{ message }}
@@ -151,6 +156,15 @@ export class WorkspaceLayout {
   protected readonly auth = inject(AuthService);
   private readonly offlineSync = inject(OfflineSync);
   readonly slug = input.required<string>();
+  private readonly route = inject(ActivatedRoute);
+  /** Dentro de uma página (rascunho, publicado ou histórico): no celular o banner sai da tela (#249). */
+  protected readonly inPage = toSignal(
+    inject(Router).events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.isPageRoute()),
+    ),
+    { initialValue: this.isPageRoute() },
+  );
   /** A aba Páginas é a raiz do workspace: caminho exato, mas com qualquer ?space= (#243). */
   protected readonly pagesTabMatch: IsActiveMatchOptions = {
     paths: 'exact',
@@ -172,6 +186,10 @@ export class WorkspaceLayout {
       this.current.changes.promotions();
       if (id && !this.auth.offline()) void this.offlineSync.sync(id);
     });
+  }
+
+  private isPageRoute(): boolean {
+    return !!this.route.snapshot.firstChild?.routeConfig?.path?.startsWith('p/');
   }
 
   protected roleLabel(role: Role): string {

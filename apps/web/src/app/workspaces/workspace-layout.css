@@ -290,4 +290,23 @@
     margin-block-start: var(--shy-space-3);
     margin-block-end: var(--shy-space-4);
   }
+
+  /* Lendo ou editando uma página (#249), a tela é do texto. O nome do workspace segue para o leitor de tela. */
+  .in-page .banner {
+    position: absolute;
+    inline-size: calc(var(--shy-responsive-unit) * 0.5);
+    block-size: calc(var(--shy-responsive-unit) * 0.5);
+    min-block-size: 0;
+    padding-block-start: 0;
+    padding-block-end: 0;
+    padding-inline-start: 0;
+    padding-inline-end: 0;
+    overflow-x: hidden;
+    overflow-y: hidden;
+    clip-path: inset(50%);
+  }
+
+  .in-page .tabs {
+    margin-block-start: 0;
+  }
 }

@@ -125,6 +125,8 @@ export class WorkspacePages {
   // Criação por diálogo (#158): "Novo space" e "Nova página" (na raiz ou dentro de outra página).
   protected spaceName = '';
   protected spaceDescription = '';
+  /** Space em edição (#248); null = o diálogo está criando um novo. */
+  protected readonly editingSpace = signal<Space | null>(null);
   protected newPageTitle = '';
   /** Página-mãe escolhida no diálogo; ROOT = no topo do space. */
   protected newPageParent: unknown = ROOT;
@@ -152,6 +154,8 @@ export class WorkspacePages {
   });
   // Acesso ao space (ADR 0025): aberto a todos ou só às pessoas marcadas.
   protected readonly canManage = computed(() => this.current.can('workspace:manage'));
+  /** O space do diálogo de acesso: o da linha em que o menu foi aberto, não o selecionado (#247). */
+  protected readonly accessSpace = signal<Space | null>(null);
   protected readonly accessRestricted = signal(false);
   protected readonly accessPeople = signal<ReadonlySet<string>>(new Set());
   /** Convidados que ainda não responderam (ADR 0028): marcados na lista, com selo. */
@@ -198,11 +202,14 @@ export class WorkspacePages {
     });
   }
 
-  protected openNewSpace(): void {
-    this.spaceName = '';
-    this.spaceDescription = '';
+  /** O mesmo diálogo cria (sem space) e edita nome e descrição. */
+  protected openSpaceForm(space: Space | null = null): void {
+    const t = this.i18n.t().pages;
+    this.editingSpace.set(space);
+    this.spaceName = space?.name ?? '';
+    this.spaceDescription = space?.description ?? '';
     this.newSpaceRef = this.dialogs.open(this.newSpaceDialog(), {
-      ariaLabel: this.i18n.t().pages.newSpace,
+      ariaLabel: space ? t.editSpaceAria(space.name) : t.newSpace,
     });
   }
 
@@ -211,11 +218,23 @@ export class WorkspacePages {
     this.newSpaceRef = null;
   }
 
-  protected async createSpace(): Promise<void> {
+  protected async saveSpace(): Promise<void> {
     const id = this.workspaceId();
     const name = this.spaceName.trim();
     const description = this.spaceDescription.trim();
     if (!id || !name) return;
+    const editing = this.editingSpace();
+    if (editing) {
+      await this.run(async () => {
+        const result = await this.wiki.updateSpace(id, editing.id, { name, description });
+        if (result.error !== undefined) return result.error;
+        this.closeNewSpace();
+        this.snackbar.show(this.i18n.t().pages.spaceUpdated, { intent: 'success' });
+        await this.loadSpaces(id);
+        return null;
+      });
+      return;
+    }
     await this.run(async () => {
       const result = await this.wiki.createSpace(id, {
         name,
@@ -238,6 +257,7 @@ export class WorkspacePages {
       this.snackbar.show(result.error, { intent: 'danger' });
       return;
     }
+    this.accessSpace.set(space);
     this.accessRestricted.set(result.data.restricted);
     this.accessPeople.set(new Set([...result.data.userIds, ...result.data.pendingIds]));
     this.accessPending.set(new Set(result.data.pendingIds));
