@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -14,6 +22,7 @@ import {
 } from '@shyland-dev/ui';
 import { slugify, workspaceSlugSchema } from '@tramaki/shared';
 import { AuthService } from '../auth/auth.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { WorkspaceService, type WorkspaceSummary } from '../workspaces/workspace.service';
 import { I18n } from '../i18n/i18n';
 
@@ -40,6 +49,7 @@ import { I18n } from '../i18n/i18n';
 export class Home {
   private readonly workspaces = inject(WorkspaceService);
   private readonly router = inject(Router);
+  private readonly notifications = inject(NotificationsService);
   protected readonly auth = inject(AuthService);
   protected readonly i18n = inject(I18n);
 
@@ -65,7 +75,11 @@ export class Home {
   private slugEdited = false;
 
   constructor() {
-    void this.load();
+    // Recarrega ao vivo: convite aceito, saída do workspace ou troca de papel.
+    effect(() => {
+      this.notifications.changes();
+      untracked(() => void this.load());
+    });
     this.form.controls.name.valueChanges.subscribe((name) => {
       if (!this.slugEdited) this.form.controls.slug.setValue(slugify(name));
     });

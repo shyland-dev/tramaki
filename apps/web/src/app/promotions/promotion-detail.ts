@@ -86,8 +86,9 @@ export class PromotionDetail {
       () => this.i18n.t().workspace.tabs.approvals,
     );
     effect(() => {
-      const workspaceId = this.current.detail()?.id;
+      const workspaceId = this.current.id();
       const promotionId = this.promotionId();
+      this.current.changes.promotions(); // ao vivo (#162): outra pessoa decidiu ou cancelou
       if (workspaceId) void this.load(workspaceId, promotionId);
     });
   }

@@ -16,6 +16,7 @@ import type { Mailer } from '../mail/mailer.js';
 import {
   notifyPendingInvitations,
   notifyWorkspaceInvitation,
+  publishUserNotice,
   touchNotifications,
 } from '../notifications/notifications.js';
 import { leaveSpaces } from '../pages/space-invitations.service.js';
@@ -317,6 +318,7 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
               target: { type: 'member', id: member.id, label: user.name },
               data: { from: previousRole, to: member.role },
             });
+            publishUserNotice(user.id);
           },
           afterRemoveMember: async ({ member, user }) => {
             await leaveSpaces(db, member.organizationId, user.id);
@@ -329,6 +331,8 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
               target: { type: 'member', id: member.id, label: user.name },
               data: { role: member.role },
             });
+            // A lista de workspaces da pessoa mudou.
+            publishUserNotice(user.id);
           },
         },
         // Sem SMTP o convite não é enviado: o admin copia o link na tela de membros (ADR 0004).
