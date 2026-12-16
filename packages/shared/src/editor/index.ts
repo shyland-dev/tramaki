@@ -7,4 +7,5 @@ export * from './page-link.ts';
 export * from './mention.ts';
 export * from './integration-link.ts';
 export * from './yjs.ts';
+export * from './blame.ts';
 export * from './outline.ts';

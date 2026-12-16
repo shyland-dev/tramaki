@@ -22,6 +22,7 @@ import { formatDate } from '../promotions/promotion-format';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
 import { DocumentView } from './document-view';
+import { PageBlame } from './page-blame';
 import { PageViews } from './page-views';
 import { PageExport } from '../workspaces/page-export';
 import { I18n } from '../i18n/i18n';
@@ -34,6 +35,7 @@ import { usePageTitle } from '../page-title';
   imports: [
     RouterLink,
     DocumentView,
+    PageBlame,
     PageViews,
     PageExport,
     AlertComponent,
@@ -65,6 +67,19 @@ import { usePageTitle } from '../page-title';
         </div>
         <h2 class="shy-h4 title">{{ item.page.title }}</h2>
         @if (item.revision) {
+          <button
+            shyButton
+            type="button"
+            [variant]="blaming() ? 'soft' : 'outline'"
+            [intent]="blaming() ? 'primary' : 'neutral'"
+            class="tramaki-compact"
+            [shyTooltip]="blaming() ? i18n.t().blame.hideHint : i18n.t().blame.showHint"
+            [attr.aria-pressed]="blaming()"
+            (click)="blaming.set(!blaming())"
+          >
+            <shy-icon slot="start" name="person-lines-fill" />
+            <span class="tramaki-wide-label">{{ i18n.t().blame.show }}</span>
+          </button>
           <app-page-export
             [title]="item.page.title"
             [fileName]="item.page.slug"
@@ -107,14 +122,23 @@ import { usePageTitle } from '../page-title';
             </a>
           }
         </section>
-        <app-document-view
-          [content]="revision.content"
-          [pages]="pages()"
-          [spaceId]="item.page.spaceId"
-          [workspaceSlug]="current.detail()?.slug ?? ''"
-          [label]="i18n.t().production.officialOf(item.page.title)"
-          [official]="true"
-        />
+        @if (blaming()) {
+          <app-page-blame
+            [pageId]="pageId()"
+            source="production"
+            [pages]="pages()"
+            [label]="i18n.t().production.officialOf(item.page.title)"
+          />
+        } @else {
+          <app-document-view
+            [content]="revision.content"
+            [pages]="pages()"
+            [spaceId]="item.page.spaceId"
+            [workspaceSlug]="current.detail()?.slug ?? ''"
+            [label]="i18n.t().production.officialOf(item.page.title)"
+            [official]="true"
+          />
+        }
       } @else {
         <shy-empty-state icon="globe2" [heading]="i18n.t().production.notPublished">
           {{ i18n.t().production.notPublishedHint }}
@@ -266,6 +290,8 @@ export class PageProduction {
   });
   protected readonly pages = signal<PageNode[]>([]);
   protected readonly error = signal<string | null>(null);
+  /** Mostra quem editou cada trecho (ADR 0029). */
+  protected readonly blaming = signal(false);
 
   constructor() {
     usePageTitle(
@@ -287,7 +313,10 @@ export class PageProduction {
 
   private async load(workspaceId: string, pageId: string): Promise<void> {
     // Mesma página (aviso ao vivo): troca o conteúdo sem piscar.
-    if (this.view()?.page.id !== pageId) this.view.set(null);
+    if (this.view()?.page.id !== pageId) {
+      this.view.set(null);
+      this.blaming.set(false);
+    }
     const [result, pages] = await Promise.all([
       this.wiki.production(workspaceId, pageId),
       this.wiki.listAllPages(workspaceId),

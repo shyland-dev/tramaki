@@ -9,6 +9,7 @@ import {
 } from '@tramaki/shared';
 import { toMarkdown, yUpdatesToDocument } from '@tramaki/shared/editor';
 import * as Y from 'yjs';
+import { Authorship } from './authorship.ts';
 
 const { collabSession } = schema;
 
@@ -67,6 +68,8 @@ export function createCollab(options: CollabOptions) {
   const { db } = options;
   /** Quem editou cada documento (vai para o banco junto com o Yjs). */
   const editors = new Map<string, string[]>();
+  /** Autoria do texto de cada documento (ADR 0029), gravada junto com o rascunho. */
+  const authorship = new Map<string, Authorship>();
   const closeTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   const cancelClose = (documentName: string) => {
@@ -93,6 +96,7 @@ export function createCollab(options: CollabOptions) {
       );
       if (!response.ok) throw new Error(`server respondeu ${response.status}`);
       editors.delete(documentName);
+      authorship.delete(documentName);
       // Alguém entrou bem na hora: avisa e desconecta; o web abre uma sessão nova.
       const document = server.hocuspocus.documents.get(documentName);
       if (document && document.getConnectionsCount() > 0) {
@@ -126,19 +130,25 @@ export function createCollab(options: CollabOptions) {
     async onLoadDocument({ documentName, document }) {
       const sessionId = sessionIdFromDocument(documentName)!;
       const [row] = await db
-        .select({ ydoc: collabSession.ydoc, editorIds: collabSession.editorIds })
+        .select({
+          ydoc: collabSession.ydoc,
+          editorIds: collabSession.editorIds,
+          blame: collabSession.blame,
+        })
         .from(collabSession)
         .where(eq(collabSession.id, sessionId))
         .limit(1);
       if (row?.ydoc) Y.applyUpdate(document, row.ydoc);
       editors.set(documentName, row?.editorIds ?? []);
+      authorship.set(documentName, new Authorship(document, row?.blame ?? null));
       return document;
     },
 
-    async onChange({ documentName, context }) {
+    async onChange({ documentName, context, update }) {
       const user = context?.access?.user;
-      if (user && !context.access.readOnly)
-        editors.set(documentName, touchEditor(editors.get(documentName) ?? [], user.id));
+      if (!user || context.access.readOnly) return;
+      editors.set(documentName, touchEditor(editors.get(documentName) ?? [], user.id));
+      authorship.get(documentName)?.record(update, user.id);
     },
 
     // Só grava sessão aberta: depois de fechada, o estado não muda mais. O JSON e o Markdown vão junto,
@@ -153,6 +163,7 @@ export function createCollab(options: CollabOptions) {
           ydoc,
           contentJson: content,
           contentMd: toMarkdown(content),
+          blame: authorship.get(documentName)?.settle(document, content),
           editorIds: editors.get(documentName) ?? [],
           updatedAt: new Date(),
         })

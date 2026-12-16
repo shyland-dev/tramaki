@@ -50,6 +50,21 @@
         }
       </p>
     </div>
+    @if (!offlineDoc()) {
+      <button
+        shyButton
+        type="button"
+        [variant]="blaming() ? 'soft' : 'outline'"
+        [intent]="blaming() ? 'primary' : 'neutral'"
+        class="tramaki-compact"
+        [shyTooltip]="blaming() ? i18n.t().blame.hideHint : i18n.t().blame.showHint"
+        [attr.aria-pressed]="blaming()"
+        (click)="blaming.set(!blaming())"
+      >
+        <shy-icon slot="start" name="person-lines-fill" />
+        <span class="tramaki-wide-label">{{ i18n.t().blame.show }}</span>
+      </button>
+    }
     <!-- Ações secundárias num menu (#159): a única ação primária é enviar para aprovação. -->
     <button
       shyIconButton
@@ -108,7 +123,7 @@
   }
 
   @if (editor(); as instance) {
-    @if (editing()) {
+    @if (editing() && !blaming()) {
       <!-- mousedown sem foco: o clique na toolbar não tira o cursor (nem a seleção) do editor. -->
       <div class="toolbar" (mousedown)="$event.preventDefault()">
         <div class="group" role="group" [attr.aria-label]="tb.text">
@@ -228,7 +243,17 @@
         </div>
       </div>
     }
-    <tiptap-editor class="document" [editor]="instance" />
+    @if (blaming()) {
+      <app-page-blame
+        [pageId]="pg.id"
+        source="staging"
+        [pages]="allPages()"
+        [label]="t.contentOf(pg.title)"
+        [live]="!!live()"
+      />
+    }
+    <!-- Continua montado durante a autoria: a sessão ao vivo e o cursor não se perdem. -->
+    <tiptap-editor class="document" [class.document--hidden]="blaming()" [editor]="instance" />
     @if (current.detail(); as workspace) {
       <app-page-backlinks
         [pages]="backlinks()"

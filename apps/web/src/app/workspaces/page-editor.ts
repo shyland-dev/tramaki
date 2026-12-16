@@ -65,6 +65,7 @@ import { highlightedCodeBlock, PasteJsonAsCode } from './code-highlight';
 import { CurrentWorkspace } from './current-workspace';
 import { TableColumnResizing } from './table-resize';
 import { TapBelowToAddLine } from './tap-below';
+import { PageBlame } from '../production/page-blame';
 import { PageViews } from '../production/page-views';
 import { downloadPageMarkdown, printPage } from './page-export';
 import { LiveBar } from './live-bar';
@@ -247,6 +248,7 @@ interface OpenSuggestion {
     PageBacklinks,
     SuggestionMenu,
     LiveBar,
+    PageBlame,
     PageViews,
     DrawerComponent,
     AlertComponent,
@@ -296,6 +298,8 @@ export class PageEditor {
   protected readonly canWrite = computed(() => this.current.can('staging:write'));
   /** Sessão ao vivo em que o editor está conectado (null = só leitura). */
   protected readonly live = signal<LiveSession | null>(null);
+  /** Mostra quem editou cada trecho (ADR 0029), no lugar do editor. */
+  protected readonly blaming = signal(false);
   /** Sem rede: editando a cópia do rascunho guardada no aparelho (ADR 0024). */
   protected readonly offlineDoc = signal<Y.Doc | null>(null);
   /** Toolbar e edição: ao vivo, ou offline com a cópia do aparelho. */
@@ -362,6 +366,7 @@ export class PageEditor {
     effect(() => {
       const workspaceId = this.workspaceId();
       const pageId = this.pageId();
+      this.blaming.set(false);
       if (workspaceId) void this.load(workspaceId, pageId);
     });
     // Ao vivo (#162): publicação, pedido ou sessão mudou. Quem escreve só atualiza o estado publicado.

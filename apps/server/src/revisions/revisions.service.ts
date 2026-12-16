@@ -8,7 +8,11 @@ import {
 } from '@nestjs/common';
 import { and, desc, eq, inArray, schema, sql, type Db } from '@tramaki/db';
 import {
+  EMPTY_TEXT,
+  blameStamp,
+  carryBlame,
   diffMarkdown,
+  type BlameView,
   type DocumentJson,
   type Revision,
   type RevisionDiff,
@@ -20,6 +24,7 @@ import {
 import {
   collectMentions,
   collectPageLinks,
+  documentText,
   parseDocument,
   toMarkdown,
   withMentionLabels,
@@ -29,6 +34,7 @@ import { recordAudit, type Actor, type DbOrTx } from '../audit/audit.js';
 import { DB } from '../db/db.token.js';
 import { notifyMentions, spaceAudience } from '../notifications/notifications.js';
 import { WikiService } from '../pages/wiki.service.js';
+import { namedStamps, revisionBlame, stagingBlame } from './blame.js';
 
 const { revision, page, pageLink, user, collabSession } = schema;
 
@@ -136,6 +142,32 @@ export class RevisionsService {
     return { ...toSummary(row), content: row.content as DocumentJson, contentMd: row.contentMd };
   }
 
+  /** Autoria do que está no Staging agora (ADR 0029). Null se a página ainda não tem conteúdo. */
+  async stagingBlame(workspaceId: string, pageId: string): Promise<BlameView | null> {
+    await this.wiki.getPage(workspaceId, pageId);
+    const found = await stagingBlame(this.db, pageId);
+    return (
+      found && {
+        content: found.content as DocumentJson,
+        revisionNumber: found.revisionNumber,
+        stamps: await namedStamps(this.db, found.blame.stamps),
+        runs: found.blame.runs,
+      }
+    );
+  }
+
+  /** Autoria de uma revisão (ADR 0029): a da Produção, por exemplo. */
+  async blame(workspaceId: string, pageId: string, revisionId: string): Promise<BlameView> {
+    const found = (await this.get(workspaceId, pageId, revisionId))!;
+    const { blame } = (await revisionBlame(this.db, pageId, found.number))!;
+    return {
+      content: found.content,
+      revisionNumber: found.number,
+      stamps: await namedStamps(this.db, blame.stamps),
+      runs: blame.runs,
+    };
+  }
+
   /**
    * Refaz os links da página a partir de um documento (ex.: o rascunho salvo ao fechar a sessão ao
    * vivo), para os backlinks e o índice refletirem o Staging sem esperar uma revisão.
@@ -232,6 +264,14 @@ export class RevisionsService {
       }
       const newId = randomUUID();
       const number = (head?.number ?? 0) + 1;
+      // Autoria (ADR 0029): o que não mudou continua de quem era; o resto é de quem salva agora.
+      const before = await stagingBlame(tx, input.pageId);
+      const stamp = blameStamp(input.actor, new Date());
+      const blame = carryBlame(
+        before ?? { text: EMPTY_TEXT, blame: { stamps: [], runs: [] } },
+        documentText(content),
+        () => stamp,
+      );
       await tx.insert(revision).values({
         id: newId,
         workspaceId: input.workspaceId,
@@ -240,6 +280,7 @@ export class RevisionsService {
         origin: input.origin,
         contentJson: content,
         contentMd,
+        blame,
         createdBy: input.actor.id,
       });
       await writeLinks(tx, input.workspaceId, input.pageId, targets);

@@ -108,7 +108,9 @@ shy-app-shell > footer.footer.footer {
   app-page-editor app-page-backlinks,
   app-page-editor app-suggestion-menu,
   app-page-production .header > :not(.title),
-  app-page-production .official {
+  app-page-production .official,
+  app-page-blame .panel,
+  app-page-blame .lines {
     display: none !important;
   }
 
