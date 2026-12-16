@@ -1,5 +1,10 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  type IsActiveMatchOptions,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import {
   AlertComponent,
   ButtonComponent,
@@ -73,7 +78,8 @@ import { I18n } from '../i18n/i18n';
           <a
             [routerLink]="['/w', workspace.slug]"
             routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: true }"
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="pagesTabMatch"
             [shyTooltip]="tab.pagesHint"
             ><shy-icon name="journal-text" /> <span class="tab-label">{{ tab.pages }}</span></a
           >
@@ -82,6 +88,7 @@ import { I18n } from '../i18n/i18n';
             class="tab-production"
             [routerLink]="['/w', workspace.slug, 'production']"
             routerLinkActive="active"
+            ariaCurrentWhenActive="page"
             [shyTooltip]="tab.publishedHint"
             ><shy-icon name="patch-check-fill" />
             <span class="tab-label">{{ tab.published }}</span></a
@@ -89,36 +96,42 @@ import { I18n } from '../i18n/i18n';
           <a
             [routerLink]="['/w', workspace.slug, 'search']"
             routerLinkActive="active"
+            ariaCurrentWhenActive="page"
             [shyTooltip]="tab.searchHint"
             ><shy-icon name="search" /> <span class="tab-label">{{ tab.search }}</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'map']"
             routerLinkActive="active"
+            ariaCurrentWhenActive="page"
             [shyTooltip]="tab.mapHint"
             ><shy-icon name="diagram-3" /> <span class="tab-label">{{ tab.map }}</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'activity']"
             routerLinkActive="active"
+            ariaCurrentWhenActive="page"
             [shyTooltip]="tab.activityHint"
             ><shy-icon name="clock-history" /> <span class="tab-label">{{ tab.activity }}</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'publish']"
             routerLinkActive="active"
+            ariaCurrentWhenActive="page"
             [shyTooltip]="tab.approvalsHint"
             ><shy-icon name="send-check" /> <span class="tab-label">{{ tab.approvals }}</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'integrations']"
             routerLinkActive="active"
+            ariaCurrentWhenActive="page"
             [shyTooltip]="tab.integrationsHint"
             ><shy-icon name="plug" /> <span class="tab-label">{{ tab.integrations }}</span></a
           >
           <a
             [routerLink]="['/w', workspace.slug, 'members']"
             routerLinkActive="active"
+            ariaCurrentWhenActive="page"
             [shyTooltip]="tab.membersHint"
             ><shy-icon name="people" /> <span class="tab-label">{{ tab.members }}</span></a
           >
@@ -138,6 +151,13 @@ export class WorkspaceLayout {
   protected readonly auth = inject(AuthService);
   private readonly offlineSync = inject(OfflineSync);
   readonly slug = input.required<string>();
+  /** A aba Páginas é a raiz do workspace: caminho exato, mas com qualquer ?space= (#243). */
+  protected readonly pagesTabMatch: IsActiveMatchOptions = {
+    paths: 'exact',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+    fragment: 'ignored',
+  };
 
   constructor() {
     effect(() => void this.current.load(this.slug()));

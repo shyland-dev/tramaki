@@ -268,7 +268,11 @@ export const en: Messages = {
     newSpace: 'New space',
     newSpaceHint: 'Spaces group pages about the same subject',
     newPage: 'New page',
-    importLabel: 'Import .md files or from Notion',
+    pages: 'Pages',
+    importPages: 'Import',
+    spaceActions: (name: string) => `Actions for space ${name}`,
+    spaceActionsHint: 'Access and deletion of this space',
+    pageCount: (space: string, n: number) => `${space}: ${n === 1 ? '1 page' : `${n} pages`}`,
     importHint:
       'Import .md (each file becomes a draft) or the .zip exported from Notion as "Markdown & CSV"',
     pagesOf: (space: string) => `Pages in ${space}`,
@@ -298,7 +302,6 @@ export const en: Messages = {
     deleteAlone: 'The page leaves the tree.',
     deleted: 'Page deleted',
     deleteSpace: 'Delete space',
-    deleteSpaceHint: 'Delete this space and its pages',
     deleteSpaceAria: (name: string) => `Delete space: ${name}`,
     deleteSpaceEmpty: 'The space is empty and leaves the list for the whole workspace.',
     deleteSpaceWarning: (name: string, pages: number, published: number) =>
@@ -325,7 +328,6 @@ export const en: Messages = {
     spaceCreated: (name: string) => `Space "${name}" created`,
     restricted: 'Restricted space',
     accessLabel: 'Space access',
-    accessHint: 'Choose who sees this space',
     accessRestrict: 'Only the chosen people see this space',
     accessOpenNote: 'The whole workspace sees this space.',
     accessRestrictedNote:

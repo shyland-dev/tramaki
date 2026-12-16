@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addMember, type Person, signUp, stamp } from './helpers.ts';
 
-test.describe('excluir space (#240)', () => {
+test.describe('ações do space (#240, #243)', () => {
   let ana: Person;
   let workspaceId: string;
   const slug = `excluir-space-${stamp}`;
@@ -40,8 +40,25 @@ test.describe('excluir space (#240)', () => {
     await addMember(ana, leo, workspaceId, 'editor');
     await leo.page.goto(`/w/${slug}`);
     await expect(leo.page.getByRole('button', { name: 'Nova página' }).first()).toBeVisible();
-    await expect(leo.page.getByRole('button', { name: 'Excluir space' })).toHaveCount(0);
+    await expect(leo.page.getByRole('button', { name: /^Ações do space/ })).toHaveCount(0);
     await leo.page.context().close();
+  });
+
+  test('o space aberto continua o mesmo ao trocar de aba, voltar e recarregar', async () => {
+    const { page } = ana;
+    const vazio = page.getByRole('heading', { name: 'Vazio', exact: true });
+    await page.goto(`/w/${slug}`);
+    await page.getByRole('button', { name: 'Vazio', exact: true }).click();
+    await expect(vazio).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Páginas', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await page.reload();
+    await expect(vazio).toBeVisible();
+    await page.getByRole('link', { name: 'Busca' }).click();
+    await page.getByRole('link', { name: 'Páginas', exact: true }).click();
+    await expect(vazio).toBeVisible();
   });
 
   test('space com páginas pede o nome; vazio pede só a confirmação', async ({ browser }) => {
@@ -55,7 +72,8 @@ test.describe('excluir space (#240)', () => {
     await page.goto(`/w/${slug}`);
     await page.getByRole('button', { name: 'Guia', exact: true }).click();
     await expect(page.getByRole('link', { name: 'Requisitos', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Excluir space' }).click();
+    await page.getByRole('button', { name: 'Ações do space Guia' }).click();
+    await page.getByRole('menuitem', { name: 'Excluir space' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Excluir space: Guia' });
     await expect(dialog).toContainText('as 2 páginas do space');
@@ -68,9 +86,15 @@ test.describe('excluir space (#240)', () => {
     await expect(page.getByText('Space excluído')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Guia', exact: true })).toHaveCount(0);
 
+    // O foco vai para o título da lista, porque o botão do menu saiu da tela.
+    await expect(
+      page.getByRole('navigation', { name: 'Spaces' }).getByRole('heading'),
+    ).toBeFocused();
+
     // O outro space assume a seleção.
     await expect(page.getByRole('heading', { name: 'Vazio' })).toBeVisible();
-    await page.getByRole('button', { name: 'Excluir space' }).click();
+    await page.getByRole('button', { name: 'Ações do space Vazio' }).click();
+    await page.getByRole('menuitem', { name: 'Excluir space' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click();
     await expect(page.getByText('Nenhum space ainda')).toBeVisible();
     await context.close();
