@@ -82,13 +82,15 @@ test('convite para space restrito: pendente, aceito e visível', async ({ browse
   await owner.api(`/api/workspaces/${workspace.id}/spaces`, 'POST', { name: 'Financeiro' });
 
   await owner.page.goto(`/w/${slug}`);
-  await owner.page.getByRole('button', { name: 'Acesso ao space' }).click();
+  await owner.page.getByRole('button', { name: 'Ações do space Financeiro' }).click();
+  await owner.page.getByRole('menuitem', { name: 'Acesso ao space' }).click();
   const dialog = owner.page.getByRole('dialog', { name: 'Acesso ao space' });
   await dialog.getByText('Só as pessoas escolhidas veem este space').click();
   await dialog.getByText('Duda Space').click();
   await dialog.getByRole('button', { name: 'Salvar acesso' }).click();
   await expect(dialog).toBeHidden();
-  await owner.page.getByRole('button', { name: 'Acesso ao space' }).click();
+  await owner.page.getByRole('button', { name: 'Ações do space Financeiro' }).click();
+  await owner.page.getByRole('menuitem', { name: 'Acesso ao space' }).click();
   await expect(dialog.getByText('Convite pendente')).toBeVisible();
 
   await guest.page.goto(`/w/${slug}`);

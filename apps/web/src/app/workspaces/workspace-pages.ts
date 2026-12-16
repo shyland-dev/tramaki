@@ -8,6 +8,7 @@ import {
   signal,
   type TemplateRef,
   viewChild,
+  type ElementRef,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -87,10 +88,14 @@ export class WorkspacePages {
   protected readonly current = inject(CurrentWorkspace);
 
   protected readonly spaces = signal<Space[] | null>(null);
-  // Volta do editor com ?space= mantém o space que estava aberto.
+  private readonly route = inject(ActivatedRoute);
+  // O space aberto fica na URL (?space=): sobrevive ao Voltar e ao recarregar. Vindo por uma aba, sem o
+  // parâmetro, vale o último aberto neste workspace.
   protected readonly selectedId = signal<string | null>(
-    inject(ActivatedRoute).snapshot.queryParamMap.get('space'),
+    this.route.snapshot.queryParamMap.get('space') ?? this.current.lastSpaceId(),
   );
+  private readonly spacesHeading = viewChild<ElementRef<HTMLElement>>('spacesHeading');
+  private readonly pagesHeading = viewChild<ElementRef<HTMLElement>>('pagesHeading');
   protected readonly pages = signal<PageNode[] | null>(null);
   /** Páginas publicadas na Produção (id → número da revisão), para o selo na árvore. */
   protected readonly published = signal<Map<string, number>>(new Map());
@@ -172,6 +177,7 @@ export class WorkspacePages {
       this.current.changes.pages(); // SSE (#162): space criado, renomeado ou excluído
       if (id) void this.loadSpaces(id);
     });
+    effect(() => this.current.lastSpaceId.set(this.selectedId()));
     effect(() => {
       const id = this.workspaceId();
       const spaceId = this.selectedId();
@@ -184,6 +190,12 @@ export class WorkspacePages {
 
   protected select(space: Space): void {
     this.selectedId.set(space.id);
+    // replaceUrl: trocar de space não enche o histórico do navegador.
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { space: space.id },
+      replaceUrl: true,
+    });
   }
 
   protected openNewSpace(): void {
@@ -416,14 +428,16 @@ export class WorkspacePages {
   /** Segunda confirmação da página publicada: só segue com o título certo. */
   protected async confirmDeletePublished(): Promise<void> {
     const target = this.deleting();
-    if (!target || !this.deleteConfirmed()) return;
-    this.closeDeletePublished();
+    if (!target || !this.deleteRef || !this.deleteConfirmed()) return;
+    await this.closeDeletePublished();
     await this.deletePage(target.page);
   }
 
-  protected closeDeletePublished(): void {
-    this.deleteRef?.close();
+  /** Espera a saída do diálogo: enquanto ele está aberto, o resto da tela não recebe foco. */
+  protected async closeDeletePublished(): Promise<void> {
+    const ref = this.deleteRef;
     this.deleteRef = null;
+    await ref?.close();
     this.deleting.set(null);
   }
 
@@ -476,14 +490,16 @@ export class WorkspacePages {
 
   protected async confirmDeleteSpace(): Promise<void> {
     const target = this.deletingSpace();
-    if (!target || !this.deleteSpaceConfirmed()) return;
-    this.closeDeleteSpace();
+    if (!target || !this.deleteRef || !this.deleteSpaceConfirmed()) return;
+    await this.closeDeleteSpace();
     await this.deleteSpace(target.space);
   }
 
-  protected closeDeleteSpace(): void {
-    this.deleteRef?.close();
+  /** Espera a saída do diálogo: enquanto ele está aberto, o resto da tela não recebe foco. */
+  protected async closeDeleteSpace(): Promise<void> {
+    const ref = this.deleteRef;
     this.deleteRef = null;
+    await ref?.close();
     this.deletingSpace.set(null);
   }
 
@@ -495,6 +511,8 @@ export class WorkspacePages {
       if (result.error !== undefined) return result.error;
       this.snackbar.show(this.i18n.t().pages.spaceDeleted, { intent: 'success' });
       await this.loadSpaces(id);
+      // O botão que abriu o menu saiu da tela: sem isso o foco voltaria ao começo da página.
+      this.spacesHeading()?.nativeElement.focus();
       return null;
     });
   }
@@ -508,6 +526,7 @@ export class WorkspacePages {
       if (result.error !== undefined) return result.error;
       this.snackbar.show(this.i18n.t().pages.deleted, { intent: 'success' });
       await this.loadPages(id, spaceId);
+      this.pagesHeading()?.nativeElement.focus();
       return null;
     });
   }

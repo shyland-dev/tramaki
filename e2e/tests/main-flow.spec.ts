@@ -32,8 +32,8 @@ test.describe.serial('fluxo principal', () => {
     await spaceDialog.getByLabel('Nome', { exact: true }).fill('Guia');
     await spaceDialog.getByRole('button', { name: 'Criar space' }).click();
     await expect(page.getByRole('heading', { name: 'Guia' })).toBeVisible();
-    // "Nova página" cria e já abre o editor (#158).
-    await page.getByRole('button', { name: 'Nova página', exact: true }).click();
+    // "Criar a primeira página" cria e já abre o editor (#158).
+    await page.getByRole('button', { name: 'Criar a primeira página' }).click();
     const pageDialog = page.getByRole('dialog', { name: 'Nova página' });
     await pageDialog.getByLabel('Título').fill('Instalação');
     await pageDialog.getByRole('button', { name: 'Criar e abrir' }).click();

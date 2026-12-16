@@ -274,7 +274,11 @@ export const ptBr = {
     newSpace: 'Novo space',
     newSpaceHint: 'Spaces agrupam páginas de um mesmo assunto',
     newPage: 'Nova página',
-    importLabel: 'Importar arquivos .md ou do Notion',
+    pages: 'Páginas',
+    importPages: 'Importar',
+    spaceActions: (name: string) => `Ações do space ${name}`,
+    spaceActionsHint: 'Acesso e exclusão deste space',
+    pageCount: (space: string, n: number) => `${space}: ${n === 1 ? '1 página' : `${n} páginas`}`,
     importHint:
       'Importar .md (cada arquivo vira um rascunho) ou o .zip exportado do Notion em "Markdown & CSV"',
     pagesOf: (space: string) => `Páginas de ${space}`,
@@ -304,7 +308,6 @@ export const ptBr = {
     deleteAlone: 'A página sai da árvore.',
     deleted: 'Página excluída',
     deleteSpace: 'Excluir space',
-    deleteSpaceHint: 'Excluir este space e as páginas dele',
     deleteSpaceAria: (name: string) => `Excluir space: ${name}`,
     deleteSpaceEmpty: 'O space está vazio e sai da lista para todo o workspace.',
     deleteSpaceWarning: (name: string, pages: number, published: number) =>
@@ -331,7 +334,6 @@ export const ptBr = {
     spaceCreated: (name: string) => `Space "${name}" criado`,
     restricted: 'Space restrito',
     accessLabel: 'Acesso ao space',
-    accessHint: 'Escolha quem vê este space',
     accessRestrict: 'Só as pessoas escolhidas veem este space',
     accessOpenNote: 'Todo o workspace vê este space.',
     accessRestrictedNote:

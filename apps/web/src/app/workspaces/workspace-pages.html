@@ -8,99 +8,114 @@
 @if (spaces(); as list) {
   <div class="layout">
     <nav class="spaces" [attr.aria-label]="t.spaces">
-      <h2 class="shy-h6 label">{{ t.spaces }}</h2>
+      <div class="section-head">
+        <h2 #spacesHeading class="shy-h6 label" tabindex="-1">{{ t.spaces }}</h2>
+        @if (canWrite()) {
+          <button
+            shyIconButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            class="tramaki-compact"
+            [label]="t.newSpace"
+            [shyTooltip]="t.newSpaceHint"
+            (click)="openNewSpace()"
+          >
+            <shy-icon name="folder-plus" />
+          </button>
+        }
+      </div>
       <ul class="space-list">
         @for (space of list; track space.id) {
-          <li>
+          <!-- As ações do space (#243) ficam na linha dele, longe das ações das páginas. -->
+          <li class="space-row" [class.active]="space.id === selectedId()">
             <button
               type="button"
               class="space tramaki-touch"
-              [class.active]="space.id === selectedId()"
               [attr.aria-current]="space.id === selectedId() ? 'true' : null"
               (click)="select(space)"
             >
-              {{ space.name }}
+              <span class="space-name">{{ space.name }}</span>
               @if (space.restricted) {
                 <shy-icon name="lock" class="space-lock" [label]="t.restricted" />
               }
             </button>
-          </li>
-        }
-      </ul>
-      @if (canWrite()) {
-        <button
-          shyButton
-          type="button"
-          size="sm"
-          variant="outline"
-          class="new-space"
-          [shyTooltip]="t.newSpaceHint"
-          (click)="openNewSpace()"
-        >
-          <shy-icon slot="start" name="folder-plus" />
-          {{ t.newSpace }}
-        </button>
-      }
-    </nav>
-
-    <section class="pages" aria-live="polite">
-      @if (selected(); as space) {
-        <div class="space-head">
-          <div class="space-heading">
-            <h2 class="shy-h4 space-title">
-              {{ space.name }}
-              @if (space.restricted) {
-                <shy-icon name="lock" class="space-lock" [label]="t.restricted" />
-              }
-            </h2>
-            @if (space.description) {
-              <p class="muted">{{ space.description }}</p>
-            }
-          </div>
-          @if (canWrite()) {
-            <div class="space-actions">
-              <button shyButton type="button" size="sm" (click)="openNewPage(null)">
-                <shy-icon slot="start" name="file-earmark-plus" />
-                {{ t.newPage }}
-              </button>
+            @if (canManage()) {
               <button
                 shyIconButton
                 type="button"
                 size="sm"
+                variant="ghost"
+                intent="neutral"
+                class="tramaki-compact"
+                [label]="t.spaceActions(space.name)"
+                [shyTooltip]="t.spaceActionsHint"
+                [disabled]="busy()"
+                [shyMenu]="spaceMenu"
+                shyMenuPlacement="bottom-end"
+              >
+                <shy-icon name="three-dots" />
+              </button>
+              <ng-template #spaceMenu>
+                <shy-menu [label]="t.spaceActions(space.name)">
+                  <button shyMenuItem (click)="openAccess(space)">
+                    <shy-icon slot="start" name="shield-lock" />
+                    {{ t.accessLabel }}
+                  </button>
+                  <button shyMenuItem class="danger" (click)="removeSpace(space)">
+                    <shy-icon slot="start" name="trash3" />
+                    {{ t.deleteSpace }}
+                  </button>
+                </shy-menu>
+              </ng-template>
+            }
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <section class="pages" aria-labelledby="space-title">
+      @if (selected(); as space) {
+        <div class="space-heading">
+          <h2 id="space-title" class="shy-h4 space-title">
+            {{ space.name }}
+            @if (space.restricted) {
+              <shy-icon name="lock" class="space-lock" [label]="t.restricted" />
+            }
+          </h2>
+          @if (space.description) {
+            <p class="muted">{{ space.description }}</p>
+          }
+        </div>
+        <div class="section-head pages-head">
+          <h3 #pagesHeading class="shy-h6 label" tabindex="-1">{{ t.pages }}</h3>
+          @if (canWrite()) {
+            <div class="page-actions">
+              <button
+                shyButton
+                type="button"
+                size="sm"
                 variant="outline"
                 intent="neutral"
-                [label]="t.importLabel"
+                class="tramaki-compact"
                 [shyTooltip]="t.importHint"
                 [disabled]="importing()"
                 (click)="importInput.click()"
               >
-                <shy-icon name="file-earmark-arrow-up" />
+                <shy-icon slot="start" name="file-earmark-arrow-up" />
+                <span class="tramaki-wide-label">{{ t.importPages }}</span>
               </button>
-              @if (canManage()) {
+              <!-- Space vazio: o botão principal é o "Criar a primeira página", logo abaixo. -->
+              @if (tree().length) {
                 <button
-                  shyIconButton
+                  shyButton
                   type="button"
                   size="sm"
-                  variant="outline"
-                  intent="neutral"
-                  [label]="t.accessLabel"
-                  [shyTooltip]="t.accessHint"
-                  (click)="openAccess(space)"
+                  class="tramaki-touch"
+                  (click)="openNewPage(null)"
                 >
-                  <shy-icon name="shield-lock" />
-                </button>
-                <button
-                  shyIconButton
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  intent="danger"
-                  [label]="t.deleteSpace"
-                  [shyTooltip]="t.deleteSpaceHint"
-                  [disabled]="busy()"
-                  (click)="removeSpace(space)"
-                >
-                  <shy-icon name="trash3" />
+                  <shy-icon slot="start" name="file-earmark-plus" />
+                  {{ t.newPage }}
                 </button>
               }
               <input
@@ -116,6 +131,12 @@
             </div>
           }
         </div>
+        <!-- Só o resumo é anunciado: com a seção inteira em aria-live, cada mudança relia a árvore toda. -->
+        <p class="shy-sr-only" role="status">
+          @if (pages(); as loaded) {
+            {{ t.pageCount(space.name, loaded.length) }}
+          }
+        </p>
         @if (pages() === null) {
           <shy-skeleton variant="text" />
         } @else if (tree().length) {
