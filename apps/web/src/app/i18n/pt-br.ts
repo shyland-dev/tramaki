@@ -75,6 +75,8 @@ export const ptBr = {
     promotionRejected: (actor: string, page: string) =>
       `${actor} recusou a publicação de "${page}".`,
     mention: (actor: string, page: string) => `Mencionaram você em "${page}" (${actor}).`,
+    taskAssigned: (actor: string, page: string) =>
+      `${actor} passou uma tarefa para você em "${page}".`,
     promotionMention: (actor: string, page: string) =>
       `${actor} mencionou você na publicação de "${page}".`,
     device: 'Avisar neste aparelho',
@@ -352,6 +354,11 @@ export const ptBr = {
     titlePlaceholder: 'Ex.: Como instalar',
     where: 'Onde',
     whereLabel: 'Onde fica a nova página',
+    template: 'Modelo',
+    blankTemplate: 'Página em branco',
+    deleteTemplate: (name: string) => `Excluir o modelo ${name}`,
+    deleteTemplateTitle: (name: string) => `Excluir o modelo "${name}"?`,
+    deleteTemplateMessage: 'As páginas criadas com ele continuam como estão.',
     atRoot: 'No topo do space',
     inside: (title: string) => `Dentro de ${title}`,
     draftNote: (space: string) =>
@@ -439,6 +446,7 @@ export const ptBr = {
       heading: (level: number) => `Título ${level}`,
       bulletList: 'Lista com marcadores',
       orderedList: 'Lista numerada',
+      taskList: 'Lista de tarefas',
       quote: 'Citação',
       codeBlock: 'Bloco de código',
       divider: 'Linha divisória',
@@ -472,6 +480,14 @@ export const ptBr = {
     notPublished: 'Ainda não publicada',
     moreActions: 'Mais ações da página',
     pageActivity: 'Atividade da página',
+    template: {
+      save: 'Salvar como modelo',
+      name: 'Nome do modelo',
+      help: 'Copia o rascunho como está agora, sem imagens nem anexos. Todos que escrevem páginas neste workspace vão ver e usar o modelo, mesmo que a página esteja num space restrito.',
+      confirm: 'Salvar modelo',
+      saving: 'Salvando…',
+      saved: (name: string) => `Modelo "${name}" salvo`,
+    },
     downloadMd: 'Baixar .md',
     savePdf: 'Salvar como PDF',
     requestApproval: 'Enviar para aprovação',

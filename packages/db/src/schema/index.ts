@@ -15,5 +15,6 @@ export * from './revision.ts';
 export * from './search.ts';
 export * from './session.ts';
 export * from './sso.ts';
+export * from './template.ts';
 export * from './wiki.ts';
 export * from './workspace.ts';

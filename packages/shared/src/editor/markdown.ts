@@ -27,6 +27,10 @@ function block(node: JSONContent): string | null {
     }
     case 'bulletList':
       return (node.content ?? []).map((item) => listItem(item, '- ')).join('\n');
+    case 'taskList':
+      return (node.content ?? [])
+        .map((item) => listItem(item, item.attrs?.['checked'] ? '- [x] ' : '- [ ] ', 2))
+        .join('\n');
     case 'orderedList': {
       const start = Number(node.attrs?.['start'] ?? 1);
       return (node.content ?? [])
@@ -77,9 +81,10 @@ function table(node: JSONContent): string {
   return [line(header), line(Array<string>(columns).fill('---')), ...body.map(line)].join('\n');
 }
 
-function listItem(item: JSONContent, marker: string): string {
+/** `width`: recuo das linhas de baixo. Na tarefa é o do `- `, porque o `[ ]` já é conteúdo do item. */
+function listItem(item: JSONContent, marker: string, width = marker.length): string {
   const body = blocks(item.content ?? [], '\n');
-  const indent = ' '.repeat(marker.length);
+  const indent = ' '.repeat(width);
   return prefixLines(body, indent, '').replace(indent, marker);
 }
 

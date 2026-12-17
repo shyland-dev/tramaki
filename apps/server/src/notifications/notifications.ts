@@ -10,7 +10,12 @@ import {
   type NotificationType,
   type Permission,
 } from '@tramaki/shared';
-import { collectMentions, mentionMarkdown } from '@tramaki/shared/editor';
+import {
+  collectMentions,
+  countTasksWith,
+  mentionMarkdown,
+  toMarkdown,
+} from '@tramaki/shared/editor';
 import type { Actor, DbOrTx } from '../audit/audit.js';
 import { LiveChannel } from '../events/live-channel.js';
 import { CHANGE_DELAY_MS } from '../events/workspace-events.js';
@@ -350,6 +355,8 @@ export async function notifyPromotionDecided(
  * Menções novas numa página salva: avisa cada pessoa que vê o space, uma vez por página. Nova é a que
  * não estava no Markdown anterior (`previousMd`); quem já estava citado não recebe aviso da edição de
  * outra pessoa. `authors` é quem editou: ninguém é avisado só pela própria edição.
+ * Menção numa tarefa a mais que antes é uma tarefa passada para a pessoa (ADR 0038): o aviso é outro e vale
+ * também para quem já estava citado na página.
  */
 export async function notifyMentions(
   db: DbOrTx,
@@ -362,25 +369,34 @@ export async function notifyMentions(
   },
 ): Promise<void> {
   const { workspaceId, pageId, content, previousMd, authors } = input;
-  const mentioned = new Set(
-    [...collectMentions(content)]
-      .filter(([, label]) => !previousMd.includes(mentionMarkdown(label)))
-      .map(([userId]) => userId),
-  );
-  if (!mentioned.size) return;
+  const contentMd = toMarkdown(content);
+  const mentions = [...collectMentions(content)].map(([id, label]) => {
+    const text = mentionMarkdown(label);
+    const tasks = countTasksWith(contentMd, text);
+    return {
+      id,
+      group: mentionGroupOf(id),
+      isNew: !previousMd.includes(text),
+      tasks: tasks > countTasksWith(previousMd, text) ? tasks : 0,
+    };
+  });
+  if (!mentions.some(({ isNew, tasks }) => isNew || tasks)) return;
   const context = await pageContext(db, workspaceId, pageId);
   if (!context) return;
   const { spaceId, ...names } = context;
-  const groups = [...mentioned].map(mentionGroupOf).filter((group) => group !== null);
   for (const { userId, role } of await spaceAudience(db, spaceId)) {
     const others = authors.filter((author) => author.id !== userId);
-    const cited = mentioned.has(userId) || groups.some((group) => inMentionGroup(role, group));
-    if (!cited || !others.length) continue;
+    const own = mentions.filter(({ id, group }) =>
+      group ? inMentionGroup(role, group) : id === userId,
+    );
+    const tasks = own.reduce((total, mention) => total + mention.tasks, 0);
+    if (!others.length || !own.some((mention) => mention.isNew || mention.tasks)) continue;
     await notify(db, {
       userId,
       workspaceId,
-      type: 'page.mention',
-      refId: pageId,
+      type: tasks ? 'task.assigned' : 'page.mention',
+      // Cada tarefa a mais na página é um aviso novo; a menção é uma por página.
+      refId: tasks ? `${pageId}:task:${tasks}` : pageId,
       data: { ...names, actorName: others.map((author) => author.name).join(', '), pageId },
     });
   }

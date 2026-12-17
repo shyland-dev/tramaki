@@ -148,3 +148,13 @@ export function collectAttachments(doc: JSONContent): Map<string, string> {
   visit(doc);
   return found;
 }
+
+/** Cópia do documento sem imagens e anexos. O bloco que ficaria vazio ganha um parágrafo. */
+export function withoutAttachments(doc: JSONContent): JSONContent {
+  if (!doc.content) return doc;
+  const content = doc.content
+    .filter((node) => node.type !== 'image' && node.type !== 'attachment')
+    .map(withoutAttachments);
+  if (doc.content.length && !content.length) content.push({ type: 'paragraph' });
+  return { ...doc, content };
+}

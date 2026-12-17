@@ -21,6 +21,7 @@ import { Placeholder } from '@tiptap/extensions';
 // Só tipos: trazem os comandos (toggleBold, setLink, insertTable...) para o ChainedCommands.
 import type {} from '@tiptap/starter-kit';
 import type {} from '@tiptap/extension-table';
+import type {} from '@tiptap/extension-list';
 import type {} from '@tiptap/extension-collaboration';
 import {
   AlertComponent,
@@ -142,6 +143,12 @@ const BLOCKS: ToolbarAction[] = [
     icon: 'list-ol',
     run: (e) => e.chain().focus().toggleOrderedList().run(),
     active: (e) => e.isActive('orderedList'),
+  },
+  {
+    label: (t) => t.taskList,
+    icon: 'list-check',
+    run: (e) => e.chain().focus().toggleTaskList().run(),
+    active: (e) => e.isActive('taskList'),
   },
   {
     label: (t) => t.quote,
@@ -375,6 +382,11 @@ export class PageEditor {
   private readonly publishDialog =
     viewChild.required<TemplateRef<ShyOverlayContext>>('publishDialog');
   private publishRef: ShyOverlayRef<unknown> | null = null;
+  private readonly templateDialog =
+    viewChild.required<TemplateRef<ShyOverlayContext>>('templateDialog');
+  private templateRef: ShyOverlayRef<unknown> | null = null;
+  protected templateName = '';
+  protected readonly savingTemplate = signal(false);
   private readonly workspaceId = computed(() => this.current.detail()?.id ?? null);
 
   constructor() {
@@ -564,6 +576,30 @@ export class PageEditor {
   }
 
   /** "Enviar para produção": abre o pedido com uma mensagem opcional, como um pull request. */
+  protected openTemplate(): void {
+    this.templateName = this.page()?.title.slice(0, 80) ?? '';
+    this.templateRef = this.dialogs.open(this.templateDialog(), {
+      ariaLabel: this.i18n.t().editor.template.save,
+    });
+  }
+
+  /** Copia o rascunho para os modelos do workspace (ADR 0038), já com as últimas edições gravadas. */
+  protected async saveTemplate(): Promise<void> {
+    const workspaceId = this.workspaceId();
+    const name = this.templateName.trim();
+    if (!workspaceId || !name || this.savingTemplate()) return;
+    this.savingTemplate.set(true);
+    if (this.live()) await new Promise((resolve) => setTimeout(resolve, SAVE_SETTLE_MS));
+    const result = await this.wiki.createTemplate(workspaceId, { name, pageId: this.pageId() });
+    this.savingTemplate.set(false);
+    if (result.error !== undefined) {
+      this.snackbar.show(result.error, { intent: 'danger' });
+      return;
+    }
+    this.templateRef?.close();
+    this.snackbar.show(this.i18n.t().editor.template.saved(name), { intent: 'success' });
+  }
+
   protected openPublish(): void {
     this.promotionMessage.set('');
     this.publishRef = this.dialogs.open(this.publishDialog(), {

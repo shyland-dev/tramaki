@@ -71,6 +71,7 @@ export const en: Messages = {
     promotionRejected: (actor: string, page: string) =>
       `${actor} rejected the publication of "${page}".`,
     mention: (actor: string, page: string) => `${actor} mentioned you in "${page}".`,
+    taskAssigned: (actor: string, page: string) => `${actor} assigned you a task in "${page}".`,
     promotionMention: (actor: string, page: string) =>
       `${actor} mentioned you in the publication of "${page}".`,
     device: 'Notify on this device',
@@ -345,6 +346,11 @@ export const en: Messages = {
     titlePlaceholder: 'E.g.: How to install',
     where: 'Where',
     whereLabel: 'Where the new page goes',
+    template: 'Template',
+    blankTemplate: 'Blank page',
+    deleteTemplate: (name: string) => `Delete the template ${name}`,
+    deleteTemplateTitle: (name: string) => `Delete the template "${name}"?`,
+    deleteTemplateMessage: 'Pages created with it stay as they are.',
     atRoot: 'At the top of the space',
     inside: (title: string) => `Inside ${title}`,
     draftNote: (space: string) =>
@@ -432,6 +438,7 @@ export const en: Messages = {
       heading: (level: number) => `Heading ${level}`,
       bulletList: 'Bulleted list',
       orderedList: 'Numbered list',
+      taskList: 'Task list',
       quote: 'Quote',
       codeBlock: 'Code block',
       divider: 'Divider',
@@ -465,6 +472,14 @@ export const en: Messages = {
     notPublished: 'Not published yet',
     moreActions: 'More page actions',
     pageActivity: 'Page activity',
+    template: {
+      save: 'Save as template',
+      name: 'Template name',
+      help: 'Copies the draft as it is now, without images or attachments. Everyone who writes pages in this workspace will see and use the template, even if the page is in a restricted space.',
+      confirm: 'Save template',
+      saving: 'Saving…',
+      saved: (name: string) => `Template "${name}" saved`,
+    },
     downloadMd: 'Download .md',
     savePdf: 'Save as PDF',
     requestApproval: 'Request approval',

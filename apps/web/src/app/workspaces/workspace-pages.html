@@ -381,6 +381,27 @@
       />
       <span class="shy-small" id="new-page-parent-label">{{ t.where }}</span>
       <shy-select [label]="t.whereLabel" [options]="parentOptions()" [(value)]="newPageParent" />
+      <span class="shy-small" aria-hidden="true">{{ t.template }}</span>
+      <div class="template-row">
+        <shy-select
+          [label]="t.template"
+          [options]="templateOptions()"
+          [(value)]="newPageTemplate"
+        />
+        @if (deletableTemplate(); as template) {
+          <button
+            shyIconButton
+            type="button"
+            variant="ghost"
+            intent="danger"
+            [label]="t.deleteTemplate(template.name)"
+            [shyTooltip]="t.deleteTemplate(template.name)"
+            (click)="removeTemplate(template)"
+          >
+            <shy-icon name="trash3" />
+          </button>
+        }
+      </div>
       <p class="shy-small muted">
         {{ t.draftNote(selected()?.name ?? '') }}
       </p>

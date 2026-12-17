@@ -77,6 +77,13 @@ describe.skipIf(!hasDatabase)('menções nas páginas (ADR 0028, integração)',
     );
   }
 
+  const taskNotices = async (person: Person, pageId: string) =>
+    (
+      await json<NotificationList>(
+        await t.request('GET', '/api/me/notifications', { cookie: person.cookie }),
+      )
+    ).items.filter((item) => item.type === 'task.assigned' && item.data.pageId === pageId).length;
+
   beforeAll(async () => {
     t = await createTestApp();
     ana = { ...(await t.signUp('Ana')), name: 'Ana' };
@@ -108,6 +115,42 @@ describe.skipIf(!hasDatabase)('menções nas páginas (ADR 0028, integração)',
     const third = await save(caio, pageId, second.id, text('Sem menções'));
     await save(caio, pageId, third.id, mention(bia));
     expect(await mentionsOf(bia, pageId)).toEqual(['Ana']);
+  });
+
+  it('tarefa nova avisa o responsável, mesmo já citado; marcar como feita não avisa', async () => {
+    const pageId = await newPage();
+    const write = async (base: string | null, done: boolean, ...people: Person[]) => {
+      const response = await as(ana, 'POST', `/pages/${pageId}/revisions`, {
+        content: {
+          type: 'doc',
+          content: [
+            { type: 'paragraph', content: [mention(bia)] },
+            {
+              type: 'taskList',
+              content: people.map((person) => ({
+                type: 'taskItem',
+                attrs: { checked: done },
+                content: [{ type: 'paragraph', content: [text('Revisar '), mention(person)] }],
+              })),
+            },
+          ],
+        },
+        baseRevisionId: base,
+      });
+      expect(response.status).toBe(201);
+      return json<Revision>(response);
+    };
+    const first = await save(ana, pageId, null, mention(bia));
+    const second = await write(first.id, false, bia);
+    expect(await taskNotices(bia, pageId)).toBe(1);
+    const third = await write(second.id, true, bia);
+    expect(await taskNotices(bia, pageId)).toBe(1);
+    await write(third.id, true, bia, bia, caio, ana);
+    expect(await taskNotices(bia, pageId)).toBe(2);
+    expect(await taskNotices(caio, pageId)).toBe(1);
+    // Um aviso só por tarefa: sem repetir o da menção, e nada para quem escreveu.
+    expect(await mentionsOf(caio, pageId)).toEqual([]);
+    expect(await taskNotices(ana, pageId)).toBe(0);
   });
 
   it('o nome guardado é o atual, não o que o cliente mandou', async () => {

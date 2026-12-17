@@ -14,6 +14,8 @@ import type {
   NotionImportResult,
   PageImport,
   PageNode,
+  PageTemplate,
+  TemplateCreate,
   Revision,
   RevisionCreate,
   RevisionDiff,
@@ -327,6 +329,19 @@ export class WikiService {
 
   createPage(workspaceId: string, spaceId: string, input: PageCreate): Promise<Result<PageNode>> {
     return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}/pages`, 'POST', input);
+  }
+
+  /** Modelos salvos no workspace (ADR 0038); os do app vêm de `builtinTemplates`. */
+  templates(workspaceId: string): Promise<Result<PageTemplate[]>> {
+    return call(`${base(workspaceId)}/templates`);
+  }
+
+  createTemplate(workspaceId: string, input: TemplateCreate): Promise<Result<PageTemplate>> {
+    return call(`${base(workspaceId)}/templates`, 'POST', input);
+  }
+
+  deleteTemplate(workspaceId: string, templateId: string): Promise<Result<null>> {
+    return call(`${base(workspaceId)}/templates/${encodeURIComponent(templateId)}`, 'DELETE');
   }
 
   deletePage(workspaceId: string, pageId: string): Promise<Result<null>> {

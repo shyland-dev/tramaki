@@ -23,7 +23,15 @@ const MarkdownImage = Node.create({
 
 const INLINE = new Set(['text', 'hardBreak', 'pageLink', 'mention', 'markdownImage']);
 // Nós cujo conteúdo é só de blocos: inline solto dentro deles vira parágrafo.
-const BLOCK_CONTAINERS = new Set(['doc', 'blockquote', 'listItem', 'tableCell', 'tableHeader']);
+const BLOCK_CONTAINERS = new Set([
+  'doc',
+  'blockquote',
+  'listItem',
+  'taskItem',
+  'tableCell',
+  'tableHeader',
+]);
+const LIST_ITEMS = new Set(['listItem', 'taskItem']);
 const TABLE_CELLS = new Set(['tableCell', 'tableHeader']);
 const MENTION = /@\[((?:\\.|[^[\]\\])+)\]/g;
 
@@ -72,7 +80,7 @@ function normalize(
   );
   if (BLOCK_CONTAINERS.has(node.type ?? '')) content = wrapInline(content).flatMap(withAttachments);
   // O item de lista precisa começar por um parágrafo.
-  if (node.type === 'listItem' && content[0]?.type !== 'paragraph')
+  if (LIST_ITEMS.has(node.type ?? '') && content[0]?.type !== 'paragraph')
     content = [{ type: 'paragraph' }, ...content];
   // Célula vazia (`|  |`) perde o parágrafo vazio acima, mas o schema exige um bloco nela.
   if (TABLE_CELLS.has(node.type ?? '') && !content.length) content = [{ type: 'paragraph' }];

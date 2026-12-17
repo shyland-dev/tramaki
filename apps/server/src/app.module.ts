@@ -16,6 +16,8 @@ import { AttachmentsController } from './attachments/attachments.controller.js';
 import { AttachmentsService } from './attachments/attachments.service.js';
 import { CommentsController } from './comments/comments.controller.js';
 import { CommentsService } from './comments/comments.service.js';
+import { TemplatesController } from './templates/templates.controller.js';
+import { TemplatesService } from './templates/templates.service.js';
 import { AuditService } from './audit/audit.service.js';
 import { AuthConfigController } from './auth/auth-config.controller.js';
 import { SsoController } from './auth/sso.controller.js';
@@ -122,6 +124,7 @@ export class AppModule {
         WikiController,
         TrashController,
         CommentsController,
+        TemplatesController,
         PageImportController,
         AttachmentsController,
         RevisionsController,
@@ -166,6 +169,7 @@ export class AppModule {
         WikiService,
         TrashService,
         CommentsService,
+        TemplatesService,
         PageImportService,
         AttachmentsService,
         RevisionsService,
