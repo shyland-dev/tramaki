@@ -27,8 +27,14 @@ O Mapa (#40) mostra o workspace como lista e árvore. O pedido #161 é uma visã
 - "Animar o grafo", no painel "Cores por", liga o movimento. A escolha é por pessoa e por aparelho (`localStorage`, com o id da pessoa na chave), e não na conta: ligar no computador não pode fazer o celular travar.
 - Sem animação, arrastar uma página com o mouse move só ela.
 
+### Canvas no lugar do SVG (17/12/2026)
+
+- Mesmo parado, mover e dar zoom ainda travavam um pouco no Android: cada movimento refazia centenas de elementos SVG. O desenho passou para Canvas (`map-graph-canvas.ts`), com as mesmas cores, formas e títulos.
+- Durante o gesto, o desenho pronto é deslocado por `transform` (GPU) e repintado a cada 120 ms para preencher as bordas. Medido no Chromium com a CPU 6x mais lenta e 112 páginas: 0,86 s de processamento para arrastar, contra 1,40 s no SVG.
+- As cores vêm dos tokens do tema, resolvidas pelo navegador e relidas quando o tema muda.
+- Teclado e leitor de tela: cada página continua sendo um link focável, numa camada invisível posicionada sobre os pontos quando a vista para.
+
 ## Consequências
 
 - Uma dependência pequena e estável, sem efeitos colaterais no resto do app.
-- Com centenas de páginas o SVG continua aceitável; para milhares, trocar o desenho por Canvas sem mudar a simulação.
 - Acessibilidade: cada nó é um link focável (Enter abre a página), e a visão em lista continua disponível como alternativa.

@@ -1,98 +1,53 @@
 @let data = graph();
 @let t = i18n.t().map;
-<!-- frame() sobe quando as posições mudam: elas são relidas abaixo. -->
-@let tick = frame();
 <div
   #box
   class="graph"
   tabindex="-1"
   [class.expanded]="expanded()"
-  [class.still]="!animated()"
-  [class.settling]="settling()"
   [attr.role]="expanded() ? 'dialog' : null"
   [attr.aria-modal]="expanded() ? 'true' : null"
   [attr.aria-label]="expanded() ? t.graph : null"
-  [attr.data-tick]="tick"
   (keydown.tab)="onTab($event)"
   (keydown.shift.tab)="onTab($event)"
 >
   <div class="stage">
-    <svg
-      #svg
+    <canvas
+      #canvas
       class="canvas"
+      aria-hidden="true"
+      [class.pointing]="hovered() !== null"
+      (pointerdown)="onPointerDown($event)"
+      (pointerup)="onPointerUp($event)"
+      (pointercancel)="onPointerUp($event)"
+      (pointerleave)="hovered.set(null)"
+    ></canvas>
+    <!--
+      As páginas como links, para teclado e leitor de tela: invisíveis, por cima dos pontos do desenho
+      (place() os posiciona quando a vista para). Quem mostra o foco é o desenho.
+    -->
+    <div
+      #hits
+      class="hits"
       role="group"
       [attr.aria-busy]="settling()"
       [attr.aria-label]="t.graphLabel(data.nodes.length, data.links.length)"
-      (wheel)="onWheel($event)"
-      (pointerdown)="onPointerDown($event)"
-      (pointermove)="onPointerMove($event)"
-      (pointerup)="onPointerUp($event)"
-      (pointercancel)="onPointerUp($event)"
     >
-      <g [attr.transform]="transform()">
-        @for (link of data.links; track $index) {
-          <line
-            class="link"
-            [class.parent]="link.kind === 'parent'"
-            [class.active]="linkActive(link)"
-            [class.dim]="linkDimmed(link)"
-            [class.own]="!!link.color"
-            [style.--topic]="link.color"
-            [attr.x1]="linkEnd(link, 'source').x"
-            [attr.y1]="linkEnd(link, 'source').y"
-            [attr.x2]="linkEnd(link, 'target').x"
-            [attr.y2]="linkEnd(link, 'target').y"
-          />
-        }
-        @for (node of data.nodes; track node.id) {
-          <g
-            class="node"
-            role="link"
-            tabindex="0"
-            [attr.data-node]="node.id"
-            [attr.aria-label]="t.open(node.title)"
-            [class.dim]="dimmed(node)"
-            [class.hub]="node.hub"
-            [class.selected]="selectedId() === node.id"
-            [attr.transform]="'translate(' + (node.x ?? 0) + ' ' + (node.y ?? 0) + ')'"
-            (pointerenter)="hover($event, node)"
-            (pointerleave)="hovered.set(null)"
-            (focus)="hovered.set(node.id)"
-            (blur)="hovered.set(null)"
-            (keydown.enter)="open(node)"
-          >
-            @if (node.published) {
-              <circle class="ring" [attr.r]="radius(node) + 4" />
-            }
-            <path
-              class="dot"
-              [attr.d]="shapePath(node.shape, radius(node))"
-              [style.fill]="node.color"
-            />
-            @if (labeled(node)) {
-              <!-- Tamanho fixo na tela: o zoom não encolhe nem estica o título. -->
-              <text
-                class="label"
-                [attr.y]="line()"
-                [attr.transform]="'translate(0 ' + radius(node) + ') scale(' + 1 / view().k + ')'"
-              >
-                {{ label(node) }}
-              </text>
-            }
-          </g>
-        }
-      </g>
-      <!-- Os nomes já estão nos links dos nós: aqui são só para ver. -->
-      <g aria-hidden="true">
-        @for (hub of hubLabels(); track hub.id) {
-          <text class="label hub-label" [class.dim]="hub.dim" [attr.x]="hub.x" [attr.y]="hub.y">
-            @for (text of hub.lines; track $index) {
-              <tspan [attr.x]="hub.x" [attr.dy]="$index ? line() : 0">{{ text }}</tspan>
-            }
-          </text>
-        }
-      </g>
-    </svg>
+      @for (node of data.nodes; track node.id) {
+        <span
+          class="hit"
+          role="link"
+          tabindex="0"
+          [attr.data-node]="node.id"
+          [attr.aria-label]="t.open(node.title)"
+          [class.dim]="dimmed(node)"
+          (focus)="focused.set(node.id)"
+          (blur)="focused.set(null)"
+          (click)="open(node)"
+          (keydown.enter)="open(node)"
+        ></span>
+      }
+    </div>
 
     @if (settling()) {
       <p class="arranging shy-small">{{ t.arranging }}</p>
