@@ -224,6 +224,128 @@ test.describe('grafo do mapa', () => {
     await page.context().close();
   });
 
+  test('parado por padrão; ligar a animação vale para a pessoa e fica', async ({ browser }) => {
+    const context = await browser.newContext({
+      ...phone,
+      storageState: await ana.page.context().storageState(),
+    });
+    const page = await context.newPage();
+    // Conta quantas vezes as páginas mudam de lugar na tela e o maior tempo travado.
+    await page.addInitScript(() => {
+      const stats = { ticks: 0, longest: 0, blocked: 0 };
+      Object.assign(window, { stats });
+      new PerformanceObserver((list) => {
+        for (const { duration } of list.getEntries()) {
+          stats.longest = Math.max(stats.longest, duration);
+          stats.blocked += duration;
+        }
+      }).observe({ type: 'longtask' });
+      new MutationObserver((records) => {
+        stats.ticks += records.filter((r) => r.attributeName === 'data-tick').length;
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-tick'] });
+    });
+    const cdp = await context.newCDPSession(page);
+    const open = async () => {
+      await page.goto(`/w/${slug}/map`);
+      await expect(page.getByRole('radio', { name: 'Grafo' })).toBeVisible();
+      await page.waitForTimeout(1_000);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      await page.evaluate(() =>
+        Object.assign((window as unknown as { stats: object }).stats, {
+          ticks: 0,
+          longest: 0,
+          blocked: 0,
+        }),
+      );
+      const start = Date.now();
+      await page.getByRole('radio', { name: 'Grafo' }).click();
+      await expect(page.locator('app-map-graph .canvas[aria-busy="false"]')).toBeVisible();
+      const ready = Date.now() - start;
+      await page.waitForTimeout(8_000);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      const stats = await page.evaluate(
+        () => (window as unknown as { stats: { ticks: number } }).stats,
+      );
+      if (process.env['SHOTS']) console.log(JSON.stringify({ ready, ...stats }));
+      return stats;
+    };
+    const toggle = page.getByRole('checkbox', { name: /^Animar o grafo/ });
+    const panel = page.getByRole('button', { name: /^Cores por/ });
+
+    const still = await open();
+    expect(still.ticks).toBeLessThanOrEqual(3);
+    await fits(page);
+    await panel.click();
+    await expect(toggle).not.toBeChecked();
+    await page.getByText('Animar o grafo').click();
+    await expect(toggle).toBeChecked();
+    await page.waitForTimeout(400);
+    if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/motion.png` });
+    expect(await violations(page, '.shy-overlay-container')).toEqual([]);
+
+    const moving = await open();
+    expect(moving.ticks).toBeGreaterThan(20);
+    await panel.click();
+    await expect(toggle).toBeChecked();
+    // Desligar no meio do caminho termina o layout e para.
+    await page.getByText('Animar o grafo').click();
+    await expect(page.locator('app-map-graph .canvas[aria-busy="false"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect((await open()).ticks).toBeLessThanOrEqual(3);
+    await context.close();
+  });
+
+  test('sem animação, uma página nova entra sem o grafo sumir', async ({ browser }) => {
+    const page = await openGraph(browser, phone);
+    await page.evaluate(() => {
+      const seen = { hidden: 0 };
+      Object.assign(window, { seen });
+      new MutationObserver(() => {
+        if (document.querySelector('app-map-graph .settling')) seen.hidden++;
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    });
+    const [ws] = await ana.api<{ id: string; slug: string }[]>('/api/auth/organization/list');
+    const [space] = await ana.api<{ id: string }[]>(`/api/workspaces/${ws!.id}/spaces`);
+    const added = await ana.api<{ id: string }>(
+      `/api/workspaces/${ws!.id}/spaces/${space!.id}/pages`,
+      'POST',
+      { title: 'Chegou agora' },
+    );
+    await expect(page.getByRole('link', { name: 'Abrir Chegou agora', exact: true })).toBeAttached({
+      timeout: 15_000,
+    });
+    await page.waitForTimeout(2_000);
+    await fits(page);
+    expect(
+      await page.evaluate(() => (window as unknown as { seen: { hidden: number } }).seen.hidden),
+    ).toBe(0);
+    await ana.api(`/api/workspaces/${ws!.id}/pages/${added.id}`, 'DELETE');
+    await page.context().close();
+  });
+
+  test('sem animação, arrastar com o mouse move só aquela página', async ({ browser }) => {
+    const page = await openGraph(browser, { viewport: { width: 1440, height: 900 } });
+    const places = () =>
+      page
+        .locator('app-map-graph .node')
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('transform')));
+    const before = await places();
+    const dot = page.getByRole('link', { name: 'Abrir Backend 5', exact: true }).locator('.dot');
+    const at = (await dot.boundingBox())!;
+    const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y + 40, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    const after = await places();
+    expect(after.filter((place, i) => place !== before[i])).toHaveLength(1);
+    const moved = (await dot.boundingBox())!;
+    expect(Math.abs(moved.x - at.x - 60)).toBeLessThan(3);
+    await expect(page).toHaveURL(/\/map$/);
+    await page.context().close();
+  });
+
   test('menu da conta: configurações e sair num alvo só, sem falha de acessibilidade', async ({
     browser,
   }) => {

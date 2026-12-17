@@ -410,6 +410,39 @@
   }
 }
 
+/* Sem animação: nada de transição, e o desenho só aparece com o layout pronto. */
+.still .link,
+.still .node {
+  transition-duration: 0ms;
+}
+
+.settling .canvas > g {
+  visibility: hidden;
+}
+
+/* Só aparece se demorar, para não piscar. */
+.arranging {
+  position: absolute;
+  inset-block-start: 45%;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
+  margin-block-start: 0;
+  margin-block-end: 0;
+  text-align: center;
+  color: var(--shy-color-text-muted);
+  pointer-events: none;
+  animation-name: arranging;
+  animation-duration: 1ms;
+  animation-delay: 300ms;
+  animation-fill-mode: backwards;
+}
+
+@keyframes arranging {
+  from {
+    visibility: hidden;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .link,
   .node {

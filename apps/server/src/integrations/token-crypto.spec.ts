@@ -14,7 +14,9 @@ describe('token-crypto', () => {
   it('valor adulterado ou de outra chave vira null', () => {
     const sealed = sealToken(key, 'refresh-token');
     const [iv, tag, data] = sealed.split('.');
-    expect(openToken(key, `${iv}.${tag}.${data!.slice(0, -2)}AA`)).toBeNull();
+    // Troca o primeiro caractere por outro diferente: um valor fixo às vezes já era o original.
+    const changed = (data!.startsWith('A') ? 'B' : 'A') + data!.slice(1);
+    expect(openToken(key, `${iv}.${tag}.${changed}`)).toBeNull();
     expect(openToken(tokenKey('outro-segredo-qualquer-aqui'), sealed)).toBeNull();
     expect(openToken(key, 'lixo')).toBeNull();
   });
