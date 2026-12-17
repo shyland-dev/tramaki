@@ -1313,6 +1313,35 @@ export const ptBr = {
       since: (date: string) => `desde ${date}`,
     },
   },
+  publicLinks: {
+    title: 'Links públicos',
+    allow: 'Permitir links públicos',
+    intro:
+      'Com isto ligado, quem aprova publicações pode criar um link para uma página publicada. Qualquer pessoa com o link lê a página, sem conta.',
+    blocks:
+      'Desligar bloqueia todos os links na hora. Ligar de novo reativa os que não foram revogados.',
+    allowed: 'Links públicos permitidos',
+    blocked: 'Links públicos bloqueados',
+    active: 'Páginas com link',
+    by: (name: string, date: string) => `Criado por ${name} em ${date}`,
+    page: 'Link público',
+    hint: 'Compartilhar esta página com quem não tem conta',
+    onHint: 'Esta página tem um link público',
+    none: 'Qualquer pessoa com o link poderá ler a versão publicada, sem conta. Rascunho, comentários e histórico não aparecem.',
+    url: 'Endereço da página',
+    help: 'O link mostra sempre a última versão publicada.',
+    create: 'Criar link',
+    revoke: 'Revogar',
+    revokeAria: (title: string) => `Revogar o link de ${title}`,
+    revokeTitle: 'Revogar o link público?',
+    revokeBody: (title: string) =>
+      `Quem tem o link de “${title}” deixa de ver a página. Um link novo terá outro endereço.`,
+    revoked: 'Link revogado',
+    missing: 'Este link não existe ou foi desativado.',
+    missingHint: 'Peça um link novo a quem enviou este.',
+    section: 'Página compartilhada',
+    published: (date: string) => `Publicada em ${date}`,
+  },
   rolePermissions: {
     title: 'Permissões por papel',
     intro:

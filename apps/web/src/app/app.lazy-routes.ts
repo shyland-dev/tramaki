@@ -40,6 +40,12 @@ export const lazyRoutes: Routes = [
         title: 'Convite · Tramaki',
       },
       {
+        // Página publicada aberta por um link público, sem conta (ADR 0041).
+        path: 's/:token',
+        loadComponent: () => import('./public-links/shared-page').then((m) => m.SharedPageView),
+        title: 'Página compartilhada · Tramaki',
+      },
+      {
         path: 'offline',
         loadComponent: () => import('./pwa/offline').then((m) => m.Offline),
         title: 'Sem conexão · Tramaki',

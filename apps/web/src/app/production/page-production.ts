@@ -25,6 +25,7 @@ import { WikiService } from '../workspaces/wiki.service';
 import { CommentLayer } from '../comments/comment-layer';
 import { PageComments } from '../comments/page-comments';
 import { PageReview } from '../reviews/page-review';
+import { PagePublicLink } from '../public-links/page-public-link';
 import { PageMarks } from '../shortcuts/page-marks';
 import { DocumentView } from './document-view';
 import { PageBlame } from './page-blame';
@@ -46,6 +47,7 @@ import { usePageTitle } from '../page-title';
     PageMarks,
     PageViews,
     PageExport,
+    PagePublicLink,
     AlertComponent,
     ButtonComponent,
     EmptyStateComponent,
@@ -99,6 +101,9 @@ import { usePageTitle } from '../page-title';
               [layer]="commentLayer"
               (reveal)="blaming.set(false)"
             />
+          }
+          @if (current.can('promotion:approve')) {
+            <app-page-public-link [pageId]="pageId()" [title]="item.page.title" />
           }
           <app-page-export
             [title]="item.page.title"
@@ -212,6 +217,7 @@ import { usePageTitle } from '../page-title';
       align-items: center;
       column-gap: var(--shy-space-2);
       min-inline-size: 0;
+      margin-inline-end: auto;
     }
 
     .title {

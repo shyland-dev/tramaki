@@ -62,6 +62,11 @@ import { SearchService } from './search/search.service.js';
 import { EMBEDDER } from './search/embedder.token.js';
 import type { Embedder } from './search/embedder.js';
 import { SemanticIndex } from './search/semantic-index.service.js';
+import {
+  PublicLinksController,
+  SharedPageController,
+} from './public-links/public-links.controller.js';
+import { PublicLinksService } from './public-links/public-links.service.js';
 import { RevisionsController } from './revisions/revisions.controller.js';
 import { RevisionsService } from './revisions/revisions.service.js';
 import { COLLAB_SECRET } from './sessions/collab-secret.js';
@@ -143,6 +148,8 @@ export class AppModule {
         GitPublishController,
         SessionsController,
         PromotionsController,
+        PublicLinksController,
+        SharedPageController,
         ProductionController,
         WorkspaceIndexController,
         McpController,
@@ -184,6 +191,7 @@ export class AppModule {
         AuditService,
         SessionsService,
         PromotionsService,
+        PublicLinksService,
         WorkspaceIndexService,
         McpService,
         ConnectedAppsService,

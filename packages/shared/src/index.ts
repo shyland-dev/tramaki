@@ -13,6 +13,7 @@ export * from './diff.ts';
 export * from './blame.ts';
 export * from './comment.ts';
 export * from './page-review.ts';
+export * from './public-link.ts';
 export * from './page-template.ts';
 export * from './shortcuts.ts';
 export * from './audit.ts';

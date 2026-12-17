@@ -11,6 +11,7 @@ export * from './notification.ts';
 export * from './oauth.ts';
 export * from './page-mark.ts';
 export * from './promotion.ts';
+export * from './public-link.ts';
 export * from './push.ts';
 export * from './review.ts';
 export * from './revision.ts';

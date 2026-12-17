@@ -1,16 +1,23 @@
 import { Extension, type AnyExtension, type Editor } from '@tiptap/core';
 import { Fragment } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
-import type { AttachmentInfo } from '@tramaki/shared';
+import { attachmentUrl, type AttachmentInfo } from '@tramaki/shared';
 import { AttachmentFile, AttachmentImage } from '@tramaki/shared/editor';
 import { currentMessages } from '../i18n/i18n';
 import { storedLocale } from '../i18n/locale';
 
-/** Os nós de imagem e arquivo com os textos no idioma da tela (o shared usa pt-BR). */
-export function attachmentNode(extension: AnyExtension): AnyExtension {
+/**
+ * Os nós de imagem e arquivo com os textos no idioma da tela (o shared usa pt-BR). `url` troca de onde
+ * os arquivos vêm (link público, ADR 0041).
+ */
+export function attachmentNode(
+  extension: AnyExtension,
+  url: (id: string) => string = attachmentUrl,
+): AnyExtension {
   if (extension.name === 'image')
-    return AttachmentImage.configure({ noAlt: currentMessages().editor.attachments.noAlt });
-  if (extension.name === 'attachment') return AttachmentFile.configure({ locale: storedLocale() });
+    return AttachmentImage.configure({ noAlt: currentMessages().editor.attachments.noAlt, url });
+  if (extension.name === 'attachment')
+    return AttachmentFile.configure({ locale: storedLocale(), url });
   return extension;
 }
 
