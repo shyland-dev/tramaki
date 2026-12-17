@@ -616,6 +616,11 @@ export const ptBr = {
         'Cada cor é um grupo de páginas que se citam mais entre si, mesmo em áreas diferentes.',
       space: 'Cada cor é um space do workspace.',
     },
+    arranging: 'Organizando o grafo…',
+    motionTitle: 'Movimento',
+    animate: 'Animar o grafo',
+    animateHint:
+      'Mostra as páginas se ajeitando na tela. Pode travar em celulares. A escolha vale para você neste aparelho.',
     graphHelpTitle: 'Como ler o grafo',
     graphHelp:
       'Escolha um item da legenda para destacar. Linhas cheias são citações [[ ]] e as tracejadas, subpáginas. Arraste o fundo para mover e use a roda ou dois dedos para o zoom. Com o mouse, um clique abre a página; no toque, o primeiro mostra o nome e o segundo abre.',

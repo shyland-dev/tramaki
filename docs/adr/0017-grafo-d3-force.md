@@ -21,6 +21,12 @@ O Mapa (#40) mostra o workspace como lista e árvore. O pedido #161 é uma visã
 - Cada assunto fica agrupado (`forceX`/`forceY` para o centro dele), com o nome sempre visível. A legenda destaca e aproxima um assunto.
 - Celular em pé: a tela do grafo cabe inteira, sem rolagem (`CurrentWorkspace.fullHeight`), e há um botão de tela cheia. O primeiro toque mostra o nome da página e o segundo abre.
 
+### Animação desligada por padrão (16/12/2026)
+
+- Cada passo do `d3-force` redesenhava o SVG inteiro, cerca de 300 vezes por abertura, e isso travava celulares. Agora o layout é calculado antes, em fatias de 12 ms, e desenhado uma vez. Numa atualização ao vivo, o desenho anterior fica na tela até o novo ficar pronto.
+- "Animar o grafo", no painel "Cores por", liga o movimento. A escolha é por pessoa e por aparelho (`localStorage`, com o id da pessoa na chave), e não na conta: ligar no computador não pode fazer o celular travar.
+- Sem animação, arrastar uma página com o mouse move só ela.
+
 ## Consequências
 
 - Uma dependência pequena e estável, sem efeitos colaterais no resto do app.

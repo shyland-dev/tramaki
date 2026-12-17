@@ -1,12 +1,14 @@
 @let data = graph();
 @let t = i18n.t().map;
-<!-- frame() a cada tick do d3-force: as posições abaixo são relidas. -->
+<!-- frame() sobe quando as posições mudam: elas são relidas abaixo. -->
 @let tick = frame();
 <div
   #box
   class="graph"
   tabindex="-1"
   [class.expanded]="expanded()"
+  [class.still]="!animated()"
+  [class.settling]="settling()"
   [attr.role]="expanded() ? 'dialog' : null"
   [attr.aria-modal]="expanded() ? 'true' : null"
   [attr.aria-label]="expanded() ? t.graph : null"
@@ -19,6 +21,7 @@
       #svg
       class="canvas"
       role="group"
+      [attr.aria-busy]="settling()"
       [attr.aria-label]="t.graphLabel(data.nodes.length, data.links.length)"
       (wheel)="onWheel($event)"
       (pointerdown)="onPointerDown($event)"
@@ -90,6 +93,10 @@
         }
       </g>
     </svg>
+
+    @if (settling()) {
+      <p class="arranging shy-small">{{ t.arranging }}</p>
+    }
 
     <div class="controls" role="group" [attr.aria-label]="t.zoom">
       <button
@@ -188,6 +195,13 @@
               </shy-radio>
             }
           </shy-radio-group>
+          <p class="panel-title">{{ t.motionTitle }}</p>
+          <shy-checkbox [checked]="animated()" (checkedChange)="setAnimated($event)">
+            <span class="option">
+              <strong>{{ t.animate }}</strong>
+              <span class="shy-small">{{ t.animateHint }}</span>
+            </span>
+          </shy-checkbox>
           <p class="panel-title">{{ t.graphHelpTitle }}</p>
           <p class="panel-text shy-small">{{ t.graphHelp }}</p>
         </div>
