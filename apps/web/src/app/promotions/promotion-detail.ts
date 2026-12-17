@@ -79,6 +79,10 @@ export class PromotionDetail {
   protected readonly canDecide = computed(
     () => this.isOpen() && this.current.can('promotion:approve'),
   );
+  /** O workspace exige outra pessoa para aprovar o pedido de quem está lendo (ADR 0031). */
+  protected readonly needsOther = computed(
+    () => this.canDecide() && !!this.detail()?.own && !this.current.can('promotion:approve-own'),
+  );
   /** Quem pediu pode desistir; revisores também (cancelar o pedido de outra pessoa). */
   protected readonly canCancel = computed(() => {
     const detail = this.detail();

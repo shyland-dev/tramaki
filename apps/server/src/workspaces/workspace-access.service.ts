@@ -1,6 +1,6 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, inArray, isNull, schema, type Db } from '@tramaki/db';
-import { can, isRole, type Permission, type Role } from '@tramaki/shared';
+import { can, isRole, permissionsOf, type Permission, type Role } from '@tramaki/shared';
 import { DB } from '../db/db.token.js';
 
 /**
@@ -13,6 +13,12 @@ export interface Scope {
   hiddenPages: ReadonlySet<string>;
 }
 
+/** Papel da pessoa e o que ele pode neste workspace, já sem o que os admins tiraram (ADR 0031). */
+export interface Grant {
+  role: Role;
+  permissions: Permission[];
+}
+
 /**
  * Escopo por workspace: toda rota de domínio passa por aqui antes de tocar em dados.
  * Quem não é membro recebe 404 (não revela se o workspace existe); membro sem permissão, 403.
@@ -21,20 +27,31 @@ export interface Scope {
 export class WorkspaceAccess {
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  async roleOf(userId: string, workspaceId: string): Promise<Role | null> {
-    const [row] = await this.db
-      .select({ role: schema.member.role })
-      .from(schema.member)
-      .where(and(eq(schema.member.workspaceId, workspaceId), eq(schema.member.userId, userId)))
-      .limit(1);
-    return row && isRole(row.role) ? row.role : null;
+  async grantOf(userId: string, workspaceId: string): Promise<Grant | null> {
+    const { member, roleRestriction } = schema;
+    const rows = await this.db
+      .select({ role: member.role, restriction: roleRestriction.permission })
+      .from(member)
+      .leftJoin(
+        roleRestriction,
+        and(
+          eq(roleRestriction.workspaceId, member.workspaceId),
+          eq(roleRestriction.role, member.role),
+        ),
+      )
+      .where(and(eq(member.workspaceId, workspaceId), eq(member.userId, userId)));
+    const role = rows[0]?.role;
+    if (!isRole(role)) return null;
+    const restrictions = rows.flatMap((row) => row.restriction ?? []);
+    return { role, permissions: permissionsOf(role, restrictions) };
   }
 
   async require(userId: string, workspaceId: string, permission: Permission): Promise<Role> {
-    const role = await this.roleOf(userId, workspaceId);
-    if (!role) throw new NotFoundException('Workspace não encontrado');
-    if (!can(role, permission)) throw new ForbiddenException('Sem permissão para esta ação');
-    return role;
+    const grant = await this.grantOf(userId, workspaceId);
+    if (!grant) throw new NotFoundException('Workspace não encontrado');
+    if (!grant.permissions.includes(permission))
+      throw new ForbiddenException('Sem permissão para esta ação');
+    return grant.role;
   }
 
   /** Como `require`, e o space precisa estar visível; senão 404, como se não existisse. */

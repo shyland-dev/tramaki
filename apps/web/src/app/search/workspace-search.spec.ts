@@ -44,7 +44,10 @@ describe('WorkspaceSearch', () => {
         provideRouter([]),
         {
           provide: CurrentWorkspace,
-          useValue: { detail: signal({ id: 'ws1', slug: 'docs', name: 'Docs' }) },
+          useValue: {
+            detail: signal({ id: 'ws1', slug: 'docs', name: 'Docs' }),
+            publishedOnly: signal(false),
+          },
         },
       ],
     });

@@ -129,14 +129,16 @@ function normalize(text: string): string {
       } @else {
         <shy-empty-state icon="globe2" [heading]="i18n.t().production.nothingPublished">
           {{ i18n.t().production.nothingPublishedHint }}
-          <a
-            slot="action"
-            shyButton
-            size="sm"
-            variant="outline"
-            [routerLink]="['/w', current.detail()?.slug, 'publish']"
-            >{{ i18n.t().production.seeApprovals }}</a
-          >
+          @if (!current.publishedOnly()) {
+            <a
+              slot="action"
+              shyButton
+              size="sm"
+              variant="outline"
+              [routerLink]="['/w', current.detail()?.slug, 'publish']"
+              >{{ i18n.t().production.seeApprovals }}</a
+            >
+          }
         </shy-empty-state>
       }
     } @else {

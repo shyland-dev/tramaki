@@ -23,14 +23,18 @@
       </shy-segmented-item>
     </shy-segmented>
   }
-  <shy-segmented size="sm" [label]="t.layer" [value]="layer()" (valueChange)="setStage($event)">
-    <shy-segmented-item value="staging" [shyTooltip]="t.inDraftsHint">
-      <shy-icon name="pencil-square" /><span class="tramaki-wide-label">{{ t.draft }}</span>
-    </shy-segmented-item>
-    <shy-segmented-item value="production" [shyTooltip]="t.inPublishedHint">
-      <shy-icon name="patch-check-fill" /><span class="tramaki-wide-label">{{ t.published }}</span>
-    </shy-segmented-item>
-  </shy-segmented>
+  @if (!current.publishedOnly()) {
+    <shy-segmented size="sm" [label]="t.layer" [value]="layer()" (valueChange)="setStage($event)">
+      <shy-segmented-item value="staging" [shyTooltip]="t.inDraftsHint">
+        <shy-icon name="pencil-square" /><span class="tramaki-wide-label">{{ t.draft }}</span>
+      </shy-segmented-item>
+      <shy-segmented-item value="production" [shyTooltip]="t.inPublishedHint">
+        <shy-icon name="patch-check-fill" /><span class="tramaki-wide-label">{{
+          t.published
+        }}</span>
+      </shy-segmented-item>
+    </shy-segmented>
+  }
 </div>
 
 @if (error(); as message) {

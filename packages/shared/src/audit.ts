@@ -1,10 +1,16 @@
 import { z } from 'zod';
 import type { Locale } from './locale.ts';
-import { ROLE_LABELS_BY_LOCALE, isRole } from './roles.ts';
+import {
+  PERMISSION_LABELS_BY_LOCALE,
+  ROLE_LABELS_BY_LOCALE,
+  isRole,
+  type RestrictablePermission,
+} from './roles.ts';
 
 export const AUDIT_ACTIONS = [
   'workspace.created',
   'workspace.updated',
+  'workspace.permission_changed',
   'invitation.created',
   'invitation.canceled',
   'invitation.rejected',
@@ -78,6 +84,10 @@ export type ActivityQuery = z.infer<typeof activityQuerySchema>;
 const roleName = (role: unknown, locale: Locale = 'pt-BR') =>
   isRole(role) ? ROLE_LABELS_BY_LOCALE[locale][role] : String(role ?? '');
 
+const permissionName = (permission: unknown, locale: Locale = 'pt-BR') =>
+  PERMISSION_LABELS_BY_LOCALE[locale][permission as RestrictablePermission] ??
+  String(permission ?? '');
+
 type AuditSummary = Pick<AuditEvent, 'action' | 'target' | 'data'>;
 
 /**
@@ -111,6 +121,10 @@ export function describeAudit(event: AuditSummary, locale: Locale = 'pt-BR'): st
       if (data['sso'] === 'added') return `configurou o login por SSO do domínio ${label}`;
       if (data['sso'] === 'removed') return `removeu o login por SSO do domínio ${label}`;
       return `alterou o workspace ${label}`;
+    case 'workspace.permission_changed':
+      return data['allowed']
+        ? `devolveu ao papel ${roleName(data['role'])} a permissão “${permissionName(data['permission'])}”`
+        : `tirou do papel ${roleName(data['role'])} a permissão “${permissionName(data['permission'])}”`;
     case 'integration.connected':
       return `conectou o ${label} ao workspace (conta ${String(data['account'] ?? '')})`;
     case 'integration.disconnected':
@@ -208,6 +222,10 @@ function describeEn(event: AuditSummary): string {
       if (data['sso'] === 'added') return `set up SSO sign-in for the domain ${label}`;
       if (data['sso'] === 'removed') return `removed SSO sign-in for the domain ${label}`;
       return `changed the workspace ${label}`;
+    case 'workspace.permission_changed':
+      return data['allowed']
+        ? `gave the ${role(data['role'])} role back the permission “${permissionName(data['permission'], 'en')}”`
+        : `removed the permission “${permissionName(data['permission'], 'en')}” from the ${role(data['role'])} role`;
     case 'integration.connected':
       return `connected ${label} to the workspace (account ${String(data['account'] ?? '')})`;
     case 'integration.disconnected':

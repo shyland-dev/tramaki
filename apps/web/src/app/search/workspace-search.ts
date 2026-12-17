@@ -60,7 +60,7 @@ const DEBOUNCE_MS = 300;
 })
 export class WorkspaceSearch {
   protected readonly i18n = inject(I18n);
-  private readonly current = inject(CurrentWorkspace);
+  protected readonly current = inject(CurrentWorkspace);
   private readonly router = inject(Router);
 
   /** Query params ligados pelo router. */
@@ -70,7 +70,7 @@ export class WorkspaceSearch {
 
   protected readonly text = signal('');
   protected readonly layer = computed<SearchStage>(() =>
-    this.stage() === 'production' ? 'production' : 'staging',
+    this.stage() === 'production' || this.current.publishedOnly() ? 'production' : 'staging',
   );
   /** O server tem a busca semântica ligada (config pública). */
   protected readonly semanticAvailable = signal(false);

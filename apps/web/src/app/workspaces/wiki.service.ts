@@ -33,6 +33,9 @@ import type {
   SsoProviderCreate,
   SsoProviderView,
   WorkspaceIndex,
+  RestrictablePermission,
+  RestrictableRole,
+  RoleRestrictions,
 } from '@tramaki/shared';
 import { genericError } from '../auth/auth-errors';
 import { currentMessages } from '../i18n/i18n';
@@ -76,6 +79,18 @@ export class WikiService {
   }
 
   /** Provedores de SSO do workspace (ADR 0026); só para quem gerencia o workspace. */
+  /** Permissões tiradas de cada papel (ADR 0031). */
+  roleRestrictions(workspaceId: string): Promise<Result<RoleRestrictions>> {
+    return call(`${base(workspaceId)}/roles`);
+  }
+
+  setRolePermission(
+    workspaceId: string,
+    input: { role: RestrictableRole; permission: RestrictablePermission; allowed: boolean },
+  ): Promise<Result<RoleRestrictions>> {
+    return call(`${base(workspaceId)}/roles`, 'PUT', input);
+  }
+
   ssoProviders(workspaceId: string): Promise<Result<SsoProviderView[]>> {
     return call(`${base(workspaceId)}/sso/providers`);
   }

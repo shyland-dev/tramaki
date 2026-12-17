@@ -738,6 +738,7 @@ export const ptBr = {
     cancelHint: 'Retira o pedido; o rascunho continua como está',
     cancel: 'Cancelar pedido',
     onlyReviewers: 'Só revisores, admins e donos aprovam pedidos.',
+    needsOther: 'Neste workspace, outra pessoa precisa aprovar o seu pedido.',
     openDraft: 'Abrir o rascunho da página',
     confirmTitle: 'Aprovar e publicar?',
     confirmMessage: (n: number, title: string) =>
@@ -1073,6 +1074,28 @@ export const ptBr = {
       members: (count: number) => `${count} ${count === 1 ? 'membro' : 'membros'}`,
       pages: (count: number) => `${count} ${count === 1 ? 'página' : 'páginas'}`,
       since: (date: string) => `desde ${date}`,
+    },
+  },
+  rolePermissions: {
+    title: 'Permissões por papel',
+    intro:
+      'Desligue o que um papel não deve fazer neste workspace. Vale na hora para todos com esse papel.',
+    fixed:
+      'Admin e Dono sempre podem tudo. Agentes de IA seguem o papel da pessoa e nunca aprovam publicações.',
+    saved: (role: string) => `Permissões de ${role} atualizadas`,
+    always: {
+      viewer: 'Sempre lê o que foi publicado.',
+      editor: 'Sempre cria e edita rascunhos.',
+      reviewer: 'Sempre edita rascunhos e aprova publicações.',
+    },
+    hints: {
+      'staging:read':
+        'Desligado, vê só as páginas publicadas: sem rascunhos, mapa, atividade e aprovações.',
+      'space:create': 'Desligado, só admins e o dono criam spaces.',
+      'page:delete': 'Desligado, ainda cria e edita páginas, mas não exclui.',
+      'promotion:request': 'Desligado, escreve o rascunho e outra pessoa pede a publicação.',
+      'promotion:approve-own':
+        'Desligado, outra pessoa precisa aprovar. Pedido do agente de IA conta como da pessoa dona.',
     },
   },
   members: {

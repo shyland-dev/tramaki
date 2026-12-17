@@ -53,6 +53,7 @@ import { RevisionsService } from './revisions/revisions.service.js';
 import { COLLAB_SECRET } from './sessions/collab-secret.js';
 import { SessionsController } from './sessions/sessions.controller.js';
 import { SessionsService } from './sessions/sessions.service.js';
+import { RoleRestrictionsService } from './workspaces/role-restrictions.service.js';
 import { WorkspaceAccess } from './workspaces/workspace-access.service.js';
 import { WorkspaceIndexController } from './workspace-index/workspace-index.controller.js';
 import { WorkspaceIndexService } from './workspace-index/workspace-index.service.js';
@@ -143,6 +144,7 @@ export class AppModule {
         IntegrationsService,
         UpdatesService,
         WorkspaceAccess,
+        RoleRestrictionsService,
         WikiService,
         PageImportService,
         RevisionsService,

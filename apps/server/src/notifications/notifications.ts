@@ -7,6 +7,7 @@ import {
   mentionGroupOf,
   type NotificationDataByType,
   type NotificationType,
+  type Permission,
 } from '@tramaki/shared';
 import { collectMentions, mentionMarkdown } from '@tramaki/shared/editor';
 import type { Actor, DbOrTx } from '../audit/audit.js';
@@ -162,12 +163,15 @@ export async function notifySpaceInvitation(
   });
 }
 
-/** Membros do workspace que veem o space (ADR 0025): todos, se aberto; senão a lista, admins e dono. */
+/**
+ * Membros do workspace que veem os rascunhos do space (ADR 0025): todos, se aberto; senão a lista,
+ * admins e dono. Papel sem `staging:read` neste workspace (ADR 0031) fica de fora.
+ */
 export async function spaceAudience(
   db: DbOrTx,
   spaceId: string,
 ): Promise<{ userId: string; name: string; role: string }[]> {
-  const { space, member, spaceMember, user } = schema;
+  const { space, member, spaceMember, user, roleRestriction } = schema;
   const rows = await db
     .select({
       userId: member.userId,
@@ -183,7 +187,15 @@ export async function spaceAudience(
       spaceMember,
       and(eq(spaceMember.spaceId, space.id), eq(spaceMember.userId, member.userId)),
     )
-    .where(eq(space.id, spaceId))
+    .leftJoin(
+      roleRestriction,
+      and(
+        eq(roleRestriction.workspaceId, member.workspaceId),
+        eq(roleRestriction.role, member.role),
+        eq(roleRestriction.permission, 'staging:read' satisfies Permission),
+      ),
+    )
+    .where(and(eq(space.id, spaceId), isNull(roleRestriction.role)))
     .orderBy(user.name);
   return rows
     .filter((row) => !row.restricted || row.listed !== null || can(row.role, 'workspace:manage'))
@@ -279,6 +291,34 @@ export async function notifyPromotionRequested(db: DbOrTx, notice: PromotionNoti
 }
 
 /**
+ * Pessoa por trás do pedido: quem pediu ou, se foi um agente de IA, a pessoa dona dele. Vem da
+ * auditoria, porque o pedido de um agente não guarda o usuário.
+ */
+export async function promotionAuthor(
+  db: DbOrTx,
+  {
+    workspaceId,
+    pageId,
+    promotionId,
+  }: Pick<PromotionNotice, 'workspaceId' | 'pageId' | 'promotionId'>,
+): Promise<string | null> {
+  const { auditEvent } = schema;
+  const [request] = await db
+    .select({ userId: auditEvent.actorId })
+    .from(auditEvent)
+    .where(
+      and(
+        eq(auditEvent.workspaceId, workspaceId),
+        eq(auditEvent.pageId, pageId),
+        eq(auditEvent.action, 'promotion.requested'),
+        sql`${auditEvent.data}->>'promotionId' = ${promotionId}`,
+      ),
+    )
+    .limit(1);
+  return request?.userId ?? null;
+}
+
+/**
  * Pedido aprovado ou recusado: avisa quem pediu, se ainda vê o space e não foi a própria pessoa que
  * decidiu. O autor vem da auditoria, que guarda também a pessoa dona do agente de IA.
  */
@@ -287,20 +327,7 @@ export async function notifyPromotionDecided(
   status: 'approved' | 'rejected',
   notice: PromotionNotice,
 ): Promise<void> {
-  const { auditEvent } = schema;
-  const [request] = await db
-    .select({ userId: auditEvent.actorId })
-    .from(auditEvent)
-    .where(
-      and(
-        eq(auditEvent.workspaceId, notice.workspaceId),
-        eq(auditEvent.pageId, notice.pageId),
-        eq(auditEvent.action, 'promotion.requested'),
-        sql`${auditEvent.data}->>'promotionId' = ${notice.promotionId}`,
-      ),
-    )
-    .limit(1);
-  const requester = request?.userId;
+  const requester = await promotionAuthor(db, notice);
   await notifyCommentMentions(db, 'decision', notice, ({ userId }) => userId === requester);
   if (!requester || requester === notice.actor.id) return;
   await notifyPromotion(db, `promotion.${status}`, notice, ({ userId }) => userId === requester);

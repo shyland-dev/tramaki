@@ -105,6 +105,9 @@ export class WorkspacePages {
     () => this.spaces()?.find((space) => space.id === this.selectedId()) ?? null,
   );
   protected readonly canWrite = computed(() => this.current.can('staging:write'));
+  // Os admins podem tirar estas do papel (ADR 0031).
+  protected readonly canCreateSpace = computed(() => this.current.can('space:create'));
+  protected readonly canDeletePage = computed(() => this.current.can('page:delete'));
 
   /** Exclusão de página publicada (#157): a página e quais dela (ou das subpáginas) estão publicadas. */
   protected readonly deleting = signal<{ page: PageTreeNode; published: string[] } | null>(null);

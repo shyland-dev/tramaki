@@ -730,6 +730,7 @@ export const en: Messages = {
     cancelHint: 'Withdraws the request; the draft stays as it is',
     cancel: 'Cancel request',
     onlyReviewers: 'Only reviewers, admins and owners approve requests.',
+    needsOther: 'In this workspace, someone else has to approve your request.',
     openDraft: 'Open the page draft',
     confirmTitle: 'Approve and publish?',
     confirmMessage: (n: number, title: string) =>
@@ -1060,6 +1061,27 @@ export const en: Messages = {
       members: (count) => `${count} ${count === 1 ? 'member' : 'members'}`,
       pages: (count) => `${count} ${count === 1 ? 'page' : 'pages'}`,
       since: (date) => `since ${date}`,
+    },
+  },
+  rolePermissions: {
+    title: 'Permissions by role',
+    intro:
+      'Turn off what a role should not do in this workspace. It applies right away to everyone with that role.',
+    fixed:
+      'Admins and the Owner can always do everything. AI agents follow the role of their person and never approve publications.',
+    saved: (role: string) => `${role} permissions updated`,
+    always: {
+      viewer: 'Always reads what was published.',
+      editor: 'Always creates and edits drafts.',
+      reviewer: 'Always edits drafts and approves publications.',
+    },
+    hints: {
+      'staging:read': 'When off, sees only published pages: no drafts, map, activity or approvals.',
+      'space:create': 'When off, only admins and the owner create spaces.',
+      'page:delete': 'When off, still creates and edits pages, but cannot delete them.',
+      'promotion:request': 'When off, writes the draft and someone else requests publication.',
+      'promotion:approve-own':
+        'When off, someone else has to approve. A request from an AI agent counts as its owner’s.',
     },
   },
   members: {

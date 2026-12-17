@@ -105,8 +105,9 @@ export const lazyRoutes: Routes = [
                 path: 'p/:pageId',
                 loadComponent: () => import('./workspaces/page-editor').then((m) => m.PageEditor),
                 canDeactivate: [
-                  (component: import('./workspaces/page-editor').PageEditor) =>
-                    component.confirmLeave(),
+                  // Sem componente: a tela já saiu porque o papel deixou de ver rascunhos (ADR 0031).
+                  (component: import('./workspaces/page-editor').PageEditor | null) =>
+                    component?.confirmLeave() ?? true,
                 ],
                 title: 'Página · Tramaki',
               },

@@ -25,6 +25,7 @@ import { DB } from '../db/db.token.js';
 import {
   notifyPromotionDecided,
   notifyPromotionRequested,
+  promotionAuthor,
 } from '../notifications/notifications.js';
 import { WikiService } from '../pages/wiki.service.js';
 import { RevisionsService } from '../revisions/revisions.service.js';
@@ -332,6 +333,12 @@ export class PromotionsService {
       .limit(1);
     if (!row) throw new NotFoundException('Pedido não encontrado');
     return row.requestedBy;
+  }
+
+  /** Quem pediu, contando a pessoa dona do agente de IA (o `requestedBy` do agente é vazio). */
+  async authorOf(workspaceId: string, promotionId: string): Promise<string | null> {
+    const pageId = await this.pageOf(workspaceId, promotionId);
+    return promotionAuthor(this.db, { workspaceId, pageId, promotionId });
   }
 
   private async decide(

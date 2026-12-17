@@ -218,8 +218,8 @@ export class SessionsService {
       .from(collabSession)
       .where(eq(collabSession.id, sessionId))
       .limit(1);
-    const role = row ? await this.access.roleOf(person.id, row.workspaceId) : null;
-    if (!row || !role || !can(role, 'staging:read'))
+    const grant = row ? await this.access.grantOf(person.id, row.workspaceId) : null;
+    if (!row || !grant?.permissions.includes('staging:read'))
       throw new NotFoundException('Sessão não encontrada');
     // Space restrito sem a pessoa (ADR 0025): 404, como se a sessão não existisse.
     await this.access.requirePage(person.id, row.workspaceId, row.pageId, 'staging:read');
@@ -230,7 +230,7 @@ export class SessionsService {
       workspaceId: row.workspaceId,
       pageId: row.pageId,
       user: { id: person.id, name: person.name },
-      readOnly: !can(role, 'staging:write'),
+      readOnly: !can(grant.role, 'staging:write'),
     };
   }
 
