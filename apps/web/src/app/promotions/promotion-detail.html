@@ -82,17 +82,19 @@
       }
       <div class="actions">
         @if (canDecide()) {
-          <button
-            shyButton
-            type="button"
-            intent="success"
-            [disabled]="!!busy() || item.outdated"
-            [shyTooltip]="t.approveHint"
-            (click)="decide('approve')"
-          >
-            <shy-icon slot="start" name="check2-circle" />
-            {{ busy() === 'approve' ? t.publishing : t.approve }}
-          </button>
+          @if (!needsOther()) {
+            <button
+              shyButton
+              type="button"
+              intent="success"
+              [disabled]="!!busy() || item.outdated"
+              [shyTooltip]="t.approveHint"
+              (click)="decide('approve')"
+            >
+              <shy-icon slot="start" name="check2-circle" />
+              {{ busy() === 'approve' ? t.publishing : t.approve }}
+            </button>
+          }
           <button
             shyButton
             type="button"
@@ -123,6 +125,8 @@
       </div>
       @if (!current.can('promotion:approve')) {
         <p class="shy-small hint">{{ t.onlyReviewers }}</p>
+      } @else if (needsOther()) {
+        <p class="shy-small hint">{{ t.needsOther }}</p>
       }
     </section>
   }

@@ -10,7 +10,7 @@
     <nav class="spaces" [attr.aria-label]="t.spaces">
       <div class="section-head">
         <h2 #spacesHeading class="shy-h6 label" tabindex="-1">{{ t.spaces }}</h2>
-        @if (canWrite()) {
+        @if (canCreateSpace()) {
           <button
             shyIconButton
             type="button"
@@ -165,8 +165,8 @@
         }
       } @else {
         <shy-empty-state icon="journal-text" [heading]="t.noSpaces">
-          {{ canWrite() ? t.noSpacesWriter : t.noSpacesReader }}
-          @if (canWrite()) {
+          {{ canCreateSpace() ? t.noSpacesWriter : t.noSpacesReader }}
+          @if (canCreateSpace()) {
             <button slot="action" shyButton size="sm" type="button" (click)="openSpaceForm()">
               <shy-icon slot="start" name="folder-plus" />
               {{ t.firstSpace }}
@@ -224,10 +224,12 @@
                 <shy-icon slot="start" name="plus-lg" />
                 {{ t.newSubpage }}
               </button>
-              <button shyMenuItem class="danger" (click)="remove(page)">
-                <shy-icon slot="start" name="trash3" />
-                {{ t.deletePage }}
-              </button>
+              @if (canDeletePage()) {
+                <button shyMenuItem class="danger" (click)="remove(page)">
+                  <shy-icon slot="start" name="trash3" />
+                  {{ t.deletePage }}
+                </button>
+              }
             </shy-menu>
           </ng-template>
         }

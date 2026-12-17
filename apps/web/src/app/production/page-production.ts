@@ -86,12 +86,14 @@ import { usePageTitle } from '../page-title';
             [markdown]="productionMarkdown()"
           />
         }
-        <app-page-views
-          class="views"
-          [workspaceSlug]="current.detail()?.slug ?? ''"
-          [pageId]="pageId()"
-          active="production"
-        />
+        @if (!current.publishedOnly()) {
+          <app-page-views
+            class="views"
+            [workspaceSlug]="current.detail()?.slug ?? ''"
+            [pageId]="pageId()"
+            active="production"
+          />
+        }
       </header>
 
       @if (item.revision; as revision) {
@@ -142,14 +144,16 @@ import { usePageTitle } from '../page-title';
       } @else {
         <shy-empty-state icon="globe2" [heading]="i18n.t().production.notPublished">
           {{ i18n.t().production.notPublishedHint }}
-          <a
-            slot="action"
-            shyButton
-            size="sm"
-            variant="outline"
-            [routerLink]="['/w', current.detail()?.slug, 'p', pageId()]"
-            >{{ i18n.t().production.openDraft }}</a
-          >
+          @if (!current.publishedOnly()) {
+            <a
+              slot="action"
+              shyButton
+              size="sm"
+              variant="outline"
+              [routerLink]="['/w', current.detail()?.slug, 'p', pageId()]"
+              >{{ i18n.t().production.openDraft }}</a
+            >
+          }
         </shy-empty-state>
       }
     } @else {
@@ -319,14 +323,29 @@ export class PageProduction {
     }
     const [result, pages] = await Promise.all([
       this.wiki.production(workspaceId, pageId),
-      this.wiki.listAllPages(workspaceId),
+      this.linkablePages(workspaceId),
     ]);
     if (result.error !== undefined) {
       this.error.set(result.status === 404 ? this.i18n.t().production.pageMissing : result.error);
       return;
     }
     this.error.set(null);
-    this.pages.set(pages.data ?? []);
+    this.pages.set(pages);
     this.view.set(result.data);
+  }
+
+  /** Páginas que os [[links]] do texto podem abrir. Sem acesso a rascunhos, só as publicadas. */
+  private async linkablePages(workspaceId: string): Promise<PageNode[]> {
+    if (!this.current.publishedOnly())
+      return (await this.wiki.listAllPages(workspaceId)).data ?? [];
+    const published = (await this.wiki.publishedPages(workspaceId)).data ?? [];
+    return published.map(({ pageId, title, slug, spaceId }, position) => ({
+      id: pageId,
+      title,
+      slug,
+      spaceId,
+      parentId: null,
+      position,
+    }));
   }
 }

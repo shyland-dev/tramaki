@@ -115,7 +115,7 @@ export class IntegrationsController {
     @Session() session: UserSession,
     @Param('workspaceId') workspaceId: string,
   ): Promise<IntegrationStatus[]> {
-    await this.access.require(session.user.id, workspaceId, 'staging:read');
+    await this.access.require(session.user.id, workspaceId, 'production:read');
     return this.integrations.list(workspaceId, {
       github: Boolean(this.github),
       jira: Boolean(this.jira),

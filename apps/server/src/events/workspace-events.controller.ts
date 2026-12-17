@@ -8,7 +8,7 @@ import { workspaceChanges } from './workspace-events.js';
 
 /**
  * Avisos do workspace (#162, ADR 0018): `event: change` com a categoria no `data`, por SSE ou por
- * consulta longa. Só para membros. Unidirecional; a edição ao vivo continua no Hocuspocus.
+ * consulta longa. Só para membros (o aviso não leva conteúdo). Unidirecional; a edição ao vivo continua no Hocuspocus.
  */
 @Controller('workspaces/:workspaceId/events')
 export class WorkspaceEventsController {
@@ -20,7 +20,7 @@ export class WorkspaceEventsController {
     @Param('workspaceId') workspaceId: string,
     @Res() res: Response,
   ): Promise<void> {
-    await this.access.require(session.user.id, workspaceId, 'staging:read');
+    await this.access.require(session.user.id, workspaceId, 'production:read');
     workspaceChanges.stream(workspaceId, res);
   }
 
@@ -31,7 +31,7 @@ export class WorkspaceEventsController {
     @Query('since') since: unknown,
     @Req() req: Request,
   ): Promise<LivePoll<WorkspaceChange>> {
-    await this.access.require(session.user.id, workspaceId, 'staging:read');
+    await this.access.require(session.user.id, workspaceId, 'production:read');
     return workspaceChanges.poll(workspaceId, parseSince(since), req);
   }
 }

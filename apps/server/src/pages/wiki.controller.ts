@@ -43,7 +43,7 @@ export class WikiController {
     @Param('workspaceId') workspaceId: string,
     @Body() body: unknown,
   ): Promise<Space> {
-    await this.access.require(session.user.id, workspaceId, 'staging:write');
+    await this.access.require(session.user.id, workspaceId, 'space:create');
     const created = await this.wiki.createSpace(workspaceId, parseBody(spaceCreateSchema, body));
     await this.audit.record({
       workspaceId,
@@ -248,7 +248,7 @@ export class WikiController {
     @Param('workspaceId') workspaceId: string,
     @Param('pageId') pageId: string,
   ): Promise<void> {
-    await this.access.requirePage(session.user.id, workspaceId, pageId, 'staging:write');
+    await this.access.requirePage(session.user.id, workspaceId, pageId, 'page:delete');
     const before = await this.wiki.getPage(workspaceId, pageId);
     await this.wiki.deletePage(workspaceId, pageId);
     await this.audit.record({

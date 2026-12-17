@@ -118,7 +118,7 @@ Ver o ADR 0009.
 | admin/owner  | ✓        | ✓                  | ✓            | ✓                | ✓         |
 | agente (MCP) | ✓        | ✓ (escopo)         | –            | **nunca**        | –         |
 
-- A matriz fica em `packages/shared/src/roles.ts` (`can(role, permission)`), usada pelo server e pelo web. O papel `owner` só existe pela criação do workspace: convite e troca de papel não atribuem owner.
+- A matriz fica em `packages/shared/src/roles.ts`, usada pelo server e pelo web. Admin e dono podem **tirar** permissões de viewer, editor e reviewer por workspace (`role_restriction`, ADR 0031): as permissões efetivas vêm do `WorkspaceAccess`, e o `can(role, permission)` estático só aceita as que nunca mudam. O papel `owner` só existe pela criação do workspace: convite e troca de papel não atribuem owner.
 - Escopo: toda rota de domínio fica sob `/api/workspaces/:workspaceId/...` e passa pelo `WorkspaceAccess` do server. Quem não é membro recebe 404; membro sem permissão, 403.
 - Spaces e páginas: a árvore usa `parent_id` (filhos de página excluída somem junto). O slug é único entre os itens não excluídos do space (índice único parcial), então excluir libera o slug. "Excluir" é soft delete (`deleted_at`) da página e de toda a subárvore; excluir um space exige `workspace:manage`, leva junto todas as páginas dele e cancela os convites pendentes (na interface, space com páginas pede o nome digitado).
 - Workspaces, membros e convites usam o plugin `organization` do Better Auth (ADR 0003). Sem SMTP, o admin copia o link do convite (`/invite/:id`, válido por 48 horas).
