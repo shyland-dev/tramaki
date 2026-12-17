@@ -37,6 +37,8 @@ import { NotificationsService } from './notifications/notifications.service.js';
 import { McpController } from './mcp/mcp.controller.js';
 import { McpService } from './mcp/mcp.service.js';
 import { AUTH, MCP_RATE_LIMIT } from './mcp/mcp.token.js';
+import { PushController } from './push/push.controller.js';
+import { PUSH_CONFIG, PushService, type PushConfig } from './push/push.service.js';
 import { UpdatesController } from './updates/updates.controller.js';
 import { UpdatesService } from './updates/updates.service.js';
 import { UPDATE_CONFIG, type UpdateConfig } from './updates/updates.token.js';
@@ -78,6 +80,8 @@ export interface AppDeps {
   mcpRateLimit: number;
   /** Versão instalada e aviso de release nova. */
   updates: UpdateConfig;
+  /** Avisos no aparelho (ADR 0037). */
+  push: PushConfig;
   /** Integrações e email: `.env` ou /admin (ADR 0030). */
   config: InstanceConfig;
   /** Segredo que assina o `state` das integrações e deriva a chave dos refresh tokens. */
@@ -97,6 +101,7 @@ export class AppModule {
     collabSecret,
     mcpRateLimit,
     updates,
+    push,
     config,
     integrationSecret,
     embedder,
@@ -123,6 +128,7 @@ export class AppModule {
         ActivityController,
         WorkspaceEventsController,
         NotificationsController,
+        PushController,
         SpaceInvitationsController,
         IntegrationsController,
         GitPublishController,
@@ -172,6 +178,8 @@ export class AppModule {
         SearchService,
         SemanticIndex,
         NotificationsService,
+        { provide: PUSH_CONFIG, useValue: push },
+        PushService,
         SpaceInvitationsService,
       ],
     };

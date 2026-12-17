@@ -90,3 +90,27 @@ export const notificationsReadSchema = z
   })
   .refine((value) => value.read || value.ids !== undefined, { path: ['ids'] });
 export type NotificationsRead = z.infer<typeof notificationsReadSchema>;
+
+/** Para onde o aviso leva. Convite pendente não tem link: primeiro aceita. */
+export function notificationLink(item: AppNotification): string[] | null {
+  const workspace = ['/w', item.data.workspaceSlug];
+  switch (item.type) {
+    case 'workspace.invitation':
+    case 'space.invitation':
+      return item.state === 'accepted' ? workspace : null;
+    case 'promotion.requested':
+    case 'promotion.approved':
+    case 'promotion.rejected':
+    case 'promotion.mention':
+      return [...workspace, 'publish', item.data.promotionId];
+    case 'page.mention':
+    case 'comment.mention':
+    case 'comment.reply':
+      return [...workspace, 'p', item.data.pageId];
+  }
+}
+
+/** Comentário: a página abre já na conversa. */
+export function notificationQuery(item: AppNotification): { comment: string } | null {
+  return 'threadId' in item.data ? { comment: item.data.threadId } : null;
+}

@@ -2,6 +2,8 @@ import { isRole, ROLE_LABELS_BY_LOCALE, type AppNotification } from '@tramaki/sh
 import type { Locale } from '../i18n/locale';
 import type { Messages } from '../i18n/pt-br';
 
+export { notificationLink, notificationQuery } from '@tramaki/shared';
+
 /** Frase do aviso no idioma atual. */
 export function notificationText(item: AppNotification, t: Messages, locale: Locale): string {
   const n = t.notifications;
@@ -50,28 +52,4 @@ export function notificationIcon(item: AppNotification): string {
     case 'comment.reply':
       return 'chat-left-text';
   }
-}
-
-/** Para onde o aviso leva. Convite pendente não tem link: primeiro aceita. */
-export function notificationLink(item: AppNotification): string[] | null {
-  const workspace = ['/w', item.data.workspaceSlug];
-  switch (item.type) {
-    case 'workspace.invitation':
-    case 'space.invitation':
-      return item.state === 'accepted' ? workspace : null;
-    case 'promotion.requested':
-    case 'promotion.approved':
-    case 'promotion.rejected':
-    case 'promotion.mention':
-      return [...workspace, 'publish', item.data.promotionId];
-    case 'page.mention':
-    case 'comment.mention':
-    case 'comment.reply':
-      return [...workspace, 'p', item.data.pageId];
-  }
-}
-
-/** Comentário: a página abre já na conversa. */
-export function notificationQuery(item: AppNotification): { comment: string } | null {
-  return 'threadId' in item.data ? { comment: item.data.threadId } : null;
 }

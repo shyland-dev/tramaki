@@ -73,6 +73,16 @@ export const en: Messages = {
     mention: (actor: string, page: string) => `${actor} mentioned you in "${page}".`,
     promotionMention: (actor: string, page: string) =>
       `${actor} mentioned you in the publication of "${page}".`,
+    device: 'Notify on this device',
+    deviceHints: {
+      off: 'You get notifications even with Tramaki closed.',
+      on: 'Notifications arrive even with Tramaki closed. They stop when you sign out.',
+      denied: 'Notifications are blocked. Allow them in the site permissions of your browser.',
+      insecure: 'Only works when Tramaki runs on an https address.',
+      install: 'On iPhone and iPad, add Tramaki to the Home Screen and open it from there.',
+      unsupported: 'This browser cannot get notifications with the app closed.',
+    },
+    deviceFailed: 'Could not turn on notifications on this device.',
     commentMention: (actor: string, page: string) =>
       `${actor} mentioned you in a comment on "${page}".`,
     commentReply: (actor: string, page: string) => `${actor} replied to a comment on "${page}".`,

@@ -94,6 +94,12 @@ for (const [device, viewport] of [
     await ana.page.goto(`/w/${slug}`);
     await ana.page.getByRole('button', { name: /Notificações/ }).click();
     await expect(ana.page.getByText(/mencionou você num comentário em "Deploy"/)).toBeVisible();
+    // Sem service worker (ng serve) não há push: a opção explica em vez de falhar (ADR 0037).
+    await expect(ana.page.getByRole('switch', { name: 'Avisar neste aparelho' })).toBeDisabled();
+    await expect(ana.page.getByText(/não recebe avisos com o app fechado/)).toBeVisible();
+    if (process.env['SHOTS'])
+      await ana.page.screenshot({ path: `${process.env['SHOTS']}/push-panel-${device}.png` });
+    expect(await blockers(ana.page)).toEqual([]);
     await ana.page.getByRole('link', { name: 'Abrir', exact: true }).first().click();
     const thread = ana.page.getByRole('article');
     await expect(thread).toContainText('Qual canal?');

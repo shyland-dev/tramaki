@@ -77,6 +77,16 @@ export const ptBr = {
     mention: (actor: string, page: string) => `Mencionaram você em "${page}" (${actor}).`,
     promotionMention: (actor: string, page: string) =>
       `${actor} mencionou você na publicação de "${page}".`,
+    device: 'Avisar neste aparelho',
+    deviceHints: {
+      off: 'Você recebe os avisos mesmo com o Tramaki fechado.',
+      on: 'Os avisos chegam mesmo com o Tramaki fechado. Para quando você sair da conta.',
+      denied: 'As notificações estão bloqueadas. Libere nas permissões do site, no navegador.',
+      insecure: 'Só funciona com o Tramaki em um endereço https.',
+      install: 'No iPhone e no iPad, adicione o Tramaki à Tela de Início e abra por lá.',
+      unsupported: 'Este navegador não recebe avisos com o app fechado.',
+    },
+    deviceFailed: 'Não deu para ligar os avisos neste aparelho.',
     commentMention: (actor: string, page: string) =>
       `${actor} mencionou você num comentário em "${page}".`,
     commentReply: (actor: string, page: string) =>
