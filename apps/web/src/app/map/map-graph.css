@@ -1,15 +1,22 @@
+/* O grafo ocupa a altura que sobra na tela, em qualquer resolução (ver .tramaki-full-height no styles.css). */
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
 }
 
-/* Área do grafo: boa parte da altura da tela, com fundo da folha e borda. */
+/* Abaixo da altura mínima (tela muito baixa ou zoom alto) a página volta a rolar. */
 .graph {
   position: relative;
   display: flex;
   flex-direction: column;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
   box-sizing: border-box;
-  block-size: calc(var(--shy-dynamic-height-unit) * 70);
-  min-block-size: calc(var(--shy-responsive-unit) * 160);
+  min-block-size: calc(var(--shy-responsive-unit) * 100);
   border-width: var(--shy-border-width);
   border-style: solid;
   border-color: var(--shy-color-border);
@@ -40,14 +47,24 @@
   border-end-end-radius: 0;
 }
 
-/* touch-action none: o navegador não rola nem dá zoom na página enquanto o dedo move o grafo. */
-.canvas {
-  display: block;
-  inline-size: 100%;
+/* Área do desenho, com os botões por cima. */
+.stage {
+  position: relative;
+  display: flex;
   flex-grow: 1;
   flex-shrink: 1;
   flex-basis: 0;
+  min-inline-size: 0;
   min-block-size: 0;
+}
+
+/* touch-action none: o navegador não rola nem dá zoom na página enquanto o dedo move o grafo. */
+.canvas {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 100%;
+  block-size: 100%;
   touch-action: none;
   /* Letra dos títulos: o componente lê daqui para espaçar as linhas. */
   font-size: var(--shy-text-xs);
@@ -140,16 +157,10 @@
 
 .controls {
   position: absolute;
-  inset-block-start: calc(
-    var(--shy-space-3) + var(--graph-safe-top, calc(var(--shy-responsive-unit) * 0))
-  );
+  inset-block-start: var(--shy-space-3);
   inset-inline-end: var(--shy-space-3);
   display: flex;
   column-gap: var(--shy-space-1);
-}
-
-.expanded .controls {
-  --graph-safe-top: var(--shy-safe-area-top);
 }
 
 .controls button {
@@ -157,7 +168,10 @@
 }
 
 .footer {
+  display: flex;
+  flex-direction: column;
   flex-shrink: 0;
+  min-block-size: 0;
   border-block-start-width: var(--shy-border-width);
   border-block-start-style: solid;
   border-block-start-color: var(--shy-color-border);
@@ -251,7 +265,65 @@
   outline-color: var(--shy-color-focus);
 }
 
+/* Botão "Cores por": no alto da legenda, com borda para não parecer um assunto. */
+.colors {
+  align-self: flex-start;
+  column-gap: var(--shy-space-3);
+  padding-inline-start: var(--shy-space-4);
+  padding-inline-end: var(--shy-space-4);
+  flex-shrink: 0;
+  margin-block-start: var(--shy-space-2);
+  margin-inline-start: var(--shy-space-3);
+  border-color: var(--shy-color-border-strong);
+  font-size: var(--shy-text-sm);
+}
+
+.colors shy-icon {
+  flex-shrink: 0;
+  --shy-icon-size: var(--shy-size-icon-sm);
+  color: var(--shy-color-text-muted);
+}
+
+.colors-panel {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-3);
+  box-sizing: border-box;
+  inline-size: calc(var(--shy-responsive-unit) * 190);
+  max-inline-size: 100%;
+  max-block-size: calc(var(--shy-dynamic-height-unit) * 55);
+  overflow-y: auto;
+}
+
+.panel-title,
+.panel-text {
+  margin-block-start: 0;
+  margin-block-end: 0;
+}
+
+.panel-title {
+  font-weight: var(--shy-weight-bold);
+}
+
+.panel-text,
+.option .shy-small {
+  color: var(--shy-color-text-muted);
+}
+
+.colors-panel shy-radio-group {
+  row-gap: var(--shy-space-4);
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-1);
+}
+
 .count {
+  flex-shrink: 0;
+  overflow-wrap: normal;
+  white-space: nowrap;
   color: var(--shy-color-text-muted);
 }
 
@@ -268,28 +340,59 @@
 }
 
 /*
- * Celular em pé: o grafo ocupa a altura que sobra na tela (a tela do Mapa fica sem rolagem, ver
- * styles.css) e os assuntos ficam numa faixa só, que desliza para o lado.
+ * Tela deitada (desktop, notebook, celular na horizontal): sobra largura e falta altura, então a legenda
+ * vai para o lado e rola por dentro quando há muitos assuntos.
  */
+@media (min-aspect-ratio: 4/3) {
+  .graph {
+    flex-direction: row;
+  }
+
+  .footer {
+    inline-size: calc(var(--shy-responsive-unit) * 110);
+    max-inline-size: 34%;
+    border-block-start-width: 0;
+    border-inline-start-width: var(--shy-border-width);
+    border-inline-start-style: solid;
+    border-inline-start-color: var(--shy-color-border);
+  }
+
+  .legend {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-block-size: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .topic {
+    white-space: normal;
+    text-align: start;
+  }
+
+  .legend .topic {
+    box-sizing: border-box;
+    inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .legend .count {
+    margin-inline-start: auto;
+  }
+
+  .picked {
+    flex-direction: column;
+    align-items: stretch;
+    row-gap: var(--shy-space-2);
+  }
+}
+
+/* Celular em pé: os assuntos ficam numa faixa só, que desliza para o lado. */
 @media (max-aspect-ratio: 3/5),
   (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
-  :host {
-    display: flex;
-    flex-direction: column;
-    flex-grow: 1;
-    flex-shrink: 1;
-    flex-basis: 0;
-    min-block-size: calc(var(--shy-responsive-unit) * 120);
-  }
-
-  .graph:not(.expanded) {
-    flex-grow: 1;
-    flex-shrink: 1;
-    flex-basis: 0;
-    block-size: auto;
-    min-block-size: 0;
-  }
-
   .legend {
     flex-wrap: nowrap;
     overflow-x: auto;

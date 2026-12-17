@@ -7,6 +7,7 @@ export * from './workspace.ts';
 export * from './wiki.ts';
 export * from './revision.ts';
 export * from './diff.ts';
+export * from './blame.ts';
 export * from './audit.ts';
 export * from './integration.ts';
 export * from './session.ts';

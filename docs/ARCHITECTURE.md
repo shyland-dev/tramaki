@@ -128,6 +128,7 @@ Ver o ADR 0009.
 4. **Agente:** o agente autentica via OAuth (MCP), lê páginas, cria ou atualiza rascunhos em Staging (gera Revision com `origin=mcp`) e pode abrir uma PromotionRequest.
 5. **Telas ao vivo (ADR 0018):** com um workspace aberto, o web escuta `GET /api/workspaces/:id/events` (Server-Sent Events, só membros). Cada evento de auditoria vira um aviso `change` com a categoria (`pages`, `members`, `promotions`, `revisions`, `workspace`), sem conteúdo; a tela recarrega pela API o que mostra. Os avisos ficam na memória do processo do server.
 6. **Notificações (ADR 0028):** nas telas logadas, o web escuta `GET /api/me/events` (Server-Sent Events, por pessoa), que só avisa que há novidade; a lista vem de `GET /api/me/notifications` e fica na tabela `notification`.
+7. **Autoria (ADR 0029):** o rascunho e cada revisão guardam, junto com o texto, quem editou cada palavra por último (`blame`, trechos compactados). Na sessão ao vivo, o collab credita o que chegou à conexão autenticada de quem enviou, só na hora de gravar. A tela lê em `GET .../pages/:id/staging/blame` e `.../production/blame`, com as permissões de cada camada.
 
 ## 4. Auth
 

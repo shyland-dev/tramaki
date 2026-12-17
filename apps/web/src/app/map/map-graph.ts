@@ -17,6 +17,10 @@ import {
   ButtonComponent,
   IconButtonComponent,
   IconComponent,
+  PopoverComponent,
+  PopoverDirective,
+  RadioComponent,
+  RadioGroupComponent,
   TooltipDirective,
 } from '@shyland-dev/ui';
 import type { WorkspaceIndex } from '@tramaki/shared';
@@ -32,6 +36,8 @@ import {
 } from 'd3-force';
 import {
   buildMapGraph,
+  GRAPH_GROUPINGS,
+  type GraphGrouping,
   type GraphLink,
   type GraphNode,
   type GraphTopic,
@@ -42,6 +48,7 @@ import {
 } from './map-graph-data';
 import { I18n } from '../i18n/i18n';
 
+const GROUPING_KEY = 'tramaki.map-colors';
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 4;
 /** Até quantos pixels de movimento um toque no nó ainda conta como clique (abre a página). */
@@ -57,6 +64,8 @@ interface HubLabel {
   x: number;
   y: number;
   lines: string[];
+  /** Metade da largura estimada. */
+  half: number;
   dim: boolean;
 }
 
@@ -75,11 +84,21 @@ type Gesture =
  */
 @Component({
   selector: 'app-map-graph',
-  imports: [RouterLink, ButtonComponent, IconButtonComponent, IconComponent, TooltipDirective],
+  imports: [
+    RouterLink,
+    ButtonComponent,
+    IconButtonComponent,
+    IconComponent,
+    PopoverComponent,
+    PopoverDirective,
+    RadioComponent,
+    RadioGroupComponent,
+    TooltipDirective,
+  ],
   templateUrl: './map-graph.html',
   styleUrl: './map-graph.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown.escape)': 'collapse()' },
+  host: { '(document:keydown.escape)': 'onEscape($event)' },
 })
 export class MapGraph {
   protected readonly i18n = inject(I18n);
@@ -91,7 +110,12 @@ export class MapGraph {
   private readonly frameBox = viewChild.required<ElementRef<HTMLElement>>('box');
   private readonly svg = viewChild.required<ElementRef<SVGSVGElement>>('svg');
 
-  protected readonly graph = computed(() => buildMapGraph(this.index(), this.withHierarchy()));
+  protected readonly graph = computed(() =>
+    buildMapGraph(this.index(), this.withHierarchy(), this.grouping()),
+  );
+  /** O que a cor representa; a escolha fica no aparelho. */
+  protected readonly groupings = GRAPH_GROUPINGS;
+  protected readonly grouping = signal(storedGrouping());
   /** Sobe a cada tick do d3-force: o template relê as posições. */
   protected readonly frame = signal(0);
   protected readonly view = signal({ x: 0, y: 0, k: 1 });
@@ -123,7 +147,7 @@ export class MapGraph {
     const { nodes } = this.graph();
     const width = this.width();
     const line = this.line();
-    return nodes
+    const labels = nodes
       .filter((node) => node.hub)
       .map((node) => {
         const group = node.topicId ? nodes.filter((item) => item.topicId === node.topicId) : [node];
@@ -143,8 +167,16 @@ export class MapGraph {
           y: top,
           lines,
           dim: this.dimmed(node),
+          half,
         };
       });
+    // Numa área pequena, nomes que se cobrem não dão para ler: fica o primeiro, e a legenda tem todos.
+    const placed: typeof labels = [];
+    for (const label of labels
+      .filter((item) => !item.dim)
+      .concat(labels.filter((item) => item.dim)))
+      if (!placed.some((other) => overlaps(label, other, line))) placed.push(label);
+    return placed;
   });
   protected readonly shapePath = shapePath;
   protected readonly transform = computed(() => {
@@ -173,13 +205,15 @@ export class MapGraph {
   private gesture: Gesture | null = null;
   /** Enquadra sozinho enquanto o layout assenta, até a pessoa mexer no zoom ou arrastar. */
   private autoFit = true;
+  private rearrange: (aspect: number) => void = () => undefined;
 
   constructor() {
     effect((onCleanup) => {
       const { nodes, links, topics } = this.graph();
       this.autoFit = true;
       const box = this.svg().nativeElement.getBoundingClientRect();
-      const centers = topicCenters(topics, box.height ? box.width / box.height : 1);
+      const aspect = box.height ? box.width / box.height : 1;
+      let centers = topicCenters(topics, aspect);
       const grouped = topics.length > 1;
       const centerOf = (node: GraphNode) => centers.get(node.topicId ?? '') ?? { x: 0, y: 0 };
       // Começa já perto do lugar: assenta mais rápido e os grupos não se cruzam.
@@ -221,6 +255,18 @@ export class MapGraph {
           .force('y', forceY<GraphNode>((node) => centerOf(node).y).strength(0.3));
       else simulation.force('center', forceCenter(0, 0));
       this.simulation = simulation;
+      // A área mudou de formato (janela, giro do aparelho, tela cheia): os grupos se espalham de novo.
+      let arranged = aspect;
+      this.rearrange = (next) => {
+        if (!grouped || Math.abs(Math.log(next / arranged)) < 0.25) return;
+        arranged = next;
+        centers = topicCenters(topics, next);
+        simulation
+          .force('x', forceX<GraphNode>((node) => centerOf(node).x).strength(0.3))
+          .force('y', forceY<GraphNode>((node) => centerOf(node).y).strength(0.3))
+          .alpha(0.6)
+          .restart();
+      };
       onCleanup(() => simulation.stop());
     });
     const destroyRef = inject(DestroyRef);
@@ -228,7 +274,9 @@ export class MapGraph {
     // Girar o aparelho, abrir em tela cheia ou mostrar o cartão muda a área: enquadra de novo.
     afterNextRender(() => {
       const observer = new ResizeObserver(() => {
-        this.width.set(this.svg().nativeElement.getBoundingClientRect().width);
+        const { width, height } = this.svg().nativeElement.getBoundingClientRect();
+        this.width.set(width);
+        if (this.autoFit && width && height) this.rearrange(width / height);
         this.letter.set(parseFloat(getComputedStyle(this.svg().nativeElement).fontSize) || 12);
         if (this.autoFit) this.fitView();
       });
@@ -287,6 +335,17 @@ export class MapGraph {
     this.fit();
   }
 
+  protected setGrouping(value: unknown): void {
+    const grouping = value as GraphGrouping;
+    this.topicId.set(null);
+    this.grouping.set(grouping);
+    try {
+      localStorage.setItem(GROUPING_KEY, grouping);
+    } catch {
+      // Sem localStorage (modo privado restrito): vale só nesta tela.
+    }
+  }
+
   // ---- Tela cheia ----
 
   protected toggleExpanded(): void {
@@ -294,8 +353,10 @@ export class MapGraph {
     this.autoFit = true;
   }
 
-  protected collapse(): void {
-    if (this.expanded()) this.toggleExpanded();
+  /** Com o painel das cores aberto, o Esc fecha só ele. */
+  protected onEscape(event: Event): void {
+    const inPanel = event.target instanceof Element && !!event.target.closest('[popover]');
+    if (this.expanded() && !inPanel) this.toggleExpanded();
   }
 
   /** Em tela cheia o Tab dá a volta aqui dentro, sem ir para o que está coberto. */
@@ -355,8 +416,10 @@ export class MapGraph {
       Math.min(...ys),
       Math.max(...ys),
     ];
+    // Área baixa (celular deitado): menos folga em cima, para o desenho crescer.
+    const top = clamp(rect.height * 0.2, 44, PAD.top);
     const width = Math.max(rect.width - PAD.x * 2, 1);
-    const height = Math.max(rect.height - PAD.top - PAD.bottom, 1);
+    const height = Math.max(rect.height - top - PAD.bottom, 1);
     const k = clamp(
       Math.min(width / Math.max(maxX - minX, 1), height / Math.max(maxY - minY, 1)),
       MIN_ZOOM,
@@ -364,7 +427,7 @@ export class MapGraph {
     );
     this.view.set({
       x: rect.width / 2 - ((minX + maxX) / 2) * k,
-      y: PAD.top + height / 2 - ((minY + maxY) / 2) * k,
+      y: top + height / 2 - ((minY + maxY) / 2) * k,
       k,
     });
   }
@@ -486,6 +549,24 @@ export class MapGraph {
     const rect = this.svg().nativeElement.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
+}
+
+function storedGrouping(): GraphGrouping {
+  try {
+    const value = localStorage.getItem(GROUPING_KEY);
+    return GRAPH_GROUPINGS.find((item) => item === value) ?? 'topic';
+  } catch {
+    return 'topic';
+  }
+}
+
+/** Títulos centrados em x, com a primeira linha em y. */
+function overlaps(a: HubLabel, b: HubLabel, line: number): boolean {
+  return (
+    Math.abs(a.x - b.x) < a.half + b.half &&
+    a.y < b.y + line * b.lines.length &&
+    b.y < a.y + line * a.lines.length
+  );
 }
 
 function endId(end: string | GraphNode): string {

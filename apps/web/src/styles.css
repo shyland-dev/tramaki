@@ -108,7 +108,9 @@ shy-app-shell > footer.footer.footer {
   app-page-editor app-page-backlinks,
   app-page-editor app-suggestion-menu,
   app-page-production .header > :not(.title),
-  app-page-production .official {
+  app-page-production .official,
+  app-page-blame .panel,
+  app-page-blame .lines {
     display: none !important;
   }
 
@@ -143,33 +145,27 @@ shy-app-shell > footer.footer.footer {
 }
 
 /*
- * Tela de altura cheia no celular em pé (grafo do Mapa): o app fica do tamanho da tela, sem rolagem, e o
- * último bloco ocupa o que sobra entre as abas e o rodapé.
+ * Tela de altura cheia (grafo do Mapa), em qualquer resolução: o app fica do tamanho da tela, sem rolagem, e o
+ * último bloco ocupa o que sobra entre as abas e o rodapé. É altura mínima, não fixa: se nem o mínimo do
+ * grafo couber (zoom de 400%, tela muito baixa), a página rola em vez de cortar (WCAG 1.4.10).
  */
-@media (max-aspect-ratio: 3/5),
-  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
-  shy-app-shell:has(.tramaki-full-height) {
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    block-size: var(--shy-dynamic-height);
-  }
+shy-app-shell:has(.tramaki-full-height) {
+  grid-template-rows: auto 1fr auto;
+  min-block-size: var(--shy-dynamic-height);
+}
 
-  shy-app-shell:has(.tramaki-full-height) > main,
-  shy-app-shell app-workspace-layout:has(> .tramaki-full-height),
-  .tramaki-full-height {
-    display: flex;
-    flex-direction: column;
-    flex-grow: 1;
-    flex-shrink: 1;
-    flex-basis: 0;
-    box-sizing: border-box;
-    min-block-size: 0;
-  }
+shy-app-shell:has(.tramaki-full-height) > main,
+shy-app-shell app-workspace-layout:has(> .tramaki-full-height),
+.tramaki-full-height {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: auto;
+  box-sizing: border-box;
+}
 
-  shy-app-shell:has(.tramaki-full-height) > main {
-    padding-block-end: 0;
-  }
-
-  .tramaki-full-height.tramaki-full-height {
-    padding-block-end: var(--shy-space-3);
-  }
+shy-app-shell:has(.tramaki-full-height) > main {
+  padding-block-start: 0;
+  padding-block-end: 0;
 }

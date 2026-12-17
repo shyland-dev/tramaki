@@ -37,8 +37,7 @@ export const ptBr = {
     skipToContent: 'Pular para o conteúdo',
     home: 'Tramaki, início',
     installApp: 'Instalar app',
-    settingsHint: 'Configurações',
-    settingsSr: ', configurações',
+    accountSr: 'Conta de',
     openMenu: 'Abrir menu',
     menu: 'Menu',
     closeMenu: 'Fechar menu',
@@ -492,6 +491,26 @@ export const ptBr = {
     unassigned: 'sem responsável',
     unknownAuthor: 'autor desconhecido',
   } as Record<string, string>,
+  blame: {
+    show: 'Autoria',
+    showHint: 'Ver quem editou cada trecho por último',
+    hideHint: 'Voltar ao texto sem a autoria',
+    title: 'Autoria do texto',
+    intro:
+      'Cada cor é de uma pessoa: a última que mexeu naquele trecho. A margem mostra a edição mais recente de cada linha.',
+    authors: 'Destacar o que é de cada autor',
+    hint: 'Clique num trecho ou na margem para ver quem editou e quando.',
+    lines: 'Última edição de cada linha',
+    line: (who: string, when: string, others: number, excerpt: string): string =>
+      `${who}, ${when}${others ? `, e mais ${others} ${others === 1 ? 'autor' : 'autores'}` : ''}: ${excerpt}`,
+    you: 'você',
+    someone: 'Alguém',
+    agent: 'Agente de IA',
+    unknown: 'Autoria não registrada',
+    noDate: 'data não registrada',
+    empty: 'Ainda não há texto',
+    emptyHint: 'A autoria aparece quando alguém escrever nesta página.',
+  },
   production: {
     documentLabel: 'Conteúdo da página',
     noDiff: 'Nenhuma diferença no texto.',
@@ -584,8 +603,22 @@ export const ptBr = {
     list: 'Lista',
     graph: 'Grafo',
     showChildren: 'Subpáginas (tracejado)',
+    colorsBy: 'Cores por',
+    groupings: {
+      topic: 'Assunto',
+      links: 'Ligações',
+      space: 'Space',
+    },
+    groupingHints: {
+      topic:
+        'Cada cor é uma página com as subpáginas dela. Se uma página reúne quase tudo, as cores vêm das áreas dentro dela. Sem subpáginas, valem as ligações.',
+      links:
+        'Cada cor é um grupo de páginas que se citam mais entre si, mesmo em áreas diferentes.',
+      space: 'Cada cor é um space do workspace.',
+    },
+    graphHelpTitle: 'Como ler o grafo',
     graphHelp:
-      'Arraste o fundo para mover e use a roda ou dois dedos para o zoom. Com o mouse, clique numa página para abrir; no toque, o primeiro toque mostra o nome e o segundo abre. As cores são os assuntos: escolha um na legenda para destacar. As linhas cheias são citações [[ ]].',
+      'Escolha um item da legenda para destacar. Linhas cheias são citações [[ ]] e as tracejadas, subpáginas. Arraste o fundo para mover e use a roda ou dois dedos para o zoom. Com o mouse, um clique abre a página; no toque, o primeiro mostra o nome e o segundo abre.',
     empty: 'O mapa está vazio',
     emptyHint: 'Crie um space e as primeiras páginas na aba Páginas.',
     searchLabel: 'Buscar no mapa',
