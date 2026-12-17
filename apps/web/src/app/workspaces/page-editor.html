@@ -212,6 +212,34 @@
           >
             <shy-icon name="table" />
           </button>
+          <button
+            shyIconButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            [label]="tb.attach"
+            [shyTooltip]="offlineDoc() ? t.attachments.offline : tb.attach"
+            [disabled]="!!offlineDoc()"
+            (click)="files.click()"
+          >
+            <shy-icon name="image" />
+          </button>
+          <input #files type="file" multiple hidden (change)="pickFiles(files)" />
+          @if (onImage()) {
+            <button
+              shyIconButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              intent="neutral"
+              [label]="tb.alt"
+              [shyTooltip]="tb.alt"
+              (click)="openAlt()"
+            >
+              <shy-icon name="card-text" />
+            </button>
+          }
         </div>
         <div class="group" role="group" [attr.aria-label]="tb.history">
           <button
@@ -297,6 +325,26 @@
     </form>
     <div slot="footer">
       <button shyButton type="submit" form="link-form">{{ t.apply }}</button>
+    </div>
+  </shy-dialog>
+</ng-template>
+
+<ng-template #altDialog let-ref="overlayRef">
+  <shy-dialog [heading]="tb.alt" [closeLabel]="c.close" (dismissed)="ref.close()">
+    <form id="alt-form" class="page-editor-link-form" (ngSubmit)="applyAlt()">
+      <label class="shy-small" for="image-alt">{{ t.attachments.altLabel }}</label>
+      <input
+        shyInput
+        id="image-alt"
+        name="alt"
+        type="text"
+        maxlength="300"
+        autocomplete="off"
+        [(ngModel)]="altText"
+      />
+    </form>
+    <div slot="footer">
+      <button shyButton type="submit" form="alt-form">{{ t.apply }}</button>
     </div>
   </shy-dialog>
 </ng-template>

@@ -1,4 +1,5 @@
-import { formatBytes } from './format-bytes';
+import { describe, expect, it } from 'vitest';
+import { formatBytes } from './attachment.ts';
 
 describe('formatBytes', () => {
   it('escolhe a unidade e usa o separador do idioma', () => {

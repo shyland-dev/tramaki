@@ -371,10 +371,15 @@ export const en: Messages = {
         result.pages === 1
           ? 'One page imported from Notion as a draft.'
           : `${result.pages} pages imported from Notion as drafts.`,
+        result.attached === 1
+          ? 'One image or attachment came along.'
+          : result.attached
+            ? `${result.attached} images and attachments came along.`
+            : '',
         result.images + result.files === 1
-          ? 'One image or attachment was left out (the editor has no images yet).'
+          ? 'One image or attachment was left out (too large or missing from the .zip).'
           : result.images + result.files
-            ? `${result.images + result.files} images and attachments were left out (the editor has no images yet).`
+            ? `${result.images + result.files} images and attachments were left out (too large or missing from the .zip).`
             : '',
         result.asText ? `${result.asText} came in as plain text.` : '',
       ]
@@ -400,6 +405,8 @@ export const en: Messages = {
       codeBlock: 'Code block',
       divider: 'Divider',
       table: 'Table',
+      attach: 'Image or file',
+      alt: 'Image alternative text',
       undo: 'Undo (Ctrl+Z)',
       redo: 'Redo (Ctrl+Shift+Z)',
     },
@@ -432,6 +439,16 @@ export const en: Messages = {
     requestApproval: 'Request approval',
     requestApprovalHint: 'Asks a reviewer to approve and publish this draft',
     readOnly: 'Read only',
+    attachments: {
+      noAlt: 'Image without a description',
+      altLabel: 'Describe the image for people who cannot see it',
+      offline: 'No connection: images and files can only be uploaded online.',
+      sending: (count: number) =>
+        count === 1 ? 'Uploading the file…' : `Uploading ${count} files…`,
+      sent: (count: number) => (count === 1 ? 'File added' : `${count} files added`),
+      tooBig: (name: string, mb: number) => `${name}: over the ${mb} MB limit.`,
+      left: 'The page was closed before the upload finished, so the files were not added to it.',
+    },
     linkAddress: 'Address (leave empty to remove the link)',
     apply: 'Apply',
     publishHelp:

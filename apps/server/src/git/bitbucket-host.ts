@@ -74,14 +74,14 @@ export class BitbucketHost implements GitHost {
     }
   }
 
-  async read(repository: string, commit: string, path: string): Promise<string | null> {
+  async read(repository: string, commit: string, path: string): Promise<Buffer | null> {
     const response = await this.call(
       'GET',
       `/repositories/${repository}/src/${commit}/${encodePath(path)}`,
     );
     if (response.status === 404) return null;
     if (!response.ok) throw await refused(response);
-    return response.text();
+    return Buffer.from(await response.arrayBuffer());
   }
 
   async commit(
@@ -106,7 +106,12 @@ export class BitbucketHost implements GitHost {
     form.append('parents', input.parent);
     for (const { path, content } of input.changes)
       if (content === null) form.append('files', `/${path}`);
-      else form.append(`/${path}`, new Blob([content]), path.split('/').at(-1));
+      else
+        form.append(
+          `/${path}`,
+          new Blob([new Uint8Array(Buffer.from(content))]),
+          path.split('/').at(-1),
+        );
     const response = await this.call('POST', `/repositories/${repository}/src`, form);
     if (response.status === 409) throw new GitMovedError();
     if (!response.ok) throw await refused(response);

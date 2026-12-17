@@ -61,7 +61,7 @@ export class GitHubHost implements GitHost {
     );
   }
 
-  async read(repository: string, commit: string, path: string): Promise<string | null> {
+  async read(repository: string, commit: string, path: string): Promise<Buffer | null> {
     const response = await this.call(
       'GET',
       `/repos/${repository}/contents/${encodePath(path)}?ref=${commit}`,
@@ -70,7 +70,7 @@ export class GitHubHost implements GitHost {
     );
     if (response.status === 404) return null;
     if (!response.ok) throw await refused(response);
-    return response.text();
+    return Buffer.from(await response.arrayBuffer());
   }
 
   async commit(
@@ -90,12 +90,7 @@ export class GitHubHost implements GitHost {
     const tree = await this.json<{ sha: string }>(
       await this.call('POST', `${repo}/git/trees`, {
         base_tree: parent.tree.sha,
-        tree: input.changes.map(({ path, content }) => ({
-          path,
-          mode: '100644',
-          type: 'blob',
-          ...(content === null ? { sha: null } : { content }),
-        })),
+        tree: await this.entries(repo, input.changes),
       }),
     );
     const commit = await this.json<{ sha: string; html_url: string }>(
@@ -124,6 +119,26 @@ export class GitHubHost implements GitHost {
     const error = await refused(moved);
     if (moved.status === 422 && /fast.forward/i.test(error.detail ?? '')) throw new GitMovedError();
     throw error;
+  }
+
+  /** Texto vai junto da árvore; binário precisa virar um blob antes. Um por vez, pelo limite da API. */
+  private async entries(repo: string, changes: GitChange[]) {
+    const entries: object[] = [];
+    for (const { path, content } of changes) {
+      let value: object = { sha: null };
+      if (typeof content === 'string') value = { content };
+      else if (content) {
+        const { sha } = await this.json<{ sha: string }>(
+          await this.call('POST', `${repo}/git/blobs`, {
+            content: content.toString('base64'),
+            encoding: 'base64',
+          }),
+        );
+        value = { sha };
+      }
+      entries.push({ path, mode: '100644', type: 'blob', ...value });
+    }
+    return entries;
   }
 
   async pull(

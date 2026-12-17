@@ -10,7 +10,7 @@ import {
 interface Commit {
   parent: string | null;
   message: string;
-  files: Map<string, string>;
+  files: Map<string, string | Buffer>;
 }
 
 /** Repositório em memória com as regras do Git que o envio usa (branch, commit, PR). */
@@ -54,7 +54,7 @@ export class FakeGitHost implements GitHost {
       [...this.commits.get(this.branches.get(branch)!)!.files].sort(([a], [b]) =>
         a.localeCompare(b),
       ),
-    );
+    ) as Record<string, string>;
   }
 
   log(branch = 'main'): string[] {
@@ -92,7 +92,8 @@ export class FakeGitHost implements GitHost {
 
   async read(_repository: string, commit: string, path: string) {
     this.reads++;
-    return this.commits.get(commit)!.files.get(path) ?? null;
+    const content = this.commits.get(commit)!.files.get(path);
+    return content === undefined ? null : Buffer.from(content);
   }
 
   async commit(

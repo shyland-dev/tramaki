@@ -377,10 +377,15 @@ export const ptBr = {
         result.pages === 1
           ? 'Uma página importada do Notion como rascunho.'
           : `${result.pages} páginas importadas do Notion como rascunho.`,
+        result.attached === 1
+          ? 'Uma imagem ou anexo veio junto.'
+          : result.attached
+            ? `${result.attached} imagens e anexos vieram junto.`
+            : '',
         result.images + result.files === 1
-          ? 'Uma imagem ou anexo ficou de fora (o editor ainda não tem imagens).'
+          ? 'Uma imagem ou anexo ficou de fora (grande demais ou ausente no .zip).'
           : result.images + result.files
-            ? `${result.images + result.files} imagens e anexos ficaram de fora (o editor ainda não tem imagens).`
+            ? `${result.images + result.files} imagens e anexos ficaram de fora (grandes demais ou ausentes no .zip).`
             : '',
         result.asText ? `${result.asText} entraram como texto simples.` : '',
       ]
@@ -406,6 +411,8 @@ export const ptBr = {
       codeBlock: 'Bloco de código',
       divider: 'Linha divisória',
       table: 'Tabela',
+      attach: 'Imagem ou arquivo',
+      alt: 'Texto alternativo da imagem',
       undo: 'Desfazer (Ctrl+Z)',
       redo: 'Refazer (Ctrl+Shift+Z)',
     },
@@ -438,6 +445,17 @@ export const ptBr = {
     requestApproval: 'Enviar para aprovação',
     requestApprovalHint: 'Pede a um revisor que aprove e publique este rascunho',
     readOnly: 'Somente leitura',
+    attachments: {
+      noAlt: 'Imagem sem descrição',
+      altLabel: 'Descreva a imagem para quem não pode vê-la',
+      offline: 'Sem conexão: imagens e arquivos só podem ser enviados online.',
+      sending: (count: number) =>
+        count === 1 ? 'Enviando o arquivo…' : `Enviando ${count} arquivos…`,
+      sent: (count: number) =>
+        count === 1 ? 'Arquivo adicionado' : `${count} arquivos adicionados`,
+      tooBig: (name: string, mb: number) => `${name}: passa do limite de ${mb} MB.`,
+      left: 'A página foi fechada antes do fim do envio, e os arquivos não entraram nela.',
+    },
     linkAddress: 'Endereço (deixe vazio para remover o link)',
     apply: 'Aplicar',
     publishHelp:

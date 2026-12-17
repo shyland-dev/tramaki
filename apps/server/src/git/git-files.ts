@@ -1,7 +1,8 @@
 import { posix } from 'node:path';
 import type { GitLayout } from '@tramaki/shared';
-import { stripTitleHeading } from '@tramaki/shared';
+import { attachmentUrl, stripTitleHeading } from '@tramaki/shared';
 import {
+  collectAttachments,
   pageTitleResolver,
   toMarkdown,
   withPageLinkLabels,
@@ -22,6 +23,14 @@ export interface PublishedDoc {
   number: number;
   requestedBy: string;
   approvedBy: string | null;
+}
+
+/** Imagem ou anexo de uma página, sem o conteúdo. */
+export interface PublishedFile {
+  id: string;
+  name: string;
+  size: number;
+  blobSha: string;
 }
 
 /**
@@ -64,11 +73,46 @@ export function gitPaths(
   );
 }
 
-/** Conteúdo de cada arquivo, com os links entre páginas relativos ao próprio arquivo. */
+/**
+ * Caminho de cada imagem e anexo citado: no diretório da primeira página que o cita, com o nome original
+ * (`logo.png`, ou `logo-2.png` se já houver outro). `allowed` são os que podem ir.
+ */
+export function gitFilePaths(
+  pages: readonly PublishedDoc[],
+  paths: ReadonlyMap<string, string>,
+  allowed: ReadonlyMap<string, PublishedFile>,
+): Map<string, { page: PublishedDoc; file: PublishedFile }> {
+  // Arquivo não pode ter o nome de outro arquivo nem de um diretório (sem diferenciar maiúsculas).
+  const used = new Set<string>();
+  for (const path of paths.values()) {
+    const parts = path.toLowerCase().split('/');
+    parts.forEach((_, index) => used.add(parts.slice(0, index + 1).join('/')));
+  }
+  const placed = new Set<string>();
+  const result = new Map<string, { page: PublishedDoc; file: PublishedFile }>();
+  for (const page of pages) {
+    const directory = paths.get(page.id)!.replace(/(?:\/README)?\.md$/, '');
+    for (const id of collectAttachments(page.content).keys()) {
+      const file = allowed.get(id);
+      if (!file || placed.has(id)) continue;
+      placed.add(id);
+      const { name, ext } = posix.parse(file.name);
+      let path = `${directory}/${file.name}`;
+      for (let n = 2; used.has(path.toLowerCase()); n++) path = `${directory}/${name}-${n}${ext}`;
+      used.add(path.toLowerCase());
+      result.set(path, { page, file });
+    }
+  }
+  return result;
+}
+
+/** Markdown de cada página, com os links entre páginas e para os arquivos relativos a ela. */
 export function gitFiles(
   pages: readonly PublishedDoc[],
   paths: ReadonlyMap<string, string>,
+  files: ReadonlyMap<string, { file: PublishedFile }> = new Map(),
 ): Map<string, { page: PublishedDoc; content: string }> {
+  const urls = new Map([...files].map(([path, { file }]) => [attachmentUrl(file.id), path]));
   const titles = new Map(pages.map((page) => [page.id, page.title]));
   const resolve = pageTitleResolver(pages);
   return new Map(
@@ -78,7 +122,14 @@ export function gitFiles(
         withTitleLinks(page.content, (title) => resolve(title, page.spaceId)),
         titles,
       );
-      const body = toMarkdown(plainNodes(linked, posix.dirname(path), paths));
+      const directory = posix.dirname(path);
+      const body = toMarkdown(plainNodes(linked, directory, paths)).replace(
+        /\]\((\/api\/attachments\/[\w-]+)\)/g,
+        (match, url: string) => {
+          const target = urls.get(url);
+          return target ? `](${linkPath(posix.relative(directory, target))})` : match;
+        },
+      );
       const title = toMarkdown({
         type: 'doc',
         content: [{ type: 'heading', attrs: { level: 1 }, content: [text(page.title)] }],
@@ -89,6 +140,10 @@ export function gitFiles(
     }),
   );
 }
+
+/** Caminho dentro de `(...)`: espaços e parênteses quebrariam o link. */
+const linkPath = (path: string) =>
+  encodeURI(path).replace(/[()?#]/g, (char) => `%${char.charCodeAt(0).toString(16)}`);
 
 const text = (value: string, href?: string): Doc => ({
   type: 'text',

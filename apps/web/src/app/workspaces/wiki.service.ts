@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import type {
+  AttachmentInfo,
   BlameView,
   ActivityQuery,
   CollabSession,
@@ -229,6 +230,25 @@ export class WikiService {
       );
       const payload = (await response.json().catch(() => null)) as unknown;
       if (response.ok) return { data: payload as NotionImportResult };
+      return { error: serverMessage(response.status, payload), status: response.status };
+    } catch {
+      return { error: offlineError() };
+    }
+  }
+
+  /** Envia uma imagem ou um arquivo para a página (ADR 0033). */
+  async uploadAttachment(
+    workspaceId: string,
+    pageId: string,
+    file: File,
+  ): Promise<Result<AttachmentInfo>> {
+    try {
+      const response = await fetch(
+        `${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/attachments?name=${encodeURIComponent(file.name)}`,
+        { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file },
+      );
+      const payload = (await response.json().catch(() => null)) as unknown;
+      if (response.ok) return { data: payload as AttachmentInfo };
       return { error: serverMessage(response.status, payload), status: response.status };
     } catch {
       return { error: offlineError() };

@@ -87,7 +87,9 @@ describe('fromMarkdown', () => {
       type: 'paragraph',
       content: [{ type: 'text', text: '<script>alert(1)</script>' }],
     });
-    expect(toMarkdown(doc)).toBe('\\<script>alert(1)\\</script>\n\nfoto\n\n- tarefa\n');
+    expect(toMarkdown(doc)).toBe(
+      '\\<script>alert(1)\\</script>\n\n[foto](https://x.com/a.png)\n\n- tarefa\n',
+    );
   });
 
   it('tabela com célula vazia continua válida', () => {

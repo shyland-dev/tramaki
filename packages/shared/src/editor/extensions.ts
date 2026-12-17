@@ -1,6 +1,7 @@
 import type { AnyExtension } from '@tiptap/core';
 import { TableKit } from '@tiptap/extension-table';
 import StarterKit from '@tiptap/starter-kit';
+import { AttachmentFile, AttachmentImage } from './attachment.ts';
 import { IntegrationLink } from './integration-link.ts';
 import { Mention } from './mention.ts';
 import { PageLink } from './page-link.ts';
@@ -38,6 +39,8 @@ export function createEditorExtensions(
     PageLink,
     Mention,
     IntegrationLink,
+    AttachmentImage,
+    AttachmentFile,
   ];
 }
 

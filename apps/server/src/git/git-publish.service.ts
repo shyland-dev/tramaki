@@ -7,7 +7,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import { and, eq, isNull, schema, type Db } from '@tramaki/db';
+import { and, eq, inArray, isNull, schema, type Db } from '@tramaki/db';
 import {
   GIT_PROVIDERS,
   type AuditAction,
@@ -17,13 +17,23 @@ import {
   type GitTargetSettings,
   type GitTargetView,
 } from '@tramaki/shared';
+import { collectAttachments } from '@tramaki/shared/editor';
 import { InstanceConfig } from '../admin/instance-config.js';
+import { AttachmentsService } from '../attachments/attachments.service.js';
 import { recordAudit, type Actor } from '../audit/audit.js';
 import { DB } from '../db/db.token.js';
 import { onWorkspaceAction, workspaceChanges } from '../events/workspace-events.js';
 import { IntegrationsService } from '../integrations/integrations.service.js';
 import { OAuthTokens } from '../integrations/oauth-tokens.js';
-import { gitFiles, gitMessage, gitPaths, isOurs, type PublishedDoc } from './git-files.js';
+import {
+  gitFilePaths,
+  gitFiles,
+  gitMessage,
+  gitPaths,
+  isOurs,
+  type PublishedDoc,
+  type PublishedFile,
+} from './git-files.js';
 import {
   blobSha,
   GitError,
@@ -33,10 +43,29 @@ import {
   type GitHost,
 } from './git-host.js';
 
-const { gitFile, gitTarget, page, productionHead, promotionRequest, revision, space, workspace } =
-  schema;
+const {
+  attachment,
+  gitFile,
+  gitTarget,
+  page,
+  productionHead,
+  promotionRequest,
+  revision,
+  space,
+  workspace,
+} = schema;
 
 type Target = typeof gitTarget.$inferSelect;
+
+/** Arquivo que deveria estar no repositório. */
+interface WantedFile {
+  page: PublishedDoc;
+  sha: string;
+  size: number;
+  /** A página em Markdown; senão, imagem ou anexo. */
+  text: boolean;
+  read: () => Promise<string | Buffer>;
+}
 
 /** O que muda o conjunto de arquivos no repositório. */
 const PUBLISHING_ACTIONS = new Set<AuditAction>([
@@ -76,6 +105,7 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
     private readonly config: InstanceConfig,
     private readonly integrations: IntegrationsService,
     private readonly tokens: OAuthTokens,
+    private readonly attachments: AttachmentsService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -103,7 +133,10 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
       .select({
         target: gitTarget,
         spaceName: space.name,
-        files: this.db.$count(gitFile, eq(gitFile.targetId, gitTarget.id)),
+        files: this.db.$count(
+          gitFile,
+          and(eq(gitFile.targetId, gitTarget.id), eq(gitFile.page, true)),
+        ),
       })
       .from(gitTarget)
       .leftJoin(space, eq(space.id, gitTarget.spaceId))
@@ -319,23 +352,40 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
       { directory, layout: target.layout, bySpace: target.spaceId === null },
       parents,
     );
-    const wanted = gitFiles(pages, paths);
-    const tracked = new Map(
-      (await this.db.select().from(gitFile).where(eq(gitFile.targetId, target.id))).map((row) => [
-        row.path,
-        row.sha,
-      ]),
-    );
+    const files = gitFilePaths(pages, paths, await this.files(target.workspaceId, pages));
+    const wanted = new Map<string, WantedFile>();
+    for (const [path, { page: doc, content }] of gitFiles(pages, paths, files))
+      wanted.set(path, {
+        page: doc,
+        sha: blobSha(content),
+        size: Buffer.byteLength(content),
+        text: true,
+        read: async () => content,
+      });
+    for (const [path, { page: doc, file }] of files)
+      wanted.set(path, {
+        page: doc,
+        sha: file.blobSha,
+        size: file.size,
+        text: false,
+        read: async () => {
+          const data = await this.attachments.read(file.id);
+          if (!data) throw new Error(`anexo ${file.id} sumiu durante o envio`);
+          return data;
+        },
+      });
+    const sent = await this.db.select().from(gitFile).where(eq(gitFile.targetId, target.id));
+    const tracked = new Map(sent.map((row) => [row.path, row.sha]));
+    const binary = new Set(sent.filter((row) => !row.page).map((row) => row.path));
 
     const base = await host.head(repository, branch);
     const existing = await host.files(repository, base, directory);
     const inside = (path: string) => !directory || path.startsWith(`${directory}/`);
     const shas = this.readShas(target.id, base);
     /** O arquivo da branch já tem este conteúdo? */
-    const same = async (path: string, blob: GitBlob, content: string) => {
-      const sha = blobSha(content);
+    const same = async (path: string, blob: GitBlob, { sha, size }: WantedFile) => {
       if (typeof blob === 'string') return blob === sha;
-      if (blob.size !== Buffer.byteLength(content)) return false;
+      if (blob.size !== size) return false;
       // Sem SHA na listagem: o último envio direto com o mesmo tamanho vale, sem baixar o arquivo.
       if (target.mode === 'commit' && tracked.get(path) === sha) return true;
       if (!shas.has(path)) shas.set(path, blobSha((await host.read(repository, base, path)) ?? ''));
@@ -344,23 +394,26 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
     /** É nosso? Lê o conteúdo só quando o SHA não basta para decidir. */
     const ours = async (path: string, blob: GitBlob | undefined) => {
       if (typeof blob === 'string' && blob === tracked.get(path)) return true;
+      // Imagem ou anexo não leva a marca: vale o registro de que fomos nós que enviamos.
+      if (binary.has(path)) return true;
       const content = await host.read(repository, base, path);
-      return content !== null && isOurs(content);
+      return content !== null && isOurs(content.toString());
     };
 
     const changes: GitChange[] = [];
-    const changed: PublishedDoc[] = [];
+    const changed = new Set<PublishedDoc>();
     const conflicts: string[] = [];
-    for (const [path, { page: doc, content }] of wanted) {
+    for (const [path, file] of wanted) {
       const blob = existing.get(path);
-      if (blob === undefined) changes.push({ path, content, exists: false });
-      else if (await same(path, blob, content)) continue;
-      else if (await ours(path, blob)) changes.push({ path, content, exists: true });
+      if (blob === undefined) changes.push({ path, content: await file.read(), exists: false });
+      else if (await same(path, blob, file)) continue;
+      else if (await ours(path, blob))
+        changes.push({ path, content: await file.read(), exists: true });
       else {
         conflicts.push(path);
         continue;
       }
-      changed.push(doc);
+      changed.add(file.page);
     }
     if (conflicts.length) throw new GitError('conflict', conflicts.slice(0, 5).join(', '));
 
@@ -382,7 +435,7 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
     const pullBranch = `tramaki/${target.id.slice(0, 8)}`;
     let url: string | null = null;
     if (changes.length) {
-      const { title, body } = gitMessage(changed, removed);
+      const { title, body } = gitMessage([...changed], removed);
       const pulls = target.mode === 'pull';
       const commit = await host.commit(repository, {
         branch: pulls ? pullBranch : branch,
@@ -397,11 +450,10 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
     } else if (target.mode === 'pull') await host.closePull(repository, pullBranch, branch);
 
     // Com PR, o que sai continua registrado até o merge: só então some da branch de destino.
-    const keep =
-      target.mode === 'pull' ? [...tracked].filter(([path]) => !gone.includes(path)) : [];
+    const keep = target.mode === 'pull' ? sent.filter(({ path }) => !gone.includes(path)) : [];
     const rows = new Map([
-      ...keep,
-      ...[...wanted].map(([path, { content }]) => [path, blobSha(content)] as const),
+      ...keep.map(({ path, sha, page }) => [path, { sha, page }] as const),
+      ...[...wanted].map(([path, { sha, text }]) => [path, { sha, page: text }] as const),
     ]);
     await this.db.transaction(async (tx) => {
       // O destino pode ter sido removido ou apontado para outro lugar durante o envio.
@@ -414,11 +466,12 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
       await tx.delete(gitFile).where(eq(gitFile.targetId, target.id));
       if (rows.size)
         await tx.insert(gitFile).values(
-          [...rows].map(([path, sha]) => ({
+          [...rows].map(([path, { sha, page: isPage }]) => ({
             targetId: target.id,
             workspaceId: target.workspaceId,
             path,
             sha,
+            page: isPage,
           })),
         );
       if (changes.length)
@@ -485,6 +538,43 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
           (!row.ownTarget && (!row.restricted || target.includeRestricted)),
       )
       .map((row) => ({ ...row, content: row.content as PublishedDoc['content'] }));
+  }
+
+  /**
+   * Imagens e anexos citados nas páginas. O que foi enviado num space restrito só vai junto das páginas do
+   * próprio space: colado em outro, quem lê o repositório veria o que não vê no Tramaki.
+   */
+  private async files(
+    workspaceId: string,
+    pages: readonly PublishedDoc[],
+  ): Promise<Map<string, PublishedFile>> {
+    const spaces = new Map<string, Set<string>>();
+    for (const doc of pages)
+      for (const id of collectAttachments(doc.content).keys())
+        spaces.set(id, (spaces.get(id) ?? new Set()).add(doc.spaceId));
+    if (!spaces.size) return new Map();
+    const rows = await this.db
+      .select({
+        id: attachment.id,
+        name: attachment.name,
+        size: attachment.size,
+        blobSha: attachment.blobSha,
+        spaceId: space.id,
+        restricted: space.restricted,
+      })
+      .from(attachment)
+      .innerJoin(page, eq(page.id, attachment.pageId))
+      .innerJoin(space, eq(space.id, page.spaceId))
+      .where(
+        and(eq(attachment.workspaceId, workspaceId), inArray(attachment.id, [...spaces.keys()])),
+      );
+    return new Map(
+      rows
+        .filter(
+          (row) => !row.restricted || [...spaces.get(row.id)!].every((id) => id === row.spaceId),
+        )
+        .map((row) => [row.id, row]),
+    );
   }
 
   private async parents(workspaceId: string): Promise<Map<string, string | null>> {

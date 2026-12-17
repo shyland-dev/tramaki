@@ -57,4 +57,5 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] Administração da instalação: contas, sessões e workspaces em `/admin` (ADR 0030)
 - [x] Permissões por papel ajustáveis em cada workspace (ADR 0031)
 - [x] Publicar no Git ao aprovar: GitHub, GitLab e Bitbucket, commit direto ou PR (ADR 0032)
+- [x] Imagens e anexos nas páginas (ADR 0033)
 - [ ] Migração da cloud para AWS/Cloudflare
