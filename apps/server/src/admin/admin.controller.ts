@@ -13,20 +13,28 @@ import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import {
   adminListQuerySchema,
   adminUserUpdateSchema,
+  instanceSettingsUpdateSchema,
   type AdminList,
   type AdminUser,
   type AdminWorkspace,
+  type InstanceEvent,
+  type InstanceSettings,
+  type InstanceStatus,
 } from '@tramaki/shared';
 import { userActor } from '../audit/audit.js';
 import { parseBody } from '../common/validation.js';
 import { AdminService } from './admin.service.js';
+import { InstanceService } from './instance.service.js';
 import { InstanceAdminGuard } from './instance-admin.guard.js';
 
 /** Administração da instalação (ADR 0030). Toda rota daqui exige admin da instalação. */
 @Controller('admin')
 @UseGuards(InstanceAdminGuard)
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(
+    private readonly admin: AdminService,
+    private readonly instance: InstanceService,
+  ) {}
 
   @Get('users')
   users(@Query() query: unknown): Promise<AdminList<AdminUser>> {
@@ -55,5 +63,31 @@ export class AdminController {
   @Get('workspaces')
   workspaces(@Query() query: unknown): Promise<AdminList<AdminWorkspace>> {
     return this.admin.workspaces(parseBody(adminListQuerySchema, query));
+  }
+
+  @Get('status')
+  status(): Promise<InstanceStatus> {
+    return this.instance.status();
+  }
+
+  @Get('settings')
+  settings(): Promise<InstanceSettings> {
+    return this.instance.settings();
+  }
+
+  @Patch('settings')
+  updateSettings(
+    @Session() session: UserSession,
+    @Body() body: unknown,
+  ): Promise<InstanceSettings> {
+    return this.instance.updateSettings(
+      userActor(session.user),
+      parseBody(instanceSettingsUpdateSchema, body),
+    );
+  }
+
+  @Get('events')
+  events(@Query() query: unknown): Promise<AdminList<InstanceEvent>> {
+    return this.instance.events(parseBody(adminListQuerySchema, query));
   }
 }

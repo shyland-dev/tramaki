@@ -1,6 +1,16 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { type CanActivateFn, Router } from '@angular/router';
-import type { AdminList, AdminUser, AdminUserUpdate, AdminWorkspace, Me } from '@tramaki/shared';
+import type {
+  AdminList,
+  AdminUser,
+  AdminUserUpdate,
+  AdminWorkspace,
+  InstanceEvent,
+  InstanceSettings,
+  InstanceSettingsUpdate,
+  InstanceStatus,
+  Me,
+} from '@tramaki/shared';
 import { AuthService } from '../auth/auth.service';
 import { call } from '../workspaces/wiki.service';
 import type { Result } from '../workspaces/workspace.service';
@@ -10,10 +20,12 @@ import type { Result } from '../workspaces/workspace.service';
 export class AdminService {
   private readonly auth = inject(AuthService);
   /** De quem é a resposta guardada: trocar de conta sem recarregar pergunta de novo. */
-  private checked: { userId: string; request: Promise<boolean> } | null = null;
+  private checked: { userId: string; request: Promise<Me | null> } | null = null;
 
   /** Mostra o link do /admin. Quem decide de verdade é o server, em cada rota. */
   readonly isAdmin = signal(false);
+  /** Regra da instalação: sem ela, a Home não oferece criar workspace. */
+  readonly canCreateWorkspaces = signal(true);
 
   async check(): Promise<boolean> {
     const userId = this.auth.user()?.id;
@@ -26,13 +38,16 @@ export class AdminService {
       const request = call<Me>('/api/me').then((result) => {
         // Sem resposta (offline): não guarda, para a próxima tela tentar de novo.
         if (result.error !== undefined) this.checked = null;
-        return result.data?.admin ?? false;
+        return result.data ?? null;
       });
       this.checked = { userId, request };
     }
-    const admin = await this.checked.request;
-    if (this.auth.user()?.id === userId) this.isAdmin.set(admin);
-    return admin;
+    const me = await this.checked.request;
+    if (this.auth.user()?.id === userId) {
+      this.isAdmin.set(me?.admin ?? false);
+      this.canCreateWorkspaces.set(me?.canCreateWorkspaces ?? true);
+    }
+    return me?.admin ?? false;
   }
 
   users(q: string, offset: number): Promise<Result<AdminList<AdminUser>>> {
@@ -45,6 +60,22 @@ export class AdminService {
 
   endSessions(userId: string): Promise<Result<null>> {
     return call(`/api/admin/users/${encodeURIComponent(userId)}/sessions`, 'DELETE');
+  }
+
+  events(q: string, offset: number): Promise<Result<AdminList<InstanceEvent>>> {
+    return call(`/api/admin/events?${query(q, offset)}`);
+  }
+
+  status(): Promise<Result<InstanceStatus>> {
+    return call('/api/admin/status');
+  }
+
+  settings(): Promise<Result<InstanceSettings>> {
+    return call('/api/admin/settings');
+  }
+
+  updateSettings(input: InstanceSettingsUpdate): Promise<Result<InstanceSettings>> {
+    return call('/api/admin/settings', 'PATCH', input);
   }
 
   workspaces(q: string, offset: number): Promise<Result<AdminList<AdminWorkspace>>> {

@@ -12,6 +12,7 @@ export const INSTANCE_ACTIONS = [
   'user.sessions_ended',
   'admin.granted',
   'admin.revoked',
+  'settings.updated',
 ] as const;
 export type InstanceAction = (typeof INSTANCE_ACTIONS)[number];
 
@@ -75,4 +76,46 @@ export interface Me {
   image?: string | null;
   /** Admin da instalação (ADR 0030): vê o /admin. */
   admin: boolean;
+  /** Pode criar workspaces (regra da instalação). */
+  canCreateWorkspaces: boolean;
+}
+
+/** Regras da instalação que um admin muda no /admin. */
+export const instanceSettingsSchema = z.object({
+  /** `invite`: só cria conta quem tem convite pendente, email em ADMIN_EMAILS ou entra por SSO. */
+  signup: z.enum(['open', 'invite']),
+  /** Quem pode criar workspaces. */
+  workspaceCreation: z.enum(['everyone', 'admins']),
+});
+export type InstanceSettings = z.infer<typeof instanceSettingsSchema>;
+
+export const DEFAULT_INSTANCE_SETTINGS: InstanceSettings = {
+  signup: 'open',
+  workspaceCreation: 'everyone',
+};
+
+export const instanceSettingsUpdateSchema = instanceSettingsSchema
+  .partial()
+  .refine((input) => Object.keys(input).length > 0, { message: 'Nada para mudar.' });
+export type InstanceSettingsUpdate = z.infer<typeof instanceSettingsUpdateSchema>;
+
+/** Estado do servidor, para quem administra. Sem segredos nem endereços internos. */
+export interface InstanceStatus {
+  version: string;
+  /** Release mais nova, quando há uma. */
+  latest: { version: string; url: string } | null;
+  startedAt: string;
+  memoryBytes: number;
+  database: { version: string; sizeBytes: number };
+  counts: { users: number; workspaces: number; pages: number; openSessions: number };
+  features: { email: boolean; mcp: boolean; sso: boolean; semanticSearch: boolean };
+}
+
+export interface InstanceEvent {
+  id: string;
+  actor: { id: string | null; name: string };
+  action: InstanceAction;
+  target: { type: string; id: string | null; label: string };
+  data: Record<string, unknown>;
+  createdAt: string;
 }

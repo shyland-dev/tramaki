@@ -40,3 +40,13 @@ export const instanceEvent = pgTable(
   },
   (table) => [index('instance_event_created_idx').on(table.createdAt)],
 );
+
+/** Configurações da instalação feitas no /admin. Sem linha = padrão do código. */
+export const instanceSetting = pgTable('instance_setting', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});

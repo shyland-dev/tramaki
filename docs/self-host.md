@@ -51,7 +51,7 @@ Outros comandos: `update` (vai direto à atualização; com `--no-backup`, sem b
 Limitações deste modo:
 
 - **O endereço muda** sempre que o tunnel reinicia (ex.: depois de reiniciar o computador). Rode o script de novo, que ele acerta o `PUBLIC_URL`. O `status` avisa quando estão diferentes.
-- **O cadastro é aberto:** quem tiver o endereço consegue criar uma conta. Sem convite, a pessoa não vê os seus workspaces.
+- **O cadastro é aberto:** quem tiver o endereço consegue criar uma conta. Sem convite, a pessoa não vê os seus workspaces. Em [Administração](#administração) dá para aceitar só convidados.
 - **Sem email:** não há confirmação de cadastro nem "esqueci a senha". Para convidar alguém, copie o link em Membros.
 - O _quick tunnel_ é gratuito, sem garantia de disponibilidade: serve para testes e uso pessoal. Para uma equipe, siga o guia abaixo com um domínio. Na Cloudflare isso pode ser um _named tunnel_, apontando para `http://127.0.0.1:<WEB_PORT>`.
 
@@ -238,7 +238,7 @@ Depois, um admin do workspace conecta na aba **Integrações**. O Tramaki lê os
 
 ### Administração
 
-Com o seu email em `ADMIN_EMAILS` (mais de um, separados por vírgula), o menu da conta ganha **Administração** (`/admin`): usuários da instalação (bloquear, encerrar sessões, dar o acesso de admin a outra pessoa) e a lista de workspaces. O conteúdo dos workspaces não aparece ali: para ler, é preciso ser membro.
+Com o seu email em `ADMIN_EMAILS` (mais de um, separados por vírgula), o menu da conta ganha **Administração** (`/admin`): usuários da instalação (bloquear, encerrar sessões, dar o acesso de admin a outra pessoa) a lista de workspaces, o estado do servidor, a auditoria e as regras: cadastro aberto ou **só por convite** e quem pode criar workspaces. O conteúdo dos workspaces não aparece ali: para ler, é preciso ser membro.
 
 Sem SMTP o email não é confirmado, e o acesso vale para a conta que tiver aquele email. Crie a sua conta **antes** de divulgar o endereço.
 

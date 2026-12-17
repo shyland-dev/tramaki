@@ -14,6 +14,10 @@ Os papéis do Tramaki valem dentro de um workspace. Faltava quem cuida da instal
 - **Admin da instalação não é membro:** ele vê nome, endereço, donos e contagens dos workspaces, nunca spaces, títulos ou páginas. As rotas dos workspaces continuam respondendo 404 para quem não é membro. Também não há link de redefinição de senha nem "entrar como": os dois dariam acesso ao conteúdo.
 - **Bloquear uma conta** encerra as sessões, recusa qualquer forma de login (`session.create.before` do Better Auth) e o `/mcp` dos agentes dela, e tira o acesso de admin, se houver. O que a pessoa escreveu fica. Na edição ao vivo, o collab confere de novo o acesso de cada conexão a cada minuto e derruba quem perdeu; a mesma conferência passa a valer para quem saiu do workspace ou mudou de papel.
 - **Tabelas próprias:** `instance_user` (admin e bloqueio) fica fora da tabela `user`, para nenhum campo ser gravável pelas rotas do Better Auth. `instance_event` é a auditoria da instalação, append-only por trigger. As duas são a exceção à regra do `workspace_id`: falam da instalação, e só `/api/admin` (e a checagem de bloqueio) as lê.
+- **Regras da instalação** (`instance_setting`, mudam sem reiniciar):
+  - cadastro aberto (padrão) ou **só por convite**: cria conta quem tem convite pendente para um workspace, está no `ADMIN_EMAILS` ou entra pelo SSO de um workspace. Vale para email e senha e para GitHub, Google e Microsoft. Quem já tem conta continua entrando;
+  - quem cria workspaces: todos (padrão) ou só admins da instalação.
+- **Estado do servidor:** versão (e release nova), desde quando está no ar, memória, versão e tamanho do banco, contagens e o que está ligado. Sem segredos nem endereços internos.
 - **API:** tudo em `/api/admin/*`, com um guard único na classe do controller (403). O web usa `admin` do `GET /api/me` só para mostrar o link.
 
 ## Consequências

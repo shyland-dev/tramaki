@@ -50,7 +50,7 @@ Other commands: `update` (straight to the update; with `--no-backup`, no databas
 Limitations of this mode:
 
 - **The address changes** every time the tunnel restarts (e.g. after a reboot). Run the script again and it fixes `PUBLIC_URL`. `status` warns you when they differ.
-- **Sign-up is open:** anyone with the address can create an account. Without an invitation, they cannot see your workspaces.
+- **Sign-up is open:** anyone with the address can create an account. Without an invitation, they cannot see your workspaces. [Administration](#administration) lets you accept invited people only.
 - **No email:** no sign-up confirmation and no "forgot password". To invite someone, copy the link under Members.
 - The _quick tunnel_ is free, with no uptime guarantee: it is meant for testing and personal use. For a team, follow the guide below with a domain. On Cloudflare, that can be a _named tunnel_ pointing to `http://127.0.0.1:<WEB_PORT>`.
 
@@ -237,7 +237,7 @@ Then a workspace admin connects it in the **Integrations** tab. Tramaki reads PR
 
 ### Administration
 
-With your email in `ADMIN_EMAILS` (several, separated by commas), the account menu gains **Administration** (`/admin`): the server's users (block, end sessions, give admin access to someone else) and the list of workspaces. Workspace content is not shown there: you must be a member to read it.
+With your email in `ADMIN_EMAILS` (several, separated by commas), the account menu gains **Administration** (`/admin`): the server's users (block, end sessions, give admin access to someone else) the list of workspaces, the server status, the audit log and the rules: open or **invitation-only** sign-up and who can create workspaces. Workspace content is not shown there: you must be a member to read it.
 
 Without SMTP, emails are not confirmed, and the access goes to whichever account has that email. Create your account **before** sharing the address.
 

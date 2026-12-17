@@ -18,6 +18,7 @@ export class MeController {
       emailVerified,
       image,
       admin: await this.instance.isAdmin(session.user),
+      canCreateWorkspaces: await this.instance.canCreateWorkspaces(session.user),
     };
   }
 }

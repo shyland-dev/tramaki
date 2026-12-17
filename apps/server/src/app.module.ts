@@ -5,6 +5,7 @@ import type { AuthConfig } from '@tramaki/shared';
 import type { Auth } from './auth/auth.js';
 import { AUTH_CONFIG } from './auth/auth-config.js';
 import { AdminController } from './admin/admin.controller.js';
+import { InstanceService } from './admin/instance.service.js';
 import { AdminService } from './admin/admin.service.js';
 import { ADMIN_CONFIG, type AdminConfig } from './admin/instance.js';
 import { InstanceAccess, InstanceAdminGuard } from './admin/instance-admin.guard.js';
@@ -137,6 +138,7 @@ export class AppModule {
         InstanceAccess,
         InstanceAdminGuard,
         AdminService,
+        InstanceService,
         { provide: COLLAB_SECRET, useValue: collabSecret },
         { provide: AUTH, useValue: auth },
         { provide: MCP_RATE_LIMIT, useValue: mcpRateLimit },

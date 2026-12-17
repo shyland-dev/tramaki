@@ -11,7 +11,7 @@
     }
   </p>
 
-  @if (error(); as message) {
+  @if (failure(); as message) {
     <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
   }
 
@@ -55,7 +55,7 @@
     <app-social-buttons
       [providers]="providers()"
       [redirect]="target()"
-      (failed)="error.set($event)"
+      (failed)="failure.set($event)"
     />
   }
 

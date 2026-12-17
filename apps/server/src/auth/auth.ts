@@ -10,7 +10,8 @@ import { createAuthMiddleware } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { jwt } from 'better-auth/plugins';
 import { organization } from 'better-auth/plugins/organization';
-import { isBlocked } from '../admin/instance.js';
+import { adminConfig, adminSource, isBlocked, isGrantedAdmin } from '../admin/instance.js';
+import { hasPendingInvitation, readSettings } from '../admin/instance-settings.js';
 import { recordAudit, type Actor } from '../audit/audit.js';
 import type { Env } from '../config.js';
 import type { Mailer } from '../mail/mailer.js';
@@ -129,6 +130,7 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
   ) => recordAudit(db, { ...input, actor: currentActor(fallback) });
 
   const resource = mcpResource(env);
+  const admins = adminConfig(env, Boolean(mailer));
 
   return betterAuth({
     appName: 'Tramaki',
@@ -176,6 +178,18 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
     databaseHooks: {
       user: {
         create: {
+          // Cadastro só por convite (ADR 0030): vale para email e senha, GitHub, Google e Microsoft.
+          // Quem entra pelo SSO de um workspace já foi liberado pelo admin dele.
+          before: async (user, ctx) => {
+            if ((await readSettings(db)).signup === 'open') return;
+            if (ctx && SSO_CALLBACK.test(ctx.path)) return;
+            if (admins.emails.has(user.email.toLowerCase())) return;
+            if (await hasPendingInvitation(db, user.email)) return;
+            throw new APIError('FORBIDDEN', {
+              message: 'Cadastro só por convite',
+              code: 'SIGNUP_INVITE_ONLY',
+            });
+          },
           // Conta criada já com o email confirmado (Google, GitHub, SSO): convites viram notificação.
           after: async (user) => {
             await notifyPendingInvitations(db, user);
@@ -226,6 +240,12 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
         ac: workspaceAc,
         roles: workspaceRoles,
         creatorRole: 'owner',
+        // Regra da instalação (ADR 0030): todos ou só os admins globais criam workspaces.
+        allowUserToCreateOrganization: async (user) => {
+          if ((await readSettings(db)).workspaceCreation === 'everyone') return true;
+          const account = { email: user.email, emailVerified: user.emailVerified };
+          return adminSource(admins, account, await isGrantedAdmin(db, user.id)) !== null;
+        },
         schema: {
           organization: { modelName: 'workspace' },
           member: { fields: { organizationId: 'workspaceId' } },

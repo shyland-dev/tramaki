@@ -21,6 +21,7 @@ import {
   TooltipDirective,
 } from '@shyland-dev/ui';
 import { slugify, workspaceSlugSchema } from '@tramaki/shared';
+import { AdminService } from '../admin/admin.service';
 import { AuthService } from '../auth/auth.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { WorkspaceService, type WorkspaceSummary } from '../workspaces/workspace.service';
@@ -51,6 +52,7 @@ export class Home {
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationsService);
   protected readonly auth = inject(AuthService);
+  protected readonly admin = inject(AdminService);
   protected readonly i18n = inject(I18n);
 
   protected readonly list = signal<WorkspaceSummary[] | null>(null);

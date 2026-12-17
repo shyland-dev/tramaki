@@ -136,6 +136,7 @@ export const en: Messages = {
       "SSO for this domain isn't active yet: a workspace admin still has to verify the domain.",
   },
   signup: {
+    inviteOnly: 'Sign-up here is by invitation only. Use the email that received the invitation.',
     lead: 'Start a wiki with your team in a few minutes.',
     confirmTitle: 'Confirm your email',
     confirmSent: (email: string) =>
@@ -146,6 +147,8 @@ export const en: Messages = {
     hasAccount: 'Already have an account?',
   },
   authErrors: {
+    SIGNUP_INVITE_ONLY:
+      'Sign-up is by invitation only. Ask for an invitation or use the email that received one.',
     ACCOUNT_BLOCKED: 'This account is blocked. Contact whoever runs this server.',
     INVALID_EMAIL_OR_PASSWORD: 'Wrong email or password.',
     INVALID_EMAIL: 'Invalid email.',
@@ -199,6 +202,8 @@ export const en: Messages = {
     accept: 'Accept invitation',
   },
   home: {
+    emptyInviteOnly:
+      'On this server, only admins create workspaces. Ask someone in one for an invitation.',
     eyebrow: 'Your wiki',
     hello: (name: string) => `Hi, ${name}`,
     subtitle: 'Pick a workspace to pick up where you left off.',
@@ -887,7 +892,62 @@ export const en: Messages = {
     intro: 'Accounts and workspaces on this server. Workspace content is not shown here.',
     sections: 'Administration sections',
     loadMore: 'Load more',
-    tabs: { users: 'Users', workspaces: 'Workspaces' },
+    tabs: { users: 'Users', workspaces: 'Workspaces', server: 'Server', audit: 'Audit log' },
+    server: {
+      rules: 'Rules',
+      saved: 'Rule saved',
+      signup: 'Who can create an account',
+      signupOpen: 'Anyone',
+      signupInvite: 'Invited people',
+      signupOpenHint:
+        'Anyone with the address can create an account. Without an invitation, they see no workspace.',
+      signupInviteHint:
+        'Only people with a pending workspace invitation, or who sign in through a workspace SSO, can create an account.',
+      creation: 'Who can create workspaces',
+      creationEveryone: 'Everyone',
+      creationAdmins: 'Admins only',
+      status: 'Server status',
+      newVersion: (version) => `Version ${version} is available.`,
+      seeRelease: 'See what changed',
+      version: 'Version',
+      startedAt: 'Up since',
+      memory: 'Server memory',
+      database: 'Database',
+      databaseSize: 'Database size',
+      users: 'Users',
+      workspaces: 'Workspaces',
+      pages: 'Pages',
+      openSessions: 'Open live sessions',
+      email: 'Outgoing email',
+      mcp: 'AI agents (MCP)',
+      sso: 'Single sign-on (SSO)',
+      semantic: 'Semantic search',
+      on: 'on',
+      off: 'off',
+    },
+    events: {
+      title: 'Server audit log',
+      search: 'Search by person or target',
+      empty: 'Nothing recorded yet.',
+      actions: {
+        'user.blocked': (target) => `blocked ${target}`,
+        'user.unblocked': (target) => `unblocked ${target}`,
+        'user.sessions_ended': (target) => `ended the sessions of ${target}`,
+        'admin.granted': (target) => `made ${target} a server admin`,
+        'admin.revoked': (target) => `removed admin access from ${target}`,
+      },
+      settingChanged: (setting, from, to) => `changed "${setting}" from "${from}" to "${to}"`,
+      settings: {
+        signup: 'Who can create an account',
+        workspaceCreation: 'Who can create workspaces',
+      },
+      values: {
+        open: 'Anyone',
+        invite: 'Invited people',
+        everyone: 'Everyone',
+        admins: 'Admins only',
+      },
+    },
     users: {
       title: (count) => `Users (${count})`,
       search: 'Search by name or email',

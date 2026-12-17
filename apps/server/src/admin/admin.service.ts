@@ -9,6 +9,7 @@ import {
   type AdminWorkspace,
 } from '@tramaki/shared';
 import type { Actor, DbOrTx } from '../audit/audit.js';
+import { matches } from '../common/search.js';
 import { DB } from '../db/db.token.js';
 import { ADMIN_CONFIG, adminSource, recordInstanceEvent, type AdminConfig } from './instance.js';
 
@@ -204,12 +205,3 @@ const accountTarget = (target: AdminUser) => ({
   id: target.id,
   label: `${target.name} (${target.email})`,
 });
-
-/** Busca por trecho, sem diferenciar maiúsculas, com os curingas do LIKE escapados. */
-function matches(q: string, ...columns: SQL[]): SQL {
-  const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
-  return sql`(${sql.join(
-    columns.map((column) => sql`${column} ilike ${pattern}`),
-    sql` or `,
-  )})`;
-}

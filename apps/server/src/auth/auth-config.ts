@@ -15,5 +15,6 @@ export function authConfig(env: Env, emailEnabled: boolean, semanticSearch = fal
     emailEnabled,
     ssoEnabled: env.SSO_ENABLED,
     semanticSearch,
+    signup: 'open',
   };
 }

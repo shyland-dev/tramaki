@@ -22,6 +22,7 @@ describe('authConfig', () => {
       emailEnabled: true,
       ssoEnabled: true,
       semanticSearch: false,
+      signup: 'open',
     });
     expect(authConfig(env, false, true).semanticSearch).toBe(true);
     expect(JSON.stringify(config)).not.toContain('gh-secret');

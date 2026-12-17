@@ -21,6 +21,7 @@ describe.skipIf(!hasDatabase)('auth (integração)', () => {
       emailEnabled: false,
       ssoEnabled: true,
       semanticSearch: false,
+      signup: 'open',
     });
     expect((await t.request('GET', '/api/me')).status).toBe(401);
   });
