@@ -69,7 +69,20 @@ jobs:
         run: |
           IMAGE_TAG=0000000000000000000000000000000000000000 docker compose -f infra/compose.staging.yaml --env-file infra/env.staging.example config -q
           shellcheck infra/*.sh
-          shellcheck -S warning scripts/*.sh
+          shellcheck -S warning scripts/*.sh docker/backup/backup.sh
+
+      # Backup do self-host (ADR 0035): dois seguidos, guardando um. O script só termina bem se restaurar.
+      - name: Backup e teste de restauração
+        run: |
+          pnpm --filter @tramaki/db db:migrate
+          mkdir -p /tmp/backups
+          for i in 1 2; do
+            docker run --rm --network host -e PGHOST=127.0.0.1 -e PGUSER=tramaki -e PGPASSWORD=tramaki \
+              -e PGDATABASE=tramaki -e BACKUP_KEEP=1 -v /tmp/backups:/backups \
+              -v "$PWD/docker/backup/backup.sh:/backup.sh:ro" --entrypoint sh \
+              ghcr.io/shyland-dev/tramaki-postgres:19 /backup.sh now
+          done
+          test "$(ls /tmp/backups/*.dump | wc -l)" = 1
 
   e2e:
     name: E2E (Playwright)

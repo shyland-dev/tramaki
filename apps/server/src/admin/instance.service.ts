@@ -1,10 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { desc, eq, schema, sql, type Db } from '@tramaki/db';
+import { desc, eq, isNotNull, schema, sql, type Db, type SQL } from '@tramaki/db';
 import {
   ADMIN_PAGE_SIZE,
   type AdminList,
   type AdminListQuery,
   type AuthConfig,
+  type BackupStatus,
   type InstanceAction,
   type InstanceEvent,
   type InstanceSettings,
@@ -21,7 +22,10 @@ import { UpdatesService } from '../updates/updates.service.js';
 import { recordInstanceEvent } from './instance.js';
 import { readSettings, writeSetting } from './instance-settings.js';
 
-const { collabSession, instanceEvent, page, user, workspace } = schema;
+/** Um backup por dia: passou de dois dias sem um bom, algo está errado. */
+const BACKUP_LATE_MS = 48 * 60 * 60 * 1000;
+
+const { collabSession, instanceBackup, instanceEvent, page, user, workspace } = schema;
 
 /** Regras, estado e auditoria da instalação (ADR 0030). */
 @Injectable()
@@ -58,7 +62,7 @@ export class InstanceService {
   }
 
   async status(): Promise<InstanceStatus> {
-    const [info, database, users, workspaces, pages, openSessions] = await Promise.all([
+    const [info, database, users, workspaces, pages, openSessions, backup] = await Promise.all([
       this.updates.info(),
       this.db.execute<{ version: string; size: string }>(
         sql`select current_setting('server_version') as version, pg_database_size(current_database()) as size`,
@@ -67,6 +71,7 @@ export class InstanceService {
       this.db.$count(workspace),
       this.db.$count(page),
       this.db.$count(collabSession, eq(collabSession.status, 'open')),
+      this.backup(),
     ]);
     const { emailEnabled, ssoEnabled, semanticSearch } = this.authConfig;
     return {
@@ -79,12 +84,43 @@ export class InstanceService {
         sizeBytes: Number(database.rows[0]!.size),
       },
       counts: { users, workspaces, pages, openSessions },
+      backup,
       features: {
         email: emailEnabled,
         sso: ssoEnabled,
         semanticSearch,
         mcp: Boolean(mcpResource({ PUBLIC_URL: String(this.auth.options.baseURL) })),
       },
+    };
+  }
+
+  private async backup(): Promise<BackupStatus | null> {
+    const newest = (where: SQL) =>
+      this.db
+        .select()
+        .from(instanceBackup)
+        .where(where)
+        .orderBy(desc(instanceBackup.createdAt))
+        .limit(1);
+    const [[good], [failed]] = await Promise.all([
+      newest(isNotNull(instanceBackup.file)),
+      newest(isNotNull(instanceBackup.error)),
+    ]);
+    if (!good && !failed) return null;
+    return {
+      last: good
+        ? {
+            at: good.createdAt.toISOString(),
+            file: good.file!,
+            sizeBytes: good.sizeBytes ?? 0,
+            pages: good.pages ?? 0,
+          }
+        : null,
+      failure:
+        failed && (!good || failed.createdAt > good.createdAt)
+          ? { at: failed.createdAt.toISOString(), error: failed.error! }
+          : null,
+      late: !good || Date.now() - good.createdAt.getTime() > BACKUP_LATE_MS,
     };
   }
 

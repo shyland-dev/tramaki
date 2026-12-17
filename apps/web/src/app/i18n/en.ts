@@ -1122,6 +1122,12 @@ export const en: Messages = {
       memory: 'Server memory',
       database: 'Database',
       databaseSize: 'Database size',
+      backup: 'Automatic backup',
+      backupNone: 'None recorded. On self-host it comes turned on in the compose file.',
+      backupLast: (when: string, size: string, pages: number) =>
+        `The last one was on ${when} (${size}). The restore was tested with ${pages} ${pages === 1 ? 'page' : 'pages'}.`,
+      backupFailed: (when: string, error: string) => `The backup on ${when} failed: ${error}`,
+      backupLate: 'No good backup for more than two days. Check the backup container.',
       users: 'Users',
       workspaces: 'Workspaces',
       pages: 'Pages',

@@ -275,20 +275,31 @@ With HTTPS, the MCP server is already on at `https://wiki.company.com/mcp`. How 
 
 ## 7. Backup
 
-All content lives in Postgres, including images and attachments (up to 20 MB each), so the dump grows with them. Dump it regularly (e.g. a daily cron job) and keep the dumps off the server:
+All content lives in Postgres, including images and attachments (up to 20 MB each). The `backup` container saves the database once a day to `./backups`, **tests the restore** in a temporary database and keeps the 7 newest. The result shows up in **Administration → Server** ([ADR 0035](adr/0035-backup-automatico.md), in Portuguese).
+
+| Variable         | What it does                                                       |
+| ---------------- | ------------------------------------------------------------------ |
+| `BACKUP_TIME`    | Time of day (default `03:00`), in the `TZ` time zone (default UTC) |
+| `BACKUP_KEEP`    | How many to keep (default `7`)                                     |
+| `BACKUP_DIR`     | Folder on the server (default `./backups`)                         |
+| `BACKUP_ENABLED` | `false` turns it off, if you already have another routine          |
+
+Create the folder before starting (`mkdir -p backups`). If Docker creates it, it will belong to root.
+
+**Keep a copy off the server.** On the same disk, the backup is lost along with it: point `BACKUP_DIR` to another disk or sync the folder. Keep a safe copy of `.env` too.
+
+To back up right now, with the same test:
 
 ```sh
-docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > tramaki-$(date +%F).dump
+docker compose exec backup sh /backup.sh now
 ```
-
-Keep a safe copy of `.env` too.
 
 ### Restore
 
 ```sh
-docker compose stop server collab
-docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < tramaki-YYYY-MM-DD.dump
-docker compose start server collab
+docker compose stop server collab backup
+docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < backups/tramaki-auto-YYYYMMDD-HHMMSSZ.dump
+docker compose start server collab backup
 ```
 
 ## 8. Update

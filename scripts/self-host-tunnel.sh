@@ -325,6 +325,10 @@ start_tunnel() {
 
 start_app() {
   step "Subindo o Tramaki"
+  # Antes do Docker: criada por ele, a pasta dos backups automáticos seria do root.
+  local backups
+  backups=$(get_env BACKUP_DIR)
+  mkdir -p "${backups:-backups}"
   if $BUILD; then
     info "Compilando as imagens (pode levar alguns minutos na primeira vez)..."
     compose up -d --build
@@ -398,7 +402,8 @@ backup_database() {
   fi
   local dir=backups file
   mkdir -p "$dir"
-  chmod 700 "$dir"
+  # A pasta pode ser do root, se foi o Docker que a criou.
+  chmod 700 "$dir" 2>/dev/null || true
   file="$dir/tramaki-$(date +%Y%m%d-%H%M%S).dump"
   info "Salvando o banco em $file..."
   # shellcheck disable=SC2016 # as variáveis são do container do Postgres
