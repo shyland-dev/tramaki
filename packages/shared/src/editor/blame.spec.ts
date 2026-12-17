@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { LEAF_CHAR, carryBlame, wholeBlame, type BlameStamp } from '../blame.ts';
 import {
+  TextPositions,
   YTextOrigins,
   blameBlocks,
   documentText,
@@ -79,5 +80,19 @@ describe('texto corrido da autoria', () => {
     for (const block of blocks) expect(doc.nodeAt(block.from)!.isBlock).toBe(true);
     // O parágrafo vazio não entra: não há o que creditar.
     expect(blocks).toHaveLength(7);
+  });
+
+  it('vai e volta entre o texto corrido e as posições do editor', () => {
+    const doc = Node.fromJSON(editorSchema(), fixture);
+    const positions = new TextPositions(doc);
+    expect(positions.text).toBe(documentText(fixture).text);
+    for (const word of ['Portas', 'linha', 'célula', 'b']) {
+      const from = positions.text.lastIndexOf(word);
+      const range = positions.range(from, from + word.length);
+      expect(doc.textBetween(range.from, range.to)).toBe(word);
+      expect(positions.offsetAt(range.from)).toBe(from);
+      expect(positions.offsetAt(range.to)).toBe(from + word.length);
+    }
+    expect(positions.offsetAt(doc.content.size)).toBe(positions.text.length);
   });
 });

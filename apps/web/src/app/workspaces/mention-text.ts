@@ -16,7 +16,7 @@ import { splitMentions } from '@tramaki/shared';
   `,
   styles: `
     .tramaki-mention {
-      color: var(--shy-color-primary);
+      color: var(--shy-color-primary-text);
       font-weight: 600;
     }
   `,

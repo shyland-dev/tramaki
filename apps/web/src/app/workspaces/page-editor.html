@@ -65,6 +65,15 @@
         <span class="tramaki-wide-label">{{ i18n.t().blame.show }}</span>
       </button>
     }
+    @if (!offlineDoc()) {
+      <app-page-comments
+        [pageId]="pg.id"
+        [spaceId]="pg.spaceId"
+        [editor]="editor()"
+        [layer]="commentLayer"
+        (reveal)="blaming.set(false)"
+      />
+    }
     <!-- Ações secundárias num menu (#159): a única ação primária é enviar para aprovação. -->
     <button
       shyIconButton

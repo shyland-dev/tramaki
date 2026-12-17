@@ -14,6 +14,8 @@ import { InstanceAccess, InstanceAdminGuard } from './admin/instance-admin.guard
 import { ActivityController } from './audit/activity.controller.js';
 import { AttachmentsController } from './attachments/attachments.controller.js';
 import { AttachmentsService } from './attachments/attachments.service.js';
+import { CommentsController } from './comments/comments.controller.js';
+import { CommentsService } from './comments/comments.service.js';
 import { AuditService } from './audit/audit.service.js';
 import { AuthConfigController } from './auth/auth-config.controller.js';
 import { SsoController } from './auth/sso.controller.js';
@@ -114,6 +116,7 @@ export class AppModule {
         InvitationsController,
         WikiController,
         TrashController,
+        CommentsController,
         PageImportController,
         AttachmentsController,
         RevisionsController,
@@ -156,6 +159,7 @@ export class AppModule {
         RoleRestrictionsService,
         WikiService,
         TrashService,
+        CommentsService,
         PageImportService,
         AttachmentsService,
         RevisionsService,

@@ -12,6 +12,8 @@ export const NOTIFICATION_TYPES = [
   'promotion.rejected',
   'page.mention',
   'promotion.mention',
+  'comment.mention',
+  'comment.reply',
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -22,6 +24,8 @@ interface NotificationBase {
   workspaceSlug: string;
   actorName: string;
 }
+
+type CommentNotice = NotificationBase & { threadId: string; pageId: string; pageTitle: string };
 
 export interface NotificationDataByType {
   'workspace.invitation': NotificationBase & { invitationId: string; role: string | null };
@@ -47,6 +51,8 @@ export interface NotificationDataByType {
     pageId: string;
     pageTitle: string;
   };
+  'comment.mention': CommentNotice;
+  'comment.reply': CommentNotice;
 }
 
 /** Situação de um convite, para mostrar Aceitar e Recusar só enquanto vale. */

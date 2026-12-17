@@ -11,6 +11,7 @@ export * from './wiki.ts';
 export * from './revision.ts';
 export * from './diff.ts';
 export * from './blame.ts';
+export * from './comment.ts';
 export * from './audit.ts';
 export * from './instance-config.ts';
 export * from './integration.ts';

@@ -33,6 +33,7 @@ export class CurrentWorkspace {
     promotions: signal(0),
     revisions: signal(0),
     workspace: signal(0),
+    comments: signal(0),
   };
 
   /** Sobe com qualquer mudança (ex.: a tela de atividade). */

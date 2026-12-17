@@ -42,6 +42,8 @@ import type {
   GitPublishing,
   GitRepositoryOption,
   GitTargetSettings,
+  CommentCreate,
+  CommentThread,
 } from '@tramaki/shared';
 import { genericError } from '../auth/auth-errors';
 import { currentMessages } from '../i18n/i18n';
@@ -56,6 +58,9 @@ export interface StagingView {
   production: RevisionSummary | null;
   promotion: PromotionRequest | null;
 }
+
+const commentsOf = (workspaceId: string, pageId: string) =>
+  `${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/comments`;
 
 /** Cliente da API de spaces e páginas (/api/workspaces/:workspaceId/...). */
 @Injectable({ providedIn: 'root' })
@@ -268,6 +273,56 @@ export class WikiService {
 
   restore(workspaceId: string, type: TrashItem['type'], id: string): Promise<Result<unknown>> {
     return call(`${base(workspaceId)}/trash/${type}s/${encodeURIComponent(id)}/restore`, 'POST');
+  }
+
+  /** Conversas da página (ADR 0036), abertas e resolvidas. */
+  comments(workspaceId: string, pageId: string): Promise<Result<CommentThread[]>> {
+    return call(commentsOf(workspaceId, pageId));
+  }
+
+  comment(
+    workspaceId: string,
+    pageId: string,
+    input: CommentCreate,
+  ): Promise<Result<CommentThread>> {
+    return call(commentsOf(workspaceId, pageId), 'POST', input);
+  }
+
+  replyComment(
+    workspaceId: string,
+    pageId: string,
+    threadId: string,
+    body: string,
+  ): Promise<Result<CommentThread>> {
+    return call(
+      `${commentsOf(workspaceId, pageId)}/${encodeURIComponent(threadId)}/replies`,
+      'POST',
+      {
+        body,
+      },
+    );
+  }
+
+  resolveComment(
+    workspaceId: string,
+    pageId: string,
+    threadId: string,
+    resolved: boolean,
+  ): Promise<Result<CommentThread>> {
+    return call(
+      `${commentsOf(workspaceId, pageId)}/${encodeURIComponent(threadId)}/resolved`,
+      'PUT',
+      {
+        resolved,
+      },
+    );
+  }
+
+  deleteComment(workspaceId: string, pageId: string, commentId: string): Promise<Result<null>> {
+    return call(
+      `${commentsOf(workspaceId, pageId)}/messages/${encodeURIComponent(commentId)}`,
+      'DELETE',
+    );
   }
 
   createPage(workspaceId: string, spaceId: string, input: PageCreate): Promise<Result<PageNode>> {

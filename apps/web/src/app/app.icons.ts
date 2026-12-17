@@ -99,6 +99,7 @@ import {
   iconImage,
   iconCardText,
   iconFolder,
+  iconChatLeftText,
 } from '@shyland-dev/ui/icons';
 
 /** Só os ícones usados no app; o catálogo completo fica fora do bundle (carregado sob demanda). */
@@ -123,6 +124,7 @@ export const APP_ICONS = [
   iconImage,
   iconCardText,
   iconFolder,
+  iconChatLeftText,
   iconAt,
   iconBell,
   iconArrowUpCircle,

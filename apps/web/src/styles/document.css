@@ -662,3 +662,70 @@
 .tramaki-document .blame-mark--selected {
   background-color: color-mix(in srgb, var(--blame) 32%, transparent);
 }
+
+/* Trecho comentado (ADR 0036): só exibição, não está no documento. */
+.tramaki-document .tramaki-comment {
+  background-color: color-mix(in srgb, var(--shy-color-warning) 22%, transparent);
+  box-shadow: inset 0 calc(var(--shy-responsive-unit) * -1) 0 var(--shy-color-warning);
+}
+
+.tramaki-document .tramaki-comment--current {
+  background-color: color-mix(in srgb, var(--shy-color-warning) 45%, transparent);
+}
+
+/* Balão com o número de mensagens, no fim do trecho. */
+.tramaki-comment-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: calc(var(--shy-responsive-unit) * 12);
+  min-block-size: calc(var(--shy-responsive-unit) * 12);
+  margin-inline-start: var(--shy-space-1);
+  margin-inline-end: var(--shy-space-1);
+  padding-block-start: 0;
+  padding-block-end: 0;
+  padding-inline-start: var(--shy-space-1);
+  padding-inline-end: var(--shy-space-1);
+  border-block-start-width: var(--shy-border-width);
+  border-block-end-width: var(--shy-border-width);
+  border-inline-start-width: var(--shy-border-width);
+  border-inline-end-width: var(--shy-border-width);
+  border-block-start-style: solid;
+  border-block-end-style: solid;
+  border-inline-start-style: solid;
+  border-inline-end-style: solid;
+  border-block-start-color: var(--shy-color-warning);
+  border-block-end-color: var(--shy-color-warning);
+  border-inline-start-color: var(--shy-color-warning);
+  border-inline-end-color: var(--shy-color-warning);
+  border-start-start-radius: var(--shy-radius-full);
+  border-start-end-radius: var(--shy-radius-full);
+  border-end-start-radius: 0;
+  border-end-end-radius: var(--shy-radius-full);
+  background-color: var(--shy-color-surface-raised);
+  color: var(--shy-color-text);
+  font-family: var(--shy-font-family-base);
+  font-size: var(--shy-text-xs);
+  font-weight: var(--shy-weight-bold);
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tramaki-comment-pin:focus-visible {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+}
+
+@media print {
+  .tramaki-comment-pin {
+    display: none;
+  }
+
+  .tramaki-document .tramaki-comment {
+    background-color: transparent;
+    box-shadow: none;
+  }
+}

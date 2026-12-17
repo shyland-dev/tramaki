@@ -7,6 +7,7 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
@@ -21,6 +22,8 @@ import type { PageNode, ProductionView } from '@tramaki/shared';
 import { formatDate } from '../promotions/promotion-format';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
+import { CommentLayer } from '../comments/comment-layer';
+import { PageComments } from '../comments/page-comments';
 import { DocumentView } from './document-view';
 import { PageBlame } from './page-blame';
 import { PageViews } from './page-views';
@@ -36,6 +39,7 @@ import { usePageTitle } from '../page-title';
     RouterLink,
     DocumentView,
     PageBlame,
+    PageComments,
     PageViews,
     PageExport,
     AlertComponent,
@@ -80,6 +84,15 @@ import { usePageTitle } from '../page-title';
             <shy-icon slot="start" name="person-lines-fill" />
             <span class="tramaki-wide-label">{{ i18n.t().blame.show }}</span>
           </button>
+          @if (!current.publishedOnly()) {
+            <app-page-comments
+              [pageId]="pageId()"
+              [spaceId]="item.page.spaceId"
+              [editor]="document()?.editor() ?? null"
+              [layer]="commentLayer"
+              (reveal)="blaming.set(false)"
+            />
+          }
           <app-page-export
             [title]="item.page.title"
             [fileName]="item.page.slug"
@@ -139,6 +152,7 @@ import { usePageTitle } from '../page-title';
             [workspaceSlug]="current.detail()?.slug ?? ''"
             [label]="i18n.t().production.officialOf(item.page.title)"
             [official]="true"
+            [extensions]="extensions"
           />
         }
       } @else {
@@ -296,6 +310,9 @@ export class PageProduction {
   protected readonly error = signal<string | null>(null);
   /** Mostra quem editou cada trecho (ADR 0029). */
   protected readonly blaming = signal(false);
+  protected readonly document = viewChild(DocumentView);
+  protected readonly commentLayer = new CommentLayer();
+  protected readonly extensions = [this.commentLayer.extension];
 
   constructor() {
     usePageTitle(
