@@ -150,6 +150,59 @@ describe.skipIf(!hasDatabase)('menções nas páginas (ADR 0028, integração)',
     expect(await mentionsOf(bia, pageId)).toEqual([]);
   });
 
+  it('grupo avisa quem está nele e vê o space, menos quem escreveu', async () => {
+    const group = (id: string, label: string): Inline => ({
+      type: 'mention',
+      attrs: { userId: `group:${id}`, label },
+    });
+    const pageId = await newPage();
+    const saved = await save(bia, pageId, null, group('admins', 'nome falso'));
+    expect(saved.contentMd).toBe('@[admins]\n');
+    expect(await mentionsOf(ana, pageId)).toEqual(['Bia Reis']);
+    expect(await mentionsOf(caio, pageId)).toEqual([]);
+
+    const everyone = await newPage();
+    await save(ana, everyone, null, group('all', 'everyone'));
+    expect(await mentionsOf(bia, everyone)).toEqual(['Ana']);
+    expect(await mentionsOf(caio, everyone)).toEqual(['Ana']);
+    expect(await mentionsOf(ana, everyone)).toEqual([]);
+
+    const secret = await json<Space>(await as(ana, 'POST', '/spaces', { name: 'Diretoria' }));
+    await as(ana, 'PUT', `/spaces/${secret.id}/access`, { restricted: true, userIds: [] });
+    const hidden = await newPage(secret.id);
+    await save(ana, hidden, null, group('all', 'todos'));
+    expect(await mentionsOf(bia, hidden)).toEqual([]);
+  });
+
+  it('comentário da publicação avisa os citados, sem repetir quem já recebeu o pedido', async () => {
+    const pageId = await newPage();
+    await save(bia, pageId, null, text('Conteúdo'));
+    const types = async (person: Person) => {
+      const { items } = await json<NotificationList>(
+        await t.request('GET', '/api/me/notifications', { cookie: person.cookie }),
+      );
+      return items
+        .filter((item) => 'pageId' in item.data && item.data.pageId === pageId)
+        .map((item) => item.type)
+        .sort();
+    };
+    const request = await json<{ id: string; spaceId: string }>(
+      await as(bia, 'POST', `/pages/${pageId}/promotions`, {
+        message: 'Confere, @[Caio] e @[revisores]?',
+      }),
+    );
+    expect(request.spaceId).toBe(space.id);
+    expect(await types(caio)).toEqual(['promotion.mention']);
+    // A dona revisa: já recebeu o próprio pedido.
+    expect(await types(ana)).toEqual(['promotion.requested']);
+
+    await as(ana, 'POST', `/promotions/${request.id}/reject`, {
+      comment: 'Falta o passo 2, @[Bia Reis]. @[Caio], ajuda?',
+    });
+    expect(await types(bia)).toEqual(['promotion.rejected']);
+    expect(await types(caio)).toEqual(['promotion.mention', 'promotion.mention']);
+  });
+
   it('agente de IA menciona com @[Nome]; nome repetido fica como texto', async () => {
     const twins = [await member('Duda'), await member('Duda')];
     const token = await connectAgent(t, ana.cookie, 'wiki:read wiki:draft');

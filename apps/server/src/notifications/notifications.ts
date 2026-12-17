@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, gt, isNull, schema, sql } from '@tramaki/db';
-import { can, type NotificationDataByType, type NotificationType } from '@tramaki/shared';
+import {
+  can,
+  inMentionGroup,
+  mentionedIn,
+  mentionGroupOf,
+  type NotificationDataByType,
+  type NotificationType,
+} from '@tramaki/shared';
 import { collectMentions, mentionMarkdown } from '@tramaki/shared/editor';
 import type { Actor, DbOrTx } from '../audit/audit.js';
 import { LiveChannel } from '../events/live-channel.js';
@@ -205,6 +212,37 @@ interface PromotionNotice {
   promotionId: string;
   pageId: string;
   actor: Actor;
+  /** Mensagem do pedido ou comentário da decisão: quem foi citado com `@[Nome]` é avisado. */
+  comment?: string | undefined;
+}
+
+/**
+ * Citados no comentário, menos quem escreveu e quem já recebeu o aviso do próprio pedido
+ * (`alreadyNotified`). O pedido e a decisão avisam separado.
+ */
+async function notifyCommentMentions(
+  db: DbOrTx,
+  where: 'request' | 'decision',
+  { workspaceId, promotionId, pageId, actor, comment }: PromotionNotice,
+  alreadyNotified: (person: { userId: string; role: string }) => boolean,
+): Promise<void> {
+  if (!comment) return;
+  const context = await pageContext(db, workspaceId, pageId);
+  if (!context) return;
+  const { spaceId, ...names } = context;
+  const audience = await spaceAudience(db, spaceId);
+  const mentioned = mentionedIn(comment, audience);
+  for (const person of audience) {
+    const author = actor.type === 'user' && person.userId === actor.id;
+    if (!mentioned.has(person.userId) || author || alreadyNotified(person)) continue;
+    await notify(db, {
+      userId: person.userId,
+      workspaceId,
+      type: 'promotion.mention',
+      refId: `${promotionId}:${where}`,
+      data: { ...names, actorName: actor.name, promotionId, pageId },
+    });
+  }
 }
 
 async function notifyPromotion(
@@ -232,14 +270,12 @@ async function notifyPromotion(
  * Pedido de publicação aberto: avisa quem pode aprovar e vê o space, menos quem pediu. Se foi um
  * agente de IA, a pessoa dona dele também é avisada, porque ainda precisa revisar (regra 3).
  */
-export function notifyPromotionRequested(db: DbOrTx, notice: PromotionNotice): Promise<void> {
+export async function notifyPromotionRequested(db: DbOrTx, notice: PromotionNotice): Promise<void> {
   const requester = notice.actor.type === 'user' ? notice.actor.id : null;
-  return notifyPromotion(
-    db,
-    'promotion.requested',
-    notice,
-    ({ userId, role }) => can(role, 'promotion:approve') && userId !== requester,
-  );
+  const reviews = ({ userId, role }: { userId: string; role: string }) =>
+    can(role, 'promotion:approve') && userId !== requester;
+  await notifyPromotion(db, 'promotion.requested', notice, reviews);
+  await notifyCommentMentions(db, 'request', notice, reviews);
 }
 
 /**
@@ -265,6 +301,7 @@ export async function notifyPromotionDecided(
     )
     .limit(1);
   const requester = request?.userId;
+  await notifyCommentMentions(db, 'decision', notice, ({ userId }) => userId === requester);
   if (!requester || requester === notice.actor.id) return;
   await notifyPromotion(db, `promotion.${status}`, notice, ({ userId }) => userId === requester);
 }
@@ -294,9 +331,11 @@ export async function notifyMentions(
   const context = await pageContext(db, workspaceId, pageId);
   if (!context) return;
   const { spaceId, ...names } = context;
-  for (const { userId } of await spaceAudience(db, spaceId)) {
+  const groups = [...mentioned].map(mentionGroupOf).filter((group) => group !== null);
+  for (const { userId, role } of await spaceAudience(db, spaceId)) {
     const others = authors.filter((author) => author.id !== userId);
-    if (!mentioned.has(userId) || !others.length) continue;
+    const cited = mentioned.has(userId) || groups.some((group) => inMentionGroup(role, group));
+    if (!cited || !others.length) continue;
     await notify(db, {
       userId,
       workspaceId,

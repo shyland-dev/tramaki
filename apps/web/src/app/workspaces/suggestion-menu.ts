@@ -25,18 +25,23 @@ export interface SuggestionItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[hidden]': '!open()' },
   template: `
-    <p class="hint shy-small" id="suggestion-hint">
+    <p class="hint shy-small" [id]="prefix() + '-hint'">
       {{ hint() }}
       @if (query()) {
         · “{{ query() }}”
       }
     </p>
     @if (items().length) {
-      <ul role="listbox" aria-labelledby="suggestion-hint" (mousedown)="$event.preventDefault()">
+      <ul
+        role="listbox"
+        [id]="prefix() + '-list'"
+        [attr.aria-labelledby]="prefix() + '-hint'"
+        (mousedown)="$event.preventDefault()"
+      >
         @for (item of items(); track item.id; let i = $index) {
           <li
             role="option"
-            [id]="'suggestion-option-' + i"
+            [id]="prefix() + '-option-' + i"
             [attr.aria-selected]="i === active()"
             [class.active]="i === active()"
             tabindex="-1"
@@ -127,6 +132,8 @@ export interface SuggestionItem {
 })
 export class SuggestionMenu {
   readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** Começo dos ids: o editor e um campo de comentário podem ter a lista ao mesmo tempo na tela. */
+  readonly prefix = input('suggestion');
   readonly open = input(false);
   readonly hint = input('');
   readonly empty = input('');

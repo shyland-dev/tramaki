@@ -57,6 +57,7 @@ export interface PromotionRequest {
   id: string;
   pageId: string;
   pageTitle: string;
+  spaceId: string;
   status: PromotionStatus;
   message: string | null;
   /** Revisão de Staging que vai para a Produção. */

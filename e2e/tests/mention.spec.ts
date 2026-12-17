@@ -46,3 +46,56 @@ test('mencionar uma pessoa com @ avisa a pessoa', async ({ browser }) => {
   await bia.page.context().close();
   await ana.page.context().close();
 });
+
+// Comentário da publicação (texto puro): @ sugere pessoas e grupos, e o citado é avisado.
+test('mencionar no comentário da publicação avisa a pessoa', async ({ browser }) => {
+  const ana = await signUp(browser, 'Ana Comenta');
+  const bia = await signUp(browser, 'Bia Comenta', { width: 390, height: 844 });
+  const slug = `comenta-${stamp}`;
+  const workspace = await ana.api<{ id: string }>('/api/auth/organization/create', 'POST', {
+    name: `Comenta ${stamp}`,
+    slug,
+  });
+  await addMember(ana, bia, workspace.id, 'editor');
+  const base = `/api/workspaces/${workspace.id}`;
+  const space = await ana.api<{ id: string }>(`${base}/spaces`, 'POST', { name: 'Guia' });
+  const created = await ana.api<{ id: string }>(`${base}/spaces/${space.id}/pages`, 'POST', {
+    title: 'Contrato',
+  });
+  await ana.api(`${base}/pages/${created.id}/revisions`, 'POST', {
+    baseRevisionId: null,
+    content: {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Oi' }] }],
+    },
+  });
+  const request = await ana.api<{ id: string }>(
+    `${base}/pages/${created.id}/promotions`,
+    'POST',
+    {},
+  );
+
+  await ana.page.goto(`/w/${slug}/publish/${request.id}`);
+  const comment = ana.page.getByLabel(/Comentário/);
+  await comment.click();
+  await ana.page.keyboard.type('Boa, @rev');
+  await expect(ana.page.getByRole('option', { name: /revisores/ })).toBeVisible();
+  await ana.page.keyboard.press('Backspace');
+  await ana.page.keyboard.press('Backspace');
+  await ana.page.keyboard.press('Backspace');
+  await ana.page.keyboard.type('bia');
+  if (process.env['SHOTS'])
+    await ana.page.screenshot({ path: `${process.env['SHOTS']}/comment-mention.png` });
+  await ana.page.keyboard.press('Enter');
+  await expect(comment).toHaveValue('Boa, @[Bia Comenta] ');
+  await ana.page.getByRole('button', { name: 'Aprovar' }).click();
+  await ana.page.getByRole('alertdialog').getByRole('button', { name: 'Aprovar' }).click();
+  await expect(ana.page.locator('.tramaki-mention')).toHaveText('@Bia Comenta');
+
+  await bia.page.getByRole('button', { name: /^Notificações, / }).click({ timeout: 20_000 });
+  await expect(
+    bia.page.getByText('Ana Comenta mencionou você na publicação de "Contrato".'),
+  ).toBeVisible();
+  await bia.page.context().close();
+  await ana.page.context().close();
+});

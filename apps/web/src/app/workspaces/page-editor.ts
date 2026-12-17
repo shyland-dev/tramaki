@@ -72,7 +72,8 @@ import { LiveBar } from './live-bar';
 import { LiveSession, type DraftState } from './live-session';
 import { OfflineDrafts, type SavedDraft } from '../offline/offline-drafts';
 import { PageBacklinks } from './page-backlinks';
-import { mentionExtension, matchPeople } from './mentions';
+import { mentionExtension, matchPeople, mentionTargets } from './mentions';
+import { MentionInput } from './mention-input';
 import { SuggestionMenu, type SuggestionItem } from './suggestion-menu';
 import { integrationLinkExtension, integrationPreviewHooks } from './integration-links';
 import { matchPages, pageLinkExtension } from './page-links';
@@ -241,6 +242,7 @@ interface OpenSuggestion {
 @Component({
   selector: 'app-page-editor',
   imports: [
+    MentionInput,
     FormsModule,
     RouterLink,
     TiptapEditorDirective,
@@ -316,7 +318,7 @@ export class PageEditor {
   protected readonly promotion = signal<PromotionRequest | null>(null);
   protected readonly canRequest = computed(() => this.current.can('promotion:request'));
   protected readonly requesting = signal(false);
-  protected promotionMessage = '';
+  protected readonly promotionMessage = signal('');
   /** Quando a cópia offline foi salva neste aparelho pela última vez. */
   private readonly offlineSavedAt = signal<number | null>(null);
   protected readonly status = computed(() => {
@@ -342,7 +344,10 @@ export class PageEditor {
   protected readonly spaces = signal<Space[]>([]);
   protected readonly backlinks = signal<PageNode[]>([]);
   /** Quem vê o space da página: sugestões do `@`. */
-  private readonly people = signal<SpacePerson[]>([]);
+  protected readonly people = signal<SpacePerson[]>([]);
+  private readonly mentionTargets = computed(() =>
+    mentionTargets(this.people(), this.i18n.locale(), this.i18n.t().pageExtras.mentionGroups),
+  );
   protected readonly suggestion = signal<OpenSuggestion | null>(null);
   private readonly suggestionMenu = viewChild<SuggestionMenu>('suggestionMenu');
 
@@ -485,7 +490,7 @@ export class PageEditor {
 
   /** "Enviar para produção": abre o pedido com uma mensagem opcional, como um pull request. */
   protected openPublish(): void {
-    this.promotionMessage = '';
+    this.promotionMessage.set('');
     this.publishRef = this.dialogs.open(this.publishDialog(), {
       ariaLabel: this.i18n.t().editor.requestApproval,
     });
@@ -503,7 +508,7 @@ export class PageEditor {
     // O collab grava com um pequeno atraso depois de receber a edição.
     if (this.live()) await new Promise((resolve) => setTimeout(resolve, SAVE_SETTLE_MS));
     const result = await this.wiki.requestPromotion(workspaceId, this.pageId(), {
-      message: this.promotionMessage.trim() || undefined,
+      message: this.promotionMessage().trim() || undefined,
     });
     this.requesting.set(false);
     if (result.error !== undefined) {
@@ -817,7 +822,7 @@ export class PageEditor {
   /** Nó `mention` com as sugestões do `@`: quem vê o space desta página (ADR 0028). */
   private mentions() {
     return mentionExtension({
-      items: ({ query }) => matchPeople(this.people(), query),
+      items: ({ query }) => matchPeople(this.mentionTargets(), query),
       command: ({ editor, range, props: person }) => {
         editor
           .chain()
@@ -828,7 +833,7 @@ export class PageEditor {
           ])
           .run();
       },
-      render: this.suggestionList('person', (person) => ({ id: person.id, title: person.name })),
+      render: this.suggestionList('person', ({ id, name, note }) => ({ id, title: name, note })),
     });
   }
 
