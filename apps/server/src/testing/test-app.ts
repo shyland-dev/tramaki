@@ -11,6 +11,7 @@ import { mountOAuthDiscovery } from '../auth/oauth-discovery.js';
 import { loadEnv } from '../config.js';
 import type { Embedder } from '../search/embedder.js';
 import type { GitHubApp } from '../integrations/github-app.js';
+import type { GitLab } from '../integrations/gitlab.js';
 import type { Bitbucket } from '../integrations/bitbucket.js';
 import type { Jira } from '../integrations/jira.js';
 
@@ -77,6 +78,7 @@ export async function createTestApp(
     /** Emails de admin da instalação (ADMIN_EMAILS). */
     adminEmails?: string[];
     githubApp?: GitHubApp;
+    gitlab?: GitLab;
     jira?: Jira;
     bitbucket?: Bitbucket;
     /** Busca semântica (só nos testes dela; os outros não carregam o modelo). */
@@ -95,6 +97,7 @@ export async function createTestApp(
   if (isolated) await runMigrations(db);
   const config = new InstanceConfig(db, env, {
     ...(options.githubApp && { github: options.githubApp }),
+    ...(options.gitlab && { gitlab: options.gitlab }),
     ...(options.jira && { jira: options.jira }),
     ...(options.bitbucket && { bitbucket: options.bitbucket }),
   });

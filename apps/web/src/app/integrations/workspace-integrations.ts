@@ -25,12 +25,13 @@ import { GitPublish } from './git-publish';
 /** Ícone de cada provedor (os textos ficam no dicionário, em `integrations.providers`). */
 const ICONS: Record<IntegrationProvider, string> = {
   github: 'github',
+  gitlab: 'gitlab',
   jira: 'kanban',
   bitbucket: 'git',
 };
 
 /**
- * Aba "Integrações" (ADR 0019): provedores externos do workspace (GitHub, Jira e Bitbucket) e, abaixo, a
+ * Aba "Integrações" (ADR 0019): provedores externos do workspace (GitHub, GitLab, Jira e Bitbucket) e, abaixo, a
  * conexão de agentes de IA, que antes era a aba Agentes.
  */
 @Component({

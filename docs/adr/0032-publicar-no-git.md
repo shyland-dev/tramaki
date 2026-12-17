@@ -28,12 +28,15 @@ Times querem o conteúdo publicado também no repositório deles: para ler junto
 - Aprovações seguidas em 2 segundos viram um commit. Renomear, mover ou excluir página e space também atualiza o repositório.
 - **Não apaga o que não é dele.** Cada arquivo leva o marcador `<!-- tramaki:<id da página> -->`, e `git_file` guarda o que foi enviado. Se já existe no caminho um arquivo sem o marcador, nada é enviado e a tela diz qual é.
 - **Falhas:** provedor fora do ar tenta de novo em 1, 5, 30 e 120 minutos. Falta de permissão, branch protegida e conflito não se resolvem sozinhos, então esperam um admin. A aprovação no Tramaki nunca depende do Git.
-- A mensagem do commit cita as páginas, quem pediu e quem aprovou. O autor é o app do provedor.
+- A mensagem do commit cita as páginas, quem pediu e quem aprovou. O autor é o app ou a conta conectada.
 - Auditoria: `git.configured`, `git.removed` e `git.pushed`.
 
 ### Provedores
 
 Interface pequena (`GitHost`): listar repositórios, ler a branch, um commit com várias mudanças e abrir ou fechar o PR. Sem `git` instalado e sem clone em disco; tudo pela API do provedor, com a conexão que já existe na aba Integrações (ADR 0019).
+
+- **GitHub:** o GitHub App dos cartões, com o autor do commit sendo o app.
+- **GitLab** (gitlab.com ou próprio, `GITLAB_URL`): OAuth por workspace, com refresh token cifrado. O escopo é `api`, porque não há menor que crie commits e merge requests pela API; a tela recomenda uma conta só para isso. A API não recebe o commit esperado, então a branch é conferida logo antes do envio. Não há cartões de links do GitLab.
 
 ## Consequências
 

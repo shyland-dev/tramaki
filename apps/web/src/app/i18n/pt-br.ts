@@ -280,7 +280,8 @@ export const ptBr = {
       approvals: 'Aprovações',
       approvalsHint: 'Pedidos para publicar páginas',
       integrations: 'Integrações',
-      integrationsHint: 'GitHub, Jira, Bitbucket e agentes de IA (Claude Code, ChatGPT, Cursor...)',
+      integrationsHint:
+        'GitHub, GitLab, Jira, Bitbucket e agentes de IA (Claude Code, ChatGPT, Cursor...)',
       members: 'Membros',
       membersHint: 'Pessoas, papéis e convites',
     },
@@ -753,7 +754,7 @@ export const ptBr = {
     title: 'Publicar no Git',
     intro:
       'Cada página aprovada também vai para um repositório, em Markdown. É só de ida: mudanças feitas no repositório não voltam para o Tramaki.',
-    connectFirst: 'Conecte o GitHub acima para escolher um repositório.',
+    connectFirst: 'Conecte o GitHub ou o GitLab acima para escolher um repositório.',
     add: 'Adicionar destino',
     addTitle: 'Publicar no Git',
     editTitle: 'Editar destino',
@@ -763,11 +764,11 @@ export const ptBr = {
     statusPending: 'Enviando',
     statusError: 'Com erro',
     byCommit: 'Commit direto.',
-    byPull: 'Por pull request.',
+    byPull: (pull: string) => `Por ${pull}.`,
     pages: (count: number) => (count === 1 ? '1 página.' : `${count} páginas.`),
     lastSync: (date: string) => `Último envio em ${date}.`,
     seeCommit: 'Ver o último commit',
-    seePull: 'Ver o pull request',
+    seePull: (pull: string) => `Ver o ${pull}`,
     sync: 'Enviar agora',
     syncHint: 'Deixa o repositório igual ao Publicado',
     syncAria: (name: string) => `Enviar agora: ${name}`,
@@ -783,7 +784,7 @@ export const ptBr = {
       not_connected:
         'A integração não está conectada ou perdeu o acesso. Conecte de novo e envie outra vez.',
       no_permission:
-        'O repositório recusou a escrita. Confira se o app tem permissão para escrever em conteúdo e pull requests, e se a branch não é protegida (nesse caso, use pull request).',
+        'O repositório recusou a escrita. Confira se o app tem permissão para escrever no repositório e se a branch não é protegida (nesse caso, envie por pull request ou merge request).',
       repository_missing: 'O repositório não existe ou a conexão não tem acesso a ele.',
       branch_missing: 'A branch não existe no repositório.',
       empty_repository: 'O repositório está vazio. Crie um primeiro commit nele (um README basta).',
@@ -810,10 +811,14 @@ export const ptBr = {
     examplePage: 'instalacao',
     exampleSubpage: 'linux',
     mode: 'Como enviar',
-    modes: { commit: 'Commit direto', pull: 'Pull request' },
+    modes: {
+      commit: 'Commit direto',
+      pull: (pull: string) => pull[0]!.toUpperCase() + pull.slice(1),
+    },
     modeHints: {
       commit: 'Cada aprovação vira um commit na branch, na hora.',
-      pull: 'As aprovações entram num pull request aberto, e alguém faz o merge no Git.',
+      pull: (pull: string) =>
+        `As aprovações entram num ${pull} aberto, e alguém faz o merge no Git.`,
     },
     includeRestricted: 'Incluir spaces restritos',
     restrictedWarning:
@@ -860,6 +865,18 @@ export const ptBr = {
           'Os links de issues do Jira voltam a ser links simples. Para revogar o acesso de vez, remova o app em "Apps conectados" na sua conta da Atlassian.',
         denied:
           'Não deu para conectar: a autorização foi negada na Atlassian, ou você não administra este workspace.',
+      },
+      gitlab: {
+        accountLabel: 'Conta',
+        connected:
+          'Quem administra o workspace pode enviar o Publicado para os repositórios em que essa conta escreve.',
+        idle: 'Autorize com uma conta do GitLab para publicar no Git. O acesso vale para tudo o que a conta alcança: prefira uma conta só para isso.',
+        unavailable:
+          'Este servidor não tem o app do GitLab configurado. No self-host, veja o passo a passo em docs/self-host.md.',
+        disconnect:
+          'O envio para o GitLab para. O que já foi enviado fica lá. Para revogar o acesso de vez, remova o app em "Preferências → Aplicativos" no GitLab.',
+        denied:
+          'Não deu para conectar: a autorização foi negada no GitLab, ou você não administra este workspace.',
       },
       bitbucket: {
         accountLabel: 'Conta',
@@ -1010,7 +1027,7 @@ export const ptBr = {
         'Antes de salvar, um email de teste vai para o seu endereço. Com o email ligado, cada conta precisa confirmar o próprio endereço para entrar.',
       removeTitle: (name: string) => `Remover a configuração de ${name}?`,
       removeMessage:
-        'Os workspaces conectados param de mostrar os detalhes dos links até ela ser configurada de novo.',
+        'Os workspaces conectados param de mostrar os detalhes dos links e de enviar para o Git até ela ser configurada de novo.',
       removeMailMessage:
         'Depois de reiniciar, convites e redefinição de senha deixam de sair por email.',
       groups: {
@@ -1021,6 +1038,10 @@ export const ptBr = {
         jira: {
           name: 'Jira',
           text: 'App OAuth 2.0 (3LO) da Atlassian, para issues do Jira Cloud.',
+        },
+        gitlab: {
+          name: 'GitLab',
+          text: 'App OAuth do gitlab.com ou do GitLab da empresa, para publicar no Git.',
         },
         bitbucket: {
           name: 'Bitbucket',
@@ -1037,6 +1058,9 @@ export const ptBr = {
         'github.clientId': 'Client ID',
         'github.clientSecret': 'Client secret',
         'github.privateKey': 'Chave privada (.pem)',
+        'gitlab.url': 'Endereço (vazio = gitlab.com)',
+        'gitlab.clientId': 'Application ID',
+        'gitlab.clientSecret': 'Secret',
         'jira.clientId': 'Client ID',
         'jira.clientSecret': 'Client secret',
         'bitbucket.clientId': 'Key',

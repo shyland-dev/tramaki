@@ -274,7 +274,8 @@ export const en: Messages = {
       approvals: 'Approvals',
       approvalsHint: 'Requests to publish pages',
       integrations: 'Integrations',
-      integrationsHint: 'GitHub, Jira, Bitbucket and AI agents (Claude Code, ChatGPT, Cursor...)',
+      integrationsHint:
+        'GitHub, GitLab, Jira, Bitbucket and AI agents (Claude Code, ChatGPT, Cursor...)',
       members: 'Members',
       membersHint: 'People, roles and invitations',
     },
@@ -745,7 +746,7 @@ export const en: Messages = {
     title: 'Publish to Git',
     intro:
       'Every approved page also goes to a repository, as Markdown. It is one-way: changes made in the repository do not come back to Tramaki.',
-    connectFirst: 'Connect GitHub above to choose a repository.',
+    connectFirst: 'Connect GitHub or GitLab above to choose a repository.',
     add: 'Add destination',
     addTitle: 'Publish to Git',
     editTitle: 'Edit destination',
@@ -755,11 +756,11 @@ export const en: Messages = {
     statusPending: 'Sending',
     statusError: 'Error',
     byCommit: 'Direct commit.',
-    byPull: 'Through a pull request.',
+    byPull: (pull) => `Through a ${pull}.`,
     pages: (count: number) => (count === 1 ? '1 page.' : `${count} pages.`),
     lastSync: (date: string) => `Last sent on ${date}.`,
     seeCommit: 'See the last commit',
-    seePull: 'See the pull request',
+    seePull: (pull) => `See the ${pull}`,
     sync: 'Send now',
     syncHint: 'Makes the repository match the published pages',
     syncAria: (name: string) => `Send now: ${name}`,
@@ -775,7 +776,7 @@ export const en: Messages = {
       not_connected:
         'The integration is not connected or lost access. Connect it again and send once more.',
       no_permission:
-        'The repository refused the write. Check that the app may write contents and pull requests, and that the branch is not protected (if it is, use a pull request).',
+        'The repository refused the write. Check that the app may write to the repository and that the branch is not protected (if it is, send through a pull request or merge request).',
       repository_missing: 'The repository does not exist or the connection cannot access it.',
       branch_missing: 'The branch does not exist in the repository.',
       empty_repository:
@@ -802,10 +803,13 @@ export const en: Messages = {
     examplePage: 'install',
     exampleSubpage: 'linux',
     mode: 'How to send',
-    modes: { commit: 'Direct commit', pull: 'Pull request' },
+    modes: {
+      commit: 'Direct commit',
+      pull: (pull) => pull[0]!.toUpperCase() + pull.slice(1),
+    },
     modeHints: {
       commit: 'Each approval becomes a commit on the branch right away.',
-      pull: 'Approvals go into an open pull request, and someone merges it in Git.',
+      pull: (pull) => `Approvals go into an open ${pull}, and someone merges it in Git.`,
     },
     includeRestricted: 'Include restricted spaces',
     restrictedWarning:
@@ -852,6 +856,18 @@ export const en: Messages = {
           'Jira issue links go back to plain links. To revoke access for good, remove the app under "Connected apps" in your Atlassian account.',
         denied:
           'Could not connect: authorization was denied on Atlassian, or you do not manage this workspace.',
+      },
+      gitlab: {
+        accountLabel: 'Account',
+        connected:
+          'Workspace admins can send published pages to the repositories this account can write to.',
+        idle: 'Authorize with a GitLab account to publish to Git. Access covers everything the account can reach, so prefer an account just for this.',
+        unavailable:
+          'This server does not have the GitLab app configured. For self-host, see the steps in docs/self-host.md.',
+        disconnect:
+          'Sending to GitLab stops. What was already sent stays there. To revoke access for good, remove the app under "Preferences → Applications" on GitLab.',
+        denied:
+          'Could not connect: authorization was denied on GitLab, or you do not manage this workspace.',
       },
       bitbucket: {
         accountLabel: 'Account',
@@ -1000,7 +1016,8 @@ export const en: Messages = {
       mailTestHint:
         'Before saving, a test email goes to your address. With email on, every account has to confirm its own address to sign in.',
       removeTitle: (name) => `Remove the ${name} settings?`,
-      removeMessage: 'Connected workspaces stop showing link details until it is set up again.',
+      removeMessage:
+        'Connected workspaces stop showing link details and sending to Git until it is set up again.',
       removeMailMessage:
         'After a restart, invitations and password resets are no longer sent by email.',
       groups: {
@@ -1009,6 +1026,10 @@ export const en: Messages = {
           text: 'GitHub App that workspaces use to show issues and pull requests.',
         },
         jira: { name: 'Jira', text: 'Atlassian OAuth 2.0 (3LO) app, for Jira Cloud issues.' },
+        gitlab: {
+          name: 'GitLab',
+          text: "OAuth app on gitlab.com or your company's GitLab, to publish to Git.",
+        },
         bitbucket: {
           name: 'Bitbucket',
           text: 'Bitbucket Cloud OAuth consumer, for pull requests.',
@@ -1024,6 +1045,9 @@ export const en: Messages = {
         'github.clientId': 'Client ID',
         'github.clientSecret': 'Client secret',
         'github.privateKey': 'Private key (.pem)',
+        'gitlab.url': 'Address (empty = gitlab.com)',
+        'gitlab.clientId': 'Application ID',
+        'gitlab.clientSecret': 'Secret',
         'jira.clientId': 'Client ID',
         'jira.clientSecret': 'Client secret',
         'bitbucket.clientId': 'Key',

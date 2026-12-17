@@ -95,6 +95,7 @@ import {
   iconEnvelopeOpen,
   iconCloudArrowUp,
   iconArrowRepeat,
+  iconGitlab,
 } from '@shyland-dev/ui/icons';
 
 /** Só os ícones usados no app; o catálogo completo fica fora do bundle (carregado sob demanda). */
@@ -115,6 +116,7 @@ export const APP_ICONS = [
   iconEnvelopeOpen,
   iconCloudArrowUp,
   iconArrowRepeat,
+  iconGitlab,
   iconAt,
   iconBell,
   iconArrowUpCircle,

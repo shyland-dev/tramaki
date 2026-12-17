@@ -3,7 +3,7 @@ import { z } from 'zod';
 // Integrações e email configurados no /admin (ADR 0030). Os valores secretos só entram: a API nunca
 // os devolve, só diz quais estão preenchidos.
 
-export const CONFIG_GROUPS = ['github', 'jira', 'bitbucket', 'smtp'] as const;
+export const CONFIG_GROUPS = ['github', 'gitlab', 'jira', 'bitbucket', 'smtp'] as const;
 export type ConfigGroup = (typeof CONFIG_GROUPS)[number];
 
 export interface ConfigField {
@@ -23,6 +23,11 @@ export const CONFIG_FIELDS: Record<ConfigGroup, readonly ConfigField[]> = {
     { name: 'clientId', env: 'GITHUB_APP_CLIENT_ID' },
     { name: 'clientSecret', env: 'GITHUB_APP_CLIENT_SECRET', secret: true },
     { name: 'privateKey', env: 'GITHUB_APP_PRIVATE_KEY', secret: true, multiline: true },
+  ],
+  gitlab: [
+    { name: 'url', env: 'GITLAB_URL', optional: true },
+    { name: 'clientId', env: 'GITLAB_CLIENT_ID' },
+    { name: 'clientSecret', env: 'GITLAB_CLIENT_SECRET', secret: true },
   ],
   jira: [
     { name: 'clientId', env: 'JIRA_CLIENT_ID' },
@@ -61,6 +66,8 @@ export function configProblems(group: ConfigGroup, values: ConfigValues): string
       problems.push('port');
     if (values['secure'] && !['true', 'false'].includes(values['secure'])) problems.push('secure');
   }
+  if (group === 'gitlab' && values['url'] && !/^https?:\/\/[^\s/?#]+[^\s?#]*$/.test(values['url']))
+    problems.push('url');
   return problems;
 }
 

@@ -4,7 +4,7 @@ import { z } from 'zod';
  * Envio do Publicado para um repositório Git (ADR 0032). Um destino vale para o workspace inteiro ou
  * para um space; o do space vale mais.
  */
-export const GIT_PROVIDERS = ['github'] as const;
+export const GIT_PROVIDERS = ['github', 'gitlab'] as const;
 export type GitProvider = (typeof GIT_PROVIDERS)[number];
 
 /** `directories`: cada página é um diretório com README.md. `files`: cada página é um arquivo .md. */
