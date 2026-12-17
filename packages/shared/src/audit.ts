@@ -28,6 +28,11 @@ export const AUDIT_ACTIONS = [
   'page.updated',
   'page.deleted',
   'page.restored',
+  'comment.created',
+  'comment.replied',
+  'comment.resolved',
+  'comment.reopened',
+  'comment.deleted',
   'revision.created',
   'session.started',
   'session.finalized',
@@ -47,7 +52,11 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export const AUDIT_CATEGORIES = ['all', 'pages', 'revisions', 'promotions', 'members'] as const;
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
 
-export function auditCategory(action: AuditAction): Exclude<AuditCategory, 'all'> | 'workspace' {
+export function auditCategory(
+  action: AuditAction,
+): Exclude<AuditCategory, 'all'> | 'workspace' | 'comments' {
+  // Sem filtro próprio na atividade: aparecem em "Tudo" e na atividade da página.
+  if (action.startsWith('comment.')) return 'comments';
   if (action.startsWith('revision.') || action.startsWith('session.')) return 'revisions';
   if (action.startsWith('promotion.')) return 'promotions';
   if (action.startsWith('member.') || action.startsWith('invitation.')) return 'members';
@@ -186,6 +195,16 @@ export function describeAudit(event: AuditSummary, locale: Locale = 'pt-BR'): st
       return `excluiu a página ${label}`;
     case 'page.restored':
       return `restaurou a página ${label}`;
+    case 'comment.created':
+      return `comentou em ${label}`;
+    case 'comment.replied':
+      return `respondeu a um comentário em ${label}`;
+    case 'comment.resolved':
+      return `resolveu um comentário em ${label}`;
+    case 'comment.reopened':
+      return `reabriu um comentário em ${label}`;
+    case 'comment.deleted':
+      return `excluiu um comentário em ${label}`;
     case 'revision.created':
       return data['origin'] === 'session'
         ? `congelou o rascunho de ${label} na revisão #${String(data['number'])}`
@@ -297,6 +316,16 @@ function describeEn(event: AuditSummary): string {
       return `deleted the page ${label}`;
     case 'page.restored':
       return `restored the page ${label}`;
+    case 'comment.created':
+      return `commented on ${label}`;
+    case 'comment.replied':
+      return `replied to a comment on ${label}`;
+    case 'comment.resolved':
+      return `resolved a comment on ${label}`;
+    case 'comment.reopened':
+      return `reopened a comment on ${label}`;
+    case 'comment.deleted':
+      return `deleted a comment on ${label}`;
     case 'revision.created':
       return data['origin'] === 'session'
         ? `froze the draft of ${label} as revision #${number}`

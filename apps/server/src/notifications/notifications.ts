@@ -372,3 +372,43 @@ export async function notifyMentions(
     });
   }
 }
+
+/**
+ * Comentário novo (ADR 0036): avisa os citados e, numa resposta, quem já está na conversa. Uma pessoa
+ * recebe um aviso só por comentário, e ninguém é avisado do próprio. O aviso não leva o texto.
+ */
+export async function notifyComment(
+  db: DbOrTx,
+  input: {
+    workspaceId: string;
+    pageId: string;
+    threadId: string;
+    commentId: string;
+    body: string;
+    author: { id: string; name: string };
+  },
+): Promise<void> {
+  const { workspaceId, pageId, threadId, commentId, body, author } = input;
+  const context = await pageContext(db, workspaceId, pageId);
+  if (!context) return;
+  const { spaceId, ...names } = context;
+  const audience = await spaceAudience(db, spaceId);
+  const mentioned = mentionedIn(body, audience);
+  const talking = await db
+    .selectDistinct({ userId: schema.comment.authorId })
+    .from(schema.comment)
+    .where(eq(schema.comment.threadId, threadId));
+  const participants = new Set(talking.map((row) => row.userId));
+  for (const { userId } of audience) {
+    if (userId === author.id) continue;
+    const cited = mentioned.has(userId);
+    if (!cited && !participants.has(userId)) continue;
+    await notify(db, {
+      userId,
+      workspaceId,
+      type: cited ? 'comment.mention' : 'comment.reply',
+      refId: commentId,
+      data: { ...names, actorName: author.name, pageId, threadId },
+    });
+  }
+}

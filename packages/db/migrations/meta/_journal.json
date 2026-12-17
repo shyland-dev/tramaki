@@ -169,6 +169,13 @@
       "when": 1797482757963,
       "tag": "0023_instance_backup",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797483596683,
+      "tag": "0024_comments",
+      "breakpoints": true
     }
   ]
 }

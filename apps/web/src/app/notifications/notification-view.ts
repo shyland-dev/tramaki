@@ -23,6 +23,10 @@ export function notificationText(item: AppNotification, t: Messages, locale: Loc
       return n.mention(item.data.actorName, item.data.pageTitle);
     case 'promotion.mention':
       return n.promotionMention(item.data.actorName, item.data.pageTitle);
+    case 'comment.mention':
+      return n.commentMention(item.data.actorName, item.data.pageTitle);
+    case 'comment.reply':
+      return n.commentReply(item.data.actorName, item.data.pageTitle);
   }
 }
 
@@ -41,7 +45,10 @@ export function notificationIcon(item: AppNotification): string {
       return 'x-circle';
     case 'page.mention':
     case 'promotion.mention':
+    case 'comment.mention':
       return 'at';
+    case 'comment.reply':
+      return 'chat-left-text';
   }
 }
 
@@ -58,6 +65,13 @@ export function notificationLink(item: AppNotification): string[] | null {
     case 'promotion.mention':
       return [...workspace, 'publish', item.data.promotionId];
     case 'page.mention':
+    case 'comment.mention':
+    case 'comment.reply':
       return [...workspace, 'p', item.data.pageId];
   }
+}
+
+/** Comentário: a página abre já na conversa. */
+export function notificationQuery(item: AppNotification): { comment: string } | null {
+  return 'threadId' in item.data ? { comment: item.data.threadId } : null;
 }

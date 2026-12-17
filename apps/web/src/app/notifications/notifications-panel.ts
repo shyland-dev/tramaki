@@ -17,7 +17,12 @@ import {
 } from '@shyland-dev/ui';
 import { isInvitationNotification, type AppNotification } from '@tramaki/shared';
 import { I18n } from '../i18n/i18n';
-import { notificationIcon, notificationLink, notificationText } from './notification-view';
+import {
+  notificationIcon,
+  notificationLink,
+  notificationQuery,
+  notificationText,
+} from './notification-view';
 import { NotificationsService } from './notifications.service';
 
 // Painel lateral das notificações (ADR 0028), aberto pelo sininho do header.
@@ -134,6 +139,7 @@ import { NotificationsService } from './notifications.service';
                           size="sm"
                           variant="link"
                           [routerLink]="target"
+                          [queryParams]="query(item)"
                           [shyTooltip]="t.openHint"
                           (click)="openTarget(item)"
                           >{{ t.open }}</a
@@ -180,6 +186,7 @@ export class NotificationsPanel {
 
   protected icon = notificationIcon;
   protected link = notificationLink;
+  protected query = notificationQuery;
   protected isInvitation = (item: AppNotification) => isInvitationNotification(item.type);
 
   protected async answer(item: AppNotification, accept: boolean): Promise<void> {

@@ -62,7 +62,7 @@ export class DocumentView {
   /** Links abrem o rascunho da página, em vez da versão publicada. */
   readonly draftLinks = input(false);
 
-  protected readonly editor = signal<Editor | null>(null);
+  readonly editor = signal<Editor | null>(null);
   /** Conteúdo que está no editor agora. */
   private shown: DocumentJson | null = null;
 

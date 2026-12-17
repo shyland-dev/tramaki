@@ -2,6 +2,7 @@
 export * from './attachment.ts';
 export * from './audit.ts';
 export * from './auth.ts';
+export * from './comment.ts';
 export * from './git.ts';
 export * from './instance.ts';
 export * from './integration.ts';
