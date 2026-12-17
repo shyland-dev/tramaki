@@ -1,0 +1,53 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-4);
+}
+
+.heading {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-1);
+}
+
+/* Recebe o foco só por código, depois de restaurar. */
+.heading:focus {
+  outline-style: none;
+}
+
+.muted {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+}
+
+.items {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  padding-inline-start: 0;
+  list-style-type: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-3);
+  padding-block-start: var(--shy-space-3);
+  padding-block-end: var(--shy-space-3);
+  border-block-end-width: var(--shy-border-width);
+  border-block-end-style: solid;
+  border-block-end-color: var(--shy-color-border);
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0;
+  row-gap: var(--shy-space-1);
+  min-inline-size: 0;
+}
+
+.name {
+  overflow-wrap: anywhere;
+}

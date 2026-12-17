@@ -5,6 +5,7 @@ import type {
   ActivityQuery,
   CollabSession,
   StagingDraft,
+  TrashItem,
   AuditEvent,
   IntegrationPreview,
   IntegrationProvider,
@@ -258,6 +259,15 @@ export class WikiService {
   /** Exclui o space e todas as páginas dele (só admin e dono). */
   deleteSpace(workspaceId: string, spaceId: string): Promise<Result<null>> {
     return call(`${base(workspaceId)}/spaces/${encodeURIComponent(spaceId)}`, 'DELETE');
+  }
+
+  /** Páginas e spaces excluídos que a pessoa pode restaurar (ADR 0034). */
+  trash(workspaceId: string): Promise<Result<TrashItem[]>> {
+    return call(`${base(workspaceId)}/trash`);
+  }
+
+  restore(workspaceId: string, type: TrashItem['type'], id: string): Promise<Result<unknown>> {
+    return call(`${base(workspaceId)}/trash/${type}s/${encodeURIComponent(id)}/restore`, 'POST');
   }
 
   createPage(workspaceId: string, spaceId: string, input: PageCreate): Promise<Result<PageNode>> {

@@ -532,7 +532,7 @@ export class WorkspacePages {
     await this.run(async () => {
       const result = await this.wiki.deleteSpace(id, space.id);
       if (result.error !== undefined) return result.error;
-      this.snackbar.show(this.i18n.t().pages.spaceDeleted, { intent: 'success' });
+      this.showDeleted(id, 'space', space.id, this.i18n.t().pages.spaceDeleted);
       await this.loadSpaces(id);
       // O botão que abriu o menu saiu da tela: sem isso o foco voltaria ao começo da página.
       this.spacesHeading()?.nativeElement.focus();
@@ -547,10 +547,32 @@ export class WorkspacePages {
     await this.run(async () => {
       const result = await this.wiki.deletePage(id, page.id);
       if (result.error !== undefined) return result.error;
-      this.snackbar.show(this.i18n.t().pages.deleted, { intent: 'success' });
+      this.showDeleted(id, 'page', page.id, this.i18n.t().pages.deleted);
       await this.loadPages(id, spaceId);
       this.pagesHeading()?.nativeElement.focus();
       return null;
+    });
+  }
+
+  /** Aviso da exclusão com "Desfazer", que restaura da lixeira (ADR 0034). */
+  private showDeleted(
+    workspaceId: string,
+    type: 'page' | 'space',
+    id: string,
+    message: string,
+  ): void {
+    const t = this.i18n.t();
+    const toast = this.snackbar.show(message, {
+      intent: 'success',
+      action: { label: t.trash.undo },
+    });
+    void toast.closed.then(async (reason) => {
+      if (reason !== 'action') return;
+      const result = await this.wiki.restore(workspaceId, type, id);
+      if (result.error !== undefined) this.snackbar.show(result.error, { intent: 'danger' });
+      else await this.loadSpaces(workspaceId);
+      const spaceId = this.selectedId();
+      if (spaceId) await this.loadPages(workspaceId, spaceId);
     });
   }
 

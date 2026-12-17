@@ -315,12 +315,12 @@ export const en: Messages = {
       `Deleting "${title}" removes from what is published: ${list}.`,
     confirmTitle: 'To confirm, type the page title:',
     deleteConfirm: (title: string) => `Delete "${title}"?`,
-    deleteWithChildren: 'The page and all its subpages leave the tree.',
-    deleteAlone: 'The page leaves the tree.',
+    deleteWithChildren: 'The page and all its subpages go to the trash.',
+    deleteAlone: 'The page goes to the trash.',
     deleted: 'Page deleted',
     deleteSpace: 'Delete space',
     deleteSpaceAria: (name: string) => `Delete space: ${name}`,
-    deleteSpaceEmpty: 'The space is empty and leaves the list for the whole workspace.',
+    deleteSpaceEmpty: 'The space is empty and goes to the trash.',
     deleteSpaceWarning: (name: string, pages: number, published: number) =>
       `Deleting "${name}" removes ${pages === 1 ? 'its page' : `its ${pages} pages`} from the workspace` +
       (published
@@ -385,6 +385,24 @@ export const en: Messages = {
       ]
         .filter(Boolean)
         .join(' '),
+  },
+  trash: {
+    title: 'Trash',
+    intro: 'Deleted items stay here and come back as they were, including what was published.',
+    empty: 'The trash is empty',
+    emptyHint: 'Deleted pages and spaces show up here.',
+    space: 'Space',
+    inSpace: (name: string) => `Page in the space ${name}`,
+    pages: (count: number) => (count === 1 ? '1 page' : `${count} pages`),
+    deletedAt: (when: string) => `deleted on ${when}`,
+    deletedBy: (when: string, name: string) => `deleted on ${when} by ${name}`,
+    published: (count: number) =>
+      count === 1 ? 'Comes back published' : `${count} pages come back published`,
+    restore: 'Restore',
+    restoreItem: (name: string) => `Restore ${name}`,
+    restoreHint: 'Take out of the trash',
+    restored: (name: string) => `"${name}" is back`,
+    undo: 'Undo',
   },
   editor: {
     toolbar: {
@@ -566,6 +584,12 @@ export const en: Messages = {
     showDiff: 'See what changed',
     hideContent: 'Hide this version',
     showContent: 'Read this version',
+    restoreVersion: 'Restore to draft',
+    restoreTitle: (number: number) => `Restore revision #${number}?`,
+    restoreMessage:
+      'Its text replaces the current draft. What is published only changes when you request approval. You can undo it (Ctrl+Z) while the editor is open.',
+    restoreDone: (number: number) => `Text of revision #${number} is now in the draft`,
+    restoreFailed: 'Could not restore the revision: the editor did not connect. Try again.',
     revisionDiff: (n: number) => `What revision #${n} changed`,
     revision: (n: number) => `Revision #${n}`,
     noRevisions: 'No revisions yet',

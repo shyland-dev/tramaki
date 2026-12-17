@@ -48,6 +48,10 @@
   list-style-type: none;
 }
 
+.trash {
+  margin-block-start: var(--shy-space-3);
+}
+
 .space-list {
   display: flex;
   flex-direction: column;

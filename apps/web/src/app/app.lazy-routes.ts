@@ -102,6 +102,12 @@ export const lazyRoutes: Routes = [
                 title: 'Páginas · Tramaki',
               },
               {
+                path: 'trash',
+                loadComponent: () =>
+                  import('./workspaces/workspace-trash').then((m) => m.WorkspaceTrash),
+                title: 'Lixeira · Tramaki',
+              },
+              {
                 path: 'p/:pageId',
                 loadComponent: () => import('./workspaces/page-editor').then((m) => m.PageEditor),
                 canDeactivate: [

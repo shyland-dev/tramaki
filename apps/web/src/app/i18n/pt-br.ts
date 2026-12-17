@@ -321,12 +321,12 @@ export const ptBr = {
       `Excluir "${title}" tira do que está publicado: ${list}.`,
     confirmTitle: 'Para confirmar, digite o título da página:',
     deleteConfirm: (title: string) => `Excluir "${title}"?`,
-    deleteWithChildren: 'A página e todas as subpáginas saem da árvore.',
-    deleteAlone: 'A página sai da árvore.',
+    deleteWithChildren: 'A página e todas as subpáginas vão para a lixeira.',
+    deleteAlone: 'A página vai para a lixeira.',
     deleted: 'Página excluída',
     deleteSpace: 'Excluir space',
     deleteSpaceAria: (name: string) => `Excluir space: ${name}`,
-    deleteSpaceEmpty: 'O space está vazio e sai da lista para todo o workspace.',
+    deleteSpaceEmpty: 'O space está vazio e vai para a lixeira.',
     deleteSpaceWarning: (name: string, pages: number, published: number) =>
       `Excluir "${name}" tira do workspace ${pages === 1 ? 'a página' : `as ${pages} páginas`} do space` +
       (published
@@ -391,6 +391,24 @@ export const ptBr = {
       ]
         .filter(Boolean)
         .join(' '),
+  },
+  trash: {
+    title: 'Lixeira',
+    intro: 'O que foi excluído fica aqui e volta como estava, inclusive o que estava publicado.',
+    empty: 'A lixeira está vazia',
+    emptyHint: 'Páginas e spaces excluídos aparecem aqui.',
+    space: 'Space',
+    inSpace: (name: string) => `Página do space ${name}`,
+    pages: (count: number) => (count === 1 ? '1 página' : `${count} páginas`),
+    deletedAt: (when: string) => `exclusão em ${when}`,
+    deletedBy: (when: string, name: string) => `exclusão em ${when}, por ${name}`,
+    published: (count: number) =>
+      count === 1 ? 'Volta publicada' : `${count} páginas voltam publicadas`,
+    restore: 'Restaurar',
+    restoreItem: (name: string) => `Restaurar ${name}`,
+    restoreHint: 'Tirar da lixeira',
+    restored: (name: string) => `"${name}" está de volta`,
+    undo: 'Desfazer',
   },
   editor: {
     toolbar: {
@@ -573,6 +591,12 @@ export const ptBr = {
     showDiff: 'Ver o que mudou',
     hideContent: 'Esconder esta versão',
     showContent: 'Ler esta versão',
+    restoreVersion: 'Restaurar no rascunho',
+    restoreTitle: (number: number) => `Restaurar a revisão #${number}?`,
+    restoreMessage:
+      'O texto dela substitui o rascunho atual. O que está publicado só muda quando você pedir aprovação. Dá para desfazer (Ctrl+Z) enquanto o editor estiver aberto.',
+    restoreDone: (number: number) => `Texto da revisão #${number} no rascunho`,
+    restoreFailed: 'Não foi possível restaurar a revisão: o editor não conectou. Tente de novo.',
     revisionDiff: (n: number) => `O que a revisão #${n} mudou`,
     revision: (n: number) => `Revisão #${n}`,
     noRevisions: 'Nenhuma revisão ainda',

@@ -8,11 +8,12 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   AlertComponent,
   BadgeComponent,
   ButtonComponent,
+  DialogService,
   EmptyStateComponent,
   IconComponent,
   SkeletonComponent,
@@ -65,6 +66,8 @@ export class PageHistory {
   protected readonly current = inject(CurrentWorkspace);
   private readonly wiki = inject(WikiService);
   private readonly snackbar = inject(SnackbarService);
+  private readonly dialogs = inject(DialogService);
+  private readonly router = inject(Router);
 
   /** Vem da rota (`withComponentInputBinding`). */
   readonly pageId = input.required<string>();
@@ -129,6 +132,24 @@ export class PageHistory {
     }
     if (this.isOpen(revisionId, 'content'))
       this.opened.set({ id: revisionId, mode: 'content', revision: result.data });
+  }
+
+  /**
+   * O editor troca o texto dentro da sessão ao vivo (`?restore=`): vale com mais gente editando, e dá para
+   * desfazer. Nada é reescrito no histórico.
+   */
+  protected async restore(revision: RevisionSummary): Promise<void> {
+    const t = this.i18n.t();
+    const confirmed = await this.dialogs.confirm({
+      title: t.production.restoreTitle(revision.number),
+      message: t.production.restoreMessage,
+      confirmLabel: t.trash.restore,
+      cancelLabel: t.common.cancel,
+    });
+    if (confirmed)
+      await this.router.navigate(['/w', this.current.detail()!.slug, 'p', this.pageId()], {
+        queryParams: { restore: revision.id },
+      });
   }
 
   protected isOpen(revisionId: string, mode: Opened['mode']): boolean {

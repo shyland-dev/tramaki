@@ -72,8 +72,10 @@ const PUBLISHING_ACTIONS = new Set<AuditAction>([
   'promotion.approved',
   'page.updated',
   'page.deleted',
+  'page.restored',
   'space.updated',
   'space.deleted',
+  'space.restored',
 ]);
 /** Espera antes de enviar: várias aprovações seguidas viram um commit só. */
 const SETTLE_MS = 2_000;
