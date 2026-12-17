@@ -52,6 +52,9 @@ export const AUDIT_ACTIONS = [
   'git.configured',
   'git.removed',
   'git.pushed',
+  'webhook.created',
+  'webhook.updated',
+  'webhook.removed',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -67,7 +70,7 @@ export function auditCategory(
   if (action.startsWith('revision.') || action.startsWith('session.')) return 'revisions';
   if (action.startsWith('promotion.')) return 'promotions';
   if (action.startsWith('member.') || action.startsWith('invitation.')) return 'members';
-  if (/^(workspace|integration|git)\./.test(action)) return 'workspace';
+  if (/^(workspace|integration|git|webhook)\./.test(action)) return 'workspace';
   return 'pages';
 }
 
@@ -160,6 +163,12 @@ export function describeAudit(event: AuditSummary, locale: Locale = 'pt-BR'): st
       return `desligou o envio do Publicado de ${label} para ${String(data['repository'])}`;
     case 'git.pushed':
       return `enviou o Publicado de ${label} para ${String(data['repository'])} (${String(data['files'])} ${data['files'] === 1 ? 'arquivo' : 'arquivos'})`;
+    case 'webhook.created':
+      return `criou o aviso externo ${label}`;
+    case 'webhook.updated':
+      return `alterou o aviso externo ${label}`;
+    case 'webhook.removed':
+      return `removeu o aviso externo ${label}`;
     case 'invitation.created':
       return `convidou ${label} como ${roleName(data['role'])}`;
     case 'invitation.canceled':
@@ -301,6 +310,12 @@ function describeEn(event: AuditSummary): string {
       return `turned off publishing ${label} to ${String(data['repository'])}`;
     case 'git.pushed':
       return `sent the published pages of ${label} to ${String(data['repository'])} (${String(data['files'])} ${data['files'] === 1 ? 'file' : 'files'})`;
+    case 'webhook.created':
+      return `created the external notice ${label}`;
+    case 'webhook.updated':
+      return `changed the external notice ${label}`;
+    case 'webhook.removed':
+      return `removed the external notice ${label}`;
     case 'invitation.created':
       return `invited ${label} as ${role(data['role'])}`;
     case 'invitation.canceled':

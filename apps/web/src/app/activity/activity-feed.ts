@@ -53,6 +53,7 @@ const ICONS: Record<string, string> = {
   promotion: 'send-check',
   comment: 'chat-left-text',
   template: 'journal-plus',
+  webhook: 'bell',
 };
 
 /** Eventos com "Ver o que mudou": revisões, sessões e publicações (contra a Produção anterior). */

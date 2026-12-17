@@ -107,6 +107,9 @@ import {
   iconStar,
   iconStarFill,
   iconEyeFill,
+  iconSlack,
+  iconDiscord,
+  iconMicrosoftTeams,
 } from '@shyland-dev/ui/icons';
 
 /** Só os ícones usados no app; o catálogo completo fica fora do bundle (carregado sob demanda). */
@@ -139,6 +142,9 @@ export const APP_ICONS = [
   iconStar,
   iconStarFill,
   iconEyeFill,
+  iconSlack,
+  iconDiscord,
+  iconMicrosoftTeams,
   iconAt,
   iconBell,
   iconArrowUpCircle,

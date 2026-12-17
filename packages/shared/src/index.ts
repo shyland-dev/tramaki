@@ -7,6 +7,7 @@ export * from './git.ts';
 export * from './health.ts';
 export * from './roles.ts';
 export * from './workspace.ts';
+export * from './webhook.ts';
 export * from './wiki.ts';
 export * from './revision.ts';
 export * from './diff.ts';

@@ -19,5 +19,6 @@ export * from './search.ts';
 export * from './session.ts';
 export * from './sso.ts';
 export * from './template.ts';
+export * from './webhook.ts';
 export * from './wiki.ts';
 export * from './workspace.ts';

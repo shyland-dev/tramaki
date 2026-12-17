@@ -1342,6 +1342,70 @@ export const ptBr = {
     section: 'Página compartilhada',
     published: (date: string) => `Publicada em ${date}`,
   },
+  webhooks: {
+    title: 'Avisos externos',
+    intro:
+      'O Tramaki escreve num canal do Slack, do Discord ou do Teams, ou chama uma URL sua, quando uma página é publicada ou alguém pede a publicação.',
+    add: 'Adicionar aviso',
+    addTitle: 'Novo aviso externo',
+    editTitle: 'Editar aviso externo',
+    kind: 'Serviço',
+    kinds: { slack: 'Slack', discord: 'Discord', teams: 'Microsoft Teams', custom: 'URL própria' },
+    name: 'Nome',
+    namePlaceholder: 'Ex.: canal #wiki',
+    url: 'Endereço do webhook',
+    urlHints: {
+      slack: 'No Slack: crie um app com Incoming Webhooks e copie o endereço do canal.',
+      discord: 'No Discord: Editar canal → Integrações → Webhooks → Copiar URL.',
+      teams: 'No Teams: no canal, Fluxos de trabalho → modelo de webhook para o canal.',
+      custom: 'Recebe um POST em JSON, assinado no padrão Standard Webhooks.',
+    },
+    urlKeep: 'Deixe vazio para manter o endereço atual.',
+    events: 'Avisar quando',
+    eventNames: {
+      'page.published': 'Uma página for publicada',
+      'publication.requested': 'Alguém pedir a publicação',
+    },
+    eventShort: { 'page.published': 'publicações', 'publication.requested': 'pedidos' },
+    includeRestricted: 'Incluir spaces restritos',
+    restrictedWarning:
+      'Quem lê o canal vai ver o título das páginas de spaces restritos, mesmo sem acesso a eles.',
+    language: 'As mensagens saem no idioma em que você está usando o Tramaki.',
+    save: 'Salvar',
+    saved: 'Aviso externo salvo',
+    test: 'Testar',
+    testAria: (name: string) => `Testar o aviso ${name}`,
+    testOk: 'Mensagem de teste enviada',
+    edit: 'Editar',
+    editAria: (name: string) => `Editar o aviso ${name}`,
+    remove: 'Remover',
+    removeAria: (name: string) => `Remover o aviso ${name}`,
+    removeTitle: 'Remover o aviso externo?',
+    removeMessage: (name: string) =>
+      `“${name}” deixa de receber avisos. O endereço salvo é apagado.`,
+    ok: 'Funcionando',
+    failed: 'Com erro',
+    unused: 'Ainda não usado',
+    last: (date: string) => `Último envio em ${date}.`,
+    pending: (count: number): string =>
+      count === 1
+        ? '1 aviso espera uma nova tentativa.'
+        : `${count} avisos esperam uma nova tentativa.`,
+    errors: {
+      blocked:
+        'O endereço é da rede interna ou não usa https. Quem cuida do servidor pode liberar com WEBHOOK_PRIVATE_NETWORK.',
+      rejected: (status: number) =>
+        `O serviço recusou o aviso (erro ${status}). Confira se o webhook ainda existe.`,
+      unreachable: 'O endereço não respondeu.',
+      unreadable: 'O segredo do servidor mudou. Edite o aviso e cole o endereço de novo.',
+    },
+    secretTitle: 'Chave da assinatura',
+    secretHelp:
+      'Use esta chave para conferir que o aviso veio do Tramaki. Ela não aparece de novo: guarde agora.',
+    secretCopied: 'Chave copiada',
+    copySecret: 'Copiar chave',
+    done: 'Já guardei',
+  },
   rolePermissions: {
     title: 'Permissões por papel',
     intro:

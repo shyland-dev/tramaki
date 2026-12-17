@@ -1326,6 +1326,70 @@ export const en: Messages = {
     section: 'Shared page',
     published: (date: string) => `Published on ${date}`,
   },
+  webhooks: {
+    title: 'External notices',
+    intro:
+      'Tramaki posts to a Slack, Discord or Teams channel, or calls your own URL, when a page is published or someone asks for a publication.',
+    add: 'Add notice',
+    addTitle: 'New external notice',
+    editTitle: 'Edit external notice',
+    kind: 'Service',
+    kinds: { slack: 'Slack', discord: 'Discord', teams: 'Microsoft Teams', custom: 'Your own URL' },
+    name: 'Name',
+    namePlaceholder: 'E.g. #wiki channel',
+    url: 'Webhook address',
+    urlHints: {
+      slack: 'In Slack: create an app with Incoming Webhooks and copy the channel address.',
+      discord: 'In Discord: Edit channel → Integrations → Webhooks → Copy URL.',
+      teams: 'In Teams: on the channel, Workflows → webhook to channel template.',
+      custom: 'Receives a JSON POST, signed with the Standard Webhooks format.',
+    },
+    urlKeep: 'Leave empty to keep the current address.',
+    events: 'Notify when',
+    eventNames: {
+      'page.published': 'A page is published',
+      'publication.requested': 'Someone asks for a publication',
+    },
+    eventShort: { 'page.published': 'publications', 'publication.requested': 'requests' },
+    includeRestricted: 'Include restricted spaces',
+    restrictedWarning:
+      'People in the channel will see the titles of pages in restricted spaces, even without access to them.',
+    language: 'Messages are sent in the language you are using Tramaki in.',
+    save: 'Save',
+    saved: 'External notice saved',
+    test: 'Test',
+    testAria: (name: string) => `Test the notice ${name}`,
+    testOk: 'Test message sent',
+    edit: 'Edit',
+    editAria: (name: string) => `Edit the notice ${name}`,
+    remove: 'Remove',
+    removeAria: (name: string) => `Remove the notice ${name}`,
+    removeTitle: 'Remove the external notice?',
+    removeMessage: (name: string) =>
+      `“${name}” will no longer receive notices. The saved address is deleted.`,
+    ok: 'Working',
+    failed: 'Error',
+    unused: 'Not used yet',
+    last: (date: string) => `Last sent on ${date}.`,
+    pending: (count: number): string =>
+      count === 1
+        ? '1 notice is waiting for a retry.'
+        : `${count} notices are waiting for a retry.`,
+    errors: {
+      blocked:
+        'The address is on the internal network or does not use https. Whoever runs the server can allow it with WEBHOOK_PRIVATE_NETWORK.',
+      rejected: (status: number) =>
+        `The service refused the notice (error ${status}). Check that the webhook still exists.`,
+      unreachable: 'The address did not respond.',
+      unreadable: 'The server secret changed. Edit the notice and paste the address again.',
+    },
+    secretTitle: 'Signing key',
+    secretHelp:
+      'Use this key to check that a notice came from Tramaki. It is not shown again: save it now.',
+    secretCopied: 'Key copied',
+    copySecret: 'Copy key',
+    done: 'I saved it',
+  },
   rolePermissions: {
     title: 'Permissions by role',
     intro:

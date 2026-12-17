@@ -72,6 +72,12 @@ const envSchema = z.object({
     .default('true')
     .transform((value) => value === 'true'),
 
+  // Avisos externos (ADR 0042) para endereços da rede interna e http. Desligado: só https na internet.
+  WEBHOOK_PRIVATE_NETWORK: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+
   // Login por SSO (OIDC/SAML) configurado por workspace (ADR 0026). Livre no self-host; `false` desliga.
   SSO_ENABLED: z
     .enum(['true', 'false'])

@@ -19,6 +19,7 @@ export { schema };
 
 // Operadores do Drizzle reexportados: os apps usam a mesma instância do drizzle-orm deste pacote.
 export {
+  arrayContains,
   and,
   asc,
   desc,

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { schema, type Db } from '@tramaki/db';
 import type { AuditAction } from '@tramaki/shared';
 import { publishChange, publishPageChange } from '../events/workspace-events.js';
+import { enqueueWebhooks } from '../webhooks/webhook-queue.js';
 
 /** Banco ou transação: o evento entra junto com a mudança quando há transação. */
 export type DbOrTx = Db | Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -40,8 +41,9 @@ export const userActor = (user: { id: string; name: string }): Actor => ({
 
 /** Grava um evento de auditoria (append-only). Usado pelo server e pelos hooks do Better Auth. */
 export async function recordAudit(db: DbOrTx, input: AuditInput): Promise<void> {
+  const id = randomUUID();
   await db.insert(schema.auditEvent).values({
-    id: randomUUID(),
+    id,
     workspaceId: input.workspaceId,
     actorType: input.actor.type,
     actorId: input.actor.id,
@@ -53,6 +55,7 @@ export async function recordAudit(db: DbOrTx, input: AuditInput): Promise<void> 
     pageId: input.pageId ?? null,
     data: input.data ?? {},
   });
+  await enqueueWebhooks(db, { id, workspaceId: input.workspaceId, action: input.action });
   // Avisa as telas abertas (SSE, #162). Tudo que muda o workspace passa por aqui.
   publishChange(input.workspaceId, input.action);
   if (input.pageId && PAGE_CONTENT_ACTIONS.has(input.action))
