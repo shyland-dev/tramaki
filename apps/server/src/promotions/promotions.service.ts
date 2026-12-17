@@ -32,7 +32,7 @@ import { SessionsService } from '../sessions/sessions.service.js';
 
 const { promotionRequest, productionHead, revision, page, space, user } = schema;
 
-type PromotionRow = typeof promotionRequest.$inferSelect & { pageTitle: string };
+type PromotionRow = typeof promotionRequest.$inferSelect & { pageTitle: string; spaceId: string };
 
 function conflict(code: PromotionError['code'], message: string): ConflictException {
   const body: PromotionError = { code, message };
@@ -253,7 +253,13 @@ export class PromotionsService {
           removed: lines.filter((line) => line.type === 'removed').length,
         },
       });
-      await notifyPromotionRequested(tx, { workspaceId, promotionId: newId, pageId, actor });
+      await notifyPromotionRequested(tx, {
+        workspaceId,
+        promotionId: newId,
+        pageId,
+        actor,
+        comment: message,
+      });
       return newId;
     });
     const [created] = await this.toRequests(await this.rows(eq(promotionRequest.id, id)));
@@ -410,6 +416,7 @@ export class PromotionsService {
           promotionId,
           pageId: row.pageId,
           actor,
+          comment,
         });
     });
   }
@@ -441,6 +448,7 @@ export class PromotionsService {
       .select({
         ...getColumns(),
         pageTitle: page.title,
+        spaceId: page.spaceId,
       })
       .from(promotionRequest)
       .innerJoin(page, eq(page.id, promotionRequest.pageId))
@@ -461,6 +469,7 @@ export class PromotionsService {
       id: row.id,
       pageId: row.pageId,
       pageTitle: row.pageTitle,
+      spaceId: row.spaceId,
       status: row.status,
       message: row.message,
       revision: summaries.get(row.revisionId)!,

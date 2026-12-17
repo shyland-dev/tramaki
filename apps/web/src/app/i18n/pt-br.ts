@@ -74,6 +74,8 @@ export const ptBr = {
     promotionRejected: (actor: string, page: string) =>
       `${actor} recusou a publicação de "${page}".`,
     mention: (actor: string, page: string) => `Mencionaram você em "${page}" (${actor}).`,
+    promotionMention: (actor: string, page: string) =>
+      `${actor} mencionou você na publicação de "${page}".`,
     accept: 'Aceitar',
     acceptHint: 'Aceitar o convite e abrir o workspace',
     reject: 'Recusar',
@@ -481,7 +483,12 @@ export const ptBr = {
     openPage: (title: string) => `Abrir a página “${title}”`,
     brokenLink: 'Link quebrado: a página foi excluída ou não existe',
     noMatches: 'Nenhuma página encontrada.',
-    mentionPerson: 'Mencionar pessoa',
+    mentionPerson: 'Mencionar pessoa ou grupo',
+    mentionGroups: {
+      all: 'quem vê este space',
+      admins: 'admins e dono',
+      reviewers: 'quem aprova publicações',
+    },
     noPeople: 'Ninguém com esse nome vê este space.',
     export: 'Exportar',
     exportHint: 'Baixar em Markdown ou salvar como PDF',

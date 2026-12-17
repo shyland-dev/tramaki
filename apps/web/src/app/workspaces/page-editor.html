@@ -318,15 +318,13 @@
         </shy-alert>
       }
       <label class="shy-small" for="publish-message">{{ t.whatChanged }}</label>
-      <textarea
-        shyInput
-        id="publish-message"
-        name="message"
-        rows="4"
-        maxlength="2000"
+      <app-mention-input
+        inputId="publish-message"
+        [rows]="4"
         [placeholder]="t.whatChangedPlaceholder"
-        [(ngModel)]="promotionMessage"
-      ></textarea>
+        [people]="people()"
+        [(value)]="promotionMessage"
+      />
     </form>
     <div slot="footer">
       <button shyButton type="submit" form="publish-form" [disabled]="requesting()">

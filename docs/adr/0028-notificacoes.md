@@ -25,6 +25,11 @@ O pedido é ter notificações dentro da própria conta, ao vivo, com Aceitar e 
 - **Sem repetição:** uma notificação por pessoa, tipo e referência (convite, pedido de publicação ou página).
 - **Permissões de sempre:** o aviso leva só nomes e ids; abrir o que ele aponta passa pelas rotas e permissões normais. Ninguém recebe aviso de space ou página que não pode ver.
 
+### Grupos e comentários (17/12/2026)
+
+- `@todos`, `@admins` (admins e dono) e `@revisores` (quem aprova publicações) usam o mesmo nó da menção, com `group:<grupo>` no lugar do id da pessoa, e o mesmo `@[Nome]` no Markdown. Avisam só quem vê o space, menos quem escreveu.
+- A mensagem do pedido de publicação e o comentário da decisão aceitam `@[Nome]` em texto puro e avisam com `promotion.mention`. Quem já recebe o aviso do próprio pedido não recebe outro.
+
 ## Consequências
 
 - **Sem email, sem push:** quem está com o app fechado só vê ao abrir. Notificação do sistema com o app fechado (Web Push) dispensa domínio, mas passa pelos servidores de push dos navegadores: fica para depois, como opcional.

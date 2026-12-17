@@ -15,6 +15,7 @@ export * from './promotion.ts';
 export * from './workspace-index.ts';
 export * from './mcp.ts';
 export * from './notification.ts';
+export * from './mention-group.ts';
 export * from './search.ts';
 export * from './sso.ts';
 export * from './version.ts';

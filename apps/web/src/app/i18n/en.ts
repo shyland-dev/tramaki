@@ -70,6 +70,8 @@ export const en: Messages = {
     promotionRejected: (actor: string, page: string) =>
       `${actor} rejected the publication of "${page}".`,
     mention: (actor: string, page: string) => `${actor} mentioned you in "${page}".`,
+    promotionMention: (actor: string, page: string) =>
+      `${actor} mentioned you in the publication of "${page}".`,
     accept: 'Accept',
     acceptHint: 'Accept the invitation and open the workspace',
     reject: 'Decline',
@@ -475,7 +477,12 @@ export const en: Messages = {
     openPage: (title: string) => `Open the page “${title}”`,
     brokenLink: 'Broken link: the page was deleted or does not exist',
     noMatches: 'No pages found.',
-    mentionPerson: 'Mention person',
+    mentionPerson: 'Mention a person or group',
+    mentionGroups: {
+      all: 'everyone who sees this space',
+      admins: 'admins and owner',
+      reviewers: 'people who approve publications',
+    },
     noPeople: 'No one with that name sees this space.',
     export: 'Export',
     exportHint: 'Download as Markdown or save as PDF',

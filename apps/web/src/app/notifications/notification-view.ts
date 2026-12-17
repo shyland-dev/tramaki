@@ -21,6 +21,8 @@ export function notificationText(item: AppNotification, t: Messages, locale: Loc
       return n.promotionRejected(item.data.actorName, item.data.pageTitle);
     case 'page.mention':
       return n.mention(item.data.actorName, item.data.pageTitle);
+    case 'promotion.mention':
+      return n.promotionMention(item.data.actorName, item.data.pageTitle);
   }
 }
 
@@ -38,6 +40,7 @@ export function notificationIcon(item: AppNotification): string {
     case 'promotion.rejected':
       return 'x-circle';
     case 'page.mention':
+    case 'promotion.mention':
       return 'at';
   }
 }
@@ -52,6 +55,7 @@ export function notificationLink(item: AppNotification): string[] | null {
     case 'promotion.requested':
     case 'promotion.approved':
     case 'promotion.rejected':
+    case 'promotion.mention':
       return [...workspace, 'publish', item.data.promotionId];
     case 'page.mention':
       return [...workspace, 'p', item.data.pageId];

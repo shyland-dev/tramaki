@@ -11,6 +11,7 @@ export const NOTIFICATION_TYPES = [
   'promotion.approved',
   'promotion.rejected',
   'page.mention',
+  'promotion.mention',
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -41,6 +42,11 @@ export interface NotificationDataByType {
     pageTitle: string;
   };
   'page.mention': NotificationBase & { pageId: string; pageTitle: string };
+  'promotion.mention': NotificationBase & {
+    promotionId: string;
+    pageId: string;
+    pageTitle: string;
+  };
 }
 
 /** Situação de um convite, para mostrar Aceitar e Recusar só enquanto vale. */
