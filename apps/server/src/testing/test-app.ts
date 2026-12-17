@@ -83,6 +83,8 @@ export async function createTestApp(
     bitbucket?: Bitbucket;
     /** Busca semântica (só nos testes dela; os outros não carregam o modelo). */
     embedder?: Embedder;
+    /** Serviço de push falso (ADR 0037). */
+    pushFetch?: typeof fetch;
   } = {},
 ): Promise<TestApp> {
   const env = loadEnv({
@@ -113,6 +115,10 @@ export async function createTestApp(
       mcpRateLimit: options.mcpRateLimit ?? env.MCP_RATE_LIMIT,
       // Testes nunca saem para a internet.
       updates: { version: 'dev', check: false },
+      push: {
+        subject: 'https://tramaki.test',
+        fetch: options.pushFetch ?? (() => Promise.resolve(new Response(null, { status: 201 }))),
+      },
       config,
       integrationSecret: env.BETTER_AUTH_SECRET,
       embedder: options.embedder ?? null,

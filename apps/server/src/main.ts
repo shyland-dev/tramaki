@@ -10,6 +10,7 @@ import { loadEnv } from './config.js';
 import { createMailer } from './mail/mailer.js';
 import { createEmbedder } from './search/embedder.js';
 import { GitPublishService } from './git/git-publish.service.js';
+import { pushSubject } from './push/web-push.js';
 import { SemanticIndex } from './search/semantic-index.service.js';
 
 const base = loadEnv();
@@ -34,6 +35,7 @@ const app = await NestFactory.create(
     collabSecret: env.COLLAB_SECRET,
     mcpRateLimit: env.MCP_RATE_LIMIT,
     updates: { version: env.TRAMAKI_VERSION, check: env.UPDATE_CHECK },
+    push: { subject: pushSubject(env.PUBLIC_URL), fetch },
     config,
     integrationSecret: env.BETTER_AUTH_SECRET,
     embedder,

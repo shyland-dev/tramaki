@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { EventEmitter } from 'node:events';
 import { and, eq, gt, isNull, schema, sql } from '@tramaki/db';
 import {
   can,
@@ -47,7 +48,19 @@ export async function notify<T extends NotificationType>(
     .values({ id: randomUUID(), ...input })
     .onConflictDoNothing()
     .returning({ id: schema.notification.id });
-  if (created.length > 0) publishUserNotice(input.userId);
+  if (created.length === 0) return;
+  publishUserNotice(input.userId);
+  const { id } = created[0]!;
+  setTimeout(() => noticeBus.emit('created', id), CHANGE_DELAY_MS).unref();
+}
+
+const noticeBus = new EventEmitter();
+noticeBus.setMaxListeners(0);
+
+/** Cada notificação nova, depois do commit (aviso no aparelho, ADR 0037). */
+export function onNotification(listener: (id: string) => void): () => void {
+  noticeBus.on('created', listener);
+  return () => noticeBus.off('created', listener);
 }
 
 /** Avisa quem recebeu notificações de uma referência (ex.: o convite foi aceito ou cancelado). */

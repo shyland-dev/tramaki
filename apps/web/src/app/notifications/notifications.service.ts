@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import type { AppNotification, NotificationList, NotificationsRead } from '@tramaki/shared';
 import { genericError } from '../auth/auth-errors';
+import { PushService } from './push.service';
 import { openLiveChannel } from '../live/live-channel';
 import { WikiService } from '../workspaces/wiki.service';
 import { WorkspaceService, type Result } from '../workspaces/workspace.service';
@@ -13,6 +14,7 @@ import { WorkspaceService, type Result } from '../workspaces/workspace.service';
 export class NotificationsService {
   private readonly workspaces = inject(WorkspaceService);
   private readonly wiki = inject(WikiService);
+  private readonly push = inject(PushService);
 
   readonly items = signal<AppNotification[] | null>(null);
   readonly unread = signal(0);
@@ -25,6 +27,7 @@ export class NotificationsService {
   /** Carrega a lista e escuta os avisos ao vivo. Devolve a função que fecha. */
   listen(): () => void {
     void this.load();
+    void this.push.sync();
     const reload = () => {
       this.changes.update((n) => n + 1);
       void this.load();

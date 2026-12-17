@@ -13,6 +13,7 @@ import {
   ShyOverlayRef,
   SkeletonComponent,
   SnackbarService,
+  SwitchComponent,
   TooltipDirective,
 } from '@shyland-dev/ui';
 import { isInvitationNotification, type AppNotification } from '@tramaki/shared';
@@ -24,6 +25,7 @@ import {
   notificationText,
 } from './notification-view';
 import { NotificationsService } from './notifications.service';
+import { PushService } from './push.service';
 
 // Painel lateral das notificações (ADR 0028), aberto pelo sininho do header.
 @Component({
@@ -40,6 +42,7 @@ import { NotificationsService } from './notifications.service';
     SegmentedComponent,
     SegmentedItemComponent,
     SkeletonComponent,
+    SwitchComponent,
     TooltipDirective,
   ],
   template: `
@@ -70,6 +73,15 @@ import { NotificationsService } from './notifications.service';
           <shy-icon slot="start" name="check2-all" />
           <span class="tramaki-wide-label">{{ t.markAllRead }}</span>
         </button>
+      </div>
+      <div class="device">
+        <shy-switch
+          [checked]="push.state() === 'on'"
+          [disabled]="push.busy() || (push.state() !== 'on' && push.state() !== 'off')"
+          (checkedChange)="toggleDevice($event)"
+          >{{ t.device }}</shy-switch
+        >
+        <p class="hint shy-small">{{ t.deviceHints[push.state()] }}</p>
       </div>
       @if (notifications.error(); as message) {
         <shy-alert intent="danger">{{ message }}</shy-alert>
@@ -177,6 +189,7 @@ export class NotificationsPanel {
   private readonly router = inject(Router);
   private readonly snackbar = inject(SnackbarService);
   protected readonly notifications = inject(NotificationsService);
+  protected readonly push = inject(PushService);
   protected readonly i18n = inject(I18n);
   protected readonly busy = signal<string | null>(null);
 
@@ -203,6 +216,12 @@ export class NotificationsPanel {
     }
     await this.ref.close();
     await this.router.navigate(['/w', item.data.workspaceSlug]);
+  }
+
+  protected async toggleDevice(on: boolean): Promise<void> {
+    if (!on) return this.push.disable();
+    if (!(await this.push.enable()))
+      this.snackbar.show(this.i18n.t().notifications.deviceFailed, { intent: 'danger' });
   }
 
   protected openTarget(item: AppNotification): void {
