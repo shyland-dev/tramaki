@@ -1,6 +1,14 @@
 // Workspaces, membros e convites: tabelas do plugin organization do Better Auth (ADR 0003),
 // renomeadas de organization para workspace. Os nomes das propriedades seguem o plugin.
-import { index, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  index,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
 import { user } from './auth.ts';
 
 export const workspace = pgTable('workspace', {
@@ -9,6 +17,8 @@ export const workspace = pgTable('workspace', {
   slug: text('slug').notNull().unique(),
   logo: text('logo'),
   metadata: text('metadata'),
+  /** Permite links públicos (ADR 0041). Desligado, nenhum link do workspace abre. */
+  publicLinks: boolean('public_links').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

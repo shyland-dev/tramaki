@@ -17,7 +17,7 @@ describe('imagens e anexos no editor', () => {
   let editor: Editor;
   const open = (...content: JSONContent[]) => {
     editor = new Editor({
-      extensions: createEditorExtensions().map(attachmentNode),
+      extensions: createEditorExtensions().map((extension) => attachmentNode(extension)),
       content: { type: 'doc', content },
     });
   };

@@ -61,6 +61,8 @@ export class DocumentView {
   readonly titleLinks = input(true);
   /** Links abrem o rascunho da página, em vez da versão publicada. */
   readonly draftLinks = input(false);
+  /** De onde vêm imagens e anexos (link público, ADR 0041). Lido só ao montar o editor. */
+  readonly attachmentUrl = input<(id: string) => string>();
 
   readonly editor = signal<Editor | null>(null);
   /** Conteúdo que está no editor agora. */
@@ -115,7 +117,7 @@ export class DocumentView {
                 ? integrationLinkExtension(
                     integrationPreviewHooks(this.wiki, () => this.current?.detail()?.id),
                   )
-                : attachmentNode(extension),
+                : attachmentNode(extension, this.attachmentUrl()),
           ),
           ...view.extensions,
         ],

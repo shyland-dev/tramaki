@@ -5,6 +5,7 @@ export * from './extensions.ts';
 export * from './markdown.ts';
 export * from './attachment.ts';
 export * from './page-link.ts';
+export * from './public-document.ts';
 export * from './task-list.ts';
 export * from './mention.ts';
 export * from './integration-link.ts';

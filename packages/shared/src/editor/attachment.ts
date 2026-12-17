@@ -5,9 +5,9 @@ import { attachmentIdOf, attachmentUrl, formatBytes } from '../attachment.ts';
  * Imagem enviada para o Tramaki (ADR 0033). Guarda o id do anexo, nunca uma URL de fora: abrir uma
  * página não faz o navegador de quem lê chamar outro site. `alt` é a descrição para quem não vê.
  */
-export const AttachmentImage = Node.create<{ noAlt: string }>({
+export const AttachmentImage = Node.create<{ noAlt: string; url: (id: string) => string }>({
   name: 'image',
-  addOptions: () => ({ noAlt: 'Imagem sem descrição' }),
+  addOptions: () => ({ noAlt: 'Imagem sem descrição', url: attachmentUrl }),
   group: 'block',
   atom: true,
   selectable: true,
@@ -43,7 +43,7 @@ export const AttachmentImage = Node.create<{ noAlt: string }>({
   },
 
   renderHTML({ node, HTMLAttributes }) {
-    const src = attachmentUrl(String(node.attrs['attachmentId']));
+    const src = this.options.url(String(node.attrs['attachmentId']));
     const { width, height } = node.attrs as Record<string, unknown>;
     const alt = String(node.attrs['alt'] ?? '');
     return [
@@ -77,9 +77,9 @@ export const AttachmentImage = Node.create<{ noAlt: string }>({
 });
 
 /** Arquivo para baixar (ADR 0033). */
-export const AttachmentFile = Node.create<{ locale: string }>({
+export const AttachmentFile = Node.create<{ locale: string; url: (id: string) => string }>({
   name: 'attachment',
-  addOptions: () => ({ locale: 'pt-BR' }),
+  addOptions: () => ({ locale: 'pt-BR', url: attachmentUrl }),
   group: 'block',
   atom: true,
   selectable: true,
@@ -121,7 +121,7 @@ export const AttachmentFile = Node.create<{ locale: string }>({
       [
         'a',
         {
-          href: attachmentUrl(String(node.attrs['attachmentId'])),
+          href: this.options.url(String(node.attrs['attachmentId'])),
           target: '_blank',
           rel: 'noopener',
         },

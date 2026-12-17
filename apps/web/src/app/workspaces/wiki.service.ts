@@ -17,6 +17,9 @@ import type {
   PageMarks,
   PageMarksInput,
   PageReview,
+  PagePublicLink,
+  PublicLinks,
+  SharedPage,
   Shortcuts,
   PageReviewInput,
   PageTemplate,
@@ -360,6 +363,32 @@ export class WikiService {
     input: PageReviewInput,
   ): Promise<Result<{ review: PageReview | null }>> {
     return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/review`, 'PUT', input);
+  }
+
+  /** Links públicos do workspace (ADR 0041), para o admin. */
+  publicLinks(workspaceId: string): Promise<Result<PublicLinks>> {
+    return call(`${base(workspaceId)}/public-links`);
+  }
+
+  allowPublicLinks(workspaceId: string, enabled: boolean): Promise<Result<PublicLinks>> {
+    return call(`${base(workspaceId)}/public-links`, 'PUT', { enabled });
+  }
+
+  publicLink(workspaceId: string, pageId: string): Promise<Result<PagePublicLink>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/public-link`);
+  }
+
+  createPublicLink(workspaceId: string, pageId: string): Promise<Result<PagePublicLink>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/public-link`, 'POST');
+  }
+
+  revokePublicLink(workspaceId: string, pageId: string): Promise<Result<{ ok: true }>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/public-link`, 'DELETE');
+  }
+
+  /** Página aberta por um link público: não precisa de sessão. */
+  sharedPage(token: string): Promise<Result<SharedPage>> {
+    return call(`/api/public/${encodeURIComponent(token)}`);
   }
 
   finishReview(

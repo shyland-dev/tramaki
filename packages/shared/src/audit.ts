@@ -11,6 +11,7 @@ export const AUDIT_ACTIONS = [
   'workspace.created',
   'workspace.updated',
   'workspace.permission_changed',
+  'workspace.public_links_changed',
   'invitation.created',
   'invitation.canceled',
   'invitation.rejected',
@@ -30,6 +31,8 @@ export const AUDIT_ACTIONS = [
   'page.restored',
   'page.review_set',
   'page.reviewed',
+  'page.link_created',
+  'page.link_revoked',
   'template.created',
   'template.deleted',
   'comment.created',
@@ -143,6 +146,10 @@ export function describeAudit(event: AuditSummary, locale: Locale = 'pt-BR'): st
       return data['allowed']
         ? `devolveu ao papel ${roleName(data['role'])} a permissão “${permissionName(data['permission'])}”`
         : `tirou do papel ${roleName(data['role'])} a permissão “${permissionName(data['permission'])}”`;
+    case 'workspace.public_links_changed':
+      return data['enabled']
+        ? `permitiu links públicos no workspace ${label}`
+        : `bloqueou os links públicos do workspace ${label}`;
     case 'integration.connected':
       return `conectou o ${label} ao workspace (conta ${String(data['account'] ?? '')})`;
     case 'integration.disconnected':
@@ -207,6 +214,10 @@ export function describeAudit(event: AuditSummary, locale: Locale = 'pt-BR'): st
     }
     case 'page.reviewed':
       return `marcou a página ${label} como revisada`;
+    case 'page.link_created':
+      return `criou um link público para a página ${label}`;
+    case 'page.link_revoked':
+      return `revogou o link público da página ${label}`;
     case 'template.created':
       return `criou o modelo de página ${label}`;
     case 'template.deleted':
@@ -276,6 +287,10 @@ function describeEn(event: AuditSummary): string {
       return data['allowed']
         ? `gave the ${role(data['role'])} role back the permission “${permissionName(data['permission'], 'en')}”`
         : `removed the permission “${permissionName(data['permission'], 'en')}” from the ${role(data['role'])} role`;
+    case 'workspace.public_links_changed':
+      return data['enabled']
+        ? `allowed public links in the workspace ${label}`
+        : `blocked public links in the workspace ${label}`;
     case 'integration.connected':
       return `connected ${label} to the workspace (account ${String(data['account'] ?? '')})`;
     case 'integration.disconnected':
@@ -340,6 +355,10 @@ function describeEn(event: AuditSummary): string {
     }
     case 'page.reviewed':
       return `marked the page ${label} as reviewed`;
+    case 'page.link_created':
+      return `created a public link to the page ${label}`;
+    case 'page.link_revoked':
+      return `revoked the public link to the page ${label}`;
     case 'template.created':
       return `created the page template ${label}`;
     case 'template.deleted':

@@ -1297,6 +1297,35 @@ export const en: Messages = {
       since: (date) => `since ${date}`,
     },
   },
+  publicLinks: {
+    title: 'Public links',
+    allow: 'Allow public links',
+    intro:
+      'When this is on, people who approve publications can create a link to a published page. Anyone with the link can read it without an account.',
+    blocks:
+      'Turning it off blocks every link right away. Turning it on again reactivates the ones that were not revoked.',
+    allowed: 'Public links allowed',
+    blocked: 'Public links blocked',
+    active: 'Pages with a link',
+    by: (name: string, date: string) => `Created by ${name} on ${date}`,
+    page: 'Public link',
+    hint: 'Share this page with people who have no account',
+    onHint: 'This page has a public link',
+    none: 'Anyone with the link will be able to read the published version without an account. The draft, comments and history are not shown.',
+    url: 'Page address',
+    help: 'The link always shows the latest published version.',
+    create: 'Create link',
+    revoke: 'Revoke',
+    revokeAria: (title: string) => `Revoke the link to ${title}`,
+    revokeTitle: 'Revoke the public link?',
+    revokeBody: (title: string) =>
+      `People with the link to “${title}” will no longer see the page. A new link will have a different address.`,
+    revoked: 'Link revoked',
+    missing: 'This link does not exist or was turned off.',
+    missingHint: 'Ask whoever sent it for a new one.',
+    section: 'Shared page',
+    published: (date: string) => `Published on ${date}`,
+  },
   rolePermissions: {
     title: 'Permissions by role',
     intro:
