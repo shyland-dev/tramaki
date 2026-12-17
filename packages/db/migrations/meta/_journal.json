@@ -127,6 +127,13 @@
       "when": 1797458102210,
       "tag": "0017_page_blame",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797478151862,
+      "tag": "0018_instance_admin",
+      "breakpoints": true
     }
   ]
 }

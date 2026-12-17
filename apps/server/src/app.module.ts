@@ -4,6 +4,10 @@ import type { Db } from '@tramaki/db';
 import type { AuthConfig } from '@tramaki/shared';
 import type { Auth } from './auth/auth.js';
 import { AUTH_CONFIG } from './auth/auth-config.js';
+import { AdminController } from './admin/admin.controller.js';
+import { AdminService } from './admin/admin.service.js';
+import { ADMIN_CONFIG, type AdminConfig } from './admin/instance.js';
+import { InstanceAccess, InstanceAdminGuard } from './admin/instance-admin.guard.js';
 import { ActivityController } from './audit/activity.controller.js';
 import { AuditService } from './audit/audit.service.js';
 import { AuthConfigController } from './auth/auth-config.controller.js';
@@ -59,6 +63,8 @@ export interface AppDeps {
   auth: Auth;
   authConfig: AuthConfig;
   db: Db;
+  /** Admins da instalação pelo ambiente (ADR 0030). */
+  admins: AdminConfig;
   /** Segredo compartilhado com o collab (rotas internas). */
   collabSecret: string;
   /** Pedidos por minuto ao /mcp por agente. */
@@ -84,6 +90,7 @@ export class AppModule {
     auth,
     authConfig,
     db,
+    admins,
     collabSecret,
     mcpRateLimit,
     updates,
@@ -100,6 +107,7 @@ export class AppModule {
       imports: [AuthModule.forRoot({ auth, bodyParser: { json: { limit: '5mb' } } })],
       controllers: [
         HealthController,
+        AdminController,
         MeController,
         AuthConfigController,
         SsoController,
@@ -125,6 +133,10 @@ export class AppModule {
       providers: [
         { provide: AUTH_CONFIG, useValue: authConfig },
         { provide: DB, useValue: db },
+        { provide: ADMIN_CONFIG, useValue: admins },
+        InstanceAccess,
+        InstanceAdminGuard,
+        AdminService,
         { provide: COLLAB_SECRET, useValue: collabSecret },
         { provide: AUTH, useValue: auth },
         { provide: MCP_RATE_LIMIT, useValue: mcpRateLimit },

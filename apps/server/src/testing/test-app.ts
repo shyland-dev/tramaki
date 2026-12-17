@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { createDb, type Db } from '@tramaki/db';
 import { AppModule } from '../app.module.js';
+import { adminConfig } from '../admin/instance.js';
 import { createAuth } from '../auth/auth.js';
 import { authConfig } from '../auth/auth-config.js';
 import { mountOAuthDiscovery } from '../auth/oauth-discovery.js';
@@ -45,6 +46,8 @@ export const uniqueEmail = (prefix = 'user') =>
 export async function createTestApp(
   options: {
     mcpRateLimit?: number;
+    /** Emails de admin da instalação (ADMIN_EMAILS). */
+    adminEmails?: string[];
     githubApp?: GitHubApp;
     jira?: Jira;
     bitbucket?: Bitbucket;
@@ -57,6 +60,7 @@ export async function createTestApp(
     BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
     COLLAB_SECRET: TEST_COLLAB_SECRET,
     PUBLIC_URL: ORIGIN,
+    ADMIN_EMAILS: options.adminEmails?.join(','),
   });
   const db = createDb(env.DATABASE_URL);
   const auth = createAuth(env, db, undefined);
@@ -65,6 +69,7 @@ export async function createTestApp(
       auth,
       authConfig: authConfig(env, false, Boolean(options.embedder)),
       db,
+      admins: adminConfig(env, false),
       collabSecret: env.COLLAB_SECRET,
       mcpRateLimit: options.mcpRateLimit ?? env.MCP_RATE_LIMIT,
       // Testes nunca saem para a internet.

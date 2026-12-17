@@ -361,7 +361,7 @@ export class WikiService {
 const base = (workspaceId: string) => `/api/workspaces/${encodeURIComponent(workspaceId)}`;
 
 // 400 e 409 trazem mensagens em pt-BR do server; os outros status viram mensagens simples daqui.
-async function call<T>(url: string, method = 'GET', body?: unknown): Promise<Result<T>> {
+export async function call<T>(url: string, method = 'GET', body?: unknown): Promise<Result<T>> {
   try {
     const response = await fetch(url, {
       method,

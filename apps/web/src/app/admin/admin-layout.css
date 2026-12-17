@@ -1,0 +1,59 @@
+.page {
+  padding-block-start: var(--shy-space-6);
+  padding-block-end: var(--shy-space-8);
+}
+
+h1 {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-1);
+}
+
+.muted {
+  margin-block-start: 0;
+  margin-block-end: 0;
+  color: var(--shy-color-text-muted);
+}
+
+/* Em tela estreita as seções quebram de linha em vez de rolar para o lado. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--shy-space-6);
+  margin-block-start: var(--shy-space-5);
+  margin-block-end: var(--shy-space-6);
+  border-block-end-width: var(--shy-border-width);
+  border-block-end-style: solid;
+  border-block-end-color: var(--shy-color-border);
+}
+
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--tramaki-icon-gap);
+  padding-block-start: var(--shy-space-2);
+  padding-block-end: var(--shy-space-2);
+  color: var(--shy-color-text-muted);
+  text-decoration-line: none;
+  border-block-end-width: var(--shy-border-width-strong);
+  border-block-end-style: solid;
+  border-block-end-color: transparent;
+}
+
+.tabs a.active {
+  color: var(--shy-color-text);
+  border-image-source: var(--tramaki-gradient-thread);
+  border-image-slice: 1;
+}
+
+.tabs a:focus-visible {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+  outline-offset: var(--shy-focus-ring-offset);
+}
+
+@media (pointer: coarse) {
+  .tabs a {
+    min-block-size: var(--shy-size-touch-target);
+  }
+}

@@ -1,4 +1,5 @@
 // Tipos, schemas Zod e constantes compartilhados entre web, server e collab.
+export * from './admin.ts';
 export * from './auth.ts';
 export * from './locale.ts';
 export * from './health.ts';

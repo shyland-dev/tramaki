@@ -87,6 +87,7 @@ Edit `.env`. The minimum for self-hosting:
 | `POSTGRES_PASSWORD`  | Generate with `openssl rand -hex 24`                                                              |
 | `BETTER_AUTH_SECRET` | Generate with `openssl rand -hex 32`                                                              |
 | `COLLAB_SECRET`      | Generate with `openssl rand -hex 32` (different from the previous one)                            |
+| `ADMIN_EMAILS`       | Optional: your email, to open [Administration](#administration)                                   |
 | `WEB_PORT`           | App port on the server. `.env.example` ships `4200` (the dev port); the examples below use `8080` |
 
 Keep the secrets safe: without `BETTER_AUTH_SECRET` everyone has to sign in again, and without `POSTGRES_PASSWORD` you can't reach the database. Never commit `.env` to a repository.
@@ -233,6 +234,12 @@ Bitbucket Cloud PR links (`bitbucket.org/<workspace>/<repo>/pull-requests/12`) b
 4. Save it and copy the **Key** and **Secret** to `BITBUCKET_CLIENT_ID` and `BITBUCKET_CLIENT_SECRET` in `.env`.
 
 Then a workspace admin connects it in the **Integrations** tab. Tramaki reads PRs with the access of the account that authorized it and stores the refresh token encrypted, like Jira.
+
+### Administration
+
+With your email in `ADMIN_EMAILS` (several, separated by commas), the account menu gains **Administration** (`/admin`): the server's users (block, end sessions, give admin access to someone else) and the list of workspaces. Workspace content is not shown there: you must be a member to read it.
+
+Without SMTP, emails are not confirmed, and the access goes to whichever account has that email. Create your account **before** sharing the address.
 
 ### Email (SMTP)
 

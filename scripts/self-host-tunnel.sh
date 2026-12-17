@@ -290,6 +290,13 @@ prepare_env() {
   ensure_secret POSTGRES_PASSWORD 24
   ensure_secret BETTER_AUTH_SECRET 32
   ensure_secret COLLAB_SECRET 32
+  # Pergunta uma vez só: a linha fica no .env mesmo vazia.
+  if ! grep -q '^ADMIN_EMAILS=' "$ENV_FILE"; then
+    set_env ADMIN_EMAILS "$(ask "Email de quem administra a instalação (opcional, abre o /admin)" "")"
+    if [[ -n $(get_env ADMIN_EMAILS) ]]; then
+      info "Crie a conta com esse email antes de divulgar o endereço: sem SMTP, ele não é confirmado."
+    fi
+  fi
   # Só o tunnel acessa o app: a porta fica presa a esta máquina, nunca aberta na rede.
   set_env WEB_BIND 127.0.0.1
 }

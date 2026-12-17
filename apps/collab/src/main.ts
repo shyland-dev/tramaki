@@ -7,7 +7,7 @@ if (!databaseUrl) throw new Error('DATABASE_URL não definida');
 const secret = process.env.COLLAB_SECRET ?? '';
 if (secret.length < 32) throw new Error('COLLAB_SECRET precisa de ao menos 32 caracteres');
 
-const { server, sweep } = createCollab({
+const { server, sweep, recheck } = createCollab({
   db: createDb(databaseUrl),
   serverUrl: process.env.COLLAB_SERVER_URL || `http://localhost:${process.env.SERVER_PORT ?? 3000}`,
   secret,
@@ -26,3 +26,8 @@ const sweepMinutes = Number(process.env.COLLAB_SWEEP_MINUTES || 10);
 setInterval(() => {
   sweep().catch((error: unknown) => console.error('collab: varredura falhou:', String(error)));
 }, sweepMinutes * 60_000).unref();
+
+// Quem perdeu o acesso (conta bloqueada, fora do workspace) sai da edição ao vivo em até 1 minuto.
+setInterval(() => {
+  recheck().catch((error: unknown) => console.error('collab: conferência falhou:', String(error)));
+}, 60_000).unref();

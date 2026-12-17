@@ -10,6 +10,7 @@ import { createAuthMiddleware } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { jwt } from 'better-auth/plugins';
 import { organization } from 'better-auth/plugins/organization';
+import { isBlocked } from '../admin/instance.js';
 import { recordAudit, type Actor } from '../audit/audit.js';
 import type { Env } from '../config.js';
 import type { Mailer } from '../mail/mailer.js';
@@ -178,6 +179,18 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
           // Conta criada já com o email confirmado (Google, GitHub, SSO): convites viram notificação.
           after: async (user) => {
             await notifyPendingInvitations(db, user);
+          },
+        },
+      },
+      session: {
+        create: {
+          // Conta bloqueada no /admin não abre sessão, seja qual for a forma de entrar (ADR 0030).
+          before: async (session) => {
+            if (await isBlocked(db, session.userId))
+              throw new APIError('FORBIDDEN', {
+                message: 'Conta bloqueada',
+                code: 'ACCOUNT_BLOCKED',
+              });
           },
         },
       },

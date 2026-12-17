@@ -50,6 +50,10 @@ Workspace ─┬─ Member (user, role)
   - O editor confere revisões novas a cada 30 s: sem alterações locais, carrega a nova sozinho e avisa; com alterações, mostra o mesmo painel.
   - Na sessão colaborativa não há conflito: o Yjs junta as edições em tempo real.
 
+### Administração da instalação
+
+`/api/admin/*` exige admin da instalação (`ADMIN_EMAILS` ou acesso dado por outro admin) e nunca devolve conteúdo de workspace. `instance_user` guarda admin e bloqueio; `instance_event` é a auditoria append-only da instalação. O collab confere o acesso das conexões abertas a cada minuto (ADR 0030).
+
 ### Auditoria
 
 - A tabela `audit_event` é append-only (trigger `append_only`). Cada evento guarda: ator (usuário, agente ou sistema, com o nome no momento), ação (ex.: `page.created`, `revision.created`, `member.role_changed`), alvo, página relacionada, detalhes (antes e depois, número da revisão, linhas adicionadas e removidas) e data.
