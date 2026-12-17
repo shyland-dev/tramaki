@@ -52,6 +52,10 @@
   margin-block-start: var(--shy-space-3);
 }
 
+.shortcuts {
+  margin-block-start: var(--shy-space-3);
+}
+
 .space-list {
   display: flex;
   flex-direction: column;
@@ -151,7 +155,7 @@
   flex-wrap: nowrap;
   align-items: center;
   column-gap: var(--shy-space-3);
-  min-block-size: calc(var(--shy-responsive-unit) * 10);
+  min-block-size: var(--shy-size-control-sm);
   padding-inline-start: var(--shy-space-2);
 }
 

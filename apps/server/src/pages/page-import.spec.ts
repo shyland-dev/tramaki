@@ -113,9 +113,9 @@ describe.skipIf(!hasDatabase)('importar .md (integração)', () => {
     const guide = byTitle.get('Guia')!;
     const tasks = byTitle.get('Tarefas')!;
     expect(guide.parentId).toBeNull();
-    // Outro teste já criou uma "Instalação" no topo do space.
-    const install = pages.filter((page) => page.title === 'Instalação');
-    expect(install.map((page) => page.parentId)).toContain(guide.id);
+    // Outro teste já criou uma "Instalação" no topo do space: vale a de dentro do guia.
+    const install = pages.find((p) => p.title === 'Instalação' && p.parentId === guide.id)!;
+    expect(install).toBeDefined();
     expect(byTitle.get('Comprar')!.parentId).toBe(tasks.id);
 
     const { revision } = await staging(guide.id);
@@ -123,9 +123,7 @@ describe.skipIf(!hasDatabase)('importar .md (integração)', () => {
     const image = /Veja \[\[Instalação\]\] e\n\n!\[logo\]\((\S+)\)/.exec(revision!.contentMd);
     const logo = await t.request('GET', image![1]!, { cookie: owner.cookie });
     expect(logo.headers.get('content-type')).toBe('image/png');
-    expect(JSON.stringify(revision?.content)).toContain(
-      `"pageId":"${byTitle.get('Instalação')!.id}"`,
-    );
+    expect(JSON.stringify(revision?.content)).toContain(`"pageId":"${install.id}"`);
     expect((await staging(tasks.id)).revision?.contentMd).toContain('[[Comprar]]');
   });
 

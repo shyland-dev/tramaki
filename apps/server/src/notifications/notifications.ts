@@ -183,11 +183,13 @@ export async function notifySpaceInvitation(
 
 /**
  * Membros do workspace que veem os rascunhos do space (ADR 0025): todos, se aberto; senão a lista,
- * admins e dono. Papel sem `staging:read` neste workspace (ADR 0031) fica de fora.
+ * admins e dono. Papel sem `staging:read` neste workspace (ADR 0031) fica de fora, menos quando o
+ * assunto é o Publicado (`drafts` false), que todos eles veem.
  */
 export async function spaceAudience(
   db: DbOrTx,
   spaceId: string,
+  drafts = true,
 ): Promise<{ userId: string; name: string; role: string }[]> {
   const { space, member, spaceMember, user, roleRestriction } = schema;
   const rows = await db
@@ -213,7 +215,7 @@ export async function spaceAudience(
         eq(roleRestriction.permission, 'staging:read' satisfies Permission),
       ),
     )
-    .where(and(eq(space.id, spaceId), isNull(roleRestriction.role)))
+    .where(and(eq(space.id, spaceId), drafts ? isNull(roleRestriction.role) : undefined))
     .orderBy(user.name);
   return rows
     .filter((row) => !row.restricted || row.listed !== null || can(row.role, 'workspace:manage'))
@@ -346,6 +348,7 @@ export async function notifyPromotionDecided(
   notice: PromotionNotice,
 ): Promise<void> {
   const requester = await promotionAuthor(db, notice);
+  if (status === 'approved') await notifyFollowers(db, notice, requester);
   await notifyCommentMentions(db, 'decision', notice, ({ userId }) => userId === requester);
   if (!requester || requester === notice.actor.id) return;
   await notifyPromotion(db, `promotion.${status}`, notice, ({ userId }) => userId === requester);
@@ -462,4 +465,33 @@ export async function notifyReviewDue(
       refId: `${pageId}:review:${dueAt.toISOString()}`,
       data: { ...names, actorName: owner?.name ?? '', pageId },
     });
+}
+
+/** Página publicada (ADR 0040): avisa quem a segue, menos quem aprovou e quem pediu (já recebe o dele). */
+async function notifyFollowers(
+  db: DbOrTx,
+  { workspaceId, promotionId, pageId, actor }: PromotionNotice,
+  requester: string | null,
+): Promise<void> {
+  const { pageMark } = schema;
+  const followers = await db
+    .select({ userId: pageMark.userId })
+    .from(pageMark)
+    .where(and(eq(pageMark.pageId, pageId), eq(pageMark.following, true)));
+  const following = new Set(followers.map(({ userId }) => userId));
+  if (requester) following.delete(requester);
+  if (actor.id) following.delete(actor.id);
+  if (!following.size) return;
+  const context = await pageContext(db, workspaceId, pageId);
+  if (!context) return;
+  const { spaceId, ...names } = context;
+  for (const { userId } of await spaceAudience(db, spaceId, false))
+    if (following.has(userId))
+      await notify(db, {
+        userId,
+        workspaceId,
+        type: 'page.published',
+        refId: promotionId,
+        data: { ...names, actorName: actor.name, pageId },
+      });
 }

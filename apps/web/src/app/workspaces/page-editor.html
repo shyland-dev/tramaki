@@ -26,7 +26,10 @@
       </a>
     </div>
     <div class="heading">
-      <h2 class="shy-h4 page-title">{{ pg.title }}</h2>
+      <div class="title-row">
+        <h2 class="shy-h4 page-title">{{ pg.title }}</h2>
+        <app-page-marks [pageId]="pg.id" />
+      </div>
       <p class="status shy-small" aria-live="polite">
         <shy-icon name="clock-history" />
         <span>

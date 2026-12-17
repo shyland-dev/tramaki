@@ -18,6 +18,7 @@ import {
 } from '@shyland-dev/ui';
 import type { PublishedPage } from '@tramaki/shared';
 import { formatDate } from '../promotions/promotion-format';
+import { ShortcutList } from '../shortcuts/shortcut-list';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
 import { I18n } from '../i18n/i18n';
@@ -48,6 +49,7 @@ function normalize(text: string): string {
     IconComponent,
     InputComponent,
     SkeletonComponent,
+    ShortcutList,
   ],
   template: `
     @if (error(); as message) {
@@ -73,6 +75,11 @@ function normalize(text: string): string {
           </p>
         }
       </section>
+
+      <!-- Quem também vê os rascunhos tem os atalhos na aba Páginas. -->
+      @if (current.publishedOnly()) {
+        <app-shortcut-list />
+      }
 
       @if (list.length) {
         <label class="shy-sr-only" for="production-search">{{

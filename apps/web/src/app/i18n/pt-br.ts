@@ -78,6 +78,7 @@ export const ptBr = {
     taskAssigned: (actor: string, page: string) =>
       `${actor} passou uma tarefa para você em "${page}".`,
     reviewDue: (page: string) => `A revisão de "${page}" venceu.`,
+    pagePublished: (page: string) => `"${page}", que você segue, tem versão nova publicada.`,
     promotionMention: (actor: string, page: string) =>
       `${actor} mencionou você na publicação de "${page}".`,
     device: 'Avisar neste aparelho',
@@ -581,6 +582,17 @@ export const ptBr = {
     unassigned: 'sem responsável',
     unknownAuthor: 'autor desconhecido',
   } as Record<string, string>,
+  shortcuts: {
+    favorites: 'Favoritas',
+    recent: 'Recentes',
+    favorite: 'Favorita',
+    favoriteHint: 'Pôr nas favoritas (só você vê)',
+    unfavoriteHint: 'Tirar das favoritas',
+    follow: 'Seguir página',
+    followHint: 'Avisar quando sair versão nova publicada',
+    unfollowHint: 'Parar de seguir',
+    followed: 'Você recebe um aviso a cada versão publicada',
+  },
   review: {
     title: 'Responsável e revisão',
     owner: 'Responsável',

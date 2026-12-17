@@ -73,6 +73,7 @@ export const en: Messages = {
     mention: (actor: string, page: string) => `${actor} mentioned you in "${page}".`,
     taskAssigned: (actor: string, page: string) => `${actor} assigned you a task in "${page}".`,
     reviewDue: (page: string) => `"${page}" is due for review.`,
+    pagePublished: (page: string) => `"${page}", which you follow, has a new published version.`,
     promotionMention: (actor: string, page: string) =>
       `${actor} mentioned you in the publication of "${page}".`,
     device: 'Notify on this device',
@@ -571,6 +572,17 @@ export const en: Messages = {
     draft: 'Draft',
     unassigned: 'unassigned',
     unknownAuthor: 'unknown author',
+  },
+  shortcuts: {
+    favorites: 'Favorites',
+    recent: 'Recent',
+    favorite: 'Favorite',
+    favoriteHint: 'Add to favorites (only you see it)',
+    unfavoriteHint: 'Remove from favorites',
+    follow: 'Follow page',
+    followHint: 'Get a notice when a new version is published',
+    unfollowHint: 'Stop following',
+    followed: 'You will get a notice when a new version is published',
   },
   review: {
     title: 'Owner and review',

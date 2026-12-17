@@ -9,6 +9,7 @@ export * from './integration.ts';
 export * from './link.ts';
 export * from './notification.ts';
 export * from './oauth.ts';
+export * from './page-mark.ts';
 export * from './promotion.ts';
 export * from './push.ts';
 export * from './review.ts';

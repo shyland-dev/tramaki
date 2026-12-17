@@ -14,7 +14,10 @@ import type {
   NotionImportResult,
   PageImport,
   PageNode,
+  PageMarks,
+  PageMarksInput,
   PageReview,
+  Shortcuts,
   PageReviewInput,
   PageTemplate,
   TemplateCreate,
@@ -369,6 +372,20 @@ export class WikiService {
   /** Ids das páginas com a revisão vencida. */
   overdueReviews(workspaceId: string): Promise<Result<string[]>> {
     return call(`${base(workspaceId)}/reviews/overdue`);
+  }
+
+  /** Favoritas e recentes da pessoa (ADR 0040). */
+  shortcuts(workspaceId: string): Promise<Result<Shortcuts>> {
+    return call(`${base(workspaceId)}/shortcuts`);
+  }
+
+  /** Põe a página nas recentes e devolve o que a pessoa marcou nela. */
+  pageOpened(workspaceId: string, pageId: string): Promise<Result<PageMarks>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/opened`, 'POST');
+  }
+
+  markPage(workspaceId: string, pageId: string, input: PageMarksInput): Promise<Result<PageMarks>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/marks`, 'PUT', input);
   }
 
   deletePage(workspaceId: string, pageId: string): Promise<Result<null>> {

@@ -18,6 +18,8 @@ import { CommentsController } from './comments/comments.controller.js';
 import { CommentsService } from './comments/comments.service.js';
 import { ReviewsController } from './reviews/reviews.controller.js';
 import { ReviewsService } from './reviews/reviews.service.js';
+import { ShortcutsController } from './shortcuts/shortcuts.controller.js';
+import { ShortcutsService } from './shortcuts/shortcuts.service.js';
 import { TemplatesController } from './templates/templates.controller.js';
 import { TemplatesService } from './templates/templates.service.js';
 import { AuditService } from './audit/audit.service.js';
@@ -128,6 +130,7 @@ export class AppModule {
         CommentsController,
         TemplatesController,
         ReviewsController,
+        ShortcutsController,
         PageImportController,
         AttachmentsController,
         RevisionsController,
@@ -174,6 +177,7 @@ export class AppModule {
         CommentsService,
         TemplatesService,
         ReviewsService,
+        ShortcutsService,
         PageImportService,
         AttachmentsService,
         RevisionsService,

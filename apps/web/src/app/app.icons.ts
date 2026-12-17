@@ -104,6 +104,9 @@ import {
   iconJournalPlus,
   iconCalendarCheck,
   iconCalendarX,
+  iconStar,
+  iconStarFill,
+  iconEyeFill,
 } from '@shyland-dev/ui/icons';
 
 /** Só os ícones usados no app; o catálogo completo fica fora do bundle (carregado sob demanda). */
@@ -133,6 +136,9 @@ export const APP_ICONS = [
   iconJournalPlus,
   iconCalendarCheck,
   iconCalendarX,
+  iconStar,
+  iconStarFill,
+  iconEyeFill,
   iconAt,
   iconBell,
   iconArrowUpCircle,

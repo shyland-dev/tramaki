@@ -64,4 +64,5 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] Avisos no aparelho com o app fechado, por Web Push (ADR 0037)
 - [x] Modelos de página (do app e do workspace) e listas de tarefas com responsável (ADR 0038)
 - [x] Responsável e prazo de revisão por página, com aviso quando vence (ADR 0039)
+- [x] Favoritas, recentes e seguir páginas publicadas (ADR 0040)
 - [ ] Migração da cloud para AWS/Cloudflare
