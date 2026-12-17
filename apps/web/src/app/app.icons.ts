@@ -98,6 +98,7 @@ import {
   iconGitlab,
   iconImage,
   iconCardText,
+  iconFolder,
 } from '@shyland-dev/ui/icons';
 
 /** Só os ícones usados no app; o catálogo completo fica fora do bundle (carregado sob demanda). */
@@ -121,6 +122,7 @@ export const APP_ICONS = [
   iconGitlab,
   iconImage,
   iconCardText,
+  iconFolder,
   iconAt,
   iconBell,
   iconArrowUpCircle,

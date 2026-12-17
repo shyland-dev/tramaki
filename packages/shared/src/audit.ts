@@ -21,11 +21,13 @@ export const AUDIT_ACTIONS = [
   'space.created',
   'space.updated',
   'space.deleted',
+  'space.restored',
   'space.joined',
   'space.invitation_rejected',
   'page.created',
   'page.updated',
   'page.deleted',
+  'page.restored',
   'revision.created',
   'session.started',
   'session.finalized',
@@ -166,6 +168,8 @@ export function describeAudit(event: AuditSummary, locale: Locale = 'pt-BR'): st
         : `alterou o space ${label}`;
     case 'space.deleted':
       return `excluiu o space ${label}`;
+    case 'space.restored':
+      return `restaurou o space ${label}`;
     case 'space.joined':
       return `aceitou o convite e entrou no space ${label}`;
     case 'space.invitation_rejected':
@@ -180,6 +184,8 @@ export function describeAudit(event: AuditSummary, locale: Locale = 'pt-BR'): st
         : `moveu ou alterou a página ${label}`;
     case 'page.deleted':
       return `excluiu a página ${label}`;
+    case 'page.restored':
+      return `restaurou a página ${label}`;
     case 'revision.created':
       return data['origin'] === 'session'
         ? `congelou o rascunho de ${label} na revisão #${String(data['number'])}`
@@ -273,6 +279,8 @@ function describeEn(event: AuditSummary): string {
         : `changed the space ${label}`;
     case 'space.deleted':
       return `deleted the space ${label}`;
+    case 'space.restored':
+      return `restored the space ${label}`;
     case 'space.joined':
       return `accepted the invitation and joined the space ${label}`;
     case 'space.invitation_rejected':
@@ -287,6 +295,8 @@ function describeEn(event: AuditSummary): string {
         : `moved or changed the page ${label}`;
     case 'page.deleted':
       return `deleted the page ${label}`;
+    case 'page.restored':
+      return `restored the page ${label}`;
     case 'revision.created':
       return data['origin'] === 'session'
         ? `froze the draft of ${label} as revision #${number}`

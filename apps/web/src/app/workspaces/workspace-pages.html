@@ -78,6 +78,19 @@
           </li>
         }
       </ul>
+      @if (canDeletePage()) {
+        <a
+          shyButton
+          size="sm"
+          variant="ghost"
+          intent="neutral"
+          class="trash tramaki-touch"
+          [routerLink]="['/w', current.detail()?.slug, 'trash']"
+        >
+          <shy-icon slot="start" name="trash3" />
+          {{ i18n.t().trash.title }}
+        </a>
+      }
     </nav>
 
     <section class="pages" aria-labelledby="space-title">

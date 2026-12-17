@@ -78,6 +78,20 @@ export interface PageNode {
   position: number;
 }
 
+/** Uma exclusão que dá para desfazer: a página com as subpáginas, ou o space com as páginas. */
+export interface TrashItem {
+  type: 'page' | 'space';
+  id: string;
+  label: string;
+  spaceId: string;
+  spaceName: string;
+  deletedAt: string;
+  deletedBy: string | null;
+  /** Páginas que voltam junto, contando a própria, e quantas delas voltam publicadas. */
+  pages: number;
+  published: number;
+}
+
 /** Nó da árvore: a página (com o que mais ela carregar, ex.: dados do índice) e os filhos. */
 export type TreeNode<T extends PageNode> = T & { children: TreeNode<T>[] };
 export type PageTreeNode = TreeNode<PageNode>;

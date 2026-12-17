@@ -40,6 +40,8 @@ import { UpdatesService } from './updates/updates.service.js';
 import { UPDATE_CONFIG, type UpdateConfig } from './updates/updates.token.js';
 import { PageImportController } from './pages/page-import.controller.js';
 import { PageImportService } from './pages/page-import.service.js';
+import { TrashController } from './pages/trash.controller.js';
+import { TrashService } from './pages/trash.service.js';
 import { WikiController } from './pages/wiki.controller.js';
 import { WikiService } from './pages/wiki.service.js';
 import { ProductionController } from './promotions/production.controller.js';
@@ -111,6 +113,7 @@ export class AppModule {
         WorkspacesController,
         InvitationsController,
         WikiController,
+        TrashController,
         PageImportController,
         AttachmentsController,
         RevisionsController,
@@ -152,6 +155,7 @@ export class AppModule {
         WorkspaceAccess,
         RoleRestrictionsService,
         WikiService,
+        TrashService,
         PageImportService,
         AttachmentsService,
         RevisionsService,

@@ -289,6 +289,8 @@ export class PageEditor {
 
   /** Vem da rota (`withComponentInputBinding`). */
   readonly pageId = input.required<string>();
+  /** Revisão a pôr no rascunho ao abrir (`?restore=`), vinda do histórico. */
+  readonly restore = input<string>();
 
   protected readonly marks = MARKS;
   protected readonly blocks = BLOCKS;
@@ -726,6 +728,30 @@ export class PageEditor {
     });
     editor.on('transaction', () => this.version.update((v) => v + 1));
     this.editor.set(editor);
+    const restore = this.restore();
+    if (restore && writer) await this.restoreRevision(workspaceId, pageId, restore, editor);
+  }
+
+  /** Troca o texto do rascunho pelo de uma revisão antiga, como uma edição da sessão (ADR 0034). */
+  private async restoreRevision(
+    workspaceId: string,
+    pageId: string,
+    revisionId: string,
+    editor: Editor,
+  ): Promise<void> {
+    // Sai da URL antes: recarregar a página não pode restaurar de novo.
+    void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+    const t = this.i18n.t().production;
+    const [result, ready] = await Promise.all([
+      this.wiki.revision(workspaceId, pageId, revisionId),
+      this.live()?.flush(10_000) ?? false,
+    ]);
+    if (result.error !== undefined || !ready || editor.isDestroyed) {
+      this.snackbar.show(result.error ?? t.restoreFailed, { intent: 'danger' });
+      return;
+    }
+    editor.commands.setContent(result.data.content as JSONContent);
+    this.snackbar.show(t.restoreDone(result.data.number), { intent: 'success' });
   }
 
   /**
