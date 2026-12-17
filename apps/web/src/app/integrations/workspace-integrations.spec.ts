@@ -39,6 +39,7 @@ describe('WorkspaceIntegrations', () => {
         {
           provide: CurrentWorkspace,
           useValue: {
+            id: signal('ws1'),
             detail: signal({ id: 'ws1', slug: 'docs', name: 'Docs' }),
             can: () => manage,
             changes: { workspace: signal(0) },

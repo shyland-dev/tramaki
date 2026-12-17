@@ -12,6 +12,7 @@ import { createEmbedder } from './search/embedder.js';
 import { GitPublishService } from './git/git-publish.service.js';
 import { pushSubject } from './push/web-push.js';
 import { ReviewsService } from './reviews/reviews.service.js';
+import { WebhooksService } from './webhooks/webhooks.service.js';
 import { SemanticIndex } from './search/semantic-index.service.js';
 
 const base = loadEnv();
@@ -37,6 +38,10 @@ const app = await NestFactory.create(
     mcpRateLimit: env.MCP_RATE_LIMIT,
     updates: { version: env.TRAMAKI_VERSION, check: env.UPDATE_CHECK },
     push: { subject: pushSubject(env.PUBLIC_URL), fetch },
+    webhooks: {
+      publicUrl: new URL(env.PUBLIC_URL).origin,
+      allowPrivate: env.WEBHOOK_PRIVATE_NETWORK,
+    },
     config,
     integrationSecret: env.BETTER_AUTH_SECRET,
     embedder,
@@ -56,3 +61,5 @@ void app.get(SemanticIndex).sweep();
 void app.get(GitPublishService).sweep();
 // Revisões que venceram com o server parado (ADR 0039).
 void app.get(ReviewsService).check();
+// Avisos externos que ficaram na fila (ADR 0042).
+void app.get(WebhooksService).deliver();

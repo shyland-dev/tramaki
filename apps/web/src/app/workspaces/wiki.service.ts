@@ -21,6 +21,9 @@ import type {
   PublicLinks,
   SharedPage,
   Shortcuts,
+  WebhookCreate,
+  WebhookList,
+  WebhookUpdate,
   PageReviewInput,
   PageTemplate,
   TemplateCreate,
@@ -126,6 +129,31 @@ export class WikiService {
 
   syncGitTarget(workspaceId: string, scope: string): Promise<Result<GitPublishing>> {
     return call(`${base(workspaceId)}/git/targets/${encodeURIComponent(scope)}/sync`, 'POST');
+  }
+
+  /** Avisos externos (ADR 0042); só para quem gerencia o workspace. */
+  webhooks(workspaceId: string): Promise<Result<WebhookList>> {
+    return call(`${base(workspaceId)}/webhooks`);
+  }
+
+  createWebhook(workspaceId: string, input: WebhookCreate): Promise<Result<WebhookList>> {
+    return call(`${base(workspaceId)}/webhooks`, 'POST', input);
+  }
+
+  updateWebhook(
+    workspaceId: string,
+    id: string,
+    input: WebhookUpdate,
+  ): Promise<Result<WebhookList>> {
+    return call(`${base(workspaceId)}/webhooks/${encodeURIComponent(id)}`, 'PUT', input);
+  }
+
+  removeWebhook(workspaceId: string, id: string): Promise<Result<WebhookList>> {
+    return call(`${base(workspaceId)}/webhooks/${encodeURIComponent(id)}`, 'DELETE');
+  }
+
+  testWebhook(workspaceId: string, id: string): Promise<Result<WebhookList>> {
+    return call(`${base(workspaceId)}/webhooks/${encodeURIComponent(id)}/test`, 'POST');
   }
 
   /** Permissões tiradas de cada papel (ADR 0031). */

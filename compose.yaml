@@ -86,6 +86,7 @@ services:
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
       MCP_RATE_LIMIT: ${MCP_RATE_LIMIT:-120}
       UPDATE_CHECK: ${UPDATE_CHECK:-true}
+      WEBHOOK_PRIVATE_NETWORK: ${WEBHOOK_PRIVATE_NETWORK:-false}
     depends_on:
       postgres:
         condition: service_healthy

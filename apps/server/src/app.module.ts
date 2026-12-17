@@ -72,6 +72,12 @@ import { RevisionsService } from './revisions/revisions.service.js';
 import { COLLAB_SECRET } from './sessions/collab-secret.js';
 import { SessionsController } from './sessions/sessions.controller.js';
 import { SessionsService } from './sessions/sessions.service.js';
+import { WebhooksController } from './webhooks/webhooks.controller.js';
+import {
+  WEBHOOK_CONFIG,
+  WebhooksService,
+  type WebhookConfig,
+} from './webhooks/webhooks.service.js';
 import { RoleRestrictionsService } from './workspaces/role-restrictions.service.js';
 import { WorkspaceAccess } from './workspaces/workspace-access.service.js';
 import { WorkspaceIndexController } from './workspace-index/workspace-index.controller.js';
@@ -93,6 +99,8 @@ export interface AppDeps {
   updates: UpdateConfig;
   /** Avisos no aparelho (ADR 0037). */
   push: PushConfig;
+  /** Avisos para fora do Tramaki (ADR 0042). */
+  webhooks: WebhookConfig;
   /** Integrações e email: `.env` ou /admin (ADR 0030). */
   config: InstanceConfig;
   /** Segredo que assina o `state` das integrações e deriva a chave dos refresh tokens. */
@@ -113,6 +121,7 @@ export class AppModule {
     mcpRateLimit,
     updates,
     push,
+    webhooks,
     config,
     integrationSecret,
     embedder,
@@ -146,6 +155,7 @@ export class AppModule {
         SpaceInvitationsController,
         IntegrationsController,
         GitPublishController,
+        WebhooksController,
         SessionsController,
         PromotionsController,
         PublicLinksController,
@@ -176,6 +186,8 @@ export class AppModule {
         IntegrationsService,
         OAuthTokens,
         GitPublishService,
+        { provide: WEBHOOK_CONFIG, useValue: webhooks },
+        WebhooksService,
         UpdatesService,
         WorkspaceAccess,
         RoleRestrictionsService,

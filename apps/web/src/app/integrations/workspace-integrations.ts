@@ -21,6 +21,7 @@ import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
 import { I18n } from '../i18n/i18n';
 import { GitPublish } from './git-publish';
+import { Webhooks } from './webhooks';
 
 /** Ícone de cada provedor (os textos ficam no dicionário, em `integrations.providers`). */
 const ICONS: Record<IntegrationProvider, string> = {
@@ -42,6 +43,7 @@ const ICONS: Record<IntegrationProvider, string> = {
     ButtonComponent,
     ConnectAgents,
     GitPublish,
+    Webhooks,
     IconComponent,
     SkeletonComponent,
   ],

@@ -66,4 +66,5 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] Responsável e prazo de revisão por página, com aviso quando vence (ADR 0039)
 - [x] Favoritas, recentes e seguir páginas publicadas (ADR 0040)
 - [x] Links públicos de páginas publicadas, permitidos pelo admin e revogáveis (ADR 0041)
+- [x] Avisos externos ao publicar: Slack, Discord, Teams ou URL própria assinada (ADR 0042)
 - [ ] Migração da cloud para AWS/Cloudflare

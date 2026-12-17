@@ -85,6 +85,8 @@ export async function createTestApp(
     embedder?: Embedder;
     /** Serviço de push falso (ADR 0037). */
     pushFetch?: typeof fetch;
+    /** Libera avisos externos para servidores locais do teste (ADR 0042). */
+    webhookPrivate?: boolean;
   } = {},
 ): Promise<TestApp> {
   const env = loadEnv({
@@ -119,6 +121,7 @@ export async function createTestApp(
         subject: 'https://tramaki.test',
         fetch: options.pushFetch ?? (() => Promise.resolve(new Response(null, { status: 201 }))),
       },
+      webhooks: { publicUrl: ORIGIN, allowPrivate: options.webhookPrivate ?? false },
       config,
       integrationSecret: env.BETTER_AUTH_SECRET,
       embedder: options.embedder ?? null,

@@ -1,0 +1,192 @@
+@let t = i18n.t().webhooks;
+@let c = i18n.t().common;
+
+@if (webhooks(); as items) {
+  <section class="block" aria-labelledby="webhooks-title">
+    <div class="head">
+      <h2 id="webhooks-title" class="shy-h4">{{ t.title }}</h2>
+      @if (items.length < max) {
+        <button shyButton type="button" size="sm" (click)="open(null)">
+          <shy-icon slot="start" name="plus-lg" />
+          {{ t.add }}
+        </button>
+      }
+    </div>
+    <p class="muted">{{ t.intro }}</p>
+    @for (item of items; track item.id) {
+      <article class="target" [attr.aria-label]="item.name">
+        <shy-icon class="target-icon" [name]="icons[item.kind]" />
+        <div class="target-body">
+          <h3 class="target-title">
+            {{ item.name }}
+            @if (item.error) {
+              <shy-badge intent="danger">{{ t.failed }}</shy-badge>
+            } @else if (item.lastAt) {
+              <shy-badge intent="success">{{ t.ok }}</shy-badge>
+            } @else {
+              <shy-badge intent="neutral">{{ t.unused }}</shy-badge>
+            }
+          </h3>
+          <p class="shy-small where">
+            <strong>{{ t.kinds[item.kind] }}</strong> · {{ item.host }} · {{ eventsOf(item) }}
+          </p>
+          @if (item.lastAt; as at) {
+            <p class="shy-small muted">{{ t.last(dateTime(at)) }}</p>
+          }
+          @if (item.error) {
+            <shy-alert intent="danger">
+              {{ errorOf(item) }}
+              @if (item.pending) {
+                {{ t.pending(item.pending) }}
+              }
+            </shy-alert>
+          }
+        </div>
+        <div class="target-actions">
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            variant="outline"
+            class="tramaki-compact"
+            [disabled]="busy()"
+            [shyTooltip]="t.test"
+            [attr.aria-label]="t.testAria(item.name)"
+            (click)="test(item)"
+          >
+            <shy-icon slot="start" name="send" />
+            <span class="tramaki-wide-label">{{ t.test }}</span>
+          </button>
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            class="tramaki-compact"
+            [disabled]="busy()"
+            [shyTooltip]="t.edit"
+            [attr.aria-label]="t.editAria(item.name)"
+            (click)="open(item)"
+          >
+            <shy-icon slot="start" name="pencil-square" />
+            <span class="tramaki-wide-label">{{ t.edit }}</span>
+          </button>
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="danger"
+            class="tramaki-compact"
+            [disabled]="busy()"
+            [shyTooltip]="t.remove"
+            [attr.aria-label]="t.removeAria(item.name)"
+            (click)="remove(item)"
+          >
+            <shy-icon slot="start" name="trash3" />
+            <span class="tramaki-wide-label">{{ t.remove }}</span>
+          </button>
+        </div>
+      </article>
+    }
+  </section>
+}
+
+<ng-template #formDialog>
+  <shy-dialog
+    [heading]="secret() ? t.secretTitle : editing() ? t.editTitle : t.addTitle"
+    size="md"
+    [closeLabel]="c.close"
+    (dismissed)="close()"
+  >
+    @if (secret(); as key) {
+      <div class="form">
+        <shy-alert intent="warning">{{ t.secretHelp }}</shy-alert>
+        <shy-form-field [label]="t.secretTitle">
+          <input shyInput readonly [value]="key" />
+        </shy-form-field>
+      </div>
+    } @else {
+      <form id="webhook-form" class="form" (ngSubmit)="save()">
+        @if (formError(); as message) {
+          <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
+        }
+        @if (!editing()) {
+          <shy-form-field [label]="t.kind">
+            <shy-select
+              name="kind"
+              [options]="kindOptions()"
+              [ngModel]="form().kind"
+              (ngModelChange)="set({ kind: $event })"
+            />
+          </shy-form-field>
+        }
+        <shy-form-field [label]="t.name">
+          <input
+            shyInput
+            name="name"
+            autocomplete="off"
+            maxlength="60"
+            [placeholder]="t.namePlaceholder"
+            [ngModel]="form().name"
+            (ngModelChange)="set({ name: $event })"
+          />
+        </shy-form-field>
+        <shy-form-field [label]="t.url" [hint]="editing() ? t.urlKeep : t.urlHints[form().kind]">
+          <input
+            shyInput
+            name="url"
+            type="url"
+            autocomplete="off"
+            autocapitalize="none"
+            placeholder="https://"
+            [ngModel]="form().url"
+            (ngModelChange)="set({ url: $event })"
+          />
+        </shy-form-field>
+        <div class="choice" role="group" aria-labelledby="webhook-events">
+          <span id="webhook-events" class="shy-small">{{ t.events }}</span>
+          @for (event of events; track event) {
+            <shy-checkbox
+              [checked]="form().events.includes(event)"
+              (checkedChange)="toggle(event, $event)"
+              >{{ t.eventNames[event] }}</shy-checkbox
+            >
+          }
+        </div>
+        <shy-switch
+          [checked]="form().includeRestricted"
+          (checkedChange)="set({ includeRestricted: $event })"
+          >{{ t.includeRestricted }}</shy-switch
+        >
+        @if (form().includeRestricted) {
+          <shy-alert intent="warning">{{ t.restrictedWarning }}</shy-alert>
+        }
+        <p class="shy-small muted">{{ t.language }}</p>
+      </form>
+    }
+    <div slot="footer" class="dialog-actions">
+      @if (secret(); as key) {
+        <button shyButton type="button" variant="outline" intent="neutral" (click)="copy(key)">
+          <shy-icon slot="start" name="clipboard" />
+          {{ t.copySecret }}
+        </button>
+        <button shyButton type="button" (click)="close()">{{ t.done }}</button>
+      } @else {
+        <button shyButton type="button" variant="ghost" intent="neutral" (click)="close()">
+          {{ c.cancel }}
+        </button>
+        <button
+          shyButton
+          type="submit"
+          form="webhook-form"
+          [loading]="busy()"
+          [disabled]="!ready()"
+        >
+          {{ t.save }}
+        </button>
+      }
+    </div>
+  </shy-dialog>
+</ng-template>

@@ -257,6 +257,17 @@ Bitbucket Cloud PR links (`bitbucket.org/<workspace>/<repo>/pull-requests/12`) b
 
 Then a workspace admin connects it in the **Integrations** tab. Tramaki reads PRs with the access of the account that authorized it and stores the refresh token encrypted, like Jira.
 
+### External notices
+
+A workspace admin can send publication notices to a Slack, Discord or Teams channel, or to their own URL (ADR 0042), under **Integrations → External notices**. There is nothing to set up on the server besides outbound internet access (port 443).
+
+- **Slack**: create an app at [api.slack.com/apps](https://api.slack.com/apps), turn on **Incoming Webhooks** and copy the channel address.
+- **Discord**: **Edit channel → Integrations → Webhooks → Copy URL**.
+- **Teams**: on the channel, open **Workflows** and pick the template that posts to a channel when a webhook is received.
+- **Your own URL**: receives a JSON `POST` with the `webhook-id`, `webhook-timestamp` and `webhook-signature` headers of the [Standard Webhooks](https://www.standardwebhooks.com/) format. The signing key is shown once, on creation.
+
+The server only calls https addresses on the internet. To use something on your own network (e.g. n8n on the same server), set `WEBHOOK_PRIVATE_NETWORK=true` in `.env`. Workspace admins can then make the server call internal addresses: only turn it on if you trust them.
+
 ### Administration
 
 With your email in `ADMIN_EMAILS` (several, separated by commas), the account menu gains **Administration** (`/admin`): the server's users (block, end sessions, give admin access to someone else) the list of workspaces, the server status, the audit log and the rules: open or **invitation-only** sign-up and who can create workspaces. Workspace content is not shown there: you must be a member to read it.
