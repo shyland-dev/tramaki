@@ -189,13 +189,17 @@ EOF
   confirm "Continuar?" || die "Cancelado."
 }
 
+# As 10 versões mais novas, pelo número: o GitHub põe em ordem alfabética as do mesmo dia (rc.9 antes da
+# rc.11). O "~" faz a 0.2.0-rc.1 ficar abaixo da 0.2.0.
+newest_versions() { sed 's/-/~/' | sort -rV | sed -n '1,10p' | sed 's/~/-/'; }
+
 # Uso: choose_version [update]. No update, o padrão é a release mais recente, e não a versão atual.
 choose_version() {
   step "Versão do Tramaki"
   local mode=${1:-} current releases default choice i=1
   current=$(get_env TRAMAKI_VERSION)
-  releases=$(http_get "https://api.github.com/repos/$REPO/releases?per_page=10" |
-    grep -Eo '"tag_name": *"v[^"]+"' | sed -E 's/.*"v([^"]+)"/\1/' || true)
+  releases=$(http_get "https://api.github.com/repos/$REPO/releases?per_page=100" |
+    grep -Eo '"tag_name": *"v[^"]+"' | sed -E 's/.*"v([^"]+)"/\1/' | newest_versions || true)
 
   if [[ $mode == update && -n $releases ]]; then
     default=$(head -n 1 <<<"$releases")
