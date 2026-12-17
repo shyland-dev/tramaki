@@ -191,6 +191,13 @@
   text-decoration-line: none;
 }
 
+.review-due {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--tramaki-icon-gap);
+  color: var(--shy-color-warning-text);
+}
+
 /* Celular em pé: o endereço da página é detalhe técnico e quebra a linha; fica só em telas largas. */
 @media (max-aspect-ratio: 3/5),
   (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {

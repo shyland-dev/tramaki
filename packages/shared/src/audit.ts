@@ -28,6 +28,8 @@ export const AUDIT_ACTIONS = [
   'page.updated',
   'page.deleted',
   'page.restored',
+  'page.review_set',
+  'page.reviewed',
   'template.created',
   'template.deleted',
   'comment.created',
@@ -197,6 +199,14 @@ export function describeAudit(event: AuditSummary, locale: Locale = 'pt-BR'): st
       return `excluiu a página ${label}`;
     case 'page.restored':
       return `restaurou a página ${label}`;
+    case 'page.review_set': {
+      if (!data['owner']) return `tirou o responsável e o prazo de revisão da página ${label}`;
+      const months = Number(data['months'] ?? 0);
+      const every = months === 1 ? 'todo mês' : `a cada ${months} meses`;
+      return `definiu ${String(data['owner'])} como responsável pela página ${label}${months ? `, com revisão ${every}` : ''}`;
+    }
+    case 'page.reviewed':
+      return `marcou a página ${label} como revisada`;
     case 'template.created':
       return `criou o modelo de página ${label}`;
     case 'template.deleted':
@@ -322,6 +332,14 @@ function describeEn(event: AuditSummary): string {
       return `deleted the page ${label}`;
     case 'page.restored':
       return `restored the page ${label}`;
+    case 'page.review_set': {
+      if (!data['owner']) return `removed the owner and the review date of the page ${label}`;
+      const months = Number(data['months'] ?? 0);
+      const every = months === 1 ? 'every month' : `every ${months} months`;
+      return `made ${String(data['owner'])} the owner of the page ${label}${months ? `, with a review ${every}` : ''}`;
+    }
+    case 'page.reviewed':
+      return `marked the page ${label} as reviewed`;
     case 'template.created':
       return `created the page template ${label}`;
     case 'template.deleted':

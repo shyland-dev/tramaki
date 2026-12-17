@@ -14,6 +14,8 @@ import type {
   NotionImportResult,
   PageImport,
   PageNode,
+  PageReview,
+  PageReviewInput,
   PageTemplate,
   TemplateCreate,
   Revision,
@@ -342,6 +344,31 @@ export class WikiService {
 
   deleteTemplate(workspaceId: string, templateId: string): Promise<Result<null>> {
     return call(`${base(workspaceId)}/templates/${encodeURIComponent(templateId)}`, 'DELETE');
+  }
+
+  /** Responsável e prazo de revisão (ADR 0039); null = a página não tem. */
+  review(workspaceId: string, pageId: string): Promise<Result<{ review: PageReview | null }>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/review`);
+  }
+
+  setReview(
+    workspaceId: string,
+    pageId: string,
+    input: PageReviewInput,
+  ): Promise<Result<{ review: PageReview | null }>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/review`, 'PUT', input);
+  }
+
+  finishReview(
+    workspaceId: string,
+    pageId: string,
+  ): Promise<Result<{ review: PageReview | null }>> {
+    return call(`${base(workspaceId)}/pages/${encodeURIComponent(pageId)}/review/done`, 'POST');
+  }
+
+  /** Ids das páginas com a revisão vencida. */
+  overdueReviews(workspaceId: string): Promise<Result<string[]>> {
+    return call(`${base(workspaceId)}/reviews/overdue`);
   }
 
   deletePage(workspaceId: string, pageId: string): Promise<Result<null>> {

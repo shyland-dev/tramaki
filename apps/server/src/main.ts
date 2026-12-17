@@ -11,6 +11,7 @@ import { createMailer } from './mail/mailer.js';
 import { createEmbedder } from './search/embedder.js';
 import { GitPublishService } from './git/git-publish.service.js';
 import { pushSubject } from './push/web-push.js';
+import { ReviewsService } from './reviews/reviews.service.js';
 import { SemanticIndex } from './search/semantic-index.service.js';
 
 const base = loadEnv();
@@ -53,3 +54,5 @@ await app.listen(env.SERVER_PORT);
 void app.get(SemanticIndex).sweep();
 // Envio do Publicado para o Git: o que foi publicado com o server parado.
 void app.get(GitPublishService).sweep();
+// Revisões que venceram com o server parado (ADR 0039).
+void app.get(ReviewsService).check();

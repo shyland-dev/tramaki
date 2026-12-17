@@ -102,6 +102,8 @@ import {
   iconChatLeftText,
   iconListCheck,
   iconJournalPlus,
+  iconCalendarCheck,
+  iconCalendarX,
 } from '@shyland-dev/ui/icons';
 
 /** Só os ícones usados no app; o catálogo completo fica fora do bundle (carregado sob demanda). */
@@ -129,6 +131,8 @@ export const APP_ICONS = [
   iconChatLeftText,
   iconListCheck,
   iconJournalPlus,
+  iconCalendarCheck,
+  iconCalendarX,
   iconAt,
   iconBell,
   iconArrowUpCircle,

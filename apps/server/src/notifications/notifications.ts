@@ -441,3 +441,25 @@ export async function notifyComment(
     });
   }
 }
+
+/** Revisão vencida (ADR 0039): avisa o responsável ou, se ele não vê mais a página, quem administra. */
+export async function notifyReviewDue(
+  db: DbOrTx,
+  review: { workspaceId: string; pageId: string; ownerId: string | null; dueAt: Date },
+): Promise<void> {
+  const { workspaceId, pageId, ownerId, dueAt } = review;
+  const context = await pageContext(db, workspaceId, pageId);
+  if (!context) return;
+  const { spaceId, ...names } = context;
+  const audience = await spaceAudience(db, spaceId);
+  const owner = audience.find(({ userId }) => userId === ownerId);
+  const people = owner ? [owner] : audience.filter(({ role }) => can(role, 'workspace:manage'));
+  for (const { userId } of people)
+    await notify(db, {
+      userId,
+      workspaceId,
+      type: 'page.review_due',
+      refId: `${pageId}:review:${dueAt.toISOString()}`,
+      data: { ...names, actorName: owner?.name ?? '', pageId },
+    });
+}
