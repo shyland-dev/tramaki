@@ -66,7 +66,7 @@ Na tela de consentimento a pessoa vê o que o app pediu:
 | `wiki:draft`        | `create_page` e `update_page` (exige o `version` lido; recusa se o Staging mudou ou se há sessão ao vivo aberta)                       |
 | `promotion:request` | `request_publication` (abre o pedido; uma pessoa revisa)                                                                               |
 
-O agente lê e escreve Markdown; `[[Título]]` vira link para a página com esse título (se ela ainda não existe, passa a valer quando for criada, sem salvar de novo) e `@[Nome]` menciona a pessoa com esse nome, que recebe uma notificação (nome repetido no space fica como texto).
+O agente lê e escreve Markdown; `[[Título]]` vira link para a página com esse título (se ela ainda não existe, passa a valer quando for criada, sem salvar de novo) e `@[Nome]` menciona a pessoa com esse nome, que recebe uma notificação (nome repetido no space fica como texto). Um bloco de código com a linguagem `mermaid` aparece como diagrama na leitura.
 
 ## 4. Desconectar
 

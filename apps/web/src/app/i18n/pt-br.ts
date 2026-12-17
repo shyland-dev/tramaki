@@ -1406,6 +1406,17 @@ export const ptBr = {
     copySecret: 'Copiar chave',
     done: 'Já guardei',
   },
+  diagram: {
+    show: 'Ver diagrama',
+    code: 'Ver código',
+    zoom: 'Ampliar',
+    fit: 'Ajustar à página',
+    alt: 'Diagrama. O texto dele está em “Ver código”.',
+    drawing: 'Desenhando o diagrama…',
+    empty: 'O diagrama está vazio.',
+    unavailable: 'Não deu para carregar o desenho dos diagramas. Confira a conexão.',
+    invalid: (reason: string) => `O diagrama tem um erro: ${reason}`,
+  },
   rolePermissions: {
     title: 'Permissões por papel',
     intro:

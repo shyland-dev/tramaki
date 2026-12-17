@@ -1,9 +1,13 @@
 import type { ShySelectOption } from '@shyland-dev/ui';
 import { Extension } from '@tiptap/core';
-import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
+import CodeBlockLowlight, {
+  type CodeBlockLowlightOptions,
+} from '@tiptap/extension-code-block-lowlight';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { common, createLowlight } from 'lowlight';
 import { currentMessages } from '../i18n/i18n';
+import { drawDiagram, type DrawDiagram } from './mermaid';
+import { diagramView } from './mermaid-block';
 
 /**
  * Syntax highlight dos blocos de código (issue #110). Só exibição: o nó continua o `codeBlock` do
@@ -11,6 +15,8 @@ import { currentMessages } from '../i18n/i18n';
  * Sem linguagem escolhida, o highlight.js adivinha pelo conteúdo.
  */
 export const lowlight = createLowlight(common);
+// Sem destaque próprio. Registrado, o highlight não tenta adivinhar outra linguagem.
+lowlight.registerAlias({ plaintext: 'mermaid' });
 
 /** Valor do seletor para "sem linguagem" (o highlight adivinha). */
 export const AUTO_LANGUAGE = 'auto';
@@ -33,6 +39,7 @@ const NAMED_LANGUAGES: ShySelectOption[] = (
     ['kotlin', 'Kotlin'],
     ['lua', 'Lua'],
     ['markdown', 'Markdown'],
+    ['mermaid', 'Mermaid'],
     ['php', 'PHP'],
     ['python', 'Python'],
     ['ruby', 'Ruby'],
@@ -93,8 +100,18 @@ export function codeLanguageLabel(language: string | null): string {
  * aparecia na toolbar com o cursor dentro do bloco. Na leitura (Produção, histórico ou quem só lê),
  * vira um rótulo com o nome da linguagem, e some quando o bloco não tem linguagem.
  */
-const codeBlockWithLanguagePicker = CodeBlockLowlight.extend({
+const codeBlockWithLanguagePicker = CodeBlockLowlight.extend<
+  CodeBlockLowlightOptions & {
+    /** Desenha o bloco `mermaid` (ADR 0043); null deixa só o código. */
+    drawDiagram: DrawDiagram | null;
+  }
+>({
+  addOptions() {
+    return { ...this.parent!(), drawDiagram };
+  },
+
   addNodeView() {
+    const { drawDiagram } = this.options;
     return ({ node, editor, getPos }) => {
       let current = node;
       const dom = document.createElement('div');
@@ -116,6 +133,7 @@ const codeBlockWithLanguagePicker = CodeBlockLowlight.extend({
       const code = document.createElement('code');
       pre.append(code);
       dom.append(header, pre);
+      const diagram = drawDiagram ? diagramView(dom, header, editor, drawDiagram) : null;
 
       select.addEventListener('change', () => {
         const pos = getPos();
@@ -138,6 +156,7 @@ const codeBlockWithLanguagePicker = CodeBlockLowlight.extend({
         select.hidden = !editor.isEditable;
         label.hidden = editor.isEditable;
         header.hidden = !editor.isEditable && !language;
+        diagram?.refresh(language === 'mermaid', current.textContent);
       };
       refresh();
       // setEditable (sessão abre ou fecha) dispara "update": o seletor acompanha.
@@ -154,8 +173,11 @@ const codeBlockWithLanguagePicker = CodeBlockLowlight.extend({
         },
         stopEvent: (event) => header.contains(event.target as Node),
         ignoreMutation: (mutation) =>
-          mutation.type !== 'selection' && header.contains(mutation.target),
-        destroy: () => editor.off('update', refresh),
+          mutation.type !== 'selection' && !code.contains(mutation.target),
+        destroy: () => {
+          editor.off('update', refresh);
+          diagram?.destroy();
+        },
       };
     };
   },
