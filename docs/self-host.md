@@ -276,7 +276,7 @@ Com HTTPS, o servidor MCP já vem ligado em `https://wiki.empresa.com/mcp`. Como
 
 ## 7. Backup
 
-Todo o conteúdo fica no Postgres. Faça um dump periódico (ex.: num cron diário) e guarde fora do servidor:
+Todo o conteúdo fica no Postgres, inclusive as imagens e os anexos (até 20 MB cada), então o dump cresce com eles. Faça um dump periódico (ex.: num cron diário) e guarde fora do servidor:
 
 ```sh
 docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > tramaki-$(date +%F).dump

@@ -4,7 +4,7 @@ import type { GitErrorCode, GitRepositoryOption } from '@tramaki/shared';
 /** Mudança num arquivo. `content` null apaga. */
 export interface GitChange {
   path: string;
-  content: string | null;
+  content: string | Buffer | null;
   /** O arquivo já está na branch de destino (alguns provedores separam criar de alterar). */
   exists: boolean;
 }
@@ -26,7 +26,7 @@ export interface GitHost {
    * existe = vazio.
    */
   files(repository: string, commit: string, directory: string): Promise<Map<string, GitBlob>>;
-  read(repository: string, commit: string, path: string): Promise<string | null>;
+  read(repository: string, commit: string, path: string): Promise<Buffer | null>;
   /**
    * Um commit com todas as mudanças. Normal: em cima de `parent`, e `GitMovedError` se a branch andou.
    * `reset`: a branch (criada se preciso) passa a ser `parent` mais este commit.
@@ -63,7 +63,7 @@ export class GitError extends Error {
 export class GitMovedError extends Error {}
 
 /** SHA-1 que o Git dá ao conteúdo: compara com o repositório sem baixar o arquivo. */
-export function blobSha(content: string): string {
-  const body = Buffer.from(content);
+export function blobSha(content: string | Buffer): string {
+  const body = typeof content === 'string' ? Buffer.from(content) : content;
   return createHash('sha1').update(`blob ${body.length}\0`).update(body).digest('hex');
 }

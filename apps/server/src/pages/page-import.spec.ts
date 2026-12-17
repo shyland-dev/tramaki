@@ -98,7 +98,13 @@ describe.skipIf(!hasDatabase)('importar .md (integração)', () => {
       zip: notionExport(),
     });
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ pages: 4, images: 1, files: 1, asText: 0 });
+    expect(await response.json()).toEqual({
+      pages: 4,
+      attached: 1,
+      images: 0,
+      files: 1,
+      asText: 0,
+    });
 
     const pages = (await (
       await t.request('GET', `${base}/pages`, { cookie: owner.cookie })
@@ -112,7 +118,9 @@ describe.skipIf(!hasDatabase)('importar .md (integração)', () => {
 
     const { revision } = await staging(guide.id);
     expect(revision?.origin).toBe('import');
-    expect(revision?.contentMd).toContain('Veja [[Instalação]] e \\[imagem: logo.png\\].');
+    const image = /Veja \[\[Instalação\]\] e\n\n!\[logo\]\((\S+)\)/.exec(revision!.contentMd);
+    const logo = await t.request('GET', image![1]!, { cookie: owner.cookie });
+    expect(logo.headers.get('content-type')).toBe('image/png');
     expect(JSON.stringify(revision?.content)).toContain(
       `"pageId":"${byTitle.get('Instalação')!.id}"`,
     );

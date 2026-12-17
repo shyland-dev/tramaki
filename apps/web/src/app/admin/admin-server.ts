@@ -7,10 +7,14 @@ import {
   SkeletonComponent,
   SnackbarService,
 } from '@shyland-dev/ui';
-import type { InstanceSettings, InstanceSettingsUpdate, InstanceStatus } from '@tramaki/shared';
+import {
+  formatBytes,
+  type InstanceSettings,
+  type InstanceSettingsUpdate,
+  type InstanceStatus,
+} from '@tramaki/shared';
 import { I18n } from '../i18n/i18n';
 import { AdminService } from './admin.service';
-import { formatBytes } from './format-bytes';
 
 /** /admin/server: regras de cadastro e estado do servidor. */
 @Component({

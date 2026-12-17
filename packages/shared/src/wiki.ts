@@ -125,9 +125,12 @@ export type PageImport = z.infer<typeof pageImportSchema>;
 // Import do export do Notion (ADR 0022): o .zip "Markdown & CSV" vai inteiro para o server.
 export const MAX_NOTION_ZIP_BYTES = 50 * 1024 * 1024;
 
-/** Resumo do import do Notion. Imagens e anexos ficam de fora (o editor ainda não tem imagens). */
+/** Resumo do import do Notion. */
 export interface NotionImportResult {
   pages: number;
+  /** Imagens e anexos importados. */
+  attached: number;
+  /** Imagens e anexos que ficaram de fora: grandes demais ou ausentes do zip. */
   images: number;
   files: number;
   /** Páginas que o editor não aceitou como Markdown e entraram como texto simples. */

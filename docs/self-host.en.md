@@ -275,7 +275,7 @@ With HTTPS, the MCP server is already on at `https://wiki.company.com/mcp`. How 
 
 ## 7. Backup
 
-All content lives in Postgres. Dump it regularly (e.g. a daily cron job) and keep the dumps off the server:
+All content lives in Postgres, including images and attachments (up to 20 MB each), so the dump grows with them. Dump it regularly (e.g. a daily cron job) and keep the dumps off the server:
 
 ```sh
 docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > tramaki-$(date +%F).dump

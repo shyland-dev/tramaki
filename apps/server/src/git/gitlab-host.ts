@@ -77,14 +77,14 @@ export class GitLabHost implements GitHost {
     }
   }
 
-  async read(repository: string, commit: string, path: string): Promise<string | null> {
+  async read(repository: string, commit: string, path: string): Promise<Buffer | null> {
     const response = await this.call(
       'GET',
       `${project(repository)}/repository/files/${encodeURIComponent(path)}/raw?ref=${commit}`,
     );
     if (response.status === 404) return null;
     if (!response.ok) throw await refused(response);
-    return response.text();
+    return Buffer.from(await response.arrayBuffer());
   }
 
   async commit(
@@ -108,7 +108,11 @@ export class GitLabHost implements GitHost {
       actions: input.changes.map(({ path, content, exists }) => ({
         action: content === null ? 'delete' : exists ? 'update' : 'create',
         file_path: path,
-        ...(content !== null && { content }),
+        ...(typeof content === 'string' && { content }),
+        ...(Buffer.isBuffer(content) && {
+          content: content.toString('base64'),
+          encoding: 'base64',
+        }),
       })),
       // Refaz a branch do merge request a partir do destino, exista ela ou não.
       ...(input.reset && { start_sha: input.parent, force: true }),

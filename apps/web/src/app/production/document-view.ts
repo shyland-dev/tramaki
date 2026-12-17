@@ -12,6 +12,7 @@ import { Router } from '@angular/router';
 import { Editor, type AnyExtension, type JSONContent } from '@tiptap/core';
 import type { DocumentJson, PageNode } from '@tramaki/shared';
 import { createEditorExtensions, pageTitleResolver, withTitleLinks } from '@tramaki/shared/editor';
+import { attachmentNode } from '../workspaces/attachments';
 import { highlightedCodeBlock } from '../workspaces/code-highlight';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { pageLinkExtension } from '../workspaces/page-links';
@@ -114,7 +115,7 @@ export class DocumentView {
                 ? integrationLinkExtension(
                     integrationPreviewHooks(this.wiki, () => this.current?.detail()?.id),
                   )
-                : extension,
+                : attachmentNode(extension),
           ),
           ...view.extensions,
         ],

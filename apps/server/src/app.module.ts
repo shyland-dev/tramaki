@@ -12,6 +12,8 @@ import { AdminService } from './admin/admin.service.js';
 import { ADMIN_CONFIG, type AdminConfig } from './admin/instance.js';
 import { InstanceAccess, InstanceAdminGuard } from './admin/instance-admin.guard.js';
 import { ActivityController } from './audit/activity.controller.js';
+import { AttachmentsController } from './attachments/attachments.controller.js';
+import { AttachmentsService } from './attachments/attachments.service.js';
 import { AuditService } from './audit/audit.service.js';
 import { AuthConfigController } from './auth/auth-config.controller.js';
 import { SsoController } from './auth/sso.controller.js';
@@ -110,6 +112,7 @@ export class AppModule {
         InvitationsController,
         WikiController,
         PageImportController,
+        AttachmentsController,
         RevisionsController,
         ActivityController,
         WorkspaceEventsController,
@@ -150,6 +153,7 @@ export class AppModule {
         RoleRestrictionsService,
         WikiService,
         PageImportService,
+        AttachmentsService,
         RevisionsService,
         AuditService,
         SessionsService,

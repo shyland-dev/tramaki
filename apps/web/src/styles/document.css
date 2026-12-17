@@ -283,6 +283,80 @@
   cursor: not-allowed;
 }
 
+/* Imagem enviada (ADR 0033): cabe na coluna, e o clique abre no tamanho original. */
+.tramaki-document .tramaki-image {
+  margin-top: var(--shy-space-3);
+  margin-right: 0;
+  margin-bottom: var(--shy-space-3);
+  margin-left: 0;
+}
+
+.tramaki-document .tramaki-image a {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.tramaki-document .tramaki-image img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+}
+
+/* Arquivo para baixar. */
+.tramaki-document .tramaki-file {
+  display: flex;
+  align-items: baseline;
+  column-gap: var(--shy-space-3);
+  margin-top: var(--shy-space-3);
+  margin-bottom: var(--shy-space-3);
+  padding-right: var(--shy-space-4);
+  padding-left: var(--shy-space-4);
+  border-top-width: var(--shy-border-width);
+  border-right-width: var(--shy-border-width);
+  border-bottom-width: var(--shy-border-width);
+  border-left-width: var(--shy-border-width);
+  border-top-style: solid;
+  border-right-style: solid;
+  border-bottom-style: solid;
+  border-left-style: solid;
+  border-top-color: var(--shy-color-border);
+  border-right-color: var(--shy-color-border);
+  border-bottom-color: var(--shy-color-border);
+  border-left-color: var(--shy-color-border);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  background-color: var(--shy-color-surface-sunken);
+}
+
+.tramaki-document .tramaki-file a {
+  flex-grow: 1;
+  min-width: 0;
+  /* O espaço do cartão fica no link: alvo de toque da altura toda. */
+  padding-top: var(--shy-space-3);
+  padding-bottom: var(--shy-space-3);
+  overflow-wrap: anywhere;
+}
+
+.tramaki-document .tramaki-file span {
+  flex-shrink: 0;
+  color: var(--shy-color-text-muted);
+  font-size: var(--shy-text-sm);
+}
+
+.tramaki-document .tramaki-image.ProseMirror-selectednode img,
+.tramaki-document .tramaki-file.ProseMirror-selectednode {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+}
+
 /* Cartão de link vivo (issue/PR do GitHub): bloco inteiro clicável, abre em outra aba. */
 .tramaki-document .tramaki-integration-link {
   margin-top: var(--shy-space-3);

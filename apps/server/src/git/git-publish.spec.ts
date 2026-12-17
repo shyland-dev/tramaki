@@ -1,11 +1,17 @@
 import { randomBytes } from 'node:crypto';
 import { eq, schema } from '@tramaki/db';
-import type { GitPublishing, GitTargetSettings, PromotionRequest } from '@tramaki/shared';
+import type {
+  AttachmentInfo,
+  GitPublishing,
+  GitTargetSettings,
+  PromotionRequest,
+} from '@tramaki/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { GitHubApp } from '../integrations/github-app.js';
 import { FakeGitHost } from '../testing/git.js';
 import { createTestApp, hasDatabase, type TestApp } from '../testing/test-app.js';
-import { GitError } from './git-host.js';
+import { PNG } from '../testing/png.js';
+import { blobSha, GitError } from './git-host.js';
 import { GitPublishService } from './git-publish.service.js';
 
 const suffix = () => randomBytes(4).toString('hex');
@@ -340,6 +346,51 @@ describe.skipIf(!hasDatabase)('envio do Publicado para o Git (integração, ADR 
     expect(pull.open).toBe(true);
     await configure('workspace', { mode: 'commit' });
     expect(git.tree()['guia/um/README.md']).toContain('ccc');
+  });
+
+  it('imagens e anexos vão junto, com nome próprio, e saem com a página', async () => {
+    const guide = await newSpace('Guia');
+    const page = await newPage(guide, 'Um');
+    const upload = async (name: string, data: Buffer) =>
+      json<AttachmentInfo>(
+        await fetch(`${t.url}${base}/pages/${page}/attachments?name=${encodeURIComponent(name)}`, {
+          method: 'POST',
+          headers: {
+            cookie: editor.cookie,
+            origin: t.url,
+            'content-type': 'application/octet-stream',
+          },
+          body: new Uint8Array(data),
+        }),
+      );
+    const image = await upload('tela (1).png', PNG);
+    const readme = await upload('README.md', Buffer.from('anexo'));
+    await publish(page, {
+      type: 'doc',
+      content: [
+        { type: 'image', attrs: { attachmentId: image.id, alt: 'Tela' } },
+        { type: 'attachment', attrs: { attachmentId: readme.id, name: readme.name } },
+      ],
+    });
+    const view = await configure('workspace');
+    const tree = git.tree();
+    expect(tree['guia/um/README.md']).toContain(
+      '![Tela](tela%20%281%29.png)\n\n[README.md](README-2.md)',
+    );
+    expect(blobSha(tree['guia/um/tela (1).png']!)).toBe(blobSha(PNG));
+    expect(tree['guia/um/README-2.md']).toEqual(Buffer.from('anexo'));
+    expect(view.targets[0]!.files).toBe(1);
+
+    const commits = git.log().length;
+    git.hideShas = true;
+    await sync();
+    expect(git.log()).toHaveLength(commits);
+
+    await publish(page, paragraph(words('sem imagem')));
+    await sync();
+    expect(Object.keys(git.tree()).filter((path) => path.startsWith('guia/'))).toEqual([
+      'guia/um/README.md',
+    ]);
   });
 
   it('Git fora do ar: a publicação vale, o erro aparece e o próximo envio resolve', async () => {

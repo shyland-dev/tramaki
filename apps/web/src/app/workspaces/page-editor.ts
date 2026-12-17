@@ -42,6 +42,7 @@ import {
   type ShyOverlayRef,
 } from '@shyland-dev/ui';
 import {
+  MAX_ATTACHMENT_BYTES,
   type PageNode,
   type PromotionRequest,
   type RevisionSummary,
@@ -61,6 +62,8 @@ import type { SuggestionOptions, SuggestionProps } from '@tiptap/suggestion';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { ActivityFeed } from '../activity/activity-feed';
 import { AuthService } from '../auth/auth.service';
+import { attachmentInput, attachmentNode, imageSize, insertAttachments } from './attachments';
+import type { SentFile } from './attachments';
 import { highlightedCodeBlock, PasteJsonAsCode } from './code-highlight';
 import { CurrentWorkspace } from './current-workspace';
 import { TableColumnResizing } from './table-resize';
@@ -356,6 +359,10 @@ export class PageEditor {
   private readonly linkDialog = viewChild.required<TemplateRef<ShyOverlayContext>>('linkDialog');
   private readonly activityPanel =
     viewChild.required<TemplateRef<ShyOverlayContext>>('activityPanel');
+  private readonly altDialog = viewChild.required<TemplateRef<ShyOverlayContext>>('altDialog');
+  protected altText = '';
+  private uploads = 0;
+  private altRef: ShyOverlayRef<unknown> | null = null;
   protected linkUrl = '';
   private linkRef: ShyOverlayRef<unknown> | null = null;
   private readonly publishDialog =
@@ -486,6 +493,67 @@ export class PageEditor {
       else chain.unsetLink().run();
     }
     this.linkRef?.close();
+  }
+
+  /** Imagem selecionada? Mostra o botão do texto alternativo. */
+  protected onImage(): boolean {
+    this.version();
+    return this.editor()?.isActive('image') ?? false;
+  }
+
+  protected openAlt(): void {
+    const editor = this.editor();
+    if (!editor) return;
+    this.altText = String(editor.getAttributes('image')['alt'] ?? '');
+    this.altRef = this.dialogs.open(this.altDialog(), {
+      ariaLabel: this.i18n.t().editor.toolbar.alt,
+    });
+  }
+
+  protected applyAlt(): void {
+    this.editor()?.chain().focus().updateAttributes('image', { alt: this.altText.trim() }).run();
+    this.altRef?.close();
+  }
+
+  protected pickFiles(input: HTMLInputElement): void {
+    const files = [...(input.files ?? [])];
+    // Limpa para o mesmo arquivo poder ser escolhido de novo.
+    input.value = '';
+    void this.sendFiles(files);
+  }
+
+  /** Envia os arquivos (botão, colar ou arrastar) e põe no texto os que o servidor aceitou. */
+  private async sendFiles(files: File[]): Promise<void> {
+    const t = this.i18n.t().editor.attachments;
+    const workspaceId = this.workspaceId();
+    const pageId = this.pageId();
+    const editor = this.editor();
+    if (!workspaceId || !editor || !files.length) return;
+    if (this.offlineDoc()) {
+      this.snackbar.show(t.offline, { intent: 'warning' });
+      return;
+    }
+    const toast = `attachments-${++this.uploads}`;
+    this.snackbar.show(t.sending(files.length), { id: toast, loading: true });
+    const sent: SentFile[] = [];
+    const errors: string[] = [];
+    for (const file of files) {
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        errors.push(t.tooBig(file.name, MAX_ATTACHMENT_BYTES / 1024 / 1024));
+        continue;
+      }
+      const result = await this.wiki.uploadAttachment(workspaceId, pageId, file);
+      if (result.error !== undefined) errors.push(`${file.name}: ${result.error}`);
+      else sent.push({ info: result.data, size: result.data.image ? await imageSize(file) : null });
+    }
+    // A pessoa saiu da página (ou a sessão recomeçou) durante o envio: procura o editor atual.
+    const target = this.editor();
+    if (sent.length && (pageId !== this.pageId() || !target || !this.live())) errors.push(t.left);
+    else if (target) insertAttachments(target, sent);
+    this.snackbar.show(errors.length ? errors.join(' ') : t.sent(sent.length), {
+      id: toast,
+      intent: errors.length ? 'danger' : 'success',
+    });
   }
 
   /** "Enviar para produção": abre o pedido com uma mensagem opcional, como um pull request. */
@@ -634,8 +702,9 @@ export class PageEditor {
               ? integrationLinkExtension(integrationPreviewHooks(this.wiki, this.workspaceId))
               : extension.name === 'mention'
                 ? this.mentions()
-                : extension,
+                : attachmentNode(extension),
         ),
+        attachmentInput((files) => void this.sendFiles(files)),
         PasteJsonAsCode,
         TapBelowToAddLine,
         ...(writer && live ? [TableColumnResizing] : []),
@@ -707,8 +776,10 @@ export class PageEditor {
       extensions: [
         Collaboration.configure({ document: doc }),
         ...createEditorExtensions({ undoRedo: false, codeBlock: highlightedCodeBlock }).map(
-          (extension) => (extension.name === 'pageLink' ? this.pageLinks() : extension),
+          (extension) =>
+            extension.name === 'pageLink' ? this.pageLinks() : attachmentNode(extension),
         ),
+        attachmentInput((files) => void this.sendFiles(files)),
         PasteJsonAsCode,
         TapBelowToAddLine,
         TableColumnResizing,

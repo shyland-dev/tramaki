@@ -54,6 +54,8 @@ export const gitFile = pgTable(
     path: text('path').notNull(),
     /** SHA do blob no Git, como foi enviado. */
     sha: text('sha').notNull(),
+    /** Markdown de uma página; false = imagem ou anexo dela (ADR 0033). */
+    page: boolean('page').notNull().default(true),
   },
   (table) => [primaryKey({ columns: [table.targetId, table.path] })],
 );

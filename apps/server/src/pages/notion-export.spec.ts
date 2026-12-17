@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { notionExport } from '../testing/notion-fixture.js';
 import { makeZip } from '../testing/zip.js';
-import { NotionImportError, parseCsv, parseNotionExport } from './notion-export.js';
+import { NotionImportError, parseCsv, parseNotionExport, withoutAsset } from './notion-export.js';
 import { ZipError } from './zip.js';
 
 describe('export do Notion (ADR 0022)', () => {
@@ -16,15 +16,18 @@ describe('export do Notion (ADR 0022)', () => {
     ]);
   });
 
-  it('links internos viram [[notion:N]]; imagens e anexos viram aviso', () => {
+  it('links internos viram [[notion:N]]; imagem do zip vira anexo; o que não veio, aviso', () => {
     const guide = parsed.pages[0]!.markdown;
-    expect(guide).toContain('Veja [[notion:1]] e [imagem: logo.png].');
+    const [logo] = parsed.assets;
+    expect(logo).toMatchObject({ name: 'logo.png', page: 0, image: true });
+    expect(guide).toContain(`Veja [[notion:1]] e ![logo](/api/attachments/${logo!.id}).`);
+    expect(withoutAsset(guide, logo!)).toContain('e [imagem: logo.png].');
     expect(guide).toContain('> 💡 Dica importante');
     expect(guide).toContain('[arquivo: manual.pdf]');
     expect(guide).toContain('[site](https://example.com)');
     expect(guide).toContain('[[notion:2]]');
     expect(guide).not.toMatch(/^# Guia/);
-    expect([parsed.images, parsed.files]).toEqual([1, 1]);
+    expect([parsed.images, parsed.files]).toEqual([0, 1]);
   });
 
   it('banco de dados vira tabela (do _all.csv) com link para a página da linha', () => {

@@ -71,7 +71,9 @@ export class PageExport {
 
 /** Baixa a página como `<fileName>.md`, com o título como `#`. Também usado no menu do editor. */
 export function downloadPageMarkdown(title: string, fileName: string, markdown: string): void {
-  const text = `# ${title}\n\n${markdown}`;
+  // Imagens e anexos: o endereço completo funciona fora do Tramaki (para quem tem acesso).
+  const body = markdown.replaceAll('](/api/attachments/', `](${location.origin}/api/attachments/`);
+  const text = `# ${title}\n\n${body}`;
   const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
@@ -80,11 +82,28 @@ export function downloadPageMarkdown(title: string, fileName: string, markdown: 
   URL.revokeObjectURL(url);
 }
 
+/** Tempo máximo esperando as imagens antes de imprimir. */
+const IMAGES_WAIT_MS = 10_000;
+
 /**
  * PDF pela impressão do navegador ("Salvar como PDF"). O CSS de impressão (styles.css) deixa só
  * o título e o conteúdo; durante a impressão o tema fica claro, para o PDF sair com fundo branco.
  */
 export function printPage(title: string): void {
+  const pending = [...document.querySelectorAll<HTMLImageElement>('.tramaki-image img')].filter(
+    (image) => !image.complete,
+  );
+  if (!pending.length) return print(title);
+  // Imagem abaixo da tela ainda não carregou (`lazy`) e sairia em branco no PDF.
+  const loaded = pending.map((image) => {
+    image.loading = 'eager';
+    return image.decode().catch(() => undefined);
+  });
+  const limit = new Promise((resolve) => setTimeout(resolve, IMAGES_WAIT_MS));
+  void Promise.race([Promise.all(loaded), limit]).then(() => print(title));
+}
+
+function print(title: string): void {
   const root = document.documentElement;
   const theme = root.getAttribute('data-theme');
   const previousTitle = document.title;

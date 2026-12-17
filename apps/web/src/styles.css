@@ -139,6 +139,7 @@ shy-app-shell > footer.footer.footer {
 
   /* Bloco de código e tabela não se partem no meio da página, quando couberem. */
   pre,
+  .tramaki-image,
   table {
     break-inside: avoid;
   }
