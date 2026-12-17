@@ -11,15 +11,19 @@ export interface Person {
   api<T = unknown>(path: string, method?: string, body?: unknown): Promise<T>;
 }
 
+/** Email que o server trata como admin da instalação (playwright.config.ts). */
+export const adminEmail = (who: 'admin' | 'a11y', retry: number) =>
+  `${who}-${process.env.E2E_RUN}-${retry}@example.com`;
+
 /** Cadastro pela tela, como uma pessoa faria. Cada pessoa tem o próprio contexto (cookies). */
 export async function signUp(
   browser: Browser,
   name: string,
   viewport = { width: 1366, height: 768 },
+  email = `${name.toLowerCase().replaceAll(' ', '.')}-${stamp}@example.com`,
 ): Promise<Person> {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
-  const email = `${name.toLowerCase().replaceAll(' ', '.')}-${stamp}@example.com`;
   await page.goto('/signup');
   await page.getByLabel('Nome').fill(name);
   await page.getByLabel('Email').fill(email);

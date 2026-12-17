@@ -23,6 +23,13 @@ const backend = {
 };
 const ci = !!process.env.CI;
 
+// Admins da instalação (ADR 0030). Um email por tentativa: a nova tentativa cria outra conta. Os
+// workers herdam a variável e montam o mesmo email em `adminEmail` (helpers.ts).
+process.env.E2E_RUN ??= String(Date.now());
+const adminEmails = ['admin', 'a11y']
+  .flatMap((who) => [0, 1, 2].map((retry) => `${who}-${process.env.E2E_RUN}-${retry}@example.com`))
+  .join(',');
+
 export default defineConfig({
   testDir: './tests',
   fullyParallel: false,
@@ -47,6 +54,7 @@ export default defineConfig({
       env: {
         ...backend,
         PUBLIC_URL: baseURL,
+        ADMIN_EMAILS: adminEmails,
         BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
       },
       timeout: 60_000,

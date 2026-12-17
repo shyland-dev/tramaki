@@ -1,5 +1,6 @@
 import type { Routes } from '@angular/router';
 import { IconRegistry, provideShyIcons } from '@shyland-dev/ui';
+import { adminGuard } from './admin/admin.service';
 import { APP_ICONS } from './app.icons';
 import { authGuard, guestGuard } from './auth/guards';
 
@@ -57,6 +58,25 @@ export const lazyRoutes: Routes = [
             path: 'settings',
             loadComponent: () => import('./settings/settings').then((m) => m.Settings),
             title: 'Configurações · Tramaki',
+          },
+          {
+            // Administração da instalação (ADR 0030): só para admins globais.
+            path: 'admin',
+            canActivate: [adminGuard],
+            loadComponent: () => import('./admin/admin-layout').then((m) => m.AdminLayout),
+            title: 'Administração · Tramaki',
+            children: [
+              { path: '', pathMatch: 'full', redirectTo: 'users' },
+              {
+                path: 'users',
+                loadComponent: () => import('./admin/admin-users').then((m) => m.AdminUsers),
+              },
+              {
+                path: 'workspaces',
+                loadComponent: () =>
+                  import('./admin/admin-workspaces').then((m) => m.AdminWorkspaces),
+              },
+            ],
           },
           {
             path: 'w/:slug',

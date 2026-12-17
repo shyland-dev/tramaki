@@ -54,4 +54,5 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] Busca semântica (modelo local ONNX + pgvector, ADR 0027)
 - [x] Notificações no app: convites, publicação e menções com `@` (ADR 0028)
 - [x] Autoria do texto: quem editou cada palavra por último, no rascunho e na Produção (ADR 0029)
+- [x] Administração da instalação: contas, sessões e workspaces em `/admin` (ADR 0030)
 - [ ] Migração da cloud para AWS/Cloudflare

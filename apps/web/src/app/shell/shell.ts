@@ -13,6 +13,7 @@ import {
   MenuItemComponent,
   TooltipDirective,
 } from '@shyland-dev/ui';
+import { AdminService } from '../admin/admin.service';
 import { AuthService } from '../auth/auth.service';
 import { Logo } from '../brand/logo';
 import { PwaInstall } from '../pwa/pwa-install';
@@ -48,6 +49,7 @@ import { I18n } from '../i18n/i18n';
 export class Shell {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
+  protected readonly admin = inject(AdminService);
   private readonly drawer = inject(DrawerService);
   protected readonly pwaInstall = inject(PwaInstall);
   protected readonly i18n = inject(I18n);
@@ -59,6 +61,7 @@ export class Shell {
   });
 
   constructor() {
+    void this.admin.check();
     // Só nas telas logadas: quem ainda está no login não precisa do aviso.
     this.pwaInstall.suggest();
     // Notificações ao vivo enquanto a pessoa está logada (ADR 0028).

@@ -39,6 +39,7 @@ bash scripts/self-host-tunnel.sh          # pergunta versão e porta; Enter acei
 O script:
 
 - gera os segredos no `.env` (com permissão 600) e preserva os que já existem; antes de mudar um `.env` existente, salva um backup em `.env.bak-<data>`;
+- pergunta, só na primeira vez, o email de quem administra a instalação (opcional; veja [Administração](#administração));
 - deixa você escolher a versão (as releases do GitHub ou `build`, para compilar o código da pasta) e uma porta livre;
 - prende a porta a esta máquina (`WEB_BIND=127.0.0.1`): o acesso de fora entra só pelo tunnel;
 - grava a URL do tunnel em `PUBLIC_URL`, condição para o login e o MCP funcionarem.
@@ -87,6 +88,7 @@ Edite o `.env`. O mínimo para o self-host:
 | `POSTGRES_PASSWORD`  | Gere com `openssl rand -hex 24`                                                                   |
 | `BETTER_AUTH_SECRET` | Gere com `openssl rand -hex 32`                                                                   |
 | `COLLAB_SECRET`      | Gere com `openssl rand -hex 32` (diferente do anterior)                                           |
+| `ADMIN_EMAILS`       | Opcional: o seu email, para abrir a [Administração](#administração)                               |
 | `WEB_PORT`           | Porta do app no servidor. O `.env.example` traz `4200` (a do dev); os exemplos abaixo usam `8080` |
 
 Guarde os segredos com cuidado: sem o `BETTER_AUTH_SECRET` todos precisam entrar de novo, e sem o `POSTGRES_PASSWORD` você não acessa o banco. O `.env` nunca deve ir para um repositório.
@@ -233,6 +235,12 @@ Links de PRs do Bitbucket Cloud (`bitbucket.org/<workspace>/<repo>/pull-requests
 4. Salve e copie a **Key** e o **Secret** para `BITBUCKET_CLIENT_ID` e `BITBUCKET_CLIENT_SECRET` no `.env`.
 
 Depois, um admin do workspace conecta na aba **Integrações**. O Tramaki lê os PRs com o acesso da conta que autorizou e guarda o refresh token criptografado, como no Jira.
+
+### Administração
+
+Com o seu email em `ADMIN_EMAILS` (mais de um, separados por vírgula), o menu da conta ganha **Administração** (`/admin`): usuários da instalação (bloquear, encerrar sessões, dar o acesso de admin a outra pessoa) e a lista de workspaces. O conteúdo dos workspaces não aparece ali: para ler, é preciso ser membro.
+
+Sem SMTP o email não é confirmado, e o acesso vale para a conta que tiver aquele email. Crie a sua conta **antes** de divulgar o endereço.
 
 ### Email (SMTP)
 

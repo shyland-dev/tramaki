@@ -35,4 +35,5 @@ export {
   not,
   or,
   sql,
+  type SQL,
 } from 'drizzle-orm';

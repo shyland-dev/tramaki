@@ -1,6 +1,7 @@
 import { createDb, runMigrations } from '@tramaki/db';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
+import { adminConfig } from './admin/instance.js';
 import { createAuth } from './auth/auth.js';
 import { authConfig } from './auth/auth-config.js';
 import { mountOAuthDiscovery } from './auth/oauth-discovery.js';
@@ -26,6 +27,7 @@ const app = await NestFactory.create(
     auth,
     authConfig: authConfig(env, Boolean(mailer), Boolean(embedder)),
     db,
+    admins: adminConfig(env, Boolean(mailer)),
     collabSecret: env.COLLAB_SECRET,
     mcpRateLimit: env.MCP_RATE_LIMIT,
     updates: { version: env.TRAMAKI_VERSION, check: env.UPDATE_CHECK },

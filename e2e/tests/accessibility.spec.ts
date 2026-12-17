@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { type Person, signUp, stamp } from './helpers.ts';
+import { adminEmail, type Person, signUp, stamp } from './helpers.ts';
 
 // Acessibilidade (axe-core, WCAG 2.2 A/AA) nas telas principais, no desktop e no celular com toque.
 // Falha em violações sérias ou críticas e em conteúdo mais largo que a tela; as moderadas aparecem no
@@ -51,8 +51,8 @@ test.describe('acessibilidade', () => {
   let ana: Person;
   const screens: Record<string, string> = { login: '/login' };
 
-  test.beforeAll(async ({ browser }) => {
-    ana = await signUp(browser, 'Ana A11y');
+  test.beforeAll(async ({ browser }, info) => {
+    ana = await signUp(browser, 'Ana A11y', undefined, adminEmail('a11y', info.retry));
     const slug = `a11y-${stamp}`;
     const ws = await ana.api<{ id: string }>('/api/auth/organization/create', 'POST', {
       name: 'Acessibilidade',
@@ -111,6 +111,8 @@ test.describe('acessibilidade', () => {
       mapa: `/w/${slug}/map`,
       atividade: `/w/${slug}/activity`,
       pedido: `/w/${slug}/publish/${request.id}`,
+      'admin: usuários': '/admin/users',
+      'admin: workspaces': '/admin/workspaces',
     });
   });
 

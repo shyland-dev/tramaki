@@ -7,6 +7,13 @@ const optional = z
   .optional()
   .transform((value) => value || undefined);
 
+function splitList(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 const envSchema = z.object({
   SERVER_PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.url(),
@@ -37,6 +44,9 @@ const envSchema = z.object({
   // Bitbucket Cloud (ADR 0019): consumer OAuth do workspace do Bitbucket. Sem as duas, some.
   BITBUCKET_CLIENT_ID: optional,
   BITBUCKET_CLIENT_SECRET: optional,
+
+  // Admins da instalação (ADR 0030): emails separados por vírgula. Vazio: ninguém vê o /admin.
+  ADMIN_EMAILS: optional.transform(splitList),
 
   SMTP_HOST: optional,
   SMTP_PORT: z.coerce.number().int().positive().default(587),
@@ -75,14 +85,7 @@ const envSchema = z.object({
   // Pedidos por minuto ao /mcp por agente (pessoa + app). Acima disso, 429.
   MCP_RATE_LIMIT: z.coerce.number().int().positive().default(120),
 
-  TRUSTED_PROXIES: optional.transform((value) =>
-    value
-      ? value
-          .split(',')
-          .map((item) => item.trim())
-          .filter(Boolean)
-      : [],
-  ),
+  TRUSTED_PROXIES: optional.transform(splitList),
 });
 
 export type Env = z.infer<typeof envSchema>;
