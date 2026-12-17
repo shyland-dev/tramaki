@@ -15,19 +15,25 @@ const doc = (...paragraphs: string[]) => ({
 const json = async <T>(response: Response): Promise<T> => (await response.json()) as T;
 type Person = Awaited<ReturnType<TestApp['signUp']>>;
 
-/** "Ana:texto|Bia:texto": nome de quem escreveu cada trecho. */
+/**
+ * "Ana:texto|Bia:texto": nome de quem escreveu cada trecho. Trechos seguidos da mesma pessoa contam como
+ * um só: o carimbo é por minuto, e o teste pode passar na virada dele.
+ */
 function read(view: BlameView | null): string {
   if (!view) return '';
   const { text } = documentText(view.content);
   let at = 0;
-  const parts: string[] = [];
+  const parts: { name: string; text: string }[] = [];
   for (let i = 0; i < view.runs.length; i += 2) {
     const stamp = view.stamps[view.runs[i + 1]!]!;
     const name = stamp.name || (stamp.type === 'agent' ? 'agente' : '?');
-    parts.push(`${name}:${text.slice(at, (at += view.runs[i]!))}`);
+    const piece = text.slice(at, (at += view.runs[i]!));
+    const last = parts.at(-1);
+    if (last?.name === name) last.text += piece;
+    else parts.push({ name, text: piece });
   }
   expect(at).toBe(text.length);
-  return parts.join('|');
+  return parts.map((part) => `${part.name}:${part.text}`).join('|');
 }
 
 describe.skipIf(!hasDatabase)('autoria do texto (integração, ADR 0029)', () => {

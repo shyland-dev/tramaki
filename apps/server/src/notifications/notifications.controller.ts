@@ -13,15 +13,18 @@ export class NotificationsController {
   constructor(private readonly notifications: NotificationsService) {}
 
   @Get('notifications')
-  list(@Session() session: UserSession): Promise<NotificationList> {
-    return this.notifications.list(session.user.id);
+  list(
+    @Session() session: UserSession,
+    @Query('unread') unread: unknown,
+  ): Promise<NotificationList> {
+    return this.notifications.list(session.user.id, unread === 'true');
   }
 
   @Post('notifications/read')
   @HttpCode(204)
   async read(@Session() session: UserSession, @Body() body: unknown): Promise<void> {
-    const { ids } = parseBody(notificationsReadSchema, body);
-    await this.notifications.markRead(session.user.id, ids);
+    const { ids, read } = parseBody(notificationsReadSchema, body);
+    await this.notifications.setRead(session.user.id, read, ids);
   }
 
   /** Avisos da pessoa por SSE: `event: notification` quando a lista muda. Sem conteúdo. */

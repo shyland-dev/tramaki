@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, inArray, isNull, schema, sql, type Db } from '@tramaki/db';
+import { and, desc, eq, inArray, isNotNull, isNull, schema, sql, type Db } from '@tramaki/db';
 import {
   isInvitationNotification,
   type AppNotification,
@@ -7,6 +7,7 @@ import {
   type NotificationList,
 } from '@tramaki/shared';
 import { DB } from '../db/db.token.js';
+import { publishUserNotice } from './notifications.js';
 
 /** Quantas notificações a lista mostra (as mais novas). */
 export const NOTIFICATION_LIMIT = 50;
@@ -26,7 +27,7 @@ export function invitationNotificationState(
 export class NotificationsService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  async list(userId: string): Promise<NotificationList> {
+  async list(userId: string, onlyUnread = false): Promise<NotificationList> {
     const { notification, invitation, spaceInvitation } = schema;
     const rows = await this.db
       .select({
@@ -50,7 +51,9 @@ export class NotificationsService {
         spaceInvitation,
         and(eq(notification.type, 'space.invitation'), eq(spaceInvitation.id, notification.refId)),
       )
-      .where(eq(notification.userId, userId))
+      .where(
+        and(eq(notification.userId, userId), onlyUnread ? isNull(notification.readAt) : undefined),
+      )
       .orderBy(desc(notification.createdAt))
       .limit(NOTIFICATION_LIMIT);
 
@@ -79,18 +82,21 @@ export class NotificationsService {
     return { items, unread: count?.unread ?? 0 };
   }
 
-  /** Marca como lidas (todas, ou só os ids passados) as notificações da pessoa. */
-  async markRead(userId: string, ids?: string[]): Promise<void> {
+  /** Marca como lidas ou não lidas (todas, ou só os ids passados) as notificações da pessoa. */
+  async setRead(userId: string, read: boolean, ids?: string[]): Promise<void> {
     const { notification } = schema;
-    await this.db
+    const changed = await this.db
       .update(notification)
-      .set({ readAt: new Date() })
+      .set({ readAt: read ? new Date() : null })
       .where(
         and(
           eq(notification.userId, userId),
-          isNull(notification.readAt),
+          read ? isNull(notification.readAt) : isNotNull(notification.readAt),
           ids ? inArray(notification.id, ids) : undefined,
         ),
-      );
+      )
+      .returning({ id: notification.id });
+    // As outras abas e aparelhos da pessoa acompanham.
+    if (changed.length > 0) publishUserNotice(userId);
   }
 }

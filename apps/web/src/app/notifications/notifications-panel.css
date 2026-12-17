@@ -64,3 +64,13 @@
 .actions:empty {
   display: none;
 }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--shy-space-2);
+  row-gap: var(--shy-space-2);
+  margin-block-end: var(--shy-space-4);
+}
