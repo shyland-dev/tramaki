@@ -42,9 +42,13 @@ import { I18n } from '../i18n/i18n';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
 
-const ICONS: Record<GitProvider, string> = { github: 'github', gitlab: 'gitlab' };
+const ICONS: Record<GitProvider, string> = { github: 'github', gitlab: 'gitlab', bitbucket: 'git' };
 /** Nome do PR em cada provedor (igual nos dois idiomas). */
-const PULLS: Record<GitProvider, string> = { github: 'pull request', gitlab: 'merge request' };
+const PULLS: Record<GitProvider, string> = {
+  github: 'pull request',
+  gitlab: 'merge request',
+  bitbucket: 'pull request',
+};
 
 /** "Publicar no Git" (ADR 0032), na aba Integrações: para onde o Publicado é enviado. Só para admins. */
 @Component({

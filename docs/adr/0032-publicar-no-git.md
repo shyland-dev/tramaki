@@ -37,6 +37,7 @@ Interface pequena (`GitHost`): listar repositórios, ler a branch, um commit com
 
 - **GitHub:** o GitHub App dos cartões, com o autor do commit sendo o app.
 - **GitLab** (gitlab.com ou próprio, `GITLAB_URL`): OAuth por workspace, com refresh token cifrado. O escopo é `api`, porque não há menor que crie commits e merge requests pela API; a tela recomenda uma conta só para isso. A API não recebe o commit esperado, então a branch é conferida logo antes do envio. Não há cartões de links do GitLab.
+- **Bitbucket Cloud:** o consumer OAuth dos cartões, com escrita em repositórios e pull requests. A listagem só traz o tamanho dos arquivos: no commit direto, um arquivo alterado à mão sem mudar de tamanho só é corrigido quando a página mudar. A API não move uma branch, então a do PR é apagada e recriada a cada envio; se o PR aberto não aceitar, ele é recusado e outro abre no lugar.
 
 ## Consequências
 

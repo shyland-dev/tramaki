@@ -1,4 +1,11 @@
-import { blobSha, GitError, GitMovedError, type GitChange, type GitHost } from '../git/git-host.js';
+import {
+  blobSha,
+  GitError,
+  GitMovedError,
+  type GitBlob,
+  type GitChange,
+  type GitHost,
+} from '../git/git-host.js';
 
 interface Commit {
   parent: string | null;
@@ -16,8 +23,9 @@ export class FakeGitHost implements GitHost {
   fail: GitError | null = null;
   /** Roda uma vez antes do próximo commit (ex.: alguém envia para a branch no meio). */
   beforeCommit: (() => void) | null = null;
-  /** Como o Bitbucket: a listagem não traz o SHA dos arquivos. */
+  /** Como o Bitbucket: a listagem traz o tamanho no lugar do SHA dos arquivos. */
   hideShas = false;
+  reads = 0;
 
   constructor(readonly name = 'acme/docs') {
     this.push('main', { 'README.md': '# Projeto\n' }, 'início');
@@ -72,14 +80,18 @@ export class FakeGitHost implements GitHost {
   }
 
   async files(_repository: string, commit: string, directory: string) {
-    return new Map(
+    return new Map<string, GitBlob>(
       [...this.commits.get(commit)!.files]
         .filter(([path]) => !directory || path.startsWith(`${directory}/`))
-        .map(([path, content]) => [path, this.hideShas ? null : blobSha(content)]),
+        .map(([path, content]) => [
+          path,
+          this.hideShas ? { size: Buffer.byteLength(content) } : blobSha(content),
+        ]),
     );
   }
 
   async read(_repository: string, commit: string, path: string) {
+    this.reads++;
     return this.commits.get(commit)!.files.get(path) ?? null;
   }
 

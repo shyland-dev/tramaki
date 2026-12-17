@@ -316,6 +316,32 @@ describe.skipIf(!hasDatabase)('envio do Publicado para o Git (integração, ADR 
     expect(git.tree()['guia/um/README.md']).toContain('dois');
   });
 
+  it('sem SHA, mudança do mesmo tamanho entra, por commit e por PR, sem baixar tudo de novo', async () => {
+    git.hideShas = true;
+    const guide = await newSpace('Guia');
+    const page = await newPage(guide, 'Um');
+    await publish(page, paragraph(words('aaa')));
+    await configure('workspace');
+    await publish(page, paragraph(words('bbb')));
+    await sync();
+    expect(git.tree()['guia/um/README.md']).toContain('bbb');
+    git.reads = 0;
+    await sync();
+    expect(git.reads).toBe(0);
+
+    await configure('workspace', { mode: 'pull' });
+    await publish(page, paragraph(words('ccc')));
+    await sync();
+    const pull = git.pulls.at(-1)!;
+    expect(pull.open).toBe(true);
+    expect(git.tree(pull.branch)['guia/um/README.md']).toContain('ccc');
+    // O PR ainda não entrou: sincronizar de novo não o fecha, e trocar para commit direto envia.
+    await sync();
+    expect(pull.open).toBe(true);
+    await configure('workspace', { mode: 'commit' });
+    expect(git.tree()['guia/um/README.md']).toContain('ccc');
+  });
+
   it('Git fora do ar: a publicação vale, o erro aparece e o próximo envio resolve', async () => {
     const guide = await newSpace('Guia');
     const page = await newPage(guide, 'Um');

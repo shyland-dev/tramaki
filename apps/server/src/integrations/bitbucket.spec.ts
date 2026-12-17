@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, hasDatabase, type TestApp } from '../testing/test-app.js';
+import { FakeGitHost } from '../testing/git.js';
 import type { Bitbucket } from './bitbucket.js';
 import { OAuthRevokedError } from './oauth.js';
 
@@ -22,6 +23,7 @@ const fakeBitbucket: Bitbucket = {
           person: 'Ana',
         }
       : null,
+  git: () => new FakeGitHost(),
 };
 
 describe.skipIf(!hasDatabase)('integração com o Bitbucket (ADR 0019)', () => {

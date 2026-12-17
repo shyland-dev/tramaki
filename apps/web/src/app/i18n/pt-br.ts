@@ -754,7 +754,7 @@ export const ptBr = {
     title: 'Publicar no Git',
     intro:
       'Cada página aprovada também vai para um repositório, em Markdown. É só de ida: mudanças feitas no repositório não voltam para o Tramaki.',
-    connectFirst: 'Conecte o GitHub ou o GitLab acima para escolher um repositório.',
+    connectFirst: 'Conecte o GitHub, o GitLab ou o Bitbucket acima para escolher um repositório.',
     add: 'Adicionar destino',
     addTitle: 'Publicar no Git',
     editTitle: 'Editar destino',
@@ -882,11 +882,11 @@ export const ptBr = {
         accountLabel: 'Conta',
         connected:
           'Quem lê as páginas vê o título, o estado e o autor dos PRs dos repositórios que a conta conectada enxerga, inclusive privados.',
-        idle: 'Autorize com a sua conta do Bitbucket. O Tramaki só lê pull requests, com o acesso dessa conta.',
+        idle: 'Autorize com a sua conta do Bitbucket. O Tramaki lê pull requests com o acesso dessa conta e só escreve num repositório se você ligar "Publicar no Git".',
         unavailable:
           'Este servidor não tem o app do Bitbucket configurado. No self-host, veja o passo a passo em docs/self-host.md.',
         disconnect:
-          'Os links de PRs do Bitbucket voltam a ser links simples. Para revogar o acesso de vez, remova o app em "Configurações pessoais → Apps autorizados" no Bitbucket.',
+          'Os links de PRs do Bitbucket voltam a ser links simples, e o envio para ele para. Para revogar o acesso de vez, remova o app em "Configurações pessoais → Apps autorizados" no Bitbucket.',
         denied:
           'Não deu para conectar: a autorização foi negada no Bitbucket, ou você não administra este workspace.',
       },
@@ -1045,7 +1045,7 @@ export const ptBr = {
         },
         bitbucket: {
           name: 'Bitbucket',
-          text: 'Consumer OAuth do Bitbucket Cloud, para pull requests.',
+          text: 'Consumer OAuth do Bitbucket Cloud, para pull requests e para publicar no Git.',
         },
         smtp: {
           name: 'Email (SMTP)',

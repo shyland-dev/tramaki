@@ -24,7 +24,14 @@ import { onWorkspaceAction, workspaceChanges } from '../events/workspace-events.
 import { IntegrationsService } from '../integrations/integrations.service.js';
 import { OAuthTokens } from '../integrations/oauth-tokens.js';
 import { gitFiles, gitMessage, gitPaths, isOurs, type PublishedDoc } from './git-files.js';
-import { blobSha, GitError, GitMovedError, type GitChange, type GitHost } from './git-host.js';
+import {
+  blobSha,
+  GitError,
+  GitMovedError,
+  type GitBlob,
+  type GitChange,
+  type GitHost,
+} from './git-host.js';
 
 const { gitFile, gitTarget, page, productionHead, promotionRequest, revision, space, workspace } =
   schema;
@@ -59,6 +66,8 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
   private readonly again = new Set<string>();
   private readonly settling = new Map<string, NodeJS.Timeout>();
   private readonly retries = new Map<string, { attempt: number; timer: NodeJS.Timeout }>();
+  /** SHA do que já foi lido na branch, por destino, para provedor que não informa (só do último commit). */
+  private readonly known = new Map<string, { commit: string; shas: Map<string, string> }>();
   private unsubscribe?: () => void;
   private stopped = false;
 
@@ -164,6 +173,9 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
           .where(eq(gitTarget.id, id));
         // Outro repositório ou branch: o antigo fica como está, e os registros dele não valem aqui.
         if (moved) await tx.delete(gitFile).where(eq(gitFile.targetId, id));
+        // Um PR ainda aberto: o que enviamos não está na branch, então o SHA registrado não serve.
+        else if (current.mode !== settings.mode)
+          await tx.update(gitFile).set({ sha: '' }).where(eq(gitFile.targetId, id));
       } else {
         await tx
           .insert(gitTarget)
@@ -191,6 +203,7 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
     const target = await this.require(workspaceId, spaceId);
     const label = await this.label(workspaceId, spaceId);
     this.clearRetry(target.id);
+    this.known.delete(target.id);
     await this.db.transaction(async (tx) => {
       await tx.delete(gitTarget).where(eq(gitTarget.id, target.id));
       await recordAudit(tx, {
@@ -317,9 +330,20 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
     const base = await host.head(repository, branch);
     const existing = await host.files(repository, base, directory);
     const inside = (path: string) => !directory || path.startsWith(`${directory}/`);
-    /** Conteúdo do repositório, só quando o SHA não basta para decidir. */
-    const ours = async (path: string, sha: string | null | undefined) => {
-      if (sha && sha === tracked.get(path)) return true;
+    const shas = this.readShas(target.id, base);
+    /** O arquivo da branch já tem este conteúdo? */
+    const same = async (path: string, blob: GitBlob, content: string) => {
+      const sha = blobSha(content);
+      if (typeof blob === 'string') return blob === sha;
+      if (blob.size !== Buffer.byteLength(content)) return false;
+      // Sem SHA na listagem: o último envio direto com o mesmo tamanho vale, sem baixar o arquivo.
+      if (target.mode === 'commit' && tracked.get(path) === sha) return true;
+      if (!shas.has(path)) shas.set(path, blobSha((await host.read(repository, base, path)) ?? ''));
+      return shas.get(path) === sha;
+    };
+    /** É nosso? Lê o conteúdo só quando o SHA não basta para decidir. */
+    const ours = async (path: string, blob: GitBlob | undefined) => {
+      if (typeof blob === 'string' && blob === tracked.get(path)) return true;
       const content = await host.read(repository, base, path);
       return content !== null && isOurs(content);
     };
@@ -328,11 +352,10 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
     const changed: PublishedDoc[] = [];
     const conflicts: string[] = [];
     for (const [path, { page: doc, content }] of wanted) {
-      const sha = existing.get(path);
-      if (sha === undefined) changes.push({ path, content, exists: false });
-      else if (sha === blobSha(content)) continue;
-      else if (sha === null && (await host.read(repository, base, path)) === content) continue;
-      else if (await ours(path, sha)) changes.push({ path, content, exists: true });
+      const blob = existing.get(path);
+      if (blob === undefined) changes.push({ path, content, exists: false });
+      else if (await same(path, blob, content)) continue;
+      else if (await ours(path, blob)) changes.push({ path, content, exists: true });
       else {
         conflicts.push(path);
         continue;
@@ -412,6 +435,15 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
         });
     });
     return url;
+  }
+
+  private readShas(targetId: string, commit: string): Map<string, string> {
+    let entry = this.known.get(targetId);
+    if (entry?.commit !== commit) {
+      entry = { commit, shas: new Map() };
+      this.known.set(targetId, entry);
+    }
+    return entry.shas;
   }
 
   /** Páginas publicadas que vão para este destino. */

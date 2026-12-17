@@ -9,6 +9,9 @@ export interface GitChange {
   exists: boolean;
 }
 
+/** Arquivo numa listagem: o SHA do blob ou, se o provedor não informa, o tamanho em bytes. */
+export type GitBlob = string | { size: number };
+
 /**
  * Repositórios de uma conexão (ADR 0032). Interface pequena: cada provedor tem a sua e os testes usam
  * uma em memória. Falhas conhecidas saem como `GitError`.
@@ -19,10 +22,10 @@ export interface GitHost {
   /** Commit atual da branch. */
   head(repository: string, branch: string): Promise<string>;
   /**
-   * Arquivos dentro de `directory` (vazio = raiz) num commit: caminho completo → SHA do blob, ou null
-   * se o provedor não informa o SHA. Diretório que não existe = vazio.
+   * Arquivos dentro de `directory` (vazio = raiz) num commit, pelo caminho completo. Diretório que não
+   * existe = vazio.
    */
-  files(repository: string, commit: string, directory: string): Promise<Map<string, string | null>>;
+  files(repository: string, commit: string, directory: string): Promise<Map<string, GitBlob>>;
   read(repository: string, commit: string, path: string): Promise<string | null>;
   /**
    * Um commit com todas as mudanças. Normal: em cima de `parent`, e `GitMovedError` se a branch andou.

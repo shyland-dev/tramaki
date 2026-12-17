@@ -746,7 +746,7 @@ export const en: Messages = {
     title: 'Publish to Git',
     intro:
       'Every approved page also goes to a repository, as Markdown. It is one-way: changes made in the repository do not come back to Tramaki.',
-    connectFirst: 'Connect GitHub or GitLab above to choose a repository.',
+    connectFirst: 'Connect GitHub, GitLab or Bitbucket above to choose a repository.',
     add: 'Add destination',
     addTitle: 'Publish to Git',
     editTitle: 'Edit destination',
@@ -873,11 +873,11 @@ export const en: Messages = {
         accountLabel: 'Account',
         connected:
           'Page readers see the title, state and author of PRs from the repositories the connected account can see, including private ones.',
-        idle: "Authorize with your Bitbucket account. Tramaki only reads pull requests, with that account's access.",
+        idle: 'Authorize with your Bitbucket account. Tramaki reads pull requests with that account\'s access, and only writes to a repository if you turn on "Publish to Git".',
         unavailable:
           'This server does not have the Bitbucket app configured. For self-host, see the steps in docs/self-host.md.',
         disconnect:
-          'Bitbucket PR links go back to plain links. To revoke access for good, remove the app under "Personal settings → Authorized apps" on Bitbucket.',
+          'Bitbucket PR links go back to plain links, and sending to it stops. To revoke access for good, remove the app under "Personal settings → Authorized apps" on Bitbucket.',
         denied:
           'Could not connect: authorization was denied on Bitbucket, or you do not manage this workspace.',
       },
@@ -1032,7 +1032,7 @@ export const en: Messages = {
         },
         bitbucket: {
           name: 'Bitbucket',
-          text: 'Bitbucket Cloud OAuth consumer, for pull requests.',
+          text: 'Bitbucket Cloud OAuth consumer, for pull requests and publishing to Git.',
         },
         smtp: {
           name: 'Email (SMTP)',
