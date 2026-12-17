@@ -34,15 +34,11 @@ import { readState, signState } from './integration-state.js';
 import { IntegrationsService } from './integrations.service.js';
 import type { Jira } from './jira.js';
 import type { OAuthIntegration } from './oauth.js';
-import { OAuthTokens } from './oauth-tokens.js';
-import { tokenKey } from './token-crypto.js';
+import { INTEGRATION_SECRET, OAuthTokens } from './oauth-tokens.js';
 
 /** Cartões ficam 5 min em memória: uma página cheia de links não estoura o limite da API. */
 export const PREVIEW_TTL_MS = 5 * 60_000;
 const PREVIEW_CACHE_MAX = 1000;
-
-/** Token do segredo que assina o `state` da conexão e deriva a chave dos refresh tokens. */
-export const INTEGRATION_SECRET = Symbol('INTEGRATION_SECRET');
 
 /**
  * Integrações do workspace (ADR 0019). Ver: qualquer membro; conectar e desconectar:
@@ -51,17 +47,15 @@ export const INTEGRATION_SECRET = Symbol('INTEGRATION_SECRET');
 @Controller()
 export class IntegrationsController {
   private readonly previews = new Map<string, { value: IntegrationPreview; expiresAt: number }>();
-  private readonly tokens: OAuthTokens;
 
   constructor(
     private readonly access: WorkspaceAccess,
     private readonly integrations: IntegrationsService,
     private readonly audit: AuditService,
     private readonly config: InstanceConfig,
+    private readonly tokens: OAuthTokens,
     @Inject(INTEGRATION_SECRET) private readonly secret: string,
-  ) {
-    this.tokens = new OAuthTokens(integrations, tokenKey(secret));
-  }
+  ) {}
 
   // Lidos a cada uso: salvar no /admin troca os clientes sem reiniciar.
   private get github(): GitHubApp | null {
@@ -118,6 +112,7 @@ export class IntegrationsController {
     await this.access.require(session.user.id, workspaceId, 'production:read');
     return this.integrations.list(workspaceId, {
       github: Boolean(this.github),
+      gitlab: Boolean(this.config.clients.gitlab),
       jira: Boolean(this.jira),
       bitbucket: Boolean(this.bitbucket),
     });
@@ -181,7 +176,7 @@ export class IntegrationsController {
   }
 
   /**
-   * Volta do consentimento OAuth (Jira: o site escolhido; Bitbucket: a conta): troca o `code` e
+   * Volta do consentimento OAuth (Jira: o site escolhido; GitLab e Bitbucket: a conta): troca o `code` e
    * guarda a ligação com o refresh token criptografado.
    */
   @Get('integrations/:provider/callback')
@@ -281,9 +276,10 @@ export class IntegrationsController {
     return token ? this.jira.details(token, connection.externalId, ref) : null;
   }
 
-  /** Cliente OAuth do provedor (Jira, Bitbucket), se o servidor tem o app configurado. */
+  /** Cliente OAuth do provedor (Jira, GitLab, Bitbucket), se o servidor tem o app configurado. */
   private oauth(provider: IntegrationProvider): OAuthIntegration | null {
     if (provider === 'jira') return this.jira;
+    if (provider === 'gitlab') return this.config.clients.gitlab;
     if (provider === 'bitbucket') return this.bitbucket;
     return null;
   }

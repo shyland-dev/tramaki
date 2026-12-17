@@ -1,21 +1,30 @@
+import { Inject, Injectable } from '@nestjs/common';
 import type { IntegrationProvider } from '@tramaki/shared';
-import type { IntegrationsService } from './integrations.service.js';
+import { IntegrationsService } from './integrations.service.js';
 import { OAuthRevokedError, type OAuthIntegration } from './oauth.js';
-import { openToken, sealToken } from './token-crypto.js';
+import { openToken, sealToken, tokenKey } from './token-crypto.js';
+
+/** Token do segredo que assina o `state` da conexão e deriva a chave dos refresh tokens. */
+export const INTEGRATION_SECRET = Symbol('INTEGRATION_SECRET');
 
 /**
  * Access tokens dos provedores OAuth, por workspace: ficam na memória até perto de vencer. Um
  * refresh por vez por workspace, porque o refresh token gira e dois em paralelo invalidariam um ao
- * outro. O refresh token novo é gravado (criptografado) no lugar do antigo.
+ * outro: por isso há um só desta classe no server. O refresh token novo é gravado (criptografado) no
+ * lugar do antigo.
  */
+@Injectable()
 export class OAuthTokens {
   private readonly cache = new Map<string, { token: string; expiresAt: number }>();
+  private readonly key: Buffer;
   private readonly pending = new Map<string, Promise<string | null>>();
 
   constructor(
     private readonly integrations: IntegrationsService,
-    private readonly key: Buffer,
-  ) {}
+    @Inject(INTEGRATION_SECRET) secret: string,
+  ) {
+    this.key = tokenKey(secret);
+  }
 
   /** Access token do workspace, ou null se não há conexão ou o provedor revogou o acesso. */
   async get(
@@ -34,6 +43,17 @@ export class OAuthTokens {
       this.pending.set(id, running);
     }
     return running;
+  }
+
+  /** Como `get`, para quem não segue sem token: recusado vira `OAuthRevokedError`. */
+  async require(
+    workspaceId: string,
+    provider: IntegrationProvider,
+    client: OAuthIntegration,
+  ): Promise<string> {
+    const token = await this.get(workspaceId, provider, client);
+    if (!token) throw new OAuthRevokedError();
+    return token;
   }
 
   forget(workspaceId: string): void {

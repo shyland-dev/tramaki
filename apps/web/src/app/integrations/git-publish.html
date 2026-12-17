@@ -38,7 +38,8 @@
             <strong>{{ target.repository }}</strong> · {{ target.branch }} · /{{ target.directory }}
           </p>
           <p class="shy-small muted">
-            {{ target.mode === 'pull' ? t.byPull : t.byCommit }} {{ t.pages(target.files) }}
+            {{ target.mode === 'pull' ? t.byPull(pulls[target.provider]) : t.byCommit }}
+            {{ t.pages(target.files) }}
             @if (target.lastSyncedAt; as at) {
               {{ t.lastSync(dateTime(at)) }}
             }
@@ -57,7 +58,7 @@
           @if (target.lastUrl; as url) {
             <a class="last tramaki-touch" [href]="url" target="_blank" rel="noopener noreferrer">
               <shy-icon name="box-arrow-up-right" />
-              {{ target.mode === 'pull' ? t.seePull : t.seeCommit }}
+              {{ target.mode === 'pull' ? t.seePull(pulls[target.provider]) : t.seeCommit }}
             </a>
           }
         </div>
@@ -195,9 +196,15 @@
           (valueChange)="set({ mode: $event })"
         >
           <shy-segmented-item value="commit">{{ t.modes.commit }}</shy-segmented-item>
-          <shy-segmented-item value="pull">{{ t.modes.pull }}</shy-segmented-item>
+          <shy-segmented-item value="pull">{{
+            t.modes.pull(pulls[form().provider])
+          }}</shy-segmented-item>
         </shy-segmented>
-        <p class="shy-small muted">{{ t.modeHints[form().mode] }}</p>
+        <p class="shy-small muted">
+          {{
+            form().mode === 'pull' ? t.modeHints.pull(pulls[form().provider]) : t.modeHints.commit
+          }}
+        </p>
       </div>
       @if (wholeWorkspace()) {
         <shy-switch

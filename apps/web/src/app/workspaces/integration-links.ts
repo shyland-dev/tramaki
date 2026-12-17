@@ -1,8 +1,4 @@
-import {
-  parseIntegrationUrl,
-  type IntegrationPreview,
-  type IntegrationProvider,
-} from '@tramaki/shared';
+import { parseIntegrationUrl, type IntegrationPreview } from '@tramaki/shared';
 import { Extension } from '@tiptap/core';
 import { IntegrationLink } from '@tramaki/shared/editor';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
@@ -15,7 +11,7 @@ export interface IntegrationLinkHooks {
 }
 
 /** SVGs estáticos da lib de ícones (não vêm de quem escreve a página). */
-const ICONS: Record<IntegrationProvider, string> = {
+const ICONS: Record<IntegrationPreview['provider'], string> = {
   github: iconGithub.svg,
   jira: iconKanban.svg,
   bitbucket: iconGit.svg,

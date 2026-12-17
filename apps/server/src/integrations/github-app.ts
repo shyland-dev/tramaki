@@ -2,6 +2,7 @@ import { createSign } from 'node:crypto';
 import type { GitHubRef, IntegrationDetails } from '@tramaki/shared';
 import type { GitHost } from '../git/git-host.js';
 import { GitHubHost } from '../git/github-host.js';
+import { OAuthRevokedError } from './oauth.js';
 
 /**
  * GitHub App do workspace: lê issues e PRs (ADR 0019) e, se o app tiver escrita, envia o Publicado
@@ -87,7 +88,9 @@ export class GitHubAppClient implements GitHubApp {
       method: 'POST',
       headers: { ...HEADERS, Authorization: `Bearer ${this.appJwt()}` },
     });
-    if (!response.ok) throw new Error(`GitHub recusou o token da instalação (${response.status})`);
+    // 4xx: o app foi desinstalado no GitHub, ou a chave dele mudou.
+    if (response.status >= 400 && response.status < 500) throw new OAuthRevokedError();
+    if (!response.ok) throw new Error(`GitHub respondeu ${response.status}`);
     const body = (await response.json()) as { token: string; expires_at: string };
     this.tokens.set(installationId, { token: body.token, expiresAt: Date.parse(body.expires_at) });
     return body.token;

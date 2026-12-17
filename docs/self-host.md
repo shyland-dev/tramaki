@@ -204,7 +204,7 @@ A aba **Busca** e a tool `search_pages` do MCP acham páginas pelo significado (
 
 ### Integrações e email pela tela
 
-O GitHub App, o Jira, o Bitbucket e o SMTP descritos abaixo podem ser preenchidos no `.env` ou em [Administração → Integrações](#administração), sem mexer no servidor. Pela tela, os valores ficam criptografados no banco e o que é secreto não volta. Se estiver nos dois, vale o `.env`. O email só passa a valer depois de `docker compose restart server`.
+O GitHub App, o GitLab, o Jira, o Bitbucket e o SMTP descritos abaixo podem ser preenchidos no `.env` ou em [Administração → Integrações](#administração), sem mexer no servidor. Pela tela, os valores ficam criptografados no banco e o que é secreto não volta. Se estiver nos dois, vale o `.env`. O email só passa a valer depois de `docker compose restart server`.
 
 ### Integração com o GitHub
 
@@ -224,6 +224,17 @@ Cada página aprovada também pode ir, em Markdown, para um repositório (ADR 00
 
 - Se o GitHub App já existia, mude as permissões dele para as da lista acima. O GitHub pede a quem instalou que aceite a mudança; até lá o envio falha com "sem permissão".
 - Em branch protegida, use pull request ou libere o app nas regras da branch.
+
+### Integração com o GitLab
+
+Serve só para [publicar no Git](#publicar-no-git), no gitlab.com ou no GitLab da empresa. Cada servidor usa o próprio app OAuth:
+
+1. No GitLab, crie o app em **Preferências → Aplicativos** (de uma conta), nas configurações de um grupo ou, no GitLab próprio, em **Admin → Applications**.
+2. **Redirect URI**: `https://wiki.empresa.com/api/integrations/gitlab/callback`. Deixe **Confidential** marcado.
+3. **Scopes**: **api**. É o menor escopo do GitLab que cria commits e merge requests pela API, e vale para tudo o que a conta alcança. Por isso, conecte com uma conta só para o Tramaki, com papel **Developer** nos projetos da wiki.
+4. Copie o **Application ID** e o **Secret** para `GITLAB_CLIENT_ID` e `GITLAB_CLIENT_SECRET` no `.env`. No GitLab próprio, preencha também `GITLAB_URL` (ex.: `https://gitlab.empresa.com`); o servidor do Tramaki precisa alcançar esse endereço.
+
+Depois, um admin do workspace conecta na aba **Integrações**. O refresh token fica criptografado como o do Jira. Se a branch é protegida e a conta não pode enviar para ela, use merge request.
 
 ### Integração com o Jira
 

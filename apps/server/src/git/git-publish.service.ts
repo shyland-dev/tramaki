@@ -22,6 +22,7 @@ import { recordAudit, type Actor } from '../audit/audit.js';
 import { DB } from '../db/db.token.js';
 import { onWorkspaceAction, workspaceChanges } from '../events/workspace-events.js';
 import { IntegrationsService } from '../integrations/integrations.service.js';
+import { OAuthTokens } from '../integrations/oauth-tokens.js';
 import { gitFiles, gitMessage, gitPaths, isOurs, type PublishedDoc } from './git-files.js';
 import { blobSha, GitError, GitMovedError, type GitChange, type GitHost } from './git-host.js';
 
@@ -65,6 +66,7 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
     @Inject(DB) private readonly db: Db,
     private readonly config: InstanceConfig,
     private readonly integrations: IntegrationsService,
+    private readonly tokens: OAuthTokens,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -463,9 +465,15 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
 
   private async host(workspaceId: string, provider: GitProvider): Promise<GitHost> {
     const connection = await this.integrations.connection(workspaceId, provider);
-    const client = this.config.clients[provider];
-    if (!connection || !client) throw new GitError('not_connected');
-    return client.git(connection.externalId);
+    if (!connection) throw new GitError('not_connected');
+    const { clients } = this.config;
+    if (provider === 'github') {
+      if (!clients.github) throw new GitError('not_connected');
+      return clients.github.git(connection.externalId);
+    }
+    const client = clients[provider];
+    if (!client) throw new GitError('not_connected');
+    return client.git(() => this.tokens.require(workspaceId, provider, client));
   }
 
   private async find(workspaceId: string, spaceId: string | null): Promise<Target | undefined> {

@@ -7,6 +7,7 @@ import type {
   InstanceEvent,
   IntegrationStatus,
 } from '@tramaki/shared';
+import { configProblems } from '@tramaki/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadEnv } from '../config.js';
 import type { Mail } from '../mail/mailer.js';
@@ -34,6 +35,22 @@ describe('InstanceConfig e o .env', () => {
     expect(config.inEnv('smtp')).toBe(false);
     const jira = config.views().find((view) => view.group === 'jira');
     expect(jira).toMatchObject({ source: 'env', values: {}, secrets: [] });
+  });
+
+  it('GitLab: o endereço é opcional, e trocar de servidor exige o segredo de novo', () => {
+    const env = loadEnv({ ...base, GITLAB_CLIENT_ID: 'id', GITLAB_CLIENT_SECRET: 's' });
+    expect(new InstanceConfig({} as never, env).inEnv('gitlab')).toBe(true);
+    const config = new InstanceConfig({} as never, loadEnv(base));
+    config['stored'].set('gitlab', { clientId: 'id', clientSecret: 'salvo' });
+    expect(config.complete('gitlab', { clientId: 'id', url: '' })).toEqual({
+      clientId: 'id',
+      clientSecret: 'salvo',
+    });
+    const moved = config.complete('gitlab', { clientId: 'id', url: 'https://outro.com' });
+    expect(configProblems('gitlab', moved)).toEqual(['clientSecret']);
+    expect(configProblems('gitlab', { ...moved, clientSecret: 's', url: 'outro.com' })).toEqual([
+      'url',
+    ]);
   });
 });
 

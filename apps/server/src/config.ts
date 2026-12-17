@@ -38,6 +38,10 @@ const envSchema = z.object({
   GITHUB_APP_PRIVATE_KEY: optional,
   GITHUB_APP_CLIENT_ID: optional,
   GITHUB_APP_CLIENT_SECRET: optional,
+  // GitLab (ADR 0032): app OAuth do gitlab.com ou do GitLab da empresa (GITLAB_URL). Sem o par, some.
+  GITLAB_CLIENT_ID: optional,
+  GITLAB_CLIENT_SECRET: optional,
+  GITLAB_URL: optional,
   // Jira Cloud (ADR 0019): app OAuth 2.0 (3LO) da Atlassian. Sem as duas, a integração some.
   JIRA_CLIENT_ID: optional,
   JIRA_CLIENT_SECRET: optional,

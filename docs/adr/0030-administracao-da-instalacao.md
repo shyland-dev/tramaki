@@ -18,7 +18,7 @@ Os papéis do Tramaki valem dentro de um workspace. Faltava quem cuida da instal
   - cadastro aberto (padrão) ou **só por convite**: cria conta quem tem convite pendente para um workspace, está no `ADMIN_EMAILS` ou entra pelo SSO de um workspace. Vale para email e senha e para GitHub, Google e Microsoft. Quem já tem conta continua entrando;
   - quem cria workspaces: todos (padrão) ou só admins da instalação.
 - **Estado do servidor:** versão (e release nova), desde quando está no ar, memória, versão e tamanho do banco, contagens e o que está ligado. Sem segredos nem endereços internos.
-- **Integrações e email pela tela** (GitHub App, Jira, Bitbucket e SMTP):
+- **Integrações e email pela tela** (GitHub App, GitLab, Jira, Bitbucket e SMTP):
   - cada grupo é cifrado inteiro (AES-256-GCM, chave derivada do `BETTER_AUTH_SECRET` por HKDF) em `instance_setting`. A API só diz quais segredos estão preenchidos; a auditoria guarda só os nomes dos campos;
   - o `.env` vale primeiro: um grupo completo nele aparece como "No .env" e não muda pela tela;
   - integração salva vale na hora. O email é lido pelo Better Auth ao subir: a tela avisa que falta reiniciar o server;

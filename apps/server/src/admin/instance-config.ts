@@ -11,6 +11,7 @@ import type { DbOrTx } from '../audit/audit.js';
 import type { Env } from '../config.js';
 import { createBitbucket, type Bitbucket } from '../integrations/bitbucket.js';
 import { createGitHubApp, type GitHubApp } from '../integrations/github-app.js';
+import { createGitLab, type GitLab } from '../integrations/gitlab.js';
 import { createJira, type Jira } from '../integrations/jira.js';
 import { openToken, sealToken } from '../integrations/token-crypto.js';
 import { writeSetting } from './instance-settings.js';
@@ -20,6 +21,7 @@ const { instanceSetting } = schema;
 /** Clientes das integrações em uso. O objeto é um só: salvar no /admin troca o conteúdo dele. */
 export interface IntegrationClients {
   github: GitHubApp | null;
+  gitlab: GitLab | null;
   jira: Jira | null;
   bitbucket: Bitbucket | null;
 }
@@ -29,6 +31,7 @@ const settingKey = (group: ConfigGroup) => `config.${group}`;
 /** Caminho que o provedor chama na volta. */
 const CALLBACKS: Record<ConfigGroup, string | null> = {
   github: '/api/integrations/github/setup',
+  gitlab: '/api/integrations/gitlab/callback',
   jira: '/api/integrations/jira/callback',
   bitbucket: '/api/integrations/bitbucket/callback',
   smtp: null,
@@ -43,7 +46,12 @@ const CALLBACKS: Record<ConfigGroup, string | null> = {
  * até reiniciar o server.
  */
 export class InstanceConfig {
-  readonly clients: IntegrationClients = { github: null, jira: null, bitbucket: null };
+  readonly clients: IntegrationClients = {
+    github: null,
+    gitlab: null,
+    jira: null,
+    bitbucket: null,
+  };
   private readonly key: Buffer;
   private stored = new Map<ConfigGroup, ConfigValues | null>();
   private smtpAtBoot: string | undefined;
@@ -70,6 +78,7 @@ export class InstanceConfig {
     this.stored = stored;
     const env = this.effective();
     this.clients.github = this.overrides.github ?? createGitHubApp(env);
+    this.clients.gitlab = this.overrides.gitlab ?? createGitLab(env);
     this.clients.jira = this.overrides.jira ?? createJira(env);
     this.clients.bitbucket = this.overrides.bitbucket ?? createBitbucket(env);
     this.smtpAtBoot ??= this.fingerprint('smtp');
@@ -117,11 +126,12 @@ export class InstanceConfig {
 
   /**
    * Junta o que foi digitado com os secretos já salvos (campo secreto vazio = manter). Trocar o
-   * servidor de email exige a senha de novo: senão daria para mandar a senha salva a outro servidor.
+   * servidor (email ou GitLab) exige o segredo de novo: senão daria para mandar o salvo a outro.
    */
   complete(group: ConfigGroup, typed: ConfigValues): ConfigValues {
     const current = this.stored.get(group) ?? {};
-    const moved = group === 'smtp' && typed['host']?.trim() !== current['host'];
+    const server = group === 'smtp' ? 'host' : group === 'gitlab' ? 'url' : null;
+    const moved = server && (typed[server]?.trim() || undefined) !== current[server];
     const saved = moved ? {} : current;
     const values: ConfigValues = {};
     for (const field of CONFIG_FIELDS[group]) {
@@ -137,7 +147,7 @@ export class InstanceConfig {
     const required =
       group === 'smtp'
         ? ['SMTP_HOST', 'SMTP_FROM']
-        : CONFIG_FIELDS[group].map((field) => field.env);
+        : CONFIG_FIELDS[group].filter((field) => !field.optional).map((field) => field.env);
     return required.every((name) => Boolean(env[name]));
   }
 

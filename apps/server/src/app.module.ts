@@ -17,10 +17,8 @@ import { AuthConfigController } from './auth/auth-config.controller.js';
 import { SsoController } from './auth/sso.controller.js';
 import { MeController } from './auth/me.controller.js';
 import { DB } from './db/db.token.js';
-import {
-  INTEGRATION_SECRET,
-  IntegrationsController,
-} from './integrations/integrations.controller.js';
+import { IntegrationsController } from './integrations/integrations.controller.js';
+import { INTEGRATION_SECRET, OAuthTokens } from './integrations/oauth-tokens.js';
 import { IntegrationsService } from './integrations/integrations.service.js';
 import { WorkspaceEventsController } from './events/workspace-events.controller.js';
 import { GitPublishController } from './git/git-publish.controller.js';
@@ -145,6 +143,7 @@ export class AppModule {
         { provide: INTEGRATION_SECRET, useValue: integrationSecret },
         { provide: EMBEDDER, useValue: embedder },
         IntegrationsService,
+        OAuthTokens,
         GitPublishService,
         UpdatesService,
         WorkspaceAccess,

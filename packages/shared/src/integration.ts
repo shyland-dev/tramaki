@@ -1,12 +1,13 @@
 /**
- * Integrações do workspace (ADR 0019): GitHub (app por workspace), Jira (OAuth 3LO) e Bitbucket
- * (OAuth), estes dois também por workspace.
+ * Integrações do workspace (ADR 0019): GitHub (app por workspace), GitLab, Jira e
+ * Bitbucket (OAuth), todos por workspace. O GitLab só recebe o Publicado (ADR 0032), sem cartões.
  */
-export const INTEGRATION_PROVIDERS = ['github', 'jira', 'bitbucket'] as const;
+export const INTEGRATION_PROVIDERS = ['github', 'gitlab', 'jira', 'bitbucket'] as const;
 export type IntegrationProvider = (typeof INTEGRATION_PROVIDERS)[number];
 
 export const INTEGRATION_LABELS: Record<IntegrationProvider, string> = {
   github: 'GitHub',
+  gitlab: 'GitLab',
   jira: 'Jira',
   bitbucket: 'Bitbucket',
 };

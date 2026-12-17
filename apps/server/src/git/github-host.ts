@@ -1,6 +1,6 @@
 import type { GitRepositoryOption } from '@tramaki/shared';
 import { GitError, GitMovedError, type GitChange, type GitHost } from './git-host.js';
-import { gitFetch, refused } from './http.js';
+import { gitFetch, gitToken, refused } from './http.js';
 
 const API = 'https://api.github.com';
 const MAX_PAGES = 10;
@@ -169,18 +169,11 @@ export class GitHubHost implements GitHost {
     body?: unknown,
     accept = 'application/vnd.github+json',
   ): Promise<Response> {
-    let token: string;
-    try {
-      token = await this.token();
-    } catch {
-      // O app foi desinstalado no GitHub, ou a chave dele mudou.
-      throw new GitError('not_connected');
-    }
     return gitFetch(`${API}${path}`, {
       method,
       headers: {
         Accept: accept,
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${await gitToken(this.token)}`,
         'X-GitHub-Api-Version': '2022-11-28',
         'User-Agent': 'Tramaki',
         ...(body !== undefined && { 'Content-Type': 'application/json' }),

@@ -1,3 +1,4 @@
+import { OAuthRevokedError } from '../integrations/oauth.js';
 import { GitError } from './git-host.js';
 
 const TIMEOUT_MS = 30_000;
@@ -22,8 +23,18 @@ export async function gitFetch(url: string, init: RequestInit): Promise<Response
   return response;
 }
 
-/** Resposta inesperada: sem permissão (401/403) ou o que o provedor disse, curto e sem segredos. */
+/** Token da conexão. Recusado pelo provedor: só reconectando. Outra falha: tentamos de novo. */
+export async function gitToken(get: () => Promise<string>): Promise<string> {
+  try {
+    return await get();
+  } catch (error) {
+    throw new GitError(error instanceof OAuthRevokedError ? 'not_connected' : 'unreachable');
+  }
+}
+
+/** Resposta inesperada: acesso revogado (401), sem permissão (403) ou o que o provedor disse, curto e sem segredos. */
 export async function refused(response: Response): Promise<GitError> {
+  if (response.status === 401) return new GitError('not_connected');
   const body = (await response.text().catch(() => '')).slice(0, 2000);
   let message = '';
   try {
