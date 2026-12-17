@@ -111,6 +111,17 @@ export interface InstanceStatus {
   database: { version: string; sizeBytes: number };
   counts: { users: number; workspaces: number; pages: number; openSessions: number };
   features: { email: boolean; mcp: boolean; sso: boolean; semanticSearch: boolean };
+  /** Backup automático (ADR 0035). Nulo: nenhum registrado (desligado, ou feito por fora). */
+  backup: BackupStatus | null;
+}
+
+export interface BackupStatus {
+  /** O último que deu certo, já com a restauração testada. */
+  last: { at: string; file: string; sizeBytes: number; pages: number } | null;
+  /** Falha mais nova que o último que deu certo. */
+  failure: { at: string; error: string } | null;
+  /** Sem backup bom há mais de dois dias. */
+  late: boolean;
 }
 
 export interface InstanceEvent {

@@ -59,4 +59,5 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] Publicar no Git ao aprovar: GitHub, GitLab e Bitbucket, commit direto ou PR (ADR 0032)
 - [x] Imagens e anexos nas páginas (ADR 0033)
 - [x] Lixeira, e restaurar uma revisão antiga no rascunho (ADR 0034)
+- [x] Backup automático no self-host, com a restauração testada (ADR 0035)
 - [ ] Migração da cloud para AWS/Cloudflare

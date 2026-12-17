@@ -96,6 +96,25 @@ import { AdminService } from './admin.service';
             </li>
           }
         </ul>
+        <div class="field">
+          <h3 class="label">{{ t.backup }}</h3>
+          @if (info.backup; as backup) {
+            @if (backup.failure; as failure) {
+              <shy-alert intent="danger">{{
+                t.backupFailed(when(failure.at), failure.error)
+              }}</shy-alert>
+            } @else if (backup.late) {
+              <shy-alert intent="warning">{{ t.backupLate }}</shy-alert>
+            }
+            @if (backup.last; as last) {
+              <p class="muted">
+                {{ t.backupLast(when(last.at), size(last.sizeBytes), last.pages) }}
+              </p>
+            }
+          } @else {
+            <p class="muted">{{ t.backupNone }}</p>
+          }
+        </div>
       } @else if (!error()) {
         <shy-skeleton variant="text" />
       }
@@ -112,6 +131,14 @@ export class AdminServer {
   protected readonly settings = signal<InstanceSettings | null>(null);
   protected readonly status = signal<InstanceStatus | null>(null);
   protected readonly error = signal<string | null>(null);
+
+  protected when(iso: string): string {
+    return this.i18n.date(iso, { dateStyle: 'short', timeStyle: 'short' });
+  }
+
+  protected size(bytes: number): string {
+    return formatBytes(bytes, this.i18n.locale());
+  }
 
   protected readonly facts = computed(() => {
     const info = this.status();

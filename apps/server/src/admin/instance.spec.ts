@@ -56,6 +56,31 @@ describe.skipIf(!hasDatabase)('regras e estado da instalação (integração)', 
     expect((await set({})).status).toBe(400);
   });
 
+  it('estado do backup: nenhum, bom, falha depois do bom e atrasado', async () => {
+    const backup = async () =>
+      (await json<InstanceStatus>('/api/admin/status', root.cookie)).backup;
+    const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000);
+    const add = (row: Partial<typeof schema.instanceBackup.$inferInsert>) =>
+      t.db.insert(schema.instanceBackup).values({ seconds: 1, ...row });
+    expect(await backup()).toBeNull();
+
+    await add({ error: 'pg_dump: sem espaço', createdAt: ago(60) });
+    expect(await backup()).toMatchObject({
+      last: null,
+      late: true,
+      failure: { error: 'pg_dump: sem espaço' },
+    });
+    await add({ file: 'a.dump', sizeBytes: 2048, pages: 3, createdAt: ago(50) });
+    expect(await backup()).toMatchObject({ failure: null, late: true, last: { pages: 3 } });
+    await add({ file: 'b.dump', sizeBytes: 4096, pages: 4, createdAt: ago(2) });
+    expect(await backup()).toMatchObject({ late: false, last: { file: 'b.dump' } });
+    await add({ error: 'restauração: corrompido', createdAt: ago(1) });
+    expect(await backup()).toMatchObject({
+      late: false,
+      failure: { error: 'restauração: corrompido' },
+    });
+  });
+
   it('só por convite: recusa estranhos, aceita convidados e ADMIN_EMAILS', async () => {
     const workspace = (await (await create(root.cookie, 'convites')).json()) as { id: string };
     expect(await (await set({ signup: 'invite' })).json()).toMatchObject({ signup: 'invite' });

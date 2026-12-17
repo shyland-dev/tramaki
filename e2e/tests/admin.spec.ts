@@ -68,6 +68,9 @@ test('admin muda uma regra da instalação e ela aparece na auditoria', async ({
   const person = await signUp(browser, 'Caio Regras');
   await root.page.goto('/admin/server');
   await expect(root.page.getByText('Busca semântica')).toBeVisible();
+  await expect(root.page.getByRole('heading', { name: 'Backup automático' })).toBeVisible();
+  if (process.env.SHOTS)
+    await root.page.screenshot({ path: `${process.env.SHOTS}/admin-backup.png`, fullPage: true });
   const creation = root.page.getByRole('radiogroup', { name: 'Quem pode criar workspaces' });
   try {
     await creation.getByRole('radio', { name: 'Só admins' }).click();

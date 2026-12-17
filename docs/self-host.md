@@ -276,20 +276,31 @@ Com HTTPS, o servidor MCP já vem ligado em `https://wiki.empresa.com/mcp`. Como
 
 ## 7. Backup
 
-Todo o conteúdo fica no Postgres, inclusive as imagens e os anexos (até 20 MB cada), então o dump cresce com eles. Faça um dump periódico (ex.: num cron diário) e guarde fora do servidor:
+Todo o conteúdo fica no Postgres, inclusive as imagens e os anexos (até 20 MB cada). O container `backup` salva o banco uma vez por dia em `./backups`, **testa a restauração** num banco temporário e guarda os 7 mais novos. O resultado aparece em **Administração → Servidor** ([ADR 0035](adr/0035-backup-automatico.md)).
+
+| Variável         | O que faz                                                |
+| ---------------- | -------------------------------------------------------- |
+| `BACKUP_TIME`    | Horário (padrão `03:00`), no fuso de `TZ` (padrão UTC)   |
+| `BACKUP_KEEP`    | Quantos guardar (padrão `7`)                             |
+| `BACKUP_DIR`     | Pasta no servidor (padrão `./backups`)                   |
+| `BACKUP_ENABLED` | `false` desliga, para quem já tem outra rotina de backup |
+
+Crie a pasta antes de subir (`mkdir -p backups`). Se o Docker a criar, ela será do root.
+
+**Leve uma cópia para fora do servidor.** No mesmo disco, o backup se perde junto com ele: aponte `BACKUP_DIR` para outro disco ou sincronize a pasta. Guarde também o `.env`, em lugar seguro.
+
+Para fazer um backup agora, com o mesmo teste:
 
 ```sh
-docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > tramaki-$(date +%F).dump
+docker compose exec backup sh /backup.sh now
 ```
-
-Guarde também o `.env`, em lugar seguro.
 
 ### Restaurar
 
 ```sh
-docker compose stop server collab
-docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < tramaki-AAAA-MM-DD.dump
-docker compose start server collab
+docker compose stop server collab backup
+docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < backups/tramaki-auto-AAAAMMDD-HHMMSSZ.dump
+docker compose start server collab backup
 ```
 
 ## 8. Atualizar

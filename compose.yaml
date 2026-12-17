@@ -22,6 +22,30 @@ services:
       timeout: 5s
       retries: 10
 
+  # Um backup por dia em ./backups, com a restauração testada (ADR 0035). O resultado aparece no /admin.
+  backup:
+    image: ghcr.io/shyland-dev/tramaki-postgres:19
+    restart: unless-stopped
+    entrypoint: ['sh', '/backup.sh']
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-tramaki}
+      PGDATABASE: ${POSTGRES_DB:-tramaki}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_ENABLED: ${BACKUP_ENABLED:-true}
+      BACKUP_TIME: ${BACKUP_TIME:-03:00}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+      - ./docker/backup/backup.sh:/backup.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'test ! -e /tmp/backup-failed']
+      interval: 60s
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   server:
     image: ghcr.io/shyland-dev/tramaki-server:${TRAMAKI_VERSION:-latest}
     restart: unless-stopped

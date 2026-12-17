@@ -1135,6 +1135,12 @@ export const ptBr = {
       memory: 'Memória do server',
       database: 'Banco de dados',
       databaseSize: 'Tamanho do banco',
+      backup: 'Backup automático',
+      backupNone: 'Nenhum registrado. No self-host ele vem ligado no compose.',
+      backupLast: (when: string, size: string, pages: number) =>
+        `O último foi em ${when} (${size}). A restauração foi testada com ${pages} ${pages === 1 ? 'página' : 'páginas'}.`,
+      backupFailed: (when: string, error: string) => `O backup de ${when} falhou: ${error}`,
+      backupLate: 'Sem um backup bom há mais de dois dias. Confira o container de backup.',
       users: 'Usuários',
       workspaces: 'Workspaces',
       pages: 'Páginas',

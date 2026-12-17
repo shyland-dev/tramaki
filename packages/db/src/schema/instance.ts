@@ -1,6 +1,16 @@
 // Administração da instalação (ADR 0030). São as únicas tabelas próprias sem workspace_id: elas falam
 // da instalação inteira, só o /admin as lê e nenhuma guarda conteúdo de workspace.
-import { boolean, index, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core';
 import { auditActorType } from './audit.ts';
 import { user } from './auth.ts';
 
@@ -49,4 +59,19 @@ export const instanceSetting = pgTable('instance_setting', {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
+});
+
+/** Backups automáticos do self-host (ADR 0035). Quem grava é o container de backup, direto no banco. */
+export const instanceBackup = pgTable('instance_backup', {
+  id: text('id')
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  /** Nulo quando falhou. */
+  file: text('file'),
+  sizeBytes: bigint('size_bytes', { mode: 'number' }),
+  /** Páginas contadas depois de restaurar o arquivo num banco temporário. */
+  pages: integer('pages'),
+  seconds: integer('seconds').notNull(),
+  error: text('error'),
 });
