@@ -741,6 +741,79 @@ export const en: Messages = {
     cancelled: 'Request cancelled.',
     notFound: 'This request does not exist or is not from this workspace.',
   },
+  git: {
+    title: 'Publish to Git',
+    intro:
+      'Every approved page also goes to a repository, as Markdown. It is one-way: changes made in the repository do not come back to Tramaki.',
+    connectFirst: 'Connect GitHub above to choose a repository.',
+    add: 'Add destination',
+    addTitle: 'Publish to Git',
+    editTitle: 'Edit destination',
+    wholeWorkspace: 'Whole workspace',
+    space: (name: string) => `Space ${name}`,
+    statusOk: 'Up to date',
+    statusPending: 'Sending',
+    statusError: 'Error',
+    byCommit: 'Direct commit.',
+    byPull: 'Through a pull request.',
+    pages: (count: number) => (count === 1 ? '1 page.' : `${count} pages.`),
+    lastSync: (date: string) => `Last sent on ${date}.`,
+    seeCommit: 'See the last commit',
+    seePull: 'See the pull request',
+    sync: 'Send now',
+    syncHint: 'Makes the repository match the published pages',
+    syncAria: (name: string) => `Send now: ${name}`,
+    edit: 'Edit',
+    editAria: (name: string) => `Edit destination: ${name}`,
+    remove: 'Turn off',
+    removeAria: (name: string) => `Turn off sending: ${name}`,
+    removeTitle: (name: string) => `Turn off sending ${name}?`,
+    removeMessage: (repository: string) =>
+      `Future publications will no longer go to ${repository}. What was already sent stays there.`,
+    retrying: 'We will try again in a few minutes.',
+    errors: {
+      not_connected:
+        'The integration is not connected or lost access. Connect it again and send once more.',
+      no_permission:
+        'The repository refused the write. Check that the app may write contents and pull requests, and that the branch is not protected (if it is, use a pull request).',
+      repository_missing: 'The repository does not exist or the connection cannot access it.',
+      branch_missing: 'The branch does not exist in the repository.',
+      empty_repository:
+        'The repository is empty. Create a first commit in it (a README is enough).',
+      conflict:
+        'There are files at the same paths that are not from Tramaki, so nothing was sent. Choose another folder or move the files:',
+      too_large: 'The repository has too many files to compare. Choose a folder just for the wiki.',
+      unreachable: 'The Git service did not respond. The publication in Tramaki still stands.',
+    },
+    scope: 'What to send',
+    provider: 'Service',
+    repository: 'Repository',
+    repositoryHint: 'Shows the repositories the connection can reach.',
+    chooseRepository: 'Choose a repository',
+    loadingRepositories: 'Loading…',
+    repositoriesFailed: 'Could not list the repositories. Check the connection and try again.',
+    branch: 'Branch',
+    directory: 'Folder (optional)',
+    directoryPlaceholder: 'E.g.: docs',
+    layout: 'File layout',
+    layouts: { directories: 'Directories', files: '.md files' },
+    example: 'Example:',
+    exampleSpace: 'guide',
+    examplePage: 'install',
+    exampleSubpage: 'linux',
+    mode: 'How to send',
+    modes: { commit: 'Direct commit', pull: 'Pull request' },
+    modeHints: {
+      commit: 'Each approval becomes a commit on the branch right away.',
+      pull: 'Approvals go into an open pull request, and someone merges it in Git.',
+    },
+    includeRestricted: 'Include restricted spaces',
+    restrictedWarning:
+      'Anyone with access to the repository will read restricted space content, even without access to it in Tramaki. Git history keeps what was already sent.',
+    namesNote: 'Commit messages mention who requested and who approved.',
+    save: 'Save and send',
+    saved: 'Destination saved. Sending the published pages.',
+  },
   integrations: {
     title: 'Integrations',
     intro:
@@ -760,7 +833,7 @@ export const en: Messages = {
         accountLabel: 'Account',
         connected:
           'Page readers see the title and state of issues and PRs from the repositories the app can access, including private ones.',
-        idle: 'Install the Tramaki app on GitHub and pick the repositories. It only reads issues, PRs and basic repository data.',
+        idle: 'Install the Tramaki app on GitHub and pick the repositories. It reads issues and PRs, and only writes to a repository if you turn on "Publish to Git".',
         unavailable:
           'This server does not have the GitHub App configured. For self-host, see the steps in docs/self-host.md.',
         disconnect:

@@ -36,6 +36,10 @@ import type {
   RestrictablePermission,
   RestrictableRole,
   RoleRestrictions,
+  GitProvider,
+  GitPublishing,
+  GitRepositoryOption,
+  GitTargetSettings,
 } from '@tramaki/shared';
 import { genericError } from '../auth/auth-errors';
 import { currentMessages } from '../i18n/i18n';
@@ -79,6 +83,34 @@ export class WikiService {
   }
 
   /** Provedores de SSO do workspace (ADR 0026); só para quem gerencia o workspace. */
+  /** Envio do Publicado para o Git (ADR 0032). `scope`: id do space ou `workspace`. */
+  gitPublishing(workspaceId: string): Promise<Result<GitPublishing>> {
+    return call(`${base(workspaceId)}/git`);
+  }
+
+  gitRepositories(
+    workspaceId: string,
+    provider: GitProvider,
+  ): Promise<Result<GitRepositoryOption[]>> {
+    return call(`${base(workspaceId)}/git/repositories/${provider}`);
+  }
+
+  saveGitTarget(
+    workspaceId: string,
+    scope: string,
+    input: GitTargetSettings,
+  ): Promise<Result<GitPublishing>> {
+    return call(`${base(workspaceId)}/git/targets/${encodeURIComponent(scope)}`, 'PUT', input);
+  }
+
+  removeGitTarget(workspaceId: string, scope: string): Promise<Result<GitPublishing>> {
+    return call(`${base(workspaceId)}/git/targets/${encodeURIComponent(scope)}`, 'DELETE');
+  }
+
+  syncGitTarget(workspaceId: string, scope: string): Promise<Result<GitPublishing>> {
+    return call(`${base(workspaceId)}/git/targets/${encodeURIComponent(scope)}/sync`, 'POST');
+  }
+
   /** Permissões tiradas de cada papel (ADR 0031). */
   roleRestrictions(workspaceId: string): Promise<Result<RoleRestrictions>> {
     return call(`${base(workspaceId)}/roles`);

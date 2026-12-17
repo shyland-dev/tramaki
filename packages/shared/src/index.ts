@@ -2,6 +2,7 @@
 export * from './admin.ts';
 export * from './auth.ts';
 export * from './locale.ts';
+export * from './git.ts';
 export * from './health.ts';
 export * from './roles.ts';
 export * from './workspace.ts';

@@ -212,10 +212,17 @@ It turns issue and PR links into cards with title and state (ADR 0019). Each ser
 1. On GitHub, go to **Settings → Developer settings → GitHub Apps → New GitHub App** (on your account or organization).
 2. **Callback URL** and **Setup URL**: `https://wiki.company.com/api/integrations/github/setup`. Check **Request user authorization (OAuth) during installation**: Tramaki uses it to confirm that whoever installed the app has access to the installation.
 3. Uncheck **Webhook → Active** (Tramaki does not use webhooks).
-4. **Repository permissions**, all read-only: **Issues**, **Pull requests** and **Metadata**.
+4. **Repository permissions:** **Issues** and **Metadata** read-only, **Contents** and **Pull requests** read and write. Write access is for [publishing to Git](#publish-to-git); if you will not use it, keep **Pull requests** read-only and **Contents** with no access.
 5. Create the app, generate a **client secret** and a **private key** (.pem), and fill `.env`: `GITHUB_APP_ID` (App ID), `GITHUB_APP_SLUG` (the name in `github.com/apps/<slug>`), `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_PRIVATE_KEY` (the .pem contents; on a single line, replace line breaks with `\n`).
 
 Then a workspace admin connects it in the **Integrations** tab. Without the five variables, the integration does not show up.
+
+### Publish to Git
+
+Each approved page can also go, as Markdown, to a repository (ADR 0032). With the integration connected, a workspace admin chooses under **Integrations → Publish to Git**: the whole workspace or one space, repository, branch, folder, layout (one directory per page or `.md` files) and whether to send a direct commit or a pull request.
+
+- If the GitHub App already existed, change its permissions to the ones listed above. GitHub asks whoever installed it to accept the change; until then, sending fails with a permission error.
+- On a protected branch, use pull requests or allow the app in the branch rules.
 
 ### Jira integration
 

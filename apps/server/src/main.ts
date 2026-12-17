@@ -9,6 +9,7 @@ import { mountOAuthDiscovery } from './auth/oauth-discovery.js';
 import { loadEnv } from './config.js';
 import { createMailer } from './mail/mailer.js';
 import { createEmbedder } from './search/embedder.js';
+import { GitPublishService } from './git/git-publish.service.js';
 import { SemanticIndex } from './search/semantic-index.service.js';
 
 const base = loadEnv();
@@ -48,3 +49,5 @@ app.enableShutdownHooks();
 await app.listen(env.SERVER_PORT);
 // Índice da busca semântica em segundo plano: pega o que mudou enquanto o server estava parado.
 void app.get(SemanticIndex).sweep();
+// Envio do Publicado para o Git: o que foi publicado com o server parado.
+void app.get(GitPublishService).sweep();

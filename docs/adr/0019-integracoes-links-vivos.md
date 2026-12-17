@@ -25,7 +25,7 @@ Hoje uma URL do GitHub numa página é só um link. Quem lê não sabe se a issu
 
 - Na aba Agentes, que passa a se chamar **Integrações** e mantém os agentes, quem tem `workspace:manage` (admin e owner) clica em "Conectar GitHub". Isso leva à instalação do GitHub App, onde a pessoa escolhe os repositórios. Na volta, o server guarda o `installation_id` do workspace.
 - O server gera tokens de instalação (1 h, em memória) com o JWT do app, assinado com `node:crypto`, e consulta `api.github.com`. Sem dependência nova.
-- Permissões do app: só leitura de issues, pull requests e metadata.
+- Permissões do app: só leitura de issues, pull requests e metadata. O ADR 0032 acrescenta a escrita em conteúdo e pull requests, só para publicar no Git.
 - Desconectar apaga a ligação no Tramaki. Desinstalar o app no GitHub continua com a pessoa, e a tela avisa isso.
 
 ### Server

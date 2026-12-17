@@ -35,6 +35,9 @@ export const AUDIT_ACTIONS = [
   'promotion.cancelled',
   'integration.connected',
   'integration.disconnected',
+  'git.configured',
+  'git.removed',
+  'git.pushed',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -46,7 +49,7 @@ export function auditCategory(action: AuditAction): Exclude<AuditCategory, 'all'
   if (action.startsWith('revision.') || action.startsWith('session.')) return 'revisions';
   if (action.startsWith('promotion.')) return 'promotions';
   if (action.startsWith('member.') || action.startsWith('invitation.')) return 'members';
-  if (action.startsWith('workspace.') || action.startsWith('integration.')) return 'workspace';
+  if (/^(workspace|integration|git)\./.test(action)) return 'workspace';
   return 'pages';
 }
 
@@ -129,6 +132,12 @@ export function describeAudit(event: AuditSummary, locale: Locale = 'pt-BR'): st
       return `conectou o ${label} ao workspace (conta ${String(data['account'] ?? '')})`;
     case 'integration.disconnected':
       return `desconectou o ${label} do workspace`;
+    case 'git.configured':
+      return `configurou o envio do Publicado de ${label} para ${String(data['repository'])}`;
+    case 'git.removed':
+      return `desligou o envio do Publicado de ${label} para ${String(data['repository'])}`;
+    case 'git.pushed':
+      return `enviou o Publicado de ${label} para ${String(data['repository'])} (${String(data['files'])} ${data['files'] === 1 ? 'arquivo' : 'arquivos'})`;
     case 'invitation.created':
       return `convidou ${label} como ${roleName(data['role'])}`;
     case 'invitation.canceled':
@@ -230,6 +239,12 @@ function describeEn(event: AuditSummary): string {
       return `connected ${label} to the workspace (account ${String(data['account'] ?? '')})`;
     case 'integration.disconnected':
       return `disconnected ${label} from the workspace`;
+    case 'git.configured':
+      return `set up publishing ${label} to ${String(data['repository'])}`;
+    case 'git.removed':
+      return `turned off publishing ${label} to ${String(data['repository'])}`;
+    case 'git.pushed':
+      return `sent the published pages of ${label} to ${String(data['repository'])} (${String(data['files'])} ${data['files'] === 1 ? 'file' : 'files'})`;
     case 'invitation.created':
       return `invited ${label} as ${role(data['role'])}`;
     case 'invitation.canceled':

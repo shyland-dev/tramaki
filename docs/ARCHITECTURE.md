@@ -54,6 +54,10 @@ Workspace ─┬─ Member (user, role)
 
 `/api/admin/*` exige admin da instalação (`ADMIN_EMAILS` ou acesso dado por outro admin) e nunca devolve conteúdo de workspace. `instance_user` guarda admin e bloqueio; `instance_event` é a auditoria append-only da instalação. O collab confere o acesso das conexões abertas a cada minuto (ADR 0030).
 
+### Publicar no Git
+
+`GitPublishService` deixa o repositório igual ao Publicado: a cada promoção aprovada (ou página movida, renomeada ou excluída), compara os arquivos esperados com os da branch e manda a diferença num commit ou PR, pela API do provedor (`GitHost`). `git_target` guarda o destino do workspace ou de um space; `git_file`, o que já foi enviado. É só de ida e nunca segura a aprovação (ADR 0032).
+
 ### Auditoria
 
 - A tabela `audit_event` é append-only (trigger `append_only`). Cada evento guarda: ator (usuário, agente ou sistema, com o nome no momento), ação (ex.: `page.created`, `revision.created`, `member.role_changed`), alvo, página relacionada, detalhes (antes e depois, número da revisão, linhas adicionadas e removidas) e data.

@@ -749,6 +749,79 @@ export const ptBr = {
     cancelled: 'Pedido cancelado.',
     notFound: 'Este pedido não existe ou não é deste workspace.',
   },
+  git: {
+    title: 'Publicar no Git',
+    intro:
+      'Cada página aprovada também vai para um repositório, em Markdown. É só de ida: mudanças feitas no repositório não voltam para o Tramaki.',
+    connectFirst: 'Conecte o GitHub acima para escolher um repositório.',
+    add: 'Adicionar destino',
+    addTitle: 'Publicar no Git',
+    editTitle: 'Editar destino',
+    wholeWorkspace: 'Workspace inteiro',
+    space: (name: string) => `Space ${name}`,
+    statusOk: 'Em dia',
+    statusPending: 'Enviando',
+    statusError: 'Com erro',
+    byCommit: 'Commit direto.',
+    byPull: 'Por pull request.',
+    pages: (count: number) => (count === 1 ? '1 página.' : `${count} páginas.`),
+    lastSync: (date: string) => `Último envio em ${date}.`,
+    seeCommit: 'Ver o último commit',
+    seePull: 'Ver o pull request',
+    sync: 'Enviar agora',
+    syncHint: 'Deixa o repositório igual ao Publicado',
+    syncAria: (name: string) => `Enviar agora: ${name}`,
+    edit: 'Editar',
+    editAria: (name: string) => `Editar destino: ${name}`,
+    remove: 'Desligar',
+    removeAria: (name: string) => `Desligar envio: ${name}`,
+    removeTitle: (name: string) => `Desligar o envio de ${name}?`,
+    removeMessage: (repository: string) =>
+      `As próximas publicações não vão mais para ${repository}. O que já foi enviado fica lá.`,
+    retrying: 'Vamos tentar de novo em alguns minutos.',
+    errors: {
+      not_connected:
+        'A integração não está conectada ou perdeu o acesso. Conecte de novo e envie outra vez.',
+      no_permission:
+        'O repositório recusou a escrita. Confira se o app tem permissão para escrever em conteúdo e pull requests, e se a branch não é protegida (nesse caso, use pull request).',
+      repository_missing: 'O repositório não existe ou a conexão não tem acesso a ele.',
+      branch_missing: 'A branch não existe no repositório.',
+      empty_repository: 'O repositório está vazio. Crie um primeiro commit nele (um README basta).',
+      conflict:
+        'Já existem arquivos com o mesmo caminho que não são do Tramaki, então nada foi enviado. Escolha outra pasta ou mova os arquivos:',
+      too_large:
+        'O repositório tem arquivos demais para comparar. Escolha uma pasta só para a wiki.',
+      unreachable: 'O serviço do Git não respondeu. A publicação no Tramaki vale mesmo assim.',
+    },
+    scope: 'O que enviar',
+    provider: 'Serviço',
+    repository: 'Repositório',
+    repositoryHint: 'Aparecem os repositórios que a conexão alcança.',
+    chooseRepository: 'Escolha um repositório',
+    loadingRepositories: 'Carregando…',
+    repositoriesFailed: 'Não deu para listar os repositórios. Confira a conexão e tente de novo.',
+    branch: 'Branch',
+    directory: 'Pasta (opcional)',
+    directoryPlaceholder: 'Ex.: docs',
+    layout: 'Organização dos arquivos',
+    layouts: { directories: 'Diretórios', files: 'Arquivos .md' },
+    example: 'Exemplo:',
+    exampleSpace: 'guia',
+    examplePage: 'instalacao',
+    exampleSubpage: 'linux',
+    mode: 'Como enviar',
+    modes: { commit: 'Commit direto', pull: 'Pull request' },
+    modeHints: {
+      commit: 'Cada aprovação vira um commit na branch, na hora.',
+      pull: 'As aprovações entram num pull request aberto, e alguém faz o merge no Git.',
+    },
+    includeRestricted: 'Incluir spaces restritos',
+    restrictedWarning:
+      'Quem tem acesso ao repositório vai ler o conteúdo de space restrito, mesmo sem acesso a ele no Tramaki. O histórico do Git guarda o que já foi enviado.',
+    namesNote: 'As mensagens de commit citam o nome de quem pediu e de quem aprovou.',
+    save: 'Salvar e enviar',
+    saved: 'Destino salvo. Enviando o que está publicado.',
+  },
   integrations: {
     title: 'Integrações',
     intro:
@@ -768,7 +841,7 @@ export const ptBr = {
         accountLabel: 'Conta',
         connected:
           'Quem lê as páginas vê o título e o estado das issues e PRs dos repositórios que o app pode acessar, inclusive privados.',
-        idle: 'Instale o app do Tramaki no GitHub e escolha os repositórios. Ele só lê issues, PRs e dados básicos dos repositórios.',
+        idle: 'Instale o app do Tramaki no GitHub e escolha os repositórios. Ele lê issues e PRs, e só escreve num repositório se você ligar o "Publicar no Git".',
         unavailable:
           'Este servidor não tem o GitHub App configurado. No self-host, veja o passo a passo em docs/self-host.md.',
         disconnect:

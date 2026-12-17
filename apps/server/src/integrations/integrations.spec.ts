@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { FakeGitHost } from '../testing/git.js';
 import { createTestApp, hasDatabase, type TestApp } from '../testing/test-app.js';
 import type { GitHubApp } from './github-app.js';
 
@@ -17,6 +18,7 @@ const fakeGitHub: GitHubApp = {
           state: ref.kind === 'pull' ? 'merged' : 'open',
           person: 'ana',
         },
+  git: () => new FakeGitHost(),
 };
 
 describe.skipIf(!hasDatabase)('integração com o GitHub (ADR 0019)', () => {
