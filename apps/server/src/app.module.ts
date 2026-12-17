@@ -23,6 +23,8 @@ import {
 } from './integrations/integrations.controller.js';
 import { IntegrationsService } from './integrations/integrations.service.js';
 import { WorkspaceEventsController } from './events/workspace-events.controller.js';
+import { GitPublishController } from './git/git-publish.controller.js';
+import { GitPublishService } from './git/git-publish.service.js';
 import { HealthController } from './health/health.controller.js';
 import { ConnectedAppsController } from './mcp/connected-apps.controller.js';
 import { ConnectedAppsService } from './mcp/connected-apps.service.js';
@@ -116,6 +118,7 @@ export class AppModule {
         NotificationsController,
         SpaceInvitationsController,
         IntegrationsController,
+        GitPublishController,
         SessionsController,
         PromotionsController,
         ProductionController,
@@ -142,6 +145,7 @@ export class AppModule {
         { provide: INTEGRATION_SECRET, useValue: integrationSecret },
         { provide: EMBEDDER, useValue: embedder },
         IntegrationsService,
+        GitPublishService,
         UpdatesService,
         WorkspaceAccess,
         RoleRestrictionsService,

@@ -16,6 +16,9 @@ describe('WorkspaceIntegrations', () => {
       if (url.endsWith('/integrations') && (init?.method ?? 'GET') === 'GET') {
         return new Response(JSON.stringify([github]));
       }
+      if (url.endsWith('/git')) {
+        return new Response(JSON.stringify({ providers: [], targets: [] }));
+      }
       if (init?.method === 'DELETE') {
         github = { ...github, connection: null };
         return new Response(null, { status: 204 });

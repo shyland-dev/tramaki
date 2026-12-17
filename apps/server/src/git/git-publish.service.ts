@@ -1,0 +1,526 @@
+import { randomUUID } from 'node:crypto';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
+import { and, eq, isNull, schema, type Db } from '@tramaki/db';
+import {
+  GIT_PROVIDERS,
+  type AuditAction,
+  type GitProvider,
+  type GitPublishing,
+  type GitRepositoryOption,
+  type GitTargetSettings,
+  type GitTargetView,
+} from '@tramaki/shared';
+import { InstanceConfig } from '../admin/instance-config.js';
+import { recordAudit, type Actor } from '../audit/audit.js';
+import { DB } from '../db/db.token.js';
+import { onWorkspaceAction, workspaceChanges } from '../events/workspace-events.js';
+import { IntegrationsService } from '../integrations/integrations.service.js';
+import { gitFiles, gitMessage, gitPaths, isOurs, type PublishedDoc } from './git-files.js';
+import { blobSha, GitError, GitMovedError, type GitChange, type GitHost } from './git-host.js';
+
+const { gitFile, gitTarget, page, productionHead, promotionRequest, revision, space, workspace } =
+  schema;
+
+type Target = typeof gitTarget.$inferSelect;
+
+/** O que muda o conjunto de arquivos no repositório. */
+const PUBLISHING_ACTIONS = new Set<AuditAction>([
+  'promotion.approved',
+  'page.updated',
+  'page.deleted',
+  'space.updated',
+  'space.deleted',
+]);
+/** Espera antes de enviar: várias aprovações seguidas viram um commit só. */
+const SETTLE_MS = 2_000;
+/** Novas tentativas quando o provedor não responde; depois, só na próxima publicação ou à mão. */
+const RETRY_MS = [60_000, 5 * 60_000, 30 * 60_000, 2 * 60 * 60_000];
+/** Vezes que refaz o commit quando alguém envia para a branch no meio. */
+const MOVED_ATTEMPTS = 3;
+
+/**
+ * Envia o Publicado para o Git (ADR 0032). Não há fila de eventos: cada envio compara o que deveria
+ * estar no repositório com o que está na branch e manda só a diferença, num commit. Por isso repetir
+ * é seguro, e o que ficou para trás (server parado, Git fora) entra no próximo envio.
+ */
+@Injectable()
+export class GitPublishService implements OnApplicationBootstrap, OnApplicationShutdown {
+  private readonly logger = new Logger(GitPublishService.name);
+  /** Envio em andamento por destino, e quem pediu outro no meio dele. */
+  private readonly running = new Map<string, Promise<void>>();
+  private readonly again = new Set<string>();
+  private readonly settling = new Map<string, NodeJS.Timeout>();
+  private readonly retries = new Map<string, { attempt: number; timer: NodeJS.Timeout }>();
+  private unsubscribe?: () => void;
+  private stopped = false;
+
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly config: InstanceConfig,
+    private readonly integrations: IntegrationsService,
+  ) {}
+
+  onApplicationBootstrap(): void {
+    this.unsubscribe = onWorkspaceAction((workspaceId, action) => {
+      if (PUBLISHING_ACTIONS.has(action)) this.settle(workspaceId);
+    });
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    this.stopped = true;
+    this.unsubscribe?.();
+    for (const timer of this.settling.values()) clearTimeout(timer);
+    for (const { timer } of this.retries.values()) clearTimeout(timer);
+    await Promise.all(this.running.values());
+  }
+
+  /** Na subida do server: envia o que foi publicado com ele parado. */
+  async sweep(): Promise<void> {
+    for (const { id } of await this.db.select({ id: gitTarget.id }).from(gitTarget))
+      await this.sync(id);
+  }
+
+  async view(workspaceId: string): Promise<GitPublishing> {
+    const rows = await this.db
+      .select({
+        target: gitTarget,
+        spaceName: space.name,
+        files: this.db.$count(gitFile, eq(gitFile.targetId, gitTarget.id)),
+      })
+      .from(gitTarget)
+      .leftJoin(space, eq(space.id, gitTarget.spaceId))
+      .where(and(eq(gitTarget.workspaceId, workspaceId), isNull(space.deletedAt)))
+      .orderBy(space.name);
+    const providers: GitPublishing['providers'] = [];
+    for (const provider of GIT_PROVIDERS) {
+      const connection = await this.integrations.connection(workspaceId, provider);
+      if (connection && this.config.clients[provider])
+        providers.push({ provider, account: connection.account });
+    }
+    const targets = rows.map(({ target, spaceName, files }): GitTargetView => ({
+      provider: target.provider as GitProvider,
+      repository: target.repository,
+      branch: target.branch,
+      directory: target.directory,
+      layout: target.layout,
+      mode: target.mode,
+      includeRestricted: target.includeRestricted,
+      spaceId: target.spaceId,
+      spaceName,
+      status: target.status,
+      error: target.error as GitTargetView['error'],
+      errorDetail: target.errorDetail,
+      retrying: this.retries.has(target.id),
+      lastSyncedAt: target.lastSyncedAt?.toISOString() ?? null,
+      lastUrl: target.lastUrl,
+      files,
+    }));
+    // O do workspace inteiro primeiro.
+    targets.sort((a, b) => Number(Boolean(a.spaceId)) - Number(Boolean(b.spaceId)));
+    return { providers, targets };
+  }
+
+  async repositories(workspaceId: string, provider: GitProvider): Promise<GitRepositoryOption[]> {
+    return (await this.host(workspaceId, provider)).repositories();
+  }
+
+  /** Cria ou muda o destino do workspace (spaceId null) ou de um space, e já envia. */
+  async configure(
+    workspaceId: string,
+    spaceId: string | null,
+    settings: GitTargetSettings,
+    actor: Actor,
+  ): Promise<void> {
+    const label = await this.label(workspaceId, spaceId);
+    const current = await this.find(workspaceId, spaceId);
+    const values = {
+      ...settings,
+      // Escolher o próprio space já é a confirmação.
+      includeRestricted: spaceId === null && settings.includeRestricted,
+      status: 'pending' as const,
+      error: null,
+      errorDetail: null,
+    };
+    const moved =
+      current &&
+      (current.provider !== settings.provider ||
+        current.repository.toLowerCase() !== settings.repository.toLowerCase() ||
+        current.branch !== settings.branch);
+    const id = current?.id ?? randomUUID();
+    await this.db.transaction(async (tx) => {
+      if (current) {
+        await tx
+          .update(gitTarget)
+          .set({ ...values, ...(moved && { lastSyncedAt: null, lastUrl: null }) })
+          .where(eq(gitTarget.id, id));
+        // Outro repositório ou branch: o antigo fica como está, e os registros dele não valem aqui.
+        if (moved) await tx.delete(gitFile).where(eq(gitFile.targetId, id));
+      } else {
+        await tx
+          .insert(gitTarget)
+          .values({ id, workspaceId, spaceId, createdBy: actor.id, ...values });
+      }
+      await recordAudit(tx, {
+        workspaceId,
+        actor,
+        action: 'git.configured',
+        target: { type: 'git', id, label },
+        data: {
+          provider: settings.provider,
+          repository: settings.repository,
+          branch: settings.branch,
+          mode: settings.mode,
+        },
+      });
+    });
+    // O space passou a ter destino próprio (ou mudou): o do workspace tira as páginas dele.
+    this.requestAll(workspaceId);
+  }
+
+  /** Desliga o destino. O que já está no repositório fica lá. */
+  async remove(workspaceId: string, spaceId: string | null, actor: Actor): Promise<void> {
+    const target = await this.require(workspaceId, spaceId);
+    const label = await this.label(workspaceId, spaceId);
+    this.clearRetry(target.id);
+    await this.db.transaction(async (tx) => {
+      await tx.delete(gitTarget).where(eq(gitTarget.id, target.id));
+      await recordAudit(tx, {
+        workspaceId,
+        actor,
+        action: 'git.removed',
+        target: { type: 'git', id: target.id, label },
+        data: { provider: target.provider, repository: target.repository },
+      });
+    });
+    this.requestAll(workspaceId);
+  }
+
+  /** "Enviar tudo agora". Responde logo; o andamento chega pelos avisos ao vivo. */
+  async request(workspaceId: string, spaceId: string | null): Promise<void> {
+    const target = await this.require(workspaceId, spaceId);
+    await this.mark(target, { status: 'pending', error: null, errorDetail: null });
+    void this.sync(target.id);
+  }
+
+  /** Espera os envios em andamento (testes). */
+  async idle(): Promise<void> {
+    while (this.running.size) await Promise.all(this.running.values());
+  }
+
+  private settle(workspaceId: string): void {
+    clearTimeout(this.settling.get(workspaceId));
+    const timer = setTimeout(() => {
+      this.settling.delete(workspaceId);
+      this.requestAll(workspaceId);
+    }, SETTLE_MS);
+    this.settling.set(workspaceId, timer.unref());
+  }
+
+  private requestAll(workspaceId: string): void {
+    void this.db
+      .select({ id: gitTarget.id })
+      .from(gitTarget)
+      .where(eq(gitTarget.workspaceId, workspaceId))
+      .then((rows) => Promise.all(rows.map(({ id }) => this.sync(id))))
+      .catch((error: Error) => this.logger.warn(`falha ao ler os destinos: ${error.message}`));
+  }
+
+  /** Um envio por vez em cada destino; pedido no meio de um envio vira mais um no fim. */
+  sync(targetId: string): Promise<void> {
+    const current = this.running.get(targetId);
+    if (current) {
+      this.again.add(targetId);
+      return current;
+    }
+    const run = (async () => {
+      do {
+        this.again.delete(targetId);
+        await this.attempt(targetId);
+      } while (this.again.has(targetId) && !this.stopped);
+    })().finally(() => this.running.delete(targetId));
+    this.running.set(targetId, run);
+    return run;
+  }
+
+  private async attempt(targetId: string): Promise<void> {
+    if (this.stopped) return;
+    let target: Target | undefined;
+    try {
+      [target] = await this.db.select().from(gitTarget).where(eq(gitTarget.id, targetId)).limit(1);
+      if (!target) return;
+      const url = await this.push(target);
+      this.clearRetry(targetId);
+      await this.mark(target, {
+        status: 'ok',
+        error: null,
+        errorDetail: null,
+        lastSyncedAt: new Date(),
+        ...(url && { lastUrl: url }),
+      });
+    } catch (error) {
+      if (!target) {
+        this.logger.warn(`falha ao ler o destino ${targetId}: ${(error as Error).message}`);
+        return;
+      }
+      const known = error instanceof GitError ? error : null;
+      if (!known) this.logger.warn(`falha ao enviar o destino ${targetId}: ${String(error)}`);
+      const code = known?.code ?? 'unreachable';
+      if (code === 'unreachable') this.scheduleRetry(targetId);
+      else this.clearRetry(targetId);
+      await this.mark(target, {
+        status: 'error',
+        error: code,
+        errorDetail: known?.detail ?? null,
+      }).catch(() => undefined);
+    }
+  }
+
+  /** Deixa o repositório igual ao Publicado. Devolve o link do commit ou PR, ou null sem mudança. */
+  private async push(target: Target): Promise<string | null> {
+    const host = await this.host(target.workspaceId, target.provider as GitProvider);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.pushOnce(target, host);
+      } catch (error) {
+        if (!(error instanceof GitMovedError)) throw error;
+        if (attempt === MOVED_ATTEMPTS) throw new GitError('unreachable');
+      }
+    }
+  }
+
+  private async pushOnce(target: Target, host: GitHost): Promise<string | null> {
+    const { repository, branch, directory } = target;
+    const pages = await this.published(target);
+    const parents = await this.parents(target.workspaceId);
+    const paths = gitPaths(
+      pages,
+      { directory, layout: target.layout, bySpace: target.spaceId === null },
+      parents,
+    );
+    const wanted = gitFiles(pages, paths);
+    const tracked = new Map(
+      (await this.db.select().from(gitFile).where(eq(gitFile.targetId, target.id))).map((row) => [
+        row.path,
+        row.sha,
+      ]),
+    );
+
+    const base = await host.head(repository, branch);
+    const existing = await host.files(repository, base, directory);
+    const inside = (path: string) => !directory || path.startsWith(`${directory}/`);
+    /** Conteúdo do repositório, só quando o SHA não basta para decidir. */
+    const ours = async (path: string, sha: string | null | undefined) => {
+      if (sha && sha === tracked.get(path)) return true;
+      const content = await host.read(repository, base, path);
+      return content !== null && isOurs(content);
+    };
+
+    const changes: GitChange[] = [];
+    const changed: PublishedDoc[] = [];
+    const conflicts: string[] = [];
+    for (const [path, { page: doc, content }] of wanted) {
+      const sha = existing.get(path);
+      if (sha === undefined) changes.push({ path, content, exists: false });
+      else if (sha === blobSha(content)) continue;
+      else if (sha === null && (await host.read(repository, base, path)) === content) continue;
+      else if (await ours(path, sha)) changes.push({ path, content, exists: true });
+      else {
+        conflicts.push(path);
+        continue;
+      }
+      changed.push(doc);
+    }
+    if (conflicts.length) throw new GitError('conflict', conflicts.slice(0, 5).join(', '));
+
+    // O que o Tramaki enviou antes e não deveria mais estar lá.
+    const gone: string[] = [];
+    let removed = 0;
+    for (const path of tracked.keys()) {
+      if (wanted.has(path)) continue;
+      const present = inside(path)
+        ? existing.has(path)
+        : (await host.read(repository, base, path)) !== null;
+      if (present && (await ours(path, existing.get(path)))) {
+        changes.push({ path, content: null, exists: true });
+        removed++;
+      } else gone.push(path);
+    }
+
+    // Uma branch de PR por destino, refeita a cada envio: sempre o destino atual mais um commit.
+    const pullBranch = `tramaki/${target.id.slice(0, 8)}`;
+    let url: string | null = null;
+    if (changes.length) {
+      const { title, body } = gitMessage(changed, removed);
+      const pulls = target.mode === 'pull';
+      const commit = await host.commit(repository, {
+        branch: pulls ? pullBranch : branch,
+        parent: base,
+        message: `${title}\n\n${body}\n`,
+        changes,
+        reset: pulls,
+      });
+      url = pulls
+        ? (await host.pull(repository, { branch: pullBranch, base: branch, title, body })).url
+        : commit.url;
+    } else if (target.mode === 'pull') await host.closePull(repository, pullBranch, branch);
+
+    // Com PR, o que sai continua registrado até o merge: só então some da branch de destino.
+    const keep =
+      target.mode === 'pull' ? [...tracked].filter(([path]) => !gone.includes(path)) : [];
+    const rows = new Map([
+      ...keep,
+      ...[...wanted].map(([path, { content }]) => [path, blobSha(content)] as const),
+    ]);
+    await this.db.transaction(async (tx) => {
+      // O destino pode ter sido removido ou apontado para outro lugar durante o envio.
+      const [still] = await tx
+        .select({ repository: gitTarget.repository, branch: gitTarget.branch })
+        .from(gitTarget)
+        .where(eq(gitTarget.id, target.id))
+        .for('update');
+      if (!still || still.repository !== repository || still.branch !== branch) return;
+      await tx.delete(gitFile).where(eq(gitFile.targetId, target.id));
+      if (rows.size)
+        await tx.insert(gitFile).values(
+          [...rows].map(([path, sha]) => ({
+            targetId: target.id,
+            workspaceId: target.workspaceId,
+            path,
+            sha,
+          })),
+        );
+      if (changes.length)
+        await recordAudit(tx, {
+          workspaceId: target.workspaceId,
+          actor: { type: 'system', id: null, name: 'Tramaki' },
+          action: 'git.pushed',
+          target: {
+            type: 'git',
+            id: target.id,
+            label: await this.label(target.workspaceId, target.spaceId),
+          },
+          data: { provider: target.provider, repository, branch, files: changes.length, url },
+        });
+    });
+    return url;
+  }
+
+  /** Páginas publicadas que vão para este destino. */
+  private async published(target: Target): Promise<PublishedDoc[]> {
+    const rows = await this.db
+      .select({
+        id: page.id,
+        parentId: page.parentId,
+        spaceId: space.id,
+        spaceSlug: space.slug,
+        restricted: space.restricted,
+        ownTarget: gitTarget.id,
+        title: page.title,
+        slug: page.slug,
+        content: revision.contentJson,
+        number: revision.number,
+        requestedBy: promotionRequest.requestedByName,
+        approvedBy: promotionRequest.decidedByName,
+      })
+      .from(productionHead)
+      .innerJoin(page, eq(page.id, productionHead.pageId))
+      .innerJoin(space, eq(space.id, page.spaceId))
+      .innerJoin(revision, eq(revision.id, productionHead.revisionId))
+      .innerJoin(promotionRequest, eq(promotionRequest.id, productionHead.promotionId))
+      .leftJoin(gitTarget, eq(gitTarget.spaceId, space.id))
+      .where(
+        and(
+          eq(productionHead.workspaceId, target.workspaceId),
+          isNull(page.deletedAt),
+          isNull(space.deletedAt),
+          target.spaceId ? eq(space.id, target.spaceId) : undefined,
+        ),
+      )
+      .orderBy(space.slug, page.position, page.title);
+    return rows
+      .filter(
+        (row) =>
+          target.spaceId !== null ||
+          (!row.ownTarget && (!row.restricted || target.includeRestricted)),
+      )
+      .map((row) => ({ ...row, content: row.content as PublishedDoc['content'] }));
+  }
+
+  private async parents(workspaceId: string): Promise<Map<string, string | null>> {
+    const rows = await this.db
+      .select({ id: page.id, parentId: page.parentId })
+      .from(page)
+      .where(eq(page.workspaceId, workspaceId));
+    return new Map(rows.map((row) => [row.id, row.parentId]));
+  }
+
+  private async host(workspaceId: string, provider: GitProvider): Promise<GitHost> {
+    const connection = await this.integrations.connection(workspaceId, provider);
+    const client = this.config.clients[provider];
+    if (!connection || !client) throw new GitError('not_connected');
+    return client.git(connection.externalId);
+  }
+
+  private async find(workspaceId: string, spaceId: string | null): Promise<Target | undefined> {
+    const [row] = await this.db
+      .select()
+      .from(gitTarget)
+      .where(
+        and(
+          eq(gitTarget.workspaceId, workspaceId),
+          spaceId ? eq(gitTarget.spaceId, spaceId) : isNull(gitTarget.spaceId),
+        ),
+      )
+      .limit(1);
+    return row;
+  }
+
+  private async require(workspaceId: string, spaceId: string | null): Promise<Target> {
+    const target = await this.find(workspaceId, spaceId);
+    if (!target) throw new NotFoundException('Destino não encontrado');
+    return target;
+  }
+
+  /** Nome do que é enviado: o space ou o workspace. 404 se o space não é deste workspace. */
+  private async label(workspaceId: string, spaceId: string | null): Promise<string> {
+    const [row] = spaceId
+      ? await this.db
+          .select({ name: space.name })
+          .from(space)
+          .where(and(eq(space.workspaceId, workspaceId), eq(space.id, spaceId)))
+          .limit(1)
+      : await this.db
+          .select({ name: workspace.name })
+          .from(workspace)
+          .where(eq(workspace.id, workspaceId))
+          .limit(1);
+    if (!row) throw new NotFoundException('Space não encontrado');
+    return row.name;
+  }
+
+  private async mark(target: Target, values: Partial<Target>): Promise<void> {
+    await this.db.update(gitTarget).set(values).where(eq(gitTarget.id, target.id));
+    workspaceChanges.publish(target.workspaceId, 'workspace');
+  }
+
+  private scheduleRetry(targetId: string): void {
+    const attempt = this.retries.get(targetId)?.attempt ?? 0;
+    this.clearRetry(targetId);
+    const delay = RETRY_MS[attempt];
+    if (delay === undefined || this.stopped) return;
+    const timer = setTimeout(() => void this.sync(targetId), delay);
+    this.retries.set(targetId, { attempt: attempt + 1, timer: timer.unref() });
+  }
+
+  private clearRetry(targetId: string): void {
+    clearTimeout(this.retries.get(targetId)?.timer);
+    this.retries.delete(targetId);
+  }
+}

@@ -71,4 +71,8 @@
   }
 </section>
 
+@if (current.can('workspace:manage')) {
+  <app-git-publish />
+}
+
 <app-connect-agents />

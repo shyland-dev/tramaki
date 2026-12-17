@@ -213,10 +213,17 @@ Com ela, links de issues e PRs viram cartões com título e estado (ADR 0019). C
 1. No GitHub, em **Settings → Developer settings → GitHub Apps → New GitHub App** (da sua conta ou da organização).
 2. **Callback URL** e **Setup URL**: `https://wiki.empresa.com/api/integrations/github/setup`. Marque **Request user authorization (OAuth) during installation**: é com ela que o Tramaki confere que quem instalou tem acesso à instalação.
 3. Desmarque **Webhook → Active** (o Tramaki não usa webhooks).
-4. **Permissões de repositório**, todas só leitura: **Issues**, **Pull requests** e **Metadata**.
+4. **Permissões de repositório:** **Issues** e **Metadata** em leitura, **Contents** e **Pull requests** em leitura e escrita. A escrita serve para [publicar no Git](#publicar-no-git); se não for usar, deixe **Pull requests** em leitura e **Contents** sem acesso.
 5. Crie o app, gere um **client secret** e uma **private key** (.pem) e preencha no `.env`: `GITHUB_APP_ID` (App ID), `GITHUB_APP_SLUG` (o nome na URL `github.com/apps/<slug>`), `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` e `GITHUB_APP_PRIVATE_KEY` (o conteúdo do .pem; numa linha só, troque as quebras por `\n`).
 
 Depois, um admin do workspace conecta na aba **Integrações**. Sem as cinco variáveis, a integração não aparece.
+
+### Publicar no Git
+
+Cada página aprovada também pode ir, em Markdown, para um repositório (ADR 0032). Com a integração conectada, um admin do workspace escolhe na aba **Integrações → Publicar no Git**: workspace inteiro ou um space, repositório, branch, pasta, organização (um diretório por página ou arquivos `.md`) e se o envio é commit direto ou pull request.
+
+- Se o GitHub App já existia, mude as permissões dele para as da lista acima. O GitHub pede a quem instalou que aceite a mudança; até lá o envio falha com "sem permissão".
+- Em branch protegida, use pull request ou libere o app nas regras da branch.
 
 ### Integração com o Jira
 

@@ -1,8 +1,11 @@
 import { createSign } from 'node:crypto';
 import type { GitHubRef, IntegrationDetails } from '@tramaki/shared';
+import type { GitHost } from '../git/git-host.js';
+import { GitHubHost } from '../git/github-host.js';
 
 /**
- * GitHub App do workspace (ADR 0019): só leitura de issues, PRs e metadata. Interface pequena para
+ * GitHub App do workspace: lê issues e PRs (ADR 0019) e, se o app tiver escrita, envia o Publicado
+ * para os repositórios da instalação (ADR 0032). Interface pequena para
  * os testes trocarem por um falso (eles nunca saem para a internet).
  */
 export interface GitHubApp {
@@ -19,6 +22,8 @@ export interface GitHubApp {
   installationToken(installationId: string): Promise<string>;
   /** Título, estado e autor de uma issue ou PR. null se a instalação não enxerga o repositório. */
   details(installationId: string, ref: GitHubRef): Promise<IntegrationDetails | null>;
+  /** Repositórios da instalação, para o envio do Publicado. */
+  git(installationId: string): GitHost;
 }
 
 export interface GitHubAppConfig {
@@ -111,6 +116,10 @@ export class GitHubAppClient implements GitHubApp {
         ? 'draft'
         : body.state;
     return { title: body.title, state, person: body.user?.login ?? null };
+  }
+
+  git(installationId: string): GitHost {
+    return new GitHubHost(() => this.installationToken(installationId));
   }
 
   /** JWT do app (RS256, 9 min), assinado com a chave privada. */
