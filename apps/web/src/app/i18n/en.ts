@@ -609,6 +609,11 @@ export const en: Messages = {
       links: 'Each color is a group of pages that link more to each other, even across areas.',
       space: 'Each color is a space in the workspace.',
     },
+    arranging: 'Arranging the graph…',
+    motionTitle: 'Motion',
+    animate: 'Animate the graph',
+    animateHint:
+      'Shows pages moving into place. It may freeze phones. This choice applies to you on this device.',
     graphHelpTitle: 'How to read the graph',
     graphHelp:
       'Pick a legend item to highlight it. Solid lines are [[ ]] mentions and dashed ones are subpages. Drag the background to move and use the wheel or two fingers to zoom. With a mouse, a click opens the page; on touch, the first tap shows its name and the second opens it.',

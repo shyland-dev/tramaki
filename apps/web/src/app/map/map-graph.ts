@@ -15,6 +15,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import {
   ButtonComponent,
+  CheckboxComponent,
   IconButtonComponent,
   IconComponent,
   PopoverComponent,
@@ -46,9 +47,13 @@ import {
   topicCenters,
   wrapTitle,
 } from './map-graph-data';
+import { AuthService } from '../auth/auth.service';
 import { I18n } from '../i18n/i18n';
+import { storeAnimation, storedAnimation } from './map-animation';
 
 const GROUPING_KEY = 'tramaki.map-colors';
+/** Sem animação, o layout é calculado em fatias deste tamanho (ms): a tela segue respondendo. */
+const SETTLE_SLICE = 12;
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 4;
 /** Até quantos pixels de movimento um toque no nó ainda conta como clique (abre a página). */
@@ -81,12 +86,15 @@ type Gesture =
  * Mapa). Zoom com roda ou pinça, arrastar o fundo move a vista e um clique (ou Enter) abre a página.
  * Com o mouse, arrastar um nó o reposiciona. No toque, o primeiro toque mostra qual é a página e o
  * segundo abre: sem cursor, não havia como saber o nome de um ponto antes de sair da tela.
+ * Parado por padrão: o layout é calculado antes e desenhado uma vez só, porque redesenhar o SVG a cada
+ * passo trava celulares. Quem quiser ver o grafo se mexer liga a animação no painel "Cores por".
  */
 @Component({
   selector: 'app-map-graph',
   imports: [
     RouterLink,
     ButtonComponent,
+    CheckboxComponent,
     IconButtonComponent,
     IconComponent,
     PopoverComponent,
@@ -107,6 +115,7 @@ export class MapGraph {
   readonly withHierarchy = input(true);
 
   private readonly router = inject(Router);
+  private readonly userId = inject(AuthService).user()?.id;
   private readonly frameBox = viewChild.required<ElementRef<HTMLElement>>('box');
   private readonly svg = viewChild.required<ElementRef<SVGSVGElement>>('svg');
 
@@ -116,7 +125,11 @@ export class MapGraph {
   /** O que a cor representa; a escolha fica no aparelho. */
   protected readonly groupings = GRAPH_GROUPINGS;
   protected readonly grouping = signal(storedGrouping());
-  /** Sobe a cada tick do d3-force: o template relê as posições. */
+  /** Desligada por padrão; a escolha é de cada pessoa, em cada aparelho. */
+  protected readonly animated = signal(storedAnimation(this.userId));
+  /** Sem animação: calculando o primeiro layout, com o desenho ainda escondido. */
+  protected readonly settling = signal(false);
+  /** Sobe quando as posições mudam (com animação, a cada tick do d3-force): o template as relê. */
   protected readonly frame = signal(0);
   protected readonly view = signal({ x: 0, y: 0, k: 1 });
   protected readonly hovered = signal<string | null>(null);
@@ -201,6 +214,9 @@ export class MapGraph {
   );
 
   private simulation: Simulation<GraphNode, GraphLink> | null = null;
+  /** Páginas do último desenho, com as posições. */
+  private drawn = new Map<string, GraphNode>();
+  private settleTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private gesture: Gesture | null = null;
   /** Enquadra sozinho enquanto o layout assenta, até a pessoa mexer no zoom ou arrastar. */
@@ -216,8 +232,18 @@ export class MapGraph {
       let centers = topicCenters(topics, aspect);
       const grouped = topics.length > 1;
       const centerOf = (node: GraphNode) => centers.get(node.topicId ?? '') ?? { x: 0, y: 0 };
+      // Sem animação, uma atualização (SSE, cores) parte do desenho que já está na tela: ele continua
+      // visível até o novo layout ficar pronto.
+      const before = untracked(this.animated) ? new Map<string, GraphNode>() : this.drawn;
+      this.drawn = new Map(nodes.map((node) => [node.id, node]));
       // Começa já perto do lugar: assenta mais rápido e os grupos não se cruzam.
       nodes.forEach((node, i) => {
+        const last = before.get(node.id);
+        if (last) {
+          node.x = last.x;
+          node.y = last.y;
+          return;
+        }
         const { x, y } = centerOf(node);
         node.x = x + Math.cos(i * 2.4) * 40;
         node.y = y + Math.sin(i * 2.4) * 40;
@@ -255,6 +281,7 @@ export class MapGraph {
           .force('y', forceY<GraphNode>((node) => centerOf(node).y).strength(0.3));
       else simulation.force('center', forceCenter(0, 0));
       this.simulation = simulation;
+      if (!untracked(this.animated)) this.settle(!before.size);
       // A área mudou de formato (janela, giro do aparelho, tela cheia): os grupos se espalham de novo.
       let arranged = aspect;
       this.rearrange = (next) => {
@@ -264,13 +291,13 @@ export class MapGraph {
         simulation
           .force('x', forceX<GraphNode>((node) => centerOf(node).x).strength(0.3))
           .force('y', forceY<GraphNode>((node) => centerOf(node).y).strength(0.3))
-          .alpha(0.6)
-          .restart();
+          .alpha(0.6);
+        this.run();
       };
-      onCleanup(() => simulation.stop());
+      onCleanup(() => this.halt());
     });
     const destroyRef = inject(DestroyRef);
-    destroyRef.onDestroy(() => this.simulation?.stop());
+    destroyRef.onDestroy(() => this.halt());
     // Girar o aparelho, abrir em tela cheia ou mostrar o cartão muda a área: enquadra de novo.
     afterNextRender(() => {
       const observer = new ResizeObserver(() => {
@@ -344,6 +371,54 @@ export class MapGraph {
     } catch {
       // Sem localStorage (modo privado restrito): vale só nesta tela.
     }
+  }
+
+  // ---- Animação ----
+
+  protected setAnimated(value: boolean): void {
+    this.animated.set(value);
+    storeAnimation(this.userId, value);
+    // Ligar já mostra o grafo se mexendo; desligar no meio termina o layout de uma vez.
+    if (value) this.simulation?.alpha(0.6);
+    this.run();
+  }
+
+  /** Leva o layout até o fim: à vista, com animação, ou calculado antes de desenhar. */
+  private run(): void {
+    if (!this.animated()) {
+      this.settle();
+      return;
+    }
+    this.halt();
+    this.simulation?.restart();
+  }
+
+  private halt(): void {
+    clearTimeout(this.settleTimer);
+    this.settling.set(false);
+    this.simulation?.stop();
+  }
+
+  /** Calcula o layout inteiro em fatias curtas e só então desenha, uma vez. */
+  private settle(hide = this.settling()): void {
+    this.halt();
+    const simulation = this.simulation;
+    if (!simulation) return;
+    this.settling.set(hide);
+    const slice = () => {
+      const end = performance.now() + SETTLE_SLICE;
+      while (simulation.alpha() >= simulation.alphaMin()) {
+        simulation.tick();
+        if (performance.now() >= end) {
+          this.settleTimer = setTimeout(slice);
+          return;
+        }
+      }
+      this.settling.set(false);
+      this.frame.update((n) => n + 1);
+      if (this.autoFit) this.fitView();
+    };
+    this.settleTimer = setTimeout(slice);
   }
 
   // ---- Tela cheia ----
@@ -495,9 +570,17 @@ export class MapGraph {
       if (!gesture.moved) return;
       this.autoFit = false;
       const { x, y, k } = this.view();
-      gesture.node.fx = (point.x - x) / k;
-      gesture.node.fy = (point.y - y) / k;
-      this.simulation?.alphaTarget(0.3).restart();
+      const at = { x: (point.x - x) / k, y: (point.y - y) / k };
+      if (this.animated()) {
+        gesture.node.fx = at.x;
+        gesture.node.fy = at.y;
+        this.simulation?.alphaTarget(0.3).restart();
+      } else {
+        // Sem animação só a página arrastada se move.
+        gesture.node.x = at.x;
+        gesture.node.y = at.y;
+        this.frame.update((n) => n + 1);
+      }
     }
   }
 
