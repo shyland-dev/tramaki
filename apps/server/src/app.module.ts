@@ -16,6 +16,8 @@ import { AttachmentsController } from './attachments/attachments.controller.js';
 import { AttachmentsService } from './attachments/attachments.service.js';
 import { CommentsController } from './comments/comments.controller.js';
 import { CommentsService } from './comments/comments.service.js';
+import { ReviewsController } from './reviews/reviews.controller.js';
+import { ReviewsService } from './reviews/reviews.service.js';
 import { TemplatesController } from './templates/templates.controller.js';
 import { TemplatesService } from './templates/templates.service.js';
 import { AuditService } from './audit/audit.service.js';
@@ -125,6 +127,7 @@ export class AppModule {
         TrashController,
         CommentsController,
         TemplatesController,
+        ReviewsController,
         PageImportController,
         AttachmentsController,
         RevisionsController,
@@ -170,6 +173,7 @@ export class AppModule {
         TrashService,
         CommentsService,
         TemplatesService,
+        ReviewsService,
         PageImportService,
         AttachmentsService,
         RevisionsService,

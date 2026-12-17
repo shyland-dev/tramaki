@@ -49,6 +49,9 @@
           <span>{{ t.notPublished }}</span>
         }
       </p>
+      @if (!offlineDoc()) {
+        <app-page-review [pageId]="pg.id" [spaceId]="pg.spaceId" />
+      }
     </div>
     @if (!offlineDoc()) {
       <button
@@ -99,6 +102,10 @@
           {{ t.savePdf }}
         </button>
         @if (canWrite() && !offlineDoc()) {
+          <button shyMenuItem (click)="openReview()">
+            <shy-icon slot="start" name="calendar-check" />
+            {{ i18n.t().review.title }}
+          </button>
           <button shyMenuItem (click)="openTemplate()">
             <shy-icon slot="start" name="journal-plus" />
             {{ t.template.save }}

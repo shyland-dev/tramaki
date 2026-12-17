@@ -71,6 +71,7 @@ import { TableColumnResizing } from './table-resize';
 import { TapBelowToAddLine } from './tap-below';
 import { CommentLayer } from '../comments/comment-layer';
 import { PageComments } from '../comments/page-comments';
+import { PageReview } from '../reviews/page-review';
 import { PageBlame } from '../production/page-blame';
 import { PageViews } from '../production/page-views';
 import { downloadPageMarkdown, printPage } from './page-export';
@@ -264,6 +265,7 @@ interface OpenSuggestion {
     LiveBar,
     PageBlame,
     PageComments,
+    PageReview,
     PageViews,
     DrawerComponent,
     AlertComponent,
@@ -576,6 +578,12 @@ export class PageEditor {
   }
 
   /** "Enviar para produção": abre o pedido com uma mensagem opcional, como um pull request. */
+  private readonly review = viewChild(PageReview);
+
+  protected openReview(): void {
+    void this.review()?.open();
+  }
+
   protected openTemplate(): void {
     this.templateName = this.page()?.title.slice(0, 80) ?? '';
     this.templateRef = this.dialogs.open(this.templateDialog(), {

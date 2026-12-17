@@ -24,6 +24,7 @@ import { CurrentWorkspace } from '../workspaces/current-workspace';
 import { WikiService } from '../workspaces/wiki.service';
 import { CommentLayer } from '../comments/comment-layer';
 import { PageComments } from '../comments/page-comments';
+import { PageReview } from '../reviews/page-review';
 import { DocumentView } from './document-view';
 import { PageBlame } from './page-blame';
 import { PageViews } from './page-views';
@@ -40,6 +41,7 @@ import { usePageTitle } from '../page-title';
     DocumentView,
     PageBlame,
     PageComments,
+    PageReview,
     PageViews,
     PageExport,
     AlertComponent,
@@ -123,6 +125,9 @@ import { usePageTitle } from '../page-title';
                 {{ i18n.t().production.publishedOn(date(item.publishedAt)) }}
               }
             </p>
+            @if (!current.publishedOnly()) {
+              <app-page-review [pageId]="pageId()" [spaceId]="item.page.spaceId" />
+            }
           </div>
           @if (current.can('staging:write')) {
             <a

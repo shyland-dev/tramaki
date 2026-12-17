@@ -103,6 +103,8 @@ export class WorkspacePages {
   protected readonly pages = signal<PageNode[] | null>(null);
   /** Páginas publicadas na Produção (id → número da revisão), para o selo na árvore. */
   protected readonly published = signal<Map<string, number>>(new Map());
+  /** Páginas com a revisão vencida (ADR 0039). */
+  protected readonly overdue = signal<ReadonlySet<string>>(new Set());
   protected readonly error = signal<string | null>(null);
   protected readonly tree = computed(() => buildPageTree(this.pages() ?? []));
   protected readonly selected = computed(
@@ -649,9 +651,10 @@ export class WorkspacePages {
   }
 
   private async loadPages(workspaceId: string, spaceId: string): Promise<void> {
-    const [result, published] = await Promise.all([
+    const [result, published, overdue] = await Promise.all([
       this.wiki.listPages(workspaceId, spaceId),
       this.wiki.publishedPages(workspaceId),
+      this.wiki.overdueReviews(workspaceId),
     ]);
     // A pessoa trocou de space, ou ele foi excluído, durante a busca: a resposta não vale mais.
     if (this.selectedId() !== spaceId) return;
@@ -659,6 +662,7 @@ export class WorkspacePages {
     this.published.set(
       new Map((published.data ?? []).map((item) => [item.pageId, item.revisionNumber])),
     );
+    this.overdue.set(new Set(overdue.data ?? []));
     if (result.error !== undefined) this.error.set(result.error);
     else this.pages.set(result.data);
   }

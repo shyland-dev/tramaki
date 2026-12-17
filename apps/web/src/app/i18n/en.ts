@@ -72,6 +72,7 @@ export const en: Messages = {
       `${actor} rejected the publication of "${page}".`,
     mention: (actor: string, page: string) => `${actor} mentioned you in "${page}".`,
     taskAssigned: (actor: string, page: string) => `${actor} assigned you a task in "${page}".`,
+    reviewDue: (page: string) => `"${page}" is due for review.`,
     promotionMention: (actor: string, page: string) =>
       `${actor} mentioned you in the publication of "${page}".`,
     device: 'Notify on this device',
@@ -570,6 +571,25 @@ export const en: Messages = {
     draft: 'Draft',
     unassigned: 'unassigned',
     unknownAuthor: 'unknown author',
+  },
+  review: {
+    title: 'Owner and review',
+    owner: 'Owner',
+    noOwner: 'No owner',
+    every: 'Review',
+    noDate: 'No date',
+    months: (count: number): string =>
+      count === 12 ? 'Every year' : count === 1 ? 'Every month' : `Every ${count} months`,
+    help: 'The owner gets a notice when the review is due. Marking as reviewed restarts the period.',
+    last: (date: string, by: string) => `Last reviewed on ${date} by ${by}.`,
+    ownedBy: (name: string) => `Owner: ${name}`,
+    ownerGone: 'The owner no longer has access',
+    due: (date: string) => `Review by ${date}`,
+    overdueSince: (date: string) => `Review overdue since ${date}`,
+    overdue: 'Review overdue',
+    done: 'Mark as reviewed',
+    save: 'Save',
+    saved: 'Review updated',
   },
   comments: {
     title: 'Comments',

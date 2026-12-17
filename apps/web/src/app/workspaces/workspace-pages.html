@@ -213,6 +213,12 @@
             <span class="tramaki-wide-label">{{ t.published }}</span>
           </a>
         }
+        @if (overdue().has(page.id)) {
+          <span class="review-due shy-small" [shyTooltip]="i18n.t().review.overdue">
+            <shy-icon name="calendar-x" />
+            <span class="tramaki-wide-label">{{ i18n.t().review.overdue }}</span>
+          </span>
+        }
         @if (canWrite()) {
           <!-- Ações da página num menu ⋯ (#126): a árvore fica limpa e excluir não fica a um toque. -->
           <span class="actions">

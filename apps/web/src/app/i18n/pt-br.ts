@@ -77,6 +77,7 @@ export const ptBr = {
     mention: (actor: string, page: string) => `Mencionaram você em "${page}" (${actor}).`,
     taskAssigned: (actor: string, page: string) =>
       `${actor} passou uma tarefa para você em "${page}".`,
+    reviewDue: (page: string) => `A revisão de "${page}" venceu.`,
     promotionMention: (actor: string, page: string) =>
       `${actor} mencionou você na publicação de "${page}".`,
     device: 'Avisar neste aparelho',
@@ -580,6 +581,25 @@ export const ptBr = {
     unassigned: 'sem responsável',
     unknownAuthor: 'autor desconhecido',
   } as Record<string, string>,
+  review: {
+    title: 'Responsável e revisão',
+    owner: 'Responsável',
+    noOwner: 'Sem responsável',
+    every: 'Revisar',
+    noDate: 'Sem prazo',
+    months: (count: number): string =>
+      count === 12 ? 'Todo ano' : count === 1 ? 'Todo mês' : `A cada ${count} meses`,
+    help: 'O responsável recebe um aviso quando a revisão vence. Marcar como revisada conta o prazo de novo.',
+    last: (date: string, by: string) => `Última revisão em ${date}, por ${by}.`,
+    ownedBy: (name: string) => `Responsável: ${name}`,
+    ownerGone: 'O responsável não tem mais acesso',
+    due: (date: string) => `Revisar até ${date}`,
+    overdueSince: (date: string) => `Revisão vencida em ${date}`,
+    overdue: 'Revisão vencida',
+    done: 'Marcar como revisada',
+    save: 'Salvar',
+    saved: 'Revisão atualizada',
+  },
   comments: {
     title: 'Comentários',
     openHint: 'Comentar e ver os comentários desta página',
