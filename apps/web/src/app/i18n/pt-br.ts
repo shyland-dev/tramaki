@@ -141,6 +141,7 @@ export const ptBr = {
       'O SSO deste domínio ainda não está ativo: falta o admin do workspace verificar o domínio.',
   },
   signup: {
+    inviteOnly: 'Aqui o cadastro é só por convite. Use o email que recebeu o convite.',
     lead: 'Comece uma wiki com o seu time em poucos minutos.',
     confirmTitle: 'Confirme seu email',
     confirmSent: (email: string) =>
@@ -151,6 +152,8 @@ export const ptBr = {
     hasAccount: 'Já tem conta?',
   },
   authErrors: {
+    SIGNUP_INVITE_ONLY:
+      'O cadastro é só por convite. Peça um convite ou use o email que recebeu um.',
     ACCOUNT_BLOCKED: 'Esta conta está bloqueada. Fale com quem administra esta instalação.',
     INVALID_EMAIL_OR_PASSWORD: 'Email ou senha incorretos.',
     INVALID_EMAIL: 'Email inválido.',
@@ -205,6 +208,8 @@ export const ptBr = {
     accept: 'Aceitar convite',
   },
   home: {
+    emptyInviteOnly:
+      'Nesta instalação, só admins criam workspaces. Peça um convite a quem já participa de um.',
     eyebrow: 'Sua wiki',
     hello: (name: string) => `Olá, ${name}`,
     subtitle: 'Escolha um workspace para continuar de onde parou.',
@@ -896,7 +901,62 @@ export const ptBr = {
     intro: 'Contas e workspaces desta instalação. O conteúdo dos workspaces não aparece aqui.',
     sections: 'Seções da administração',
     loadMore: 'Carregar mais',
-    tabs: { users: 'Usuários', workspaces: 'Workspaces' },
+    tabs: { users: 'Usuários', workspaces: 'Workspaces', server: 'Servidor', audit: 'Auditoria' },
+    server: {
+      rules: 'Regras',
+      saved: 'Regra salva',
+      signup: 'Quem pode criar conta',
+      signupOpen: 'Qualquer pessoa',
+      signupInvite: 'Só convidados',
+      signupOpenHint: 'Quem tiver o endereço cria uma conta. Sem convite, não vê nenhum workspace.',
+      signupInviteHint:
+        'Cria conta só quem tem convite pendente para um workspace ou entra pelo SSO de um deles.',
+      creation: 'Quem pode criar workspaces',
+      creationEveryone: 'Todos',
+      creationAdmins: 'Só admins',
+      status: 'Estado do servidor',
+      newVersion: (version: string) => `A versão ${version} está disponível.`,
+      seeRelease: 'Ver o que mudou',
+      version: 'Versão',
+      startedAt: 'No ar desde',
+      memory: 'Memória do server',
+      database: 'Banco de dados',
+      databaseSize: 'Tamanho do banco',
+      users: 'Usuários',
+      workspaces: 'Workspaces',
+      pages: 'Páginas',
+      openSessions: 'Edições ao vivo abertas',
+      email: 'Envio de email',
+      mcp: 'Agentes de IA (MCP)',
+      sso: 'Login único (SSO)',
+      semantic: 'Busca semântica',
+      on: 'ligado',
+      off: 'desligado',
+    },
+    events: {
+      title: 'Auditoria da instalação',
+      search: 'Buscar por pessoa ou alvo',
+      empty: 'Nada registrado ainda.',
+      actions: {
+        'user.blocked': (target: string) => `bloqueou a conta de ${target}`,
+        'user.unblocked': (target: string) => `desbloqueou a conta de ${target}`,
+        'user.sessions_ended': (target: string) => `encerrou as sessões de ${target}`,
+        'admin.granted': (target: string) => `tornou ${target} admin da instalação`,
+        'admin.revoked': (target: string) => `tirou o acesso de admin de ${target}`,
+      },
+      settingChanged: (setting: string, from: string, to: string) =>
+        `mudou "${setting}" de "${from}" para "${to}"`,
+      settings: {
+        signup: 'Quem pode criar conta',
+        workspaceCreation: 'Quem pode criar workspaces',
+      } as Record<string, string>,
+      values: {
+        open: 'Qualquer pessoa',
+        invite: 'Só convidados',
+        everyone: 'Todos',
+        admins: 'Só admins',
+      } as Record<string, string>,
+    },
     users: {
       title: (count: number) => `Usuários (${count})`,
       search: 'Buscar por nome ou email',

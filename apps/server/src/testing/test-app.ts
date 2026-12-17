@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { createDb, type Db } from '@tramaki/db';
+import { createDb, runMigrations, sql, type Db } from '@tramaki/db';
 import { AppModule } from '../app.module.js';
 import { adminConfig } from '../admin/instance.js';
 import { createAuth } from '../auth/auth.js';
@@ -41,11 +41,28 @@ export interface TestApp {
 export const uniqueEmail = (prefix = 'user') =>
   `${prefix}-${randomBytes(6).toString('hex')}@example.com`;
 
+async function createIsolatedDatabase(url: string) {
+  const name = `tramaki_test_${randomBytes(6).toString('hex')}`;
+  const admin = createDb(url);
+  await admin.execute(sql.raw(`create database ${name}`));
+  const target = new URL(url);
+  target.pathname = `/${name}`;
+  return {
+    url: target.href,
+    async drop() {
+      await admin.execute(sql.raw(`drop database ${name} with (force)`));
+      await admin.$client.end();
+    },
+  };
+}
+
 // Sobe o server inteiro numa porta livre, com o Postgres de DATABASE_URL.
 // As migrations são aplicadas uma vez no globalSetup (src/testing/global-setup.ts).
 export async function createTestApp(
   options: {
     mcpRateLimit?: number;
+    /** Banco só deste teste, apagado no fim: para o que muda a instalação inteira (ADR 0030). */
+    isolated?: boolean;
     /** Emails de admin da instalação (ADMIN_EMAILS). */
     adminEmails?: string[];
     githubApp?: GitHubApp;
@@ -62,7 +79,9 @@ export async function createTestApp(
     PUBLIC_URL: ORIGIN,
     ADMIN_EMAILS: options.adminEmails?.join(','),
   });
-  const db = createDb(env.DATABASE_URL);
+  const isolated = options.isolated ? await createIsolatedDatabase(env.DATABASE_URL) : null;
+  const db = createDb(isolated?.url ?? env.DATABASE_URL);
+  if (isolated) await runMigrations(db);
   const auth = createAuth(env, db, undefined);
   const app = await NestFactory.create(
     AppModule.forRoot({
@@ -120,6 +139,11 @@ export async function createTestApp(
       const { user } = (await response.json()) as { user: { id: string } };
       return { cookie, email, userId: user.id };
     },
-    close: () => app.close(),
+    close: async () => {
+      await app.close();
+      if (!isolated) return;
+      await db.$client.end();
+      await isolated.drop();
+    },
   };
 }

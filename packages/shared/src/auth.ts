@@ -11,4 +11,6 @@ export interface AuthConfig {
   ssoEnabled: boolean;
   /** Busca semântica ligada e com o modelo instalado (ADR 0027). */
   semanticSearch: boolean;
+  /** Cadastro aberto ou só para quem foi convidado (ADR 0030). */
+  signup: 'open' | 'invite';
 }

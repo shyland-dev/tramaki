@@ -61,3 +61,51 @@ test('admin da instalação bloqueia e desbloqueia uma conta', async ({ browser 
   await person.page.context().close();
   await root.page.context().close();
 });
+
+// Regras da instalação, estado do servidor e auditoria.
+test('admin muda uma regra da instalação e ela aparece na auditoria', async ({ browser }, info) => {
+  const root = await signUp(browser, 'Dona Regras', undefined, adminEmail('rules', info.retry));
+  const person = await signUp(browser, 'Caio Regras');
+  await root.page.goto('/admin/server');
+  await expect(root.page.getByText('Busca semântica')).toBeVisible();
+  const creation = root.page.getByRole('radiogroup', { name: 'Quem pode criar workspaces' });
+  try {
+    await creation.getByRole('radio', { name: 'Só admins' }).click();
+    await expect(root.page.getByText('Regra salva')).toBeVisible();
+    await person.page.reload();
+    await expect(person.page.getByText('só admins criam workspaces')).toBeVisible();
+    await expect(person.page.getByRole('button', { name: 'Criar workspace' })).toHaveCount(0);
+  } finally {
+    // O banco é o mesmo dos outros testes: a regra volta ao padrão mesmo se algo falhar.
+    await root.api('/api/admin/settings', 'PATCH', { workspaceCreation: 'everyone' });
+  }
+  if (process.env.SHOTS) {
+    await root.page.reload();
+    await expect(root.page.getByText('Busca semântica')).toBeVisible();
+    await root.page.screenshot({ path: `${process.env.SHOTS}/admin-server.png` });
+    await root.page.setViewportSize({ width: 390, height: 844 });
+    await root.page.screenshot({ path: `${process.env.SHOTS}/admin-server-m.png` });
+  }
+  await root.page.getByRole('link', { name: 'Auditoria' }).click();
+  await root.page.getByLabel('Buscar por pessoa ou alvo').fill('Dona Regras');
+  await expect(
+    root.page.getByText('mudou "Quem pode criar workspaces" de "Todos" para "Só admins"').first(),
+  ).toBeVisible();
+  if (process.env.SHOTS)
+    await root.page.screenshot({ path: `${process.env.SHOTS}/admin-audit-m.png` });
+
+  // Cadastro só por convite: a tela avisa antes de a pessoa preencher.
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.route('**/api/auth-config', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), signup: 'invite' } });
+  });
+  await page.goto('/signup');
+  await expect(page.getByText('Aqui o cadastro é só por convite.')).toBeVisible();
+  await page.goto('/login?error=SIGNUP_INVITE_ONLY');
+  await expect(page.getByText('O cadastro é só por convite.')).toBeVisible();
+  await context.close();
+  await person.page.context().close();
+  await root.page.context().close();
+});

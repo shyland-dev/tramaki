@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { Db } from '@tramaki/db';
 import { DB } from '../db/db.token.js';
+import { readSettings } from './instance-settings.js';
 import {
   ADMIN_CONFIG,
   adminSource,
@@ -27,6 +28,12 @@ export class InstanceAccess {
   async isAdmin(user: SessionAccount): Promise<boolean> {
     if (adminSource(this.config, user, false)) return true;
     return isGrantedAdmin(this.db, user.id);
+  }
+
+  /** Regra da instalação: todos ou só admins globais criam workspaces. */
+  async canCreateWorkspaces(user: SessionAccount): Promise<boolean> {
+    const { workspaceCreation } = await readSettings(this.db);
+    return workspaceCreation === 'everyone' || this.isAdmin(user);
   }
 }
 

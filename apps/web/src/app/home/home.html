@@ -8,7 +8,7 @@
 
   <div class="heading">
     <h2 class="shy-h4">{{ t.yourWorkspaces }}</h2>
-    @if (list()?.length && !showForm()) {
+    @if (list()?.length && !showForm() && admin.canCreateWorkspaces()) {
       <button
         shyButton
         type="button"
@@ -29,10 +29,18 @@
     <shy-skeleton variant="rect" />
   } @else if (empty() && !showForm()) {
     <shy-empty-state icon="journal-text" [heading]="t.emptyTitle">
-      {{ t.emptyText }}
-      <button slot="action" shyButton type="button" (click)="showForm.set(true)">
-        {{ t.create }}
-      </button>
+      @if (admin.canCreateWorkspaces()) {
+        {{ t.emptyText }}
+      } @else {
+        {{ t.emptyInviteOnly }}
+      }
+      <ng-container slot="action">
+        @if (admin.canCreateWorkspaces()) {
+          <button shyButton type="button" (click)="showForm.set(true)">
+            {{ t.create }}
+          </button>
+        }
+      </ng-container>
     </shy-empty-state>
   } @else {
     <ul class="shy-grid list">

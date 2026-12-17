@@ -21,6 +21,12 @@ import { I18n } from '../i18n/i18n';
         <a routerLink="/admin/workspaces" routerLinkActive="active" ariaCurrentWhenActive="page"
           ><shy-icon name="journal-text" /> {{ t.tabs.workspaces }}</a
         >
+        <a routerLink="/admin/server" routerLinkActive="active" ariaCurrentWhenActive="page"
+          ><shy-icon name="gear" /> {{ t.tabs.server }}</a
+        >
+        <a routerLink="/admin/audit" routerLinkActive="active" ariaCurrentWhenActive="page"
+          ><shy-icon name="clock-history" /> {{ t.tabs.audit }}</a
+        >
       </nav>
       <router-outlet />
     </section>

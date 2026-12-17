@@ -57,3 +57,33 @@ h1 {
     min-block-size: var(--shy-size-touch-target);
   }
 }
+
+/* Celular em pé: ícone em cima do nome e uma linha só, como as abas do workspace. */
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
+  .page {
+    padding-block-start: var(--shy-space-4);
+  }
+
+  .tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    column-gap: 0;
+    margin-block-start: var(--shy-space-3);
+    margin-block-end: var(--shy-space-4);
+  }
+
+  .tabs a {
+    flex-direction: column;
+    justify-content: center;
+    row-gap: var(--shy-space-1);
+    font-size: calc(var(--shy-responsive-unit) * 5.5);
+    line-height: var(--shy-leading-tight);
+    white-space: nowrap;
+  }
+
+  .tabs shy-icon {
+    --shy-icon-size: var(--shy-size-icon-lg);
+  }
+}
