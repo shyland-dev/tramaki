@@ -6,7 +6,10 @@ import {
   ButtonComponent,
   DrawerComponent,
   EmptyStateComponent,
+  IconButtonComponent,
   IconComponent,
+  SegmentedComponent,
+  SegmentedItemComponent,
   ShyOverlayRef,
   SkeletonComponent,
   SnackbarService,
@@ -27,18 +30,53 @@ import { NotificationsService } from './notifications.service';
     ButtonComponent,
     DrawerComponent,
     EmptyStateComponent,
+    IconButtonComponent,
     IconComponent,
+    SegmentedComponent,
+    SegmentedItemComponent,
     SkeletonComponent,
     TooltipDirective,
   ],
   template: `
     @let t = i18n.t().notifications;
     <shy-drawer [heading]="t.title" [closeLabel]="t.close">
+      <div class="toolbar">
+        <shy-segmented
+          size="sm"
+          [label]="t.filter"
+          [value]="notifications.onlyUnread() ? 'unread' : 'all'"
+          (valueChange)="notifications.filter($event === 'unread')"
+        >
+          <shy-segmented-item value="all">{{ t.all }}</shy-segmented-item>
+          <shy-segmented-item value="unread">{{ t.onlyUnread }}</shy-segmented-item>
+        </shy-segmented>
+        <button
+          shyButton
+          type="button"
+          size="sm"
+          variant="ghost"
+          intent="neutral"
+          class="tramaki-compact"
+          [attr.aria-label]="t.markAllRead"
+          [shyTooltip]="t.markAllRead"
+          [disabled]="notifications.unread() === 0"
+          (click)="notifications.markAllRead()"
+        >
+          <shy-icon slot="start" name="check2-all" />
+          <span class="tramaki-wide-label">{{ t.markAllRead }}</span>
+        </button>
+      </div>
       @if (notifications.error(); as message) {
         <shy-alert intent="danger">{{ message }}</shy-alert>
       } @else if (notifications.items(); as items) {
         @if (items.length === 0) {
-          <shy-empty-state icon="bell" [heading]="t.empty">{{ t.emptyText }}</shy-empty-state>
+          @if (notifications.onlyUnread()) {
+            <shy-empty-state icon="check2-all" [heading]="t.emptyUnread">{{
+              t.emptyUnreadText
+            }}</shy-empty-state>
+          } @else {
+            <shy-empty-state icon="bell" [heading]="t.empty">{{ t.emptyText }}</shy-empty-state>
+          }
         } @else {
           <ul class="list">
             @for (item of items; track item.id) {
@@ -97,13 +135,25 @@ import { NotificationsService } from './notifications.service';
                           variant="link"
                           [routerLink]="target"
                           [shyTooltip]="t.openHint"
-                          (click)="close()"
+                          (click)="openTarget(item)"
                           >{{ t.open }}</a
                         >
                       }
                     </div>
                   }
                 </div>
+                <button
+                  shyIconButton
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  intent="neutral"
+                  [label]="item.read ? t.markUnread : t.markRead"
+                  [shyTooltip]="item.read ? t.markUnread : t.markRead"
+                  (click)="notifications.setRead(item, !item.read)"
+                >
+                  <shy-icon [name]="item.read ? 'envelope' : 'envelope-open'" />
+                </button>
               </li>
             }
           </ul>
@@ -123,10 +173,6 @@ export class NotificationsPanel {
   protected readonly notifications = inject(NotificationsService);
   protected readonly i18n = inject(I18n);
   protected readonly busy = signal<string | null>(null);
-
-  constructor() {
-    void this.notifications.markAllRead();
-  }
 
   protected text(item: AppNotification): string {
     return notificationText(item, this.i18n.t(), this.i18n.locale());
@@ -152,7 +198,8 @@ export class NotificationsPanel {
     await this.router.navigate(['/w', item.data.workspaceSlug]);
   }
 
-  protected close(): void {
+  protected openTarget(item: AppNotification): void {
+    void this.notifications.setRead(item, true);
     void this.ref.close();
   }
 }

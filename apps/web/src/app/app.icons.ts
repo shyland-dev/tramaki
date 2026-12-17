@@ -90,6 +90,9 @@ import {
   iconWifiOff,
   iconXCircle,
   iconXLg,
+  iconCheck2All,
+  iconEnvelope,
+  iconEnvelopeOpen,
 } from '@shyland-dev/ui/icons';
 
 /** Só os ícones usados no app; o catálogo completo fica fora do bundle (carregado sob demanda). */
@@ -105,6 +108,9 @@ export const APP_ICONS = [
   iconArrowsFullscreen,
   iconBoundingBox,
   iconFullscreenExit,
+  iconCheck2All,
+  iconEnvelope,
+  iconEnvelopeOpen,
   iconAt,
   iconBell,
   iconArrowUpCircle,

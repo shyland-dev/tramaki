@@ -70,8 +70,11 @@ export function isInvitationNotification(type: NotificationType): boolean {
   return type === 'workspace.invitation' || type === 'space.invitation';
 }
 
-/** `POST /api/me/notifications/read`: sem `ids`, marca todas. */
-export const notificationsReadSchema = z.object({
-  ids: z.array(z.string().min(1).max(64)).max(100).optional(),
-});
+/** `POST /api/me/notifications/read`: sem `ids`, vale para todas; `read: false` volta para não lida. */
+export const notificationsReadSchema = z
+  .object({
+    ids: z.array(z.string().min(1).max(64)).max(100).optional(),
+    read: z.boolean().default(true),
+  })
+  .refine((value) => value.read || value.ids !== undefined, { path: ['ids'] });
 export type NotificationsRead = z.infer<typeof notificationsReadSchema>;
