@@ -80,6 +80,26 @@ describe('NotificationsService', () => {
     );
   });
 
+  it('marca uma como lida e volta para não lida', async () => {
+    const service = setup();
+    await service.load();
+    await service.setRead(service.items()![0]!, true);
+    expect(service.unread()).toBe(0);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/me/notifications/read',
+      expect.objectContaining({ body: JSON.stringify({ ids: ['n1'], read: true }) }),
+    );
+    await service.setRead(service.items()![0]!, false);
+    expect(service.unread()).toBe(1);
+    expect(service.items()![0]!.read).toBe(false);
+  });
+
+  it('o filtro pede ao server só as não lidas', async () => {
+    const service = setup();
+    await service.filter(true);
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/me/notifications?unread=true');
+  });
+
   it('aceitar usa o convite do aviso e recarrega', async () => {
     const service = setup();
     const result = await service.answer(invitation('pending'), true);

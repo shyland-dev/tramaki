@@ -1,0 +1,237 @@
+@let t = i18n.t().git;
+@let c = i18n.t().common;
+
+@if (view(); as git) {
+  <section class="block" aria-labelledby="git-title">
+    <div class="head">
+      <h2 id="git-title" class="shy-h4">{{ t.title }}</h2>
+      @if (git.providers.length && scopes().length) {
+        <button shyButton type="button" size="sm" (click)="open(null)">
+          <shy-icon slot="start" name="plus-lg" />
+          {{ t.add }}
+        </button>
+      }
+    </div>
+    <p class="muted">{{ t.intro }}</p>
+    @if (!git.providers.length) {
+      <p class="muted shy-small">{{ t.connectFirst }}</p>
+    }
+    @for (target of git.targets; track target.spaceId) {
+      <article class="target" [attr.aria-label]="name(target)">
+        <shy-icon class="target-icon" [name]="icons[target.provider]" />
+        <div class="target-body">
+          <h3 class="target-title">
+            {{ name(target) }}
+            @switch (target.status) {
+              @case ('ok') {
+                <shy-badge intent="success">{{ t.statusOk }}</shy-badge>
+              }
+              @case ('pending') {
+                <shy-badge intent="info">{{ t.statusPending }}</shy-badge>
+              }
+              @case ('error') {
+                <shy-badge intent="danger">{{ t.statusError }}</shy-badge>
+              }
+            }
+          </h3>
+          <p class="shy-small where">
+            <strong>{{ target.repository }}</strong> · {{ target.branch }} · /{{ target.directory }}
+          </p>
+          <p class="shy-small muted">
+            {{ target.mode === 'pull' ? t.byPull(pulls[target.provider]) : t.byCommit }}
+            {{ t.pages(target.files) }}
+            @if (target.lastSyncedAt; as at) {
+              {{ t.lastSync(dateTime(at)) }}
+            }
+          </p>
+          @if (target.error; as code) {
+            <shy-alert intent="danger">
+              {{ t.errors[code] }}
+              @if (target.errorDetail; as detail) {
+                <span class="detail">{{ detail }}</span>
+              }
+              @if (target.retrying) {
+                {{ t.retrying }}
+              }
+            </shy-alert>
+          }
+          @if (target.lastUrl; as url) {
+            <a class="last tramaki-touch" [href]="url" target="_blank" rel="noopener noreferrer">
+              <shy-icon name="box-arrow-up-right" />
+              {{ target.mode === 'pull' ? t.seePull(pulls[target.provider]) : t.seeCommit }}
+            </a>
+          }
+        </div>
+        <div class="target-actions">
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            variant="outline"
+            class="tramaki-compact"
+            [disabled]="busy() || target.status === 'pending'"
+            [shyTooltip]="t.syncHint"
+            [attr.aria-label]="t.syncAria(name(target))"
+            (click)="sync(target)"
+          >
+            <shy-icon slot="start" name="cloud-arrow-up" />
+            <span class="tramaki-wide-label">{{ t.sync }}</span>
+          </button>
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            class="tramaki-compact"
+            [disabled]="busy()"
+            [shyTooltip]="t.edit"
+            [attr.aria-label]="t.editAria(name(target))"
+            (click)="open(target)"
+          >
+            <shy-icon slot="start" name="pencil-square" />
+            <span class="tramaki-wide-label">{{ t.edit }}</span>
+          </button>
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="danger"
+            class="tramaki-compact"
+            [disabled]="busy()"
+            [shyTooltip]="t.remove"
+            [attr.aria-label]="t.removeAria(name(target))"
+            (click)="remove(target)"
+          >
+            <shy-icon slot="start" name="trash3" />
+            <span class="tramaki-wide-label">{{ t.remove }}</span>
+          </button>
+        </div>
+      </article>
+    }
+  </section>
+}
+
+<ng-template #formDialog>
+  <shy-dialog
+    [heading]="editing() ? t.editTitle : t.addTitle"
+    size="md"
+    [closeLabel]="c.close"
+    (dismissed)="close()"
+  >
+    <form id="git-form" class="form" (ngSubmit)="save()">
+      @if (formError(); as message) {
+        <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
+      }
+      @if (!editing()) {
+        <shy-form-field [label]="t.scope">
+          <shy-select name="scope" [options]="scopes()" [(ngModel)]="scope" />
+        </shy-form-field>
+      }
+      @if (providerOptions().length > 1) {
+        <shy-form-field [label]="t.provider">
+          <shy-select
+            name="provider"
+            [options]="providerOptions()"
+            [ngModel]="form().provider"
+            (ngModelChange)="pickProvider($event)"
+          />
+        </shy-form-field>
+      }
+      <shy-form-field [label]="t.repository" [hint]="t.repositoryHint">
+        <shy-select
+          name="repository"
+          [options]="repositoryOptions()"
+          [placeholder]="repositories() ? t.chooseRepository : t.loadingRepositories"
+          [disabled]="!repositories()"
+          [ngModel]="form().repository"
+          (ngModelChange)="pickRepository($event)"
+        />
+      </shy-form-field>
+      <div class="pair">
+        <shy-form-field [label]="t.branch">
+          <input
+            shyInput
+            name="branch"
+            autocomplete="off"
+            autocapitalize="none"
+            [ngModel]="form().branch"
+            (ngModelChange)="set({ branch: $event })"
+          />
+        </shy-form-field>
+        <shy-form-field [label]="t.directory">
+          <input
+            shyInput
+            name="directory"
+            autocomplete="off"
+            autocapitalize="none"
+            [placeholder]="t.directoryPlaceholder"
+            [ngModel]="form().directory"
+            (ngModelChange)="set({ directory: $event })"
+          />
+        </shy-form-field>
+      </div>
+      <div class="choice">
+        <span class="shy-small">{{ t.layout }}</span>
+        <shy-segmented
+          size="sm"
+          [label]="t.layout"
+          [value]="form().layout"
+          (valueChange)="set({ layout: $event })"
+        >
+          <shy-segmented-item value="directories">{{ t.layouts.directories }}</shy-segmented-item>
+          <shy-segmented-item value="files">{{ t.layouts.files }}</shy-segmented-item>
+        </shy-segmented>
+        <p class="shy-small muted">
+          {{ t.example }} <code class="path">{{ example() }}</code>
+        </p>
+      </div>
+      <div class="choice">
+        <span class="shy-small">{{ t.mode }}</span>
+        <shy-segmented
+          size="sm"
+          [label]="t.mode"
+          [value]="form().mode"
+          (valueChange)="set({ mode: $event })"
+        >
+          <shy-segmented-item value="commit">{{ t.modes.commit }}</shy-segmented-item>
+          <shy-segmented-item value="pull">{{
+            t.modes.pull(pulls[form().provider])
+          }}</shy-segmented-item>
+        </shy-segmented>
+        <p class="shy-small muted">
+          {{
+            form().mode === 'pull' ? t.modeHints.pull(pulls[form().provider]) : t.modeHints.commit
+          }}
+        </p>
+      </div>
+      @if (wholeWorkspace()) {
+        <shy-switch
+          [checked]="form().includeRestricted"
+          (checkedChange)="set({ includeRestricted: $event })"
+          >{{ t.includeRestricted }}</shy-switch
+        >
+      }
+      @if (exposes()) {
+        <shy-alert intent="warning">{{ t.restrictedWarning }}</shy-alert>
+      }
+      <p class="shy-small muted">{{ t.namesNote }}</p>
+    </form>
+    <div slot="footer" class="dialog-actions">
+      <button shyButton type="button" variant="ghost" intent="neutral" (click)="close()">
+        {{ c.cancel }}
+      </button>
+      <button
+        shyButton
+        type="submit"
+        form="git-form"
+        [loading]="busy()"
+        [disabled]="!form().repository || !form().branch.trim()"
+      >
+        <shy-icon slot="start" name="cloud-arrow-up" />
+        {{ t.save }}
+      </button>
+    </div>
+  </shy-dialog>
+</ng-template>

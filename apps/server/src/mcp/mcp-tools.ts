@@ -7,6 +7,8 @@ import {
   type Permission,
   pageCreateSchema,
   promotionCreateSchema,
+  mentionGroupId,
+  mentionGroupNamed,
 } from '@tramaki/shared';
 import { fromMarkdown } from '@tramaki/shared/editor/from-markdown';
 import { z } from 'zod';
@@ -413,7 +415,9 @@ async function toDocument(
   // Nome repetido é ambíguo: fica como texto, para não avisar a pessoa errada.
   const personByName = (name: string) => {
     const found = people.filter((person) => person.name.toLowerCase() === name.toLowerCase());
-    return found.length === 1 ? found[0]!.id : null;
+    if (found.length) return found.length === 1 ? found[0]!.id : null;
+    const group = mentionGroupNamed(name);
+    return group && mentionGroupId(group);
   };
   try {
     return fromMarkdown(

@@ -26,7 +26,10 @@
       </a>
     </div>
     <div class="heading">
-      <h2 class="shy-h4 page-title">{{ pg.title }}</h2>
+      <div class="title-row">
+        <h2 class="shy-h4 page-title">{{ pg.title }}</h2>
+        <app-page-marks [pageId]="pg.id" />
+      </div>
       <p class="status shy-small" aria-live="polite">
         <shy-icon name="clock-history" />
         <span>
@@ -49,6 +52,9 @@
           <span>{{ t.notPublished }}</span>
         }
       </p>
+      @if (!offlineDoc()) {
+        <app-page-review [pageId]="pg.id" [spaceId]="pg.spaceId" />
+      }
     </div>
     @if (!offlineDoc()) {
       <button
@@ -64,6 +70,15 @@
         <shy-icon slot="start" name="person-lines-fill" />
         <span class="tramaki-wide-label">{{ i18n.t().blame.show }}</span>
       </button>
+    }
+    @if (!offlineDoc()) {
+      <app-page-comments
+        [pageId]="pg.id"
+        [spaceId]="pg.spaceId"
+        [editor]="editor()"
+        [layer]="commentLayer"
+        (reveal)="blaming.set(false)"
+      />
     }
     <!-- Ações secundárias num menu (#159): a única ação primária é enviar para aprovação. -->
     <button
@@ -89,6 +104,16 @@
           <shy-icon slot="start" name="file-earmark-text" />
           {{ t.savePdf }}
         </button>
+        @if (canWrite() && !offlineDoc()) {
+          <button shyMenuItem (click)="openReview()">
+            <shy-icon slot="start" name="calendar-check" />
+            {{ i18n.t().review.title }}
+          </button>
+          <button shyMenuItem (click)="openTemplate()">
+            <shy-icon slot="start" name="journal-plus" />
+            {{ t.template.save }}
+          </button>
+        }
       </shy-menu>
     </ng-template>
     @if (canRequest() && !offlineDoc()) {
@@ -212,6 +237,34 @@
           >
             <shy-icon name="table" />
           </button>
+          <button
+            shyIconButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            [label]="tb.attach"
+            [shyTooltip]="offlineDoc() ? t.attachments.offline : tb.attach"
+            [disabled]="!!offlineDoc()"
+            (click)="files.click()"
+          >
+            <shy-icon name="image" />
+          </button>
+          <input #files type="file" multiple hidden (change)="pickFiles(files)" />
+          @if (onImage()) {
+            <button
+              shyIconButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              intent="neutral"
+              [label]="tb.alt"
+              [shyTooltip]="tb.alt"
+              (click)="openAlt()"
+            >
+              <shy-icon name="card-text" />
+            </button>
+          }
         </div>
         <div class="group" role="group" [attr.aria-label]="tb.history">
           <button
@@ -301,6 +354,55 @@
   </shy-dialog>
 </ng-template>
 
+<ng-template #altDialog let-ref="overlayRef">
+  <shy-dialog [heading]="tb.alt" [closeLabel]="c.close" (dismissed)="ref.close()">
+    <form id="alt-form" class="page-editor-link-form" (ngSubmit)="applyAlt()">
+      <label class="shy-small" for="image-alt">{{ t.attachments.altLabel }}</label>
+      <input
+        shyInput
+        id="image-alt"
+        name="alt"
+        type="text"
+        maxlength="300"
+        autocomplete="off"
+        [(ngModel)]="altText"
+      />
+    </form>
+    <div slot="footer">
+      <button shyButton type="submit" form="alt-form">{{ t.apply }}</button>
+    </div>
+  </shy-dialog>
+</ng-template>
+
+<ng-template #templateDialog let-ref="overlayRef">
+  <shy-dialog [heading]="t.template.save" [closeLabel]="c.close" (dismissed)="ref.close()">
+    <form id="template-form" class="page-editor-link-form" (ngSubmit)="saveTemplate()">
+      <label class="shy-small" for="template-name">{{ t.template.name }}</label>
+      <input
+        shyInput
+        id="template-name"
+        name="templateName"
+        type="text"
+        maxlength="80"
+        autocomplete="off"
+        aria-describedby="template-help"
+        [(ngModel)]="templateName"
+      />
+      <p class="shy-small publish-help" id="template-help">{{ t.template.help }}</p>
+    </form>
+    <div slot="footer">
+      <button
+        shyButton
+        type="submit"
+        form="template-form"
+        [disabled]="!templateName.trim() || savingTemplate()"
+      >
+        {{ savingTemplate() ? t.template.saving : t.template.confirm }}
+      </button>
+    </div>
+  </shy-dialog>
+</ng-template>
+
 <ng-template #publishDialog let-ref="overlayRef">
   <shy-dialog
     [heading]="t.requestApproval"
@@ -318,15 +420,13 @@
         </shy-alert>
       }
       <label class="shy-small" for="publish-message">{{ t.whatChanged }}</label>
-      <textarea
-        shyInput
-        id="publish-message"
-        name="message"
-        rows="4"
-        maxlength="2000"
+      <app-mention-input
+        inputId="publish-message"
+        [rows]="4"
         [placeholder]="t.whatChangedPlaceholder"
-        [(ngModel)]="promotionMessage"
-      ></textarea>
+        [people]="people()"
+        [(value)]="promotionMessage"
+      />
     </form>
     <div slot="footer">
       <button shyButton type="submit" form="publish-form" [disabled]="requesting()">

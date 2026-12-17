@@ -60,9 +60,21 @@ test('quem já tem conta aceita o convite pela notificação', async ({ browser 
   await expect(
     guest.page.getByText(`Dona Aviso convidou você para o workspace Aviso ${stamp} como Editor.`),
   ).toBeVisible();
+  // Abrir o painel não marca como lida; a pessoa marca, filtra e volta atrás.
+  await expect(guest.page.locator('.item.unread')).toHaveCount(1);
+  await guest.page.getByRole('button', { name: 'Marcar como lida' }).click();
+  await expect(guest.page.locator('.item.unread')).toHaveCount(0);
+  await guest.page.getByRole('radio', { name: 'Não lidas' }).click();
+  await expect(guest.page.getByText('Nenhuma notificação por ler.')).toBeVisible();
+  await guest.page.getByRole('radio', { name: 'Todas' }).click();
+  await guest.page.getByRole('button', { name: 'Marcar como não lida' }).click();
+  await expect(guest.page.locator('.item.unread')).toHaveCount(1);
+  if (process.env['SHOTS'])
+    await guest.page.screenshot({ path: `${process.env['SHOTS']}/notifications.png` });
   await guest.page.getByRole('button', { name: 'Aceitar' }).click();
 
   await expect(guest.page).toHaveURL(`/w/${slug}`);
+  await expect(guest.page.getByRole('button', { name: 'Notificações', exact: true })).toBeVisible();
   await expect(guest.page.getByRole('heading', { name: `Aviso ${stamp}` })).toBeVisible();
 
   await guest.page.context().close();

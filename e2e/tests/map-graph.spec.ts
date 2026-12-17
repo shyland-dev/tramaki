@@ -93,11 +93,19 @@ test.describe('grafo do mapa', () => {
     }, root);
   }
 
+  /** Centro do ponto de uma página no desenho (o link invisível fica em cima dele). */
+  async function dot(page: Page, title: string): Promise<[number, number]> {
+    const box = (await page
+      .getByRole('link', { name: `Abrir ${title}`, exact: true })
+      .boundingBox())!;
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  }
+
   /** Nada para rolar, e todas as páginas dentro da área do grafo. */
   async function fits(page: Page): Promise<void> {
     const state = await page.evaluate(() => {
       const box = document.querySelector('app-map-graph .canvas')!.getBoundingClientRect();
-      const dots = [...document.querySelectorAll('app-map-graph .dot')];
+      const dots = [...document.querySelectorAll('app-map-graph .hit')];
       return {
         y: document.documentElement.scrollHeight - window.innerHeight,
         x: document.documentElement.scrollWidth - window.innerWidth,
@@ -130,11 +138,13 @@ test.describe('grafo do mapa', () => {
     // O filtro de subpáginas é o checkbox da lib e tira as linhas tracejadas.
     const children = page.getByRole('checkbox', { name: 'Subpáginas (tracejado)' });
     await expect(children).toBeChecked();
+    const drawing = page.getByRole('group', { name: /^Grafo com/ });
+    const withChildren = await drawing.getAttribute('aria-label');
     await page.locator('shy-checkbox').click();
     await expect(children).not.toBeChecked();
-    await expect(page.locator('app-map-graph .link.parent')).toHaveCount(0);
+    await expect(drawing).not.toHaveAccessibleName(withChildren!);
     await page.locator('shy-checkbox').click();
-    await expect(page.locator('app-map-graph .link.parent')).not.toHaveCount(0);
+    await expect(drawing).toHaveAccessibleName(withChildren!);
 
     // O painel das cores cabe na tela do celular.
     await page.getByRole('button', { name: /^Cores por/ }).click();
@@ -149,15 +159,12 @@ test.describe('grafo do mapa', () => {
     const backend = legend.getByRole('button', { name: /^Backend/ });
     await backend.click();
     await expect(backend).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('app-map-graph .node:not(.dim)')).toHaveCount(11);
+    await expect(page.locator('app-map-graph .hit:not(.dim)')).toHaveCount(11);
     await page.waitForTimeout(400);
     if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/topic.png` });
 
     // Primeiro toque mostra qual é a página; o segundo abre.
-    const dot = page.getByRole('link', { name: 'Abrir Backend 5', exact: true }).locator('.dot');
-    const at = (await dot.boundingBox())!;
-    const point = [at.x + at.width / 2, at.y + at.height / 2] as const;
-    await page.touchscreen.tap(...point);
+    await page.touchscreen.tap(...(await dot(page, 'Backend 5')));
     await expect(page.locator('.picked')).toContainText('Backend 5');
     await expect(page).toHaveURL(/\/map$/);
     if (process.env['SHOTS']) await page.screenshot({ path: `${process.env['SHOTS']}/picked.png` });
@@ -230,7 +237,7 @@ test.describe('grafo do mapa', () => {
       storageState: await ana.page.context().storageState(),
     });
     const page = await context.newPage();
-    // Conta quantas vezes as páginas mudam de lugar na tela e o maior tempo travado.
+    // Conta quantas vezes o grafo é desenhado e o maior tempo travado.
     await page.addInitScript(() => {
       const stats = { ticks: 0, longest: 0, blocked: 0 };
       Object.assign(window, { stats });
@@ -240,9 +247,12 @@ test.describe('grafo do mapa', () => {
           stats.blocked += duration;
         }
       }).observe({ type: 'longtask' });
-      new MutationObserver((records) => {
-        stats.ticks += records.filter((r) => r.attributeName === 'data-tick').length;
-      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-tick'] });
+      // Cada desenho começa apagando o canvas.
+      const clear = CanvasRenderingContext2D.prototype.clearRect;
+      CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+        stats.ticks++;
+        clear.apply(this, args);
+      };
     });
     const cdp = await context.newCDPSession(page);
     const open = async () => {
@@ -259,7 +269,7 @@ test.describe('grafo do mapa', () => {
       );
       const start = Date.now();
       await page.getByRole('radio', { name: 'Grafo' }).click();
-      await expect(page.locator('app-map-graph .canvas[aria-busy="false"]')).toBeVisible();
+      await expect(page.locator('app-map-graph .hits[aria-busy="false"]')).toBeVisible();
       const ready = Date.now() - start;
       await page.waitForTimeout(8_000);
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
@@ -273,7 +283,7 @@ test.describe('grafo do mapa', () => {
     const panel = page.getByRole('button', { name: /^Cores por/ });
 
     const still = await open();
-    expect(still.ticks).toBeLessThanOrEqual(3);
+    expect(still.ticks).toBeLessThanOrEqual(12);
     await fits(page);
     await panel.click();
     await expect(toggle).not.toBeChecked();
@@ -284,14 +294,14 @@ test.describe('grafo do mapa', () => {
     expect(await violations(page, '.shy-overlay-container')).toEqual([]);
 
     const moving = await open();
-    expect(moving.ticks).toBeGreaterThan(20);
+    expect(moving.ticks).toBeGreaterThan(50);
     await panel.click();
     await expect(toggle).toBeChecked();
     // Desligar no meio do caminho termina o layout e para.
     await page.getByText('Animar o grafo').click();
-    await expect(page.locator('app-map-graph .canvas[aria-busy="false"]')).toBeVisible();
+    await expect(page.locator('app-map-graph .hits[aria-busy="false"]')).toBeVisible();
     await page.keyboard.press('Escape');
-    expect((await open()).ticks).toBeLessThanOrEqual(3);
+    expect((await open()).ticks).toBeLessThanOrEqual(12);
     await context.close();
   });
 
@@ -301,8 +311,8 @@ test.describe('grafo do mapa', () => {
       const seen = { hidden: 0 };
       Object.assign(window, { seen });
       new MutationObserver(() => {
-        if (document.querySelector('app-map-graph .settling')) seen.hidden++;
-      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
+        if (document.querySelector('app-map-graph [aria-busy="true"]')) seen.hidden++;
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['aria-busy'] });
     });
     const [ws] = await ana.api<{ id: string; slug: string }[]>('/api/auth/organization/list');
     const [space] = await ana.api<{ id: string }[]>(`/api/workspaces/${ws!.id}/spaces`);
@@ -327,12 +337,10 @@ test.describe('grafo do mapa', () => {
     const page = await openGraph(browser, { viewport: { width: 1440, height: 900 } });
     const places = () =>
       page
-        .locator('app-map-graph .node')
-        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('transform')));
+        .locator('app-map-graph .hit')
+        .evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).style.transform));
     const before = await places();
-    const dot = page.getByRole('link', { name: 'Abrir Backend 5', exact: true }).locator('.dot');
-    const at = (await dot.boundingBox())!;
-    const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
+    const [x, y] = await dot(page, 'Backend 5');
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + 60, y + 40, { steps: 5 });
@@ -340,9 +348,25 @@ test.describe('grafo do mapa', () => {
     await page.waitForTimeout(500);
     const after = await places();
     expect(after.filter((place, i) => place !== before[i])).toHaveLength(1);
-    const moved = (await dot.boundingBox())!;
-    expect(Math.abs(moved.x - at.x - 60)).toBeLessThan(3);
+    const [movedX] = await dot(page, 'Backend 5');
+    expect(Math.abs(movedX - x - 60)).toBeLessThan(3);
     await expect(page).toHaveURL(/\/map$/);
+    await page.context().close();
+  });
+
+  test('teclado: o foco destaca a página no desenho e o Enter abre', async ({ browser }) => {
+    const page = await openGraph(browser, { viewport: { width: 1440, height: 900 } });
+    const link = page.getByRole('link', { name: 'Abrir Backend 5', exact: true });
+    await link.focus();
+    // Ela e as vizinhas ficam acesas; o resto escurece.
+    await expect(link).not.toHaveClass(/dim/);
+    await expect(page.locator('app-map-graph .hit.dim').first()).toBeAttached();
+    if (process.env['SHOTS']) {
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `${process.env['SHOTS']}/focus.png` });
+    }
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/p\//);
     await page.context().close();
   });
 
@@ -383,7 +407,7 @@ test.describe('grafo do mapa', () => {
         });
       }
       expect(await violations(page)).toEqual([]);
-      await page.getByRole('link', { name: 'Abrir Frontend', exact: true }).locator('.dot').click();
+      await page.mouse.click(...(await dot(page, 'Frontend')));
       await expect(page).toHaveURL(/\/p\//);
       await page.context().close();
     });

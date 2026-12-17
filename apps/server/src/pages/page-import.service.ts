@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { and, eq, isNull, schema, type Db } from '@tramaki/db';
 import {
   importTitle,
+  MAX_ATTACHMENT_BYTES,
   slugOr,
   stripTitleHeading,
   type NotionImportResult,
@@ -9,6 +10,7 @@ import {
   type PageNode,
 } from '@tramaki/shared';
 import { fromMarkdown } from '@tramaki/shared/editor/from-markdown';
+import { AttachmentsService } from '../attachments/attachments.service.js';
 import type { Actor } from '../audit/audit.js';
 import { AuditService } from '../audit/audit.service.js';
 import { DB } from '../db/db.token.js';
@@ -17,10 +19,14 @@ import {
   NOTION_LINK,
   NotionImportError,
   parseNotionExport,
+  withoutAsset,
   type NotionExport,
 } from './notion-export.js';
 import { WikiService } from './wiki.service.js';
 import { ZipError } from './zip.js';
+
+/** Total de imagens e anexos de um export do Notion, já descompactados. */
+const MAX_NOTION_ASSET_BYTES = 500 * 1024 * 1024;
 
 /**
  * Importação de arquivos Markdown (issue #128). Cada arquivo vira uma página no Staging do space,
@@ -35,6 +41,7 @@ export class PageImportService {
     private readonly wiki: WikiService,
     private readonly revisions: RevisionsService,
     private readonly audit: AuditService,
+    private readonly attachments: AttachmentsService,
   ) {}
 
   async import(
@@ -150,6 +157,12 @@ export class PageImportService {
       const match = NOTION_LINK.exec(label);
       return match ? (created[Number(match[1])]?.id ?? null) : null;
     };
+    const { images, files, attached } = await this.storeAssets(
+      workspaceId,
+      userId,
+      parsed,
+      created,
+    );
     let asText = 0;
     for (const [index, page] of parsed.pages.entries()) {
       let content: DocNode;
@@ -168,7 +181,47 @@ export class PageImportService {
         baseRevisionId: null,
       });
     }
-    return { pages: created.length, images: parsed.images, files: parsed.files, asText };
+    return { pages: created.length, attached, images, files, asText };
+  }
+
+  /**
+   * Guarda as imagens e os anexos do export. O que passa do limite (ou está corrompido) vira só o nome no
+   * texto e entra na contagem do que ficou de fora.
+   */
+  private async storeAssets(
+    workspaceId: string,
+    userId: string,
+    parsed: NotionExport,
+    created: PageNode[],
+  ): Promise<{ attached: number; images: number; files: number }> {
+    let { images, files } = parsed;
+    let attached = 0;
+    let total = 0;
+    for (const asset of parsed.assets) {
+      let data: Buffer | null = null;
+      try {
+        if (total < MAX_NOTION_ASSET_BYTES) data = asset.read(MAX_ATTACHMENT_BYTES);
+      } catch {
+        // Grande demais ou corrompido: fica de fora.
+      }
+      if (data?.length) {
+        total += data.length;
+        attached++;
+        await this.attachments.create({
+          id: asset.id,
+          workspaceId,
+          pageId: created[asset.page]!.id,
+          userId,
+          name: asset.name,
+          data,
+        });
+        continue;
+      }
+      if (asset.image) images++;
+      else files++;
+      for (const page of parsed.pages) page.markdown = withoutAsset(page.markdown, asset);
+    }
+    return { attached, images, files };
   }
 
   private async takenSlugs(spaceId: string): Promise<Set<string>> {

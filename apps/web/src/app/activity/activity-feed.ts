@@ -51,6 +51,9 @@ const ICONS: Record<string, string> = {
   revision: 'floppy',
   session: 'broadcast',
   promotion: 'send-check',
+  comment: 'chat-left-text',
+  template: 'journal-plus',
+  webhook: 'bell',
 };
 
 /** Eventos com "Ver o que mudou": revisões, sessões e publicações (contra a Produção anterior). */

@@ -55,6 +55,12 @@
               <shy-icon slot="start" name="gear" />
               {{ t.navSettings }}
             </a>
+            @if (admin.isAdmin()) {
+              <a shyMenuItem routerLink="/admin">
+                <shy-icon slot="start" name="shield-lock" />
+                {{ t.navAdmin }}
+              </a>
+            }
             @if (pwaInstall.mode()) {
               <button shyMenuItem type="button" (click)="pwaInstall.install()">
                 <shy-icon slot="start" name="download" />

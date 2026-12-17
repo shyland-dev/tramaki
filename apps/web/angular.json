@@ -27,6 +27,11 @@
                 "glob": "**/*",
                 "input": "node_modules/@tramaki/brand/assets",
                 "output": "brand"
+              },
+              {
+                "glob": "{mermaid.esm.min.mjs,chunks/mermaid.esm.min/*.mjs}",
+                "input": "node_modules/mermaid/dist",
+                "output": "vendor/mermaid"
               }
             ],
             "styles": [

@@ -21,6 +21,7 @@ import { Placeholder } from '@tiptap/extensions';
 // Só tipos: trazem os comandos (toggleBold, setLink, insertTable...) para o ChainedCommands.
 import type {} from '@tiptap/starter-kit';
 import type {} from '@tiptap/extension-table';
+import type {} from '@tiptap/extension-list';
 import type {} from '@tiptap/extension-collaboration';
 import {
   AlertComponent,
@@ -42,6 +43,7 @@ import {
   type ShyOverlayRef,
 } from '@shyland-dev/ui';
 import {
+  MAX_ATTACHMENT_BYTES,
   type PageNode,
   type PromotionRequest,
   type RevisionSummary,
@@ -61,10 +63,16 @@ import type { SuggestionOptions, SuggestionProps } from '@tiptap/suggestion';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { ActivityFeed } from '../activity/activity-feed';
 import { AuthService } from '../auth/auth.service';
+import { attachmentInput, attachmentNode, imageSize, insertAttachments } from './attachments';
+import type { SentFile } from './attachments';
 import { highlightedCodeBlock, PasteJsonAsCode } from './code-highlight';
 import { CurrentWorkspace } from './current-workspace';
 import { TableColumnResizing } from './table-resize';
 import { TapBelowToAddLine } from './tap-below';
+import { CommentLayer } from '../comments/comment-layer';
+import { PageComments } from '../comments/page-comments';
+import { PageReview } from '../reviews/page-review';
+import { PageMarks } from '../shortcuts/page-marks';
 import { PageBlame } from '../production/page-blame';
 import { PageViews } from '../production/page-views';
 import { downloadPageMarkdown, printPage } from './page-export';
@@ -72,7 +80,8 @@ import { LiveBar } from './live-bar';
 import { LiveSession, type DraftState } from './live-session';
 import { OfflineDrafts, type SavedDraft } from '../offline/offline-drafts';
 import { PageBacklinks } from './page-backlinks';
-import { mentionExtension, matchPeople } from './mentions';
+import { mentionExtension, matchPeople, mentionTargets } from './mentions';
+import { MentionInput } from './mention-input';
 import { SuggestionMenu, type SuggestionItem } from './suggestion-menu';
 import { integrationLinkExtension, integrationPreviewHooks } from './integration-links';
 import { matchPages, pageLinkExtension } from './page-links';
@@ -136,6 +145,12 @@ const BLOCKS: ToolbarAction[] = [
     icon: 'list-ol',
     run: (e) => e.chain().focus().toggleOrderedList().run(),
     active: (e) => e.isActive('orderedList'),
+  },
+  {
+    label: (t) => t.taskList,
+    icon: 'list-check',
+    run: (e) => e.chain().focus().toggleTaskList().run(),
+    active: (e) => e.isActive('taskList'),
   },
   {
     label: (t) => t.quote,
@@ -241,6 +256,7 @@ interface OpenSuggestion {
 @Component({
   selector: 'app-page-editor',
   imports: [
+    MentionInput,
     FormsModule,
     RouterLink,
     TiptapEditorDirective,
@@ -249,6 +265,9 @@ interface OpenSuggestion {
     SuggestionMenu,
     LiveBar,
     PageBlame,
+    PageComments,
+    PageReview,
+    PageMarks,
     PageViews,
     DrawerComponent,
     AlertComponent,
@@ -284,6 +303,8 @@ export class PageEditor {
 
   /** Vem da rota (`withComponentInputBinding`). */
   readonly pageId = input.required<string>();
+  /** Revisão a pôr no rascunho ao abrir (`?restore=`), vinda do histórico. */
+  readonly restore = input<string>();
 
   protected readonly marks = MARKS;
   protected readonly blocks = BLOCKS;
@@ -300,6 +321,8 @@ export class PageEditor {
   protected readonly live = signal<LiveSession | null>(null);
   /** Mostra quem editou cada trecho (ADR 0029), no lugar do editor. */
   protected readonly blaming = signal(false);
+  /** Realce dos trechos comentados (ADR 0036). */
+  protected readonly commentLayer = new CommentLayer();
   /** Sem rede: editando a cópia do rascunho guardada no aparelho (ADR 0024). */
   protected readonly offlineDoc = signal<Y.Doc | null>(null);
   /** Toolbar e edição: ao vivo, ou offline com a cópia do aparelho. */
@@ -316,7 +339,7 @@ export class PageEditor {
   protected readonly promotion = signal<PromotionRequest | null>(null);
   protected readonly canRequest = computed(() => this.current.can('promotion:request'));
   protected readonly requesting = signal(false);
-  protected promotionMessage = '';
+  protected readonly promotionMessage = signal('');
   /** Quando a cópia offline foi salva neste aparelho pela última vez. */
   private readonly offlineSavedAt = signal<number | null>(null);
   protected readonly status = computed(() => {
@@ -342,7 +365,10 @@ export class PageEditor {
   protected readonly spaces = signal<Space[]>([]);
   protected readonly backlinks = signal<PageNode[]>([]);
   /** Quem vê o space da página: sugestões do `@`. */
-  private readonly people = signal<SpacePerson[]>([]);
+  protected readonly people = signal<SpacePerson[]>([]);
+  private readonly mentionTargets = computed(() =>
+    mentionTargets(this.people(), this.i18n.locale(), this.i18n.t().pageExtras.mentionGroups),
+  );
   protected readonly suggestion = signal<OpenSuggestion | null>(null);
   private readonly suggestionMenu = viewChild<SuggestionMenu>('suggestionMenu');
 
@@ -351,11 +377,20 @@ export class PageEditor {
   private readonly linkDialog = viewChild.required<TemplateRef<ShyOverlayContext>>('linkDialog');
   private readonly activityPanel =
     viewChild.required<TemplateRef<ShyOverlayContext>>('activityPanel');
+  private readonly altDialog = viewChild.required<TemplateRef<ShyOverlayContext>>('altDialog');
+  protected altText = '';
+  private uploads = 0;
+  private altRef: ShyOverlayRef<unknown> | null = null;
   protected linkUrl = '';
   private linkRef: ShyOverlayRef<unknown> | null = null;
   private readonly publishDialog =
     viewChild.required<TemplateRef<ShyOverlayContext>>('publishDialog');
   private publishRef: ShyOverlayRef<unknown> | null = null;
+  private readonly templateDialog =
+    viewChild.required<TemplateRef<ShyOverlayContext>>('templateDialog');
+  private templateRef: ShyOverlayRef<unknown> | null = null;
+  protected templateName = '';
+  protected readonly savingTemplate = signal(false);
   private readonly workspaceId = computed(() => this.current.detail()?.id ?? null);
 
   constructor() {
@@ -483,9 +518,100 @@ export class PageEditor {
     this.linkRef?.close();
   }
 
+  /** Imagem selecionada? Mostra o botão do texto alternativo. */
+  protected onImage(): boolean {
+    this.version();
+    return this.editor()?.isActive('image') ?? false;
+  }
+
+  protected openAlt(): void {
+    const editor = this.editor();
+    if (!editor) return;
+    this.altText = String(editor.getAttributes('image')['alt'] ?? '');
+    this.altRef = this.dialogs.open(this.altDialog(), {
+      ariaLabel: this.i18n.t().editor.toolbar.alt,
+    });
+  }
+
+  protected applyAlt(): void {
+    this.editor()?.chain().focus().updateAttributes('image', { alt: this.altText.trim() }).run();
+    this.altRef?.close();
+  }
+
+  protected pickFiles(input: HTMLInputElement): void {
+    const files = [...(input.files ?? [])];
+    // Limpa para o mesmo arquivo poder ser escolhido de novo.
+    input.value = '';
+    void this.sendFiles(files);
+  }
+
+  /** Envia os arquivos (botão, colar ou arrastar) e põe no texto os que o servidor aceitou. */
+  private async sendFiles(files: File[]): Promise<void> {
+    const t = this.i18n.t().editor.attachments;
+    const workspaceId = this.workspaceId();
+    const pageId = this.pageId();
+    const editor = this.editor();
+    if (!workspaceId || !editor || !files.length) return;
+    if (this.offlineDoc()) {
+      this.snackbar.show(t.offline, { intent: 'warning' });
+      return;
+    }
+    const toast = `attachments-${++this.uploads}`;
+    this.snackbar.show(t.sending(files.length), { id: toast, loading: true });
+    const sent: SentFile[] = [];
+    const errors: string[] = [];
+    for (const file of files) {
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        errors.push(t.tooBig(file.name, MAX_ATTACHMENT_BYTES / 1024 / 1024));
+        continue;
+      }
+      const result = await this.wiki.uploadAttachment(workspaceId, pageId, file);
+      if (result.error !== undefined) errors.push(`${file.name}: ${result.error}`);
+      else sent.push({ info: result.data, size: result.data.image ? await imageSize(file) : null });
+    }
+    // A pessoa saiu da página (ou a sessão recomeçou) durante o envio: procura o editor atual.
+    const target = this.editor();
+    if (sent.length && (pageId !== this.pageId() || !target || !this.live())) errors.push(t.left);
+    else if (target) insertAttachments(target, sent);
+    this.snackbar.show(errors.length ? errors.join(' ') : t.sent(sent.length), {
+      id: toast,
+      intent: errors.length ? 'danger' : 'success',
+    });
+  }
+
   /** "Enviar para produção": abre o pedido com uma mensagem opcional, como um pull request. */
+  private readonly review = viewChild(PageReview);
+
+  protected openReview(): void {
+    void this.review()?.open();
+  }
+
+  protected openTemplate(): void {
+    this.templateName = this.page()?.title.slice(0, 80) ?? '';
+    this.templateRef = this.dialogs.open(this.templateDialog(), {
+      ariaLabel: this.i18n.t().editor.template.save,
+    });
+  }
+
+  /** Copia o rascunho para os modelos do workspace (ADR 0038), já com as últimas edições gravadas. */
+  protected async saveTemplate(): Promise<void> {
+    const workspaceId = this.workspaceId();
+    const name = this.templateName.trim();
+    if (!workspaceId || !name || this.savingTemplate()) return;
+    this.savingTemplate.set(true);
+    if (this.live()) await new Promise((resolve) => setTimeout(resolve, SAVE_SETTLE_MS));
+    const result = await this.wiki.createTemplate(workspaceId, { name, pageId: this.pageId() });
+    this.savingTemplate.set(false);
+    if (result.error !== undefined) {
+      this.snackbar.show(result.error, { intent: 'danger' });
+      return;
+    }
+    this.templateRef?.close();
+    this.snackbar.show(this.i18n.t().editor.template.saved(name), { intent: 'success' });
+  }
+
   protected openPublish(): void {
-    this.promotionMessage = '';
+    this.promotionMessage.set('');
     this.publishRef = this.dialogs.open(this.publishDialog(), {
       ariaLabel: this.i18n.t().editor.requestApproval,
     });
@@ -503,7 +629,7 @@ export class PageEditor {
     // O collab grava com um pequeno atraso depois de receber a edição.
     if (this.live()) await new Promise((resolve) => setTimeout(resolve, SAVE_SETTLE_MS));
     const result = await this.wiki.requestPromotion(workspaceId, this.pageId(), {
-      message: this.promotionMessage.trim() || undefined,
+      message: this.promotionMessage().trim() || undefined,
     });
     this.requesting.set(false);
     if (result.error !== undefined) {
@@ -629,10 +755,12 @@ export class PageEditor {
               ? integrationLinkExtension(integrationPreviewHooks(this.wiki, this.workspaceId))
               : extension.name === 'mention'
                 ? this.mentions()
-                : extension,
+                : attachmentNode(extension),
         ),
+        attachmentInput((files) => void this.sendFiles(files)),
         PasteJsonAsCode,
         TapBelowToAddLine,
+        this.commentLayer.extension,
         ...(writer && live ? [TableColumnResizing] : []),
         Placeholder.configure({
           placeholder: this.i18n.t().editor.placeholder,
@@ -652,6 +780,30 @@ export class PageEditor {
     });
     editor.on('transaction', () => this.version.update((v) => v + 1));
     this.editor.set(editor);
+    const restore = this.restore();
+    if (restore && writer) await this.restoreRevision(workspaceId, pageId, restore, editor);
+  }
+
+  /** Troca o texto do rascunho pelo de uma revisão antiga, como uma edição da sessão (ADR 0034). */
+  private async restoreRevision(
+    workspaceId: string,
+    pageId: string,
+    revisionId: string,
+    editor: Editor,
+  ): Promise<void> {
+    // Sai da URL antes: recarregar a página não pode restaurar de novo.
+    void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+    const t = this.i18n.t().production;
+    const [result, ready] = await Promise.all([
+      this.wiki.revision(workspaceId, pageId, revisionId),
+      this.live()?.flush(10_000) ?? false,
+    ]);
+    if (result.error !== undefined || !ready || editor.isDestroyed) {
+      this.snackbar.show(result.error ?? t.restoreFailed, { intent: 'danger' });
+      return;
+    }
+    editor.commands.setContent(result.data.content as JSONContent);
+    this.snackbar.show(t.restoreDone(result.data.number), { intent: 'success' });
   }
 
   /**
@@ -702,8 +854,10 @@ export class PageEditor {
       extensions: [
         Collaboration.configure({ document: doc }),
         ...createEditorExtensions({ undoRedo: false, codeBlock: highlightedCodeBlock }).map(
-          (extension) => (extension.name === 'pageLink' ? this.pageLinks() : extension),
+          (extension) =>
+            extension.name === 'pageLink' ? this.pageLinks() : attachmentNode(extension),
         ),
+        attachmentInput((files) => void this.sendFiles(files)),
         PasteJsonAsCode,
         TapBelowToAddLine,
         TableColumnResizing,
@@ -817,7 +971,7 @@ export class PageEditor {
   /** Nó `mention` com as sugestões do `@`: quem vê o space desta página (ADR 0028). */
   private mentions() {
     return mentionExtension({
-      items: ({ query }) => matchPeople(this.people(), query),
+      items: ({ query }) => matchPeople(this.mentionTargets(), query),
       command: ({ editor, range, props: person }) => {
         editor
           .chain()
@@ -828,7 +982,7 @@ export class PageEditor {
           ])
           .run();
       },
-      render: this.suggestionList('person', (person) => ({ id: person.id, title: person.name })),
+      render: this.suggestionList('person', ({ id, name, note }) => ({ id, title: name, note })),
     });
   }
 

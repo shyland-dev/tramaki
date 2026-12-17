@@ -1,0 +1,101 @@
+@let t = i18n.t().admin.users;
+<h2 class="shy-h4">{{ t.title(list.total()) }}</h2>
+<shy-form-field class="search" [label]="t.search">
+  <input
+    shyInput
+    type="search"
+    autocomplete="off"
+    [value]="list.query()"
+    (input)="list.search($any($event.target).value)"
+  />
+</shy-form-field>
+
+@if (list.error(); as message) {
+  <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
+}
+@if (list.items(); as users) {
+  <ul class="list">
+    @for (user of users; track user.id) {
+      <li class="row">
+        <shy-avatar [name]="user.name" [src]="user.image ?? undefined" />
+        <div class="who">
+          <span class="name">
+            {{ user.name }}
+            @if (isSelf(user)) {
+              <span class="muted">{{ t.you }}</span>
+            }
+            @if (user.admin) {
+              <shy-badge intent="primary" size="sm">{{ t.admin }}</shy-badge>
+            }
+            @if (user.blockedAt) {
+              <shy-badge intent="danger" size="sm">{{ t.blocked }}</shy-badge>
+            }
+          </span>
+          <span class="muted shy-small">{{ user.email }}</span>
+          <span class="muted shy-small"
+            >{{ t.workspaces(user.workspaces) }} · {{ t.since(i18n.date(user.createdAt)) }} ·
+            {{ user.lastSeenAt ? t.lastSeen(dateTime(user.lastSeenAt)) : t.noSession }}</span
+          >
+        </div>
+        @if (canChange(user)) {
+          <button
+            shyIconButton
+            type="button"
+            variant="ghost"
+            [label]="t.actionsOf(user.name)"
+            [shyTooltip]="t.actions"
+            [shyMenu]="actions"
+            shyMenuPlacement="bottom-end"
+          >
+            <shy-icon name="three-dots" />
+          </button>
+          <ng-template #actions>
+            <shy-menu>
+              @if (user.sessions) {
+                <button shyMenuItem type="button" (click)="endSessions(user)">
+                  <shy-icon slot="start" name="box-arrow-right" />
+                  {{ t.endSessions }}
+                </button>
+              }
+              @if (!user.blockedAt) {
+                <button shyMenuItem type="button" (click)="setAdmin(user, !user.admin)">
+                  <shy-icon slot="start" name="shield-lock" />
+                  {{ user.admin ? t.revokeAdmin : t.grantAdmin }}
+                </button>
+              }
+              <button shyMenuItem type="button" (click)="setBlocked(user, !user.blockedAt)">
+                <shy-icon slot="start" [name]="user.blockedAt ? 'check-lg' : 'slash-circle'" />
+                {{ user.blockedAt ? t.unblock : t.block }}
+              </button>
+            </shy-menu>
+          </ng-template>
+        } @else if (user.admin === 'env') {
+          <shy-icon
+            name="lock"
+            class="muted"
+            [label]="t.envAdminHint"
+            [shyTooltip]="t.envAdminHint"
+          />
+        }
+      </li>
+    } @empty {
+      <li class="muted">{{ t.empty }}</li>
+    }
+  </ul>
+  @if (list.hasMore()) {
+    <div class="more">
+      <button
+        shyButton
+        type="button"
+        variant="outline"
+        intent="neutral"
+        [loading]="list.loading()"
+        (click)="list.load(true)"
+      >
+        {{ i18n.t().admin.loadMore }}
+      </button>
+    </div>
+  }
+} @else if (!list.error()) {
+  <shy-skeleton variant="text" />
+}

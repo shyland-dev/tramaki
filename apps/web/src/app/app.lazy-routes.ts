@@ -1,5 +1,6 @@
 import type { Routes } from '@angular/router';
 import { IconRegistry, provideShyIcons } from '@shyland-dev/ui';
+import { adminGuard } from './admin/admin.service';
 import { APP_ICONS } from './app.icons';
 import { authGuard, guestGuard } from './auth/guards';
 
@@ -39,6 +40,12 @@ export const lazyRoutes: Routes = [
         title: 'Convite · Tramaki',
       },
       {
+        // Página publicada aberta por um link público, sem conta (ADR 0041).
+        path: 's/:token',
+        loadComponent: () => import('./public-links/shared-page').then((m) => m.SharedPageView),
+        title: 'Página compartilhada · Tramaki',
+      },
+      {
         path: 'offline',
         loadComponent: () => import('./pwa/offline').then((m) => m.Offline),
         title: 'Sem conexão · Tramaki',
@@ -59,6 +66,37 @@ export const lazyRoutes: Routes = [
             title: 'Configurações · Tramaki',
           },
           {
+            // Administração da instalação (ADR 0030): só para admins globais.
+            path: 'admin',
+            canActivate: [adminGuard],
+            loadComponent: () => import('./admin/admin-layout').then((m) => m.AdminLayout),
+            title: 'Administração · Tramaki',
+            children: [
+              { path: '', pathMatch: 'full', redirectTo: 'users' },
+              {
+                path: 'users',
+                loadComponent: () => import('./admin/admin-users').then((m) => m.AdminUsers),
+              },
+              {
+                path: 'workspaces',
+                loadComponent: () =>
+                  import('./admin/admin-workspaces').then((m) => m.AdminWorkspaces),
+              },
+              {
+                path: 'integrations',
+                loadComponent: () => import('./admin/admin-config').then((m) => m.AdminConfig),
+              },
+              {
+                path: 'server',
+                loadComponent: () => import('./admin/admin-server').then((m) => m.AdminServer),
+              },
+              {
+                path: 'audit',
+                loadComponent: () => import('./admin/admin-events').then((m) => m.AdminEvents),
+              },
+            ],
+          },
+          {
             path: 'w/:slug',
             loadComponent: () =>
               import('./workspaces/workspace-layout').then((m) => m.WorkspaceLayout),
@@ -70,11 +108,18 @@ export const lazyRoutes: Routes = [
                 title: 'Páginas · Tramaki',
               },
               {
+                path: 'trash',
+                loadComponent: () =>
+                  import('./workspaces/workspace-trash').then((m) => m.WorkspaceTrash),
+                title: 'Lixeira · Tramaki',
+              },
+              {
                 path: 'p/:pageId',
                 loadComponent: () => import('./workspaces/page-editor').then((m) => m.PageEditor),
                 canDeactivate: [
-                  (component: import('./workspaces/page-editor').PageEditor) =>
-                    component.confirmLeave(),
+                  // Sem componente: a tela já saiu porque o papel deixou de ver rascunhos (ADR 0031).
+                  (component: import('./workspaces/page-editor').PageEditor | null) =>
+                    component?.confirmLeave() ?? true,
                 ],
                 title: 'Página · Tramaki',
               },

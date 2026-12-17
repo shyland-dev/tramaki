@@ -22,6 +22,7 @@ import { AuthFrame } from './auth-frame';
 import { AuthService } from './auth.service';
 import { isOAuthFlow, safeRedirect } from './guards';
 import { pageNavigation } from './leave';
+import { authErrorMessage } from './auth-errors';
 import { SocialButtons } from './social-buttons';
 import { I18n } from '../i18n/i18n';
 
@@ -53,6 +54,8 @@ export class Login implements OnInit {
   readonly redirect = input<string>();
   /** Query param `?email=` (vem do convite), pré-preenche o campo. */
   readonly email = input<string>();
+  /** Query param `?error=`: o GitHub, Google, Microsoft ou SSO voltou sem login (código do erro). */
+  readonly error = input<string>();
   /** Query param `?sig=`: o login faz parte do fluxo OAuth de um agente MCP. */
   readonly sig = input<string>();
 
@@ -61,7 +64,7 @@ export class Login implements OnInit {
     password: ['', Validators.required],
   });
   protected readonly submitting = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly failure = signal<string | null>(null);
   protected readonly providers = signal<SocialProvider[]>([]);
   protected readonly ssoEnabled = signal(false);
   protected readonly ssoLoading = signal(false);
@@ -74,6 +77,8 @@ export class Login implements OnInit {
   }
 
   ngOnInit(): void {
+    const code = this.error();
+    if (code) this.failure.set(authErrorMessage({ code }));
     const email = this.email();
     if (email) this.form.controls.email.setValue(email);
   }
@@ -92,12 +97,12 @@ export class Login implements OnInit {
       return;
     }
     this.submitting.set(true);
-    this.error.set(null);
+    this.failure.set(null);
     const { email, password } = this.form.getRawValue();
     const { error, continueTo } = await this.auth.signIn(email, password);
     this.submitting.set(false);
     if (error) {
-      this.error.set(error);
+      this.failure.set(error);
       return;
     }
     // Fluxo OAuth: segue para o consentimento (ou direto para o app do agente).
@@ -116,13 +121,13 @@ export class Login implements OnInit {
       return;
     }
     this.ssoLoading.set(true);
-    this.error.set(null);
+    this.failure.set(null);
     const { error, url } = await this.auth.signInSso(email.value, this.target());
     if (url) {
       pageNavigation.assign(url);
       return;
     }
     this.ssoLoading.set(false);
-    this.error.set(error ?? null);
+    this.failure.set(error ?? null);
   }
 }

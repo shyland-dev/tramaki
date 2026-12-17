@@ -7,6 +7,13 @@ const optional = z
   .optional()
   .transform((value) => value || undefined);
 
+function splitList(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 const envSchema = z.object({
   SERVER_PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.url(),
@@ -31,12 +38,19 @@ const envSchema = z.object({
   GITHUB_APP_PRIVATE_KEY: optional,
   GITHUB_APP_CLIENT_ID: optional,
   GITHUB_APP_CLIENT_SECRET: optional,
+  // GitLab (ADR 0032): app OAuth do gitlab.com ou do GitLab da empresa (GITLAB_URL). Sem o par, some.
+  GITLAB_CLIENT_ID: optional,
+  GITLAB_CLIENT_SECRET: optional,
+  GITLAB_URL: optional,
   // Jira Cloud (ADR 0019): app OAuth 2.0 (3LO) da Atlassian. Sem as duas, a integração some.
   JIRA_CLIENT_ID: optional,
   JIRA_CLIENT_SECRET: optional,
   // Bitbucket Cloud (ADR 0019): consumer OAuth do workspace do Bitbucket. Sem as duas, some.
   BITBUCKET_CLIENT_ID: optional,
   BITBUCKET_CLIENT_SECRET: optional,
+
+  // Admins da instalação (ADR 0030): emails separados por vírgula. Vazio: ninguém vê o /admin.
+  ADMIN_EMAILS: optional.transform(splitList),
 
   SMTP_HOST: optional,
   SMTP_PORT: z.coerce.number().int().positive().default(587),
@@ -58,6 +72,12 @@ const envSchema = z.object({
     .default('true')
     .transform((value) => value === 'true'),
 
+  // Avisos externos (ADR 0042) para endereços da rede interna e http. Desligado: só https na internet.
+  WEBHOOK_PRIVATE_NETWORK: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+
   // Login por SSO (OIDC/SAML) configurado por workspace (ADR 0026). Livre no self-host; `false` desliga.
   SSO_ENABLED: z
     .enum(['true', 'false'])
@@ -75,14 +95,7 @@ const envSchema = z.object({
   // Pedidos por minuto ao /mcp por agente (pessoa + app). Acima disso, 429.
   MCP_RATE_LIMIT: z.coerce.number().int().positive().default(120),
 
-  TRUSTED_PROXIES: optional.transform((value) =>
-    value
-      ? value
-          .split(',')
-          .map((item) => item.trim())
-          .filter(Boolean)
-      : [],
-  ),
+  TRUSTED_PROXIES: optional.transform(splitList),
 });
 
 export type Env = z.infer<typeof envSchema>;

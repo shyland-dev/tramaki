@@ -7,7 +7,6 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
   AlertComponent,
@@ -15,15 +14,20 @@ import {
   ButtonComponent,
   DialogService,
   IconComponent,
-  InputComponent,
   SkeletonComponent,
   SnackbarService,
   TooltipDirective,
 } from '@shyland-dev/ui';
-import { PROMOTION_STATUS_LABELS_BY_LOCALE, type PromotionDetail as Detail } from '@tramaki/shared';
+import {
+  PROMOTION_STATUS_LABELS_BY_LOCALE,
+  type PromotionDetail as Detail,
+  type SpacePerson,
+} from '@tramaki/shared';
 import { AuthService } from '../auth/auth.service';
 import { RevisionDiffView } from '../revisions/revision-diff';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
+import { MentionInput } from '../workspaces/mention-input';
+import { MentionText } from '../workspaces/mention-text';
 import { WikiService } from '../workspaces/wiki.service';
 import { STATUS_INTENTS, formatDate } from './promotion-format';
 import { I18n } from '../i18n/i18n';
@@ -36,14 +40,14 @@ type Decision = 'approve' | 'reject' | 'cancel';
 @Component({
   selector: 'app-promotion-detail',
   imports: [
-    FormsModule,
     RouterLink,
     RevisionDiffView,
     AlertComponent,
     BadgeComponent,
     ButtonComponent,
     IconComponent,
-    InputComponent,
+    MentionInput,
+    MentionText,
     SkeletonComponent,
     TooltipDirective,
   ],
@@ -65,13 +69,19 @@ export class PromotionDetail {
   protected readonly detail = signal<Detail | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal<Decision | null>(null);
-  protected comment = '';
+  protected readonly comment = signal('');
+  /** Quem vê o space da página: sugestões do `@` no comentário. */
+  protected readonly people = signal<SpacePerson[]>([]);
   protected readonly labels = computed(() => PROMOTION_STATUS_LABELS_BY_LOCALE[this.i18n.locale()]);
   protected readonly intents = STATUS_INTENTS;
 
   protected readonly isOpen = computed(() => this.detail()?.status === 'open');
   protected readonly canDecide = computed(
     () => this.isOpen() && this.current.can('promotion:approve'),
+  );
+  /** O workspace exige outra pessoa para aprovar o pedido de quem está lendo (ADR 0031). */
+  protected readonly needsOther = computed(
+    () => this.canDecide() && !!this.detail()?.own && !this.current.can('promotion:approve-own'),
   );
   /** Quem pediu pode desistir; revisores também (cancelar o pedido de outra pessoa). */
   protected readonly canCancel = computed(() => {
@@ -113,7 +123,7 @@ export class PromotionDetail {
     }
     this.busy.set(decision);
     const result = await this.wiki.decidePromotion(workspaceId, detail.id, decision, {
-      comment: this.comment.trim() || undefined,
+      comment: this.comment().trim() || undefined,
     });
     this.busy.set(null);
     if (result.error !== undefined) {
@@ -122,7 +132,7 @@ export class PromotionDetail {
       return;
     }
     this.detail.set(result.data);
-    this.comment = '';
+    this.comment.set('');
     const t = this.i18n.t().approvals;
     const messages: Record<Decision, string> = {
       approve: t.approved(detail.revision.number),
@@ -142,5 +152,8 @@ export class PromotionDetail {
     }
     this.error.set(null);
     this.detail.set(result.data);
+    if (!this.canDecide() || this.people().length) return;
+    const people = await this.wiki.spacePeople(workspaceId, result.data.spaceId);
+    this.people.set(people.data ?? []);
   }
 }

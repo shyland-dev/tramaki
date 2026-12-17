@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  untracked,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
@@ -22,6 +30,17 @@ import { CurrentWorkspace } from './current-workspace';
 import { AuthService } from '../auth/auth.service';
 import { OfflineSync } from '../offline/offline-sync';
 import { I18n } from '../i18n/i18n';
+
+/** Seções que leem o Staging. */
+const DRAFT_SECTIONS = new Set([
+  '',
+  'p/:pageId',
+  'p/:pageId/history',
+  'map',
+  'activity',
+  'publish',
+  'publish/:promotionId',
+]);
 
 // /w/:slug: carrega o workspace e mostra a navegação entre as seções.
 @Component({
@@ -84,14 +103,16 @@ import { I18n } from '../i18n/i18n';
           </shy-alert>
         }
         <nav class="tabs" [attr.aria-label]="t.sections">
-          <a
-            [routerLink]="['/w', workspace.slug]"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="pagesTabMatch"
-            [shyTooltip]="tab.pagesHint"
-            ><shy-icon name="journal-text" /> <span class="tab-label">{{ tab.pages }}</span></a
-          >
+          @if (!current.publishedOnly()) {
+            <a
+              [routerLink]="['/w', workspace.slug]"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="pagesTabMatch"
+              [shyTooltip]="tab.pagesHint"
+              ><shy-icon name="journal-text" /> <span class="tab-label">{{ tab.pages }}</span></a
+            >
+          }
           <!-- Produção (#134): aba própria e destacada, só com as páginas oficiais. -->
           <a
             class="tab-production"
@@ -109,27 +130,34 @@ import { I18n } from '../i18n/i18n';
             [shyTooltip]="tab.searchHint"
             ><shy-icon name="search" /> <span class="tab-label">{{ tab.search }}</span></a
           >
-          <a
-            [routerLink]="['/w', workspace.slug, 'map']"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            [shyTooltip]="tab.mapHint"
-            ><shy-icon name="diagram-3" /> <span class="tab-label">{{ tab.map }}</span></a
-          >
-          <a
-            [routerLink]="['/w', workspace.slug, 'activity']"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            [shyTooltip]="tab.activityHint"
-            ><shy-icon name="clock-history" /> <span class="tab-label">{{ tab.activity }}</span></a
-          >
-          <a
-            [routerLink]="['/w', workspace.slug, 'publish']"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            [shyTooltip]="tab.approvalsHint"
-            ><shy-icon name="send-check" /> <span class="tab-label">{{ tab.approvals }}</span></a
-          >
+          @if (!current.publishedOnly()) {
+            <a
+              [routerLink]="['/w', workspace.slug, 'map']"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              [shyTooltip]="tab.mapHint"
+              ><shy-icon name="diagram-3" /> <span class="tab-label">{{ tab.map }}</span></a
+            >
+          }
+          @if (!current.publishedOnly()) {
+            <a
+              [routerLink]="['/w', workspace.slug, 'activity']"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              [shyTooltip]="tab.activityHint"
+              ><shy-icon name="clock-history" />
+              <span class="tab-label">{{ tab.activity }}</span></a
+            >
+          }
+          @if (!current.publishedOnly()) {
+            <a
+              [routerLink]="['/w', workspace.slug, 'publish']"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              [shyTooltip]="tab.approvalsHint"
+              ><shy-icon name="send-check" /> <span class="tab-label">{{ tab.approvals }}</span></a
+            >
+          }
           <a
             [routerLink]="['/w', workspace.slug, 'integrations']"
             routerLinkActive="active"
@@ -145,7 +173,9 @@ import { I18n } from '../i18n/i18n';
             ><shy-icon name="people" /> <span class="tab-label">{{ tab.members }}</span></a
           >
         </nav>
-        <router-outlet />
+        @if (!draftRoute()) {
+          <router-outlet />
+        }
       } @else {
         <shy-skeleton variant="text" />
       }
@@ -161,13 +191,20 @@ export class WorkspaceLayout {
   private readonly offlineSync = inject(OfflineSync);
   readonly slug = input.required<string>();
   private readonly route = inject(ActivatedRoute);
-  /** Dentro de uma página (rascunho, publicado ou histórico): no celular o banner sai da tela (#249). */
-  protected readonly inPage = toSignal(
-    inject(Router).events.pipe(
+  private readonly router = inject(Router);
+  /** Caminho da seção aberta, como está nas rotas (ex.: `p/:pageId/prod`). */
+  private readonly section = toSignal(
+    this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
-      map(() => this.isPageRoute()),
+      map(() => this.sectionPath()),
     ),
-    { initialValue: this.isPageRoute() },
+    { initialValue: this.sectionPath() },
+  );
+  /** Dentro de uma página (rascunho, publicado ou histórico): no celular o banner sai da tela (#249). */
+  protected readonly inPage = computed(() => this.section().startsWith('p/'));
+  /** Seção de rascunho aberta por quem só vê o publicado (ADR 0031): não aparece, vai para o Publicado. */
+  protected readonly draftRoute = computed(
+    () => this.current.publishedOnly() && DRAFT_SECTIONS.has(this.section()),
   );
   /** A aba Páginas é a raiz do workspace: caminho exato, mas com qualquer ?space= (#243). */
   protected readonly pagesTabMatch: IsActiveMatchOptions = {
@@ -179,6 +216,15 @@ export class WorkspaceLayout {
 
   constructor() {
     effect(() => void this.current.load(this.slug()));
+    // Link de rascunho (ou a raiz do workspace) para quem só vê o publicado: a versão oficial dela.
+    effect(() => {
+      if (!this.draftRoute()) return;
+      const pageId = this.route.snapshot.firstChild?.paramMap.get('pageId');
+      const target = pageId ? ['p', pageId, 'prod'] : ['production'];
+      untracked(
+        () => void this.router.navigate(['/w', this.slug(), ...target], { replaceUrl: true }),
+      );
+    });
     // Atualização ao vivo das telas (#162): uma conexão por workspace aberto.
     effect((onCleanup) => {
       const id = this.current.id();
@@ -192,8 +238,8 @@ export class WorkspaceLayout {
     });
   }
 
-  private isPageRoute(): boolean {
-    return !!this.route.snapshot.firstChild?.routeConfig?.path?.startsWith('p/');
+  private sectionPath(): string {
+    return this.route.snapshot.firstChild?.routeConfig?.path ?? '';
   }
 
   protected roleLabel(role: Role): string {

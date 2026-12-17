@@ -98,7 +98,13 @@ describe.skipIf(!hasDatabase)('importar .md (integração)', () => {
       zip: notionExport(),
     });
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ pages: 4, images: 1, files: 1, asText: 0 });
+    expect(await response.json()).toEqual({
+      pages: 4,
+      attached: 1,
+      images: 0,
+      files: 1,
+      asText: 0,
+    });
 
     const pages = (await (
       await t.request('GET', `${base}/pages`, { cookie: owner.cookie })
@@ -107,15 +113,17 @@ describe.skipIf(!hasDatabase)('importar .md (integração)', () => {
     const guide = byTitle.get('Guia')!;
     const tasks = byTitle.get('Tarefas')!;
     expect(guide.parentId).toBeNull();
-    expect(byTitle.get('Instalação')!.parentId).toBe(guide.id);
+    // Outro teste já criou uma "Instalação" no topo do space: vale a de dentro do guia.
+    const install = pages.find((p) => p.title === 'Instalação' && p.parentId === guide.id)!;
+    expect(install).toBeDefined();
     expect(byTitle.get('Comprar')!.parentId).toBe(tasks.id);
 
     const { revision } = await staging(guide.id);
     expect(revision?.origin).toBe('import');
-    expect(revision?.contentMd).toContain('Veja [[Instalação]] e \\[imagem: logo.png\\].');
-    expect(JSON.stringify(revision?.content)).toContain(
-      `"pageId":"${byTitle.get('Instalação')!.id}"`,
-    );
+    const image = /Veja \[\[Instalação\]\] e\n\n!\[logo\]\((\S+)\)/.exec(revision!.contentMd);
+    const logo = await t.request('GET', image![1]!, { cookie: owner.cookie });
+    expect(logo.headers.get('content-type')).toBe('image/png');
+    expect(JSON.stringify(revision?.content)).toContain(`"pageId":"${install.id}"`);
     expect((await staging(tasks.id)).revision?.contentMd).toContain('[[Comprar]]');
   });
 

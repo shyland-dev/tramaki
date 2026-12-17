@@ -25,6 +25,7 @@ import { DB } from '../db/db.token.js';
 import {
   notifyPromotionDecided,
   notifyPromotionRequested,
+  promotionAuthor,
 } from '../notifications/notifications.js';
 import { WikiService } from '../pages/wiki.service.js';
 import { RevisionsService } from '../revisions/revisions.service.js';
@@ -32,7 +33,7 @@ import { SessionsService } from '../sessions/sessions.service.js';
 
 const { promotionRequest, productionHead, revision, page, space, user } = schema;
 
-type PromotionRow = typeof promotionRequest.$inferSelect & { pageTitle: string };
+type PromotionRow = typeof promotionRequest.$inferSelect & { pageTitle: string; spaceId: string };
 
 function conflict(code: PromotionError['code'], message: string): ConflictException {
   const body: PromotionError = { code, message };
@@ -253,7 +254,13 @@ export class PromotionsService {
           removed: lines.filter((line) => line.type === 'removed').length,
         },
       });
-      await notifyPromotionRequested(tx, { workspaceId, promotionId: newId, pageId, actor });
+      await notifyPromotionRequested(tx, {
+        workspaceId,
+        promotionId: newId,
+        pageId,
+        actor,
+        comment: message,
+      });
       return newId;
     });
     const [created] = await this.toRequests(await this.rows(eq(promotionRequest.id, id)));
@@ -326,6 +333,12 @@ export class PromotionsService {
       .limit(1);
     if (!row) throw new NotFoundException('Pedido não encontrado');
     return row.requestedBy;
+  }
+
+  /** Quem pediu, contando a pessoa dona do agente de IA (o `requestedBy` do agente é vazio). */
+  async authorOf(workspaceId: string, promotionId: string): Promise<string | null> {
+    const pageId = await this.pageOf(workspaceId, promotionId);
+    return promotionAuthor(this.db, { workspaceId, pageId, promotionId });
   }
 
   private async decide(
@@ -410,6 +423,7 @@ export class PromotionsService {
           promotionId,
           pageId: row.pageId,
           actor,
+          comment,
         });
     });
   }
@@ -441,6 +455,7 @@ export class PromotionsService {
       .select({
         ...getColumns(),
         pageTitle: page.title,
+        spaceId: page.spaceId,
       })
       .from(promotionRequest)
       .innerJoin(page, eq(page.id, promotionRequest.pageId))
@@ -461,6 +476,7 @@ export class PromotionsService {
       id: row.id,
       pageId: row.pageId,
       pageTitle: row.pageTitle,
+      spaceId: row.spaceId,
       status: row.status,
       message: row.message,
       revision: summaries.get(row.revisionId)!,

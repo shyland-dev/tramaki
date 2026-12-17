@@ -10,6 +10,9 @@
       {{ t.confirmSent(email) }}
     </shy-alert>
   } @else {
+    @if (inviteOnly()) {
+      <shy-alert intent="info">{{ t.inviteOnly }}</shy-alert>
+    }
     @if (error(); as message) {
       <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
     }

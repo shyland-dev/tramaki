@@ -18,6 +18,7 @@ export const CHANGE_DELAY_MS = 300;
 const pending = new Set<string>();
 
 export function publishChange(workspaceId: string, action: AuditAction): void {
+  setTimeout(() => actionBus.emit('action', workspaceId, action), CHANGE_DELAY_MS).unref();
   const change = auditCategory(action);
   const key = `${workspaceId}|${change}`;
   if (pending.has(key)) return;
@@ -26,6 +27,17 @@ export function publishChange(workspaceId: string, action: AuditAction): void {
     pending.delete(key);
     workspaceChanges.publish(workspaceId, change);
   }, CHANGE_DELAY_MS).unref();
+}
+
+const actionBus = new EventEmitter();
+actionBus.setMaxListeners(0);
+
+/** Toda ação do workspace, uma a uma e depois do commit (envio para o Git, ADR 0032). */
+export function onWorkspaceAction(
+  listener: (workspaceId: string, action: AuditAction) => void,
+): () => void {
+  actionBus.on('action', listener);
+  return () => actionBus.off('action', listener);
 }
 
 /**

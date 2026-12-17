@@ -1,0 +1,220 @@
+@let t = i18n.t().comments;
+<button
+  shyButton
+  type="button"
+  variant="outline"
+  intent="neutral"
+  class="tramaki-compact trigger"
+  [shyTooltip]="t.openHint"
+  (click)="compose()"
+>
+  <shy-icon slot="start" name="chat-left-text" />
+  <span class="tramaki-wide-label">{{ t.title }}</span>
+  @if (open().length) {
+    <span class="count">{{ open().length }}</span>
+    <span class="shy-sr-only">{{ t.openLabel(open().length) }}</span>
+  }
+</button>
+
+@if (selection(); as at) {
+  <!-- mousedown sem foco: o clique não desfaz a seleção. -->
+  <button
+    shyButton
+    type="button"
+    size="sm"
+    class="floating"
+    [class.floating--above]="at.above"
+    [style.inset-block-start.%]="at.top"
+    [style.inset-inline-start.%]="at.left"
+    (mousedown)="$event.preventDefault()"
+    (click)="compose()"
+  >
+    <shy-icon slot="start" name="chat-left-text" />
+    {{ t.add }}
+  </button>
+}
+
+<ng-template #panel let-ref="overlayRef">
+  <shy-drawer [heading]="t.title" [closeLabel]="i18n.t().common.close" (dismissed)="ref.close()">
+    <div class="panel">
+      <form class="form" (submit)="$event.preventDefault(); send()">
+        @if (anchor(); as picked) {
+          <div class="picked">
+            <blockquote class="quote">{{ quote(picked.quote) }}</blockquote>
+            <button
+              shyIconButton
+              type="button"
+              size="sm"
+              variant="ghost"
+              intent="neutral"
+              [label]="t.wholePage"
+              [shyTooltip]="t.wholePage"
+              (click)="anchor.set(null)"
+            >
+              <shy-icon name="x-lg" />
+            </button>
+          </div>
+        }
+        <label class="shy-small" for="comment-new">
+          {{ anchor() ? t.newOnText : t.newOnPage }}
+        </label>
+        <app-mention-input
+          inputId="comment-new"
+          [rows]="3"
+          [maxlength]="maxBody"
+          [placeholder]="t.placeholder"
+          [people]="people()"
+          [(value)]="body"
+        />
+        <div class="actions">
+          <button shyButton type="submit" size="sm" [disabled]="!body().trim() || sending()">
+            <shy-icon slot="start" name="send" />
+            {{ t.add }}
+          </button>
+        </div>
+        @if (!anchor()) {
+          <p class="hint shy-small">{{ t.hint }}</p>
+        }
+      </form>
+
+      <div #list class="threads">
+        @for (thread of shown(); track thread.id) {
+          <article
+            class="thread"
+            tabindex="-1"
+            [class.thread--focused]="focused() === thread.id"
+            [class.thread--resolved]="thread.resolved"
+            [attr.data-thread]="thread.id"
+            [attr.aria-label]="t.threadBy(thread.comments[0]?.author?.name ?? '')"
+          >
+            @if (thread.anchor; as picked) {
+              @if (thread.resolved || lost(thread)) {
+                <blockquote class="quote">{{ quote(picked.quote) }}</blockquote>
+                @if (!thread.resolved) {
+                  <p class="hint shy-small">
+                    <shy-icon name="info-circle" />
+                    {{ t.lost }}
+                  </p>
+                }
+              } @else {
+                <button
+                  type="button"
+                  class="quote quote--link"
+                  [shyTooltip]="t.goTo"
+                  (click)="goTo(thread.id)"
+                >
+                  {{ quote(picked.quote) }}
+                </button>
+              }
+            }
+            @for (comment of thread.comments; track comment.id) {
+              <div class="comment">
+                <div class="meta shy-small">
+                  <strong>{{ isMine(comment) ? t.you : comment.author.name }}</strong>
+                  <time [attr.datetime]="comment.createdAt">{{ when(comment.createdAt) }}</time>
+                  @if (canRemove(comment)) {
+                    <button
+                      shyIconButton
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      intent="neutral"
+                      class="remove"
+                      [label]="t.removeFrom(comment.author.name)"
+                      [shyTooltip]="t.remove"
+                      (click)="remove(comment)"
+                    >
+                      <shy-icon name="trash3" />
+                    </button>
+                  }
+                </div>
+                <app-mention-text class="body" [text]="comment.body" />
+              </div>
+            }
+            @if (thread.resolved; as by) {
+              <p class="hint shy-small">
+                <shy-icon name="check2-circle" />
+                {{ t.resolvedBy(by.by, when(by.at)) }}
+              </p>
+            }
+            @if (replying() === thread.id) {
+              <form class="form" (submit)="$event.preventDefault(); reply(thread)">
+                <label class="shy-small" for="comment-reply">{{ t.yourReply }}</label>
+                <app-mention-input
+                  inputId="comment-reply"
+                  [rows]="2"
+                  [maxlength]="maxBody"
+                  [people]="people()"
+                  [(value)]="answer"
+                />
+                <div class="actions">
+                  <button
+                    shyButton
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    intent="neutral"
+                    (click)="toggleReply(thread.id)"
+                  >
+                    {{ i18n.t().common.cancel }}
+                  </button>
+                  <button
+                    shyButton
+                    type="submit"
+                    size="sm"
+                    [disabled]="!answer().trim() || sending()"
+                  >
+                    {{ t.sendReply }}
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <div class="actions">
+                <button
+                  shyButton
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  intent="neutral"
+                  [disabled]="sending()"
+                  (click)="resolve(thread)"
+                >
+                  <shy-icon
+                    slot="start"
+                    [name]="thread.resolved ? 'arrow-counterclockwise' : 'check2-circle'"
+                  />
+                  {{ thread.resolved ? t.reopen : t.resolve }}
+                </button>
+                <button
+                  shyButton
+                  type="button"
+                  size="sm"
+                  variant="soft"
+                  (click)="toggleReply(thread.id)"
+                >
+                  {{ t.reply }}
+                </button>
+              </div>
+            }
+          </article>
+        } @empty {
+          <shy-empty-state icon="chat-left-text" [heading]="t.empty" />
+        }
+      </div>
+
+      @if (resolved().length) {
+        <button
+          shyButton
+          type="button"
+          size="sm"
+          variant="outline"
+          intent="neutral"
+          [attr.aria-pressed]="showResolved()"
+          (click)="showResolved.set(!showResolved())"
+        >
+          {{ showResolved() ? t.hideResolved : t.showResolved(resolved().length) }}
+        </button>
+      }
+    </div>
+  </shy-drawer>
+</ng-template>

@@ -1,0 +1,113 @@
+@let t = i18n.t().admin.config;
+@let current = view();
+@let group = t.groups[current.group];
+<shy-card [elevation]="1">
+  <div slot="header" class="head">
+    <h3 class="shy-h5">{{ group.name }}</h3>
+    @if (current.source === 'env') {
+      <shy-badge intent="primary" size="sm">{{ t.fromEnv }}</shy-badge>
+    } @else if (current.unreadable) {
+      <shy-badge intent="danger" size="sm">{{ t.unreadable }}</shy-badge>
+    } @else if (current.source === 'admin') {
+      <shy-badge intent="primary" size="sm">{{ t.on }}</shy-badge>
+    } @else {
+      <span class="muted shy-small">{{ t.off }}</span>
+    }
+  </div>
+  <div class="body">
+    <p class="muted">{{ group.text }}</p>
+    @if (current.restartPending) {
+      <shy-alert intent="warning" [heading]="t.restartTitle">
+        {{ t.restartText }} <code>docker compose restart server</code>
+      </shy-alert>
+    }
+    @if (current.unreadable) {
+      <shy-alert intent="warning">{{ t.unreadableText }}</shy-alert>
+    }
+    @if (current.source === 'env') {
+      <p class="muted shy-small">{{ t.fromEnvText }}</p>
+    } @else if (editing()) {
+      @if (current.callbackUrl; as url) {
+        <p class="shy-small">
+          {{ t.callback }} <code>{{ url }}</code>
+        </p>
+      }
+      @if (error(); as message) {
+        <shy-alert intent="danger" [urgent]="true">{{ message }}</shy-alert>
+      }
+      <form (submit)="$event.preventDefault(); save()" autocomplete="off" novalidate>
+        @for (field of fields(); track field.name) {
+          @if (field.name === 'secure') {
+            <div class="choice">
+              <span class="label">{{ label(field) }}</span>
+              <shy-segmented
+                size="sm"
+                [label]="label(field)"
+                [value]="values()['secure']"
+                (valueChange)="set('secure', $event)"
+              >
+                <shy-segmented-item value="false">STARTTLS (587)</shy-segmented-item>
+                <shy-segmented-item value="true">TLS (465)</shy-segmented-item>
+              </shy-segmented>
+            </div>
+          } @else {
+            <shy-form-field [label]="label(field)" [hint]="hint(field)">
+              @if (field.multiline) {
+                <textarea
+                  shyInput
+                  rows="4"
+                  autocomplete="off"
+                  spellcheck="false"
+                  [value]="values()[field.name] ?? ''"
+                  (input)="set(field.name, $any($event.target).value)"
+                ></textarea>
+              } @else {
+                <input
+                  shyInput
+                  [type]="field.secret ? 'password' : 'text'"
+                  [attr.autocomplete]="field.secret ? 'new-password' : 'off'"
+                  [attr.inputmode]="field.name === 'port' ? 'numeric' : null"
+                  [value]="values()[field.name] ?? ''"
+                  (input)="set(field.name, $any($event.target).value)"
+                />
+              }
+            </shy-form-field>
+          }
+        }
+        @if (current.group === 'smtp') {
+          <p class="muted shy-small">{{ t.mailTestHint }}</p>
+        }
+        <div class="actions">
+          <button shyButton type="submit" [loading]="saving()">
+            {{ current.group === 'smtp' ? t.testAndSave : t.save }}
+          </button>
+          <button shyButton type="button" variant="ghost" intent="neutral" (click)="cancel()">
+            {{ i18n.t().common.cancel }}
+          </button>
+        </div>
+      </form>
+    } @else {
+      <div class="actions">
+        <button shyButton type="button" size="sm" variant="soft" (click)="editing.set(true)">
+          <shy-icon slot="start" [name]="current.source ? 'pencil-square' : 'plug'" />
+          {{ current.source ? t.edit : t.configure }}
+          <span class="shy-sr-only">{{ group.name }}</span>
+        </button>
+        @if (current.source === 'admin') {
+          <button
+            shyButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="danger"
+            (click)="remove()"
+          >
+            <shy-icon slot="start" name="trash-3" />
+            {{ t.remove }}
+            <span class="shy-sr-only">{{ group.name }}</span>
+          </button>
+        }
+      </div>
+    }
+  </div>
+</shy-card>

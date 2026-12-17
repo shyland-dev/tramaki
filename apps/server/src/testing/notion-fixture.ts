@@ -1,3 +1,4 @@
+import { PNG } from './png.js';
 import { makeZip } from './zip.js';
 
 // Ids no formato do Notion (32 hex) para os nomes de arquivo do export.
@@ -30,7 +31,7 @@ export function notionExport(): Buffer {
     [`${dir}/Tarefas ${tasks}_all.csv`]:
       '\uFEFFName,Status,Tags\nComprar,Feito,"a, b"\nVender,Aberto,\n',
     [`${dir}/Tarefas ${tasks}/Comprar ${buy}.md`]: '# Comprar\n\nStatus: Feito\n\nLevar a lista.',
-    [`${dir}/logo.png`]: Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+    [`${dir}/logo.png`]: PNG,
   });
   return makeZip({ 'Export-Part-1.zip': part });
 }

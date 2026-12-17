@@ -50,7 +50,7 @@ Other commands: `update` (straight to the update; with `--no-backup`, no databas
 Limitations of this mode:
 
 - **The address changes** every time the tunnel restarts (e.g. after a reboot). Run the script again and it fixes `PUBLIC_URL`. `status` warns you when they differ.
-- **Sign-up is open:** anyone with the address can create an account. Without an invitation, they cannot see your workspaces.
+- **Sign-up is open:** anyone with the address can create an account. Without an invitation, they cannot see your workspaces. [Administration](#administration) lets you accept invited people only.
 - **No email:** no sign-up confirmation and no "forgot password". To invite someone, copy the link under Members.
 - The _quick tunnel_ is free, with no uptime guarantee: it is meant for testing and personal use. For a team, follow the guide below with a domain. On Cloudflare, that can be a _named tunnel_ pointing to `http://127.0.0.1:<WEB_PORT>`.
 
@@ -87,6 +87,7 @@ Edit `.env`. The minimum for self-hosting:
 | `POSTGRES_PASSWORD`  | Generate with `openssl rand -hex 24`                                                              |
 | `BETTER_AUTH_SECRET` | Generate with `openssl rand -hex 32`                                                              |
 | `COLLAB_SECRET`      | Generate with `openssl rand -hex 32` (different from the previous one)                            |
+| `ADMIN_EMAILS`       | Optional: your email, to open [Administration](#administration)                                   |
 | `WEB_PORT`           | App port on the server. `.env.example` ships `4200` (the dev port); the examples below use `8080` |
 
 Keep the secrets safe: without `BETTER_AUTH_SECRET` everyone has to sign in again, and without `POSTGRES_PASSWORD` you can't reach the database. Never commit `.env` to a repository.
@@ -200,6 +201,10 @@ The **Search** tab and the MCP `search_pages` tool find pages by meaning ("how d
 - Uses ~400 MB of extra RAM. `SEMANTIC_SEARCH=false` turns it off and does not load the model; word search keeps working.
 - On startup, the server indexes in the background the pages that changed while it was down. After that, each page is reindexed when it changes.
 
+### Integrations and email from the screen
+
+The GitHub App, GitLab, Jira, Bitbucket and SMTP settings described below can go in `.env` or in [Administration → Integrations](#administration), without touching the server. From the screen, values are stored encrypted in the database and secrets never come back. If both are set, `.env` wins. Email only takes effect after `docker compose restart server`.
+
 ### GitHub integration
 
 It turns issue and PR links into cards with title and state (ADR 0019). Each server uses its own GitHub App:
@@ -207,10 +212,28 @@ It turns issue and PR links into cards with title and state (ADR 0019). Each ser
 1. On GitHub, go to **Settings → Developer settings → GitHub Apps → New GitHub App** (on your account or organization).
 2. **Callback URL** and **Setup URL**: `https://wiki.company.com/api/integrations/github/setup`. Check **Request user authorization (OAuth) during installation**: Tramaki uses it to confirm that whoever installed the app has access to the installation.
 3. Uncheck **Webhook → Active** (Tramaki does not use webhooks).
-4. **Repository permissions**, all read-only: **Issues**, **Pull requests** and **Metadata**.
+4. **Repository permissions:** **Issues** and **Metadata** read-only, **Contents** and **Pull requests** read and write. Write access is for [publishing to Git](#publish-to-git); if you will not use it, keep **Pull requests** read-only and **Contents** with no access.
 5. Create the app, generate a **client secret** and a **private key** (.pem), and fill `.env`: `GITHUB_APP_ID` (App ID), `GITHUB_APP_SLUG` (the name in `github.com/apps/<slug>`), `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` and `GITHUB_APP_PRIVATE_KEY` (the .pem contents; on a single line, replace line breaks with `\n`).
 
 Then a workspace admin connects it in the **Integrations** tab. Without the five variables, the integration does not show up.
+
+### Publish to Git
+
+Each approved page can also go, as Markdown, to a repository (ADR 0032). With the integration connected, a workspace admin chooses under **Integrations → Publish to Git**: the whole workspace or one space, repository, branch, folder, layout (one directory per page or `.md` files) and whether to send a direct commit or a pull request.
+
+- If the GitHub App already existed, change its permissions to the ones listed above. GitHub asks whoever installed it to accept the change; until then, sending fails with a permission error.
+- On a protected branch, use pull requests or allow the app in the branch rules.
+
+### GitLab integration
+
+Only used to [publish to Git](#publish-to-git), on gitlab.com or your company's GitLab. Each server uses its own OAuth app:
+
+1. On GitLab, create the app under **Preferences → Applications** (of an account), in a group's settings or, on self-managed GitLab, under **Admin → Applications**.
+2. **Redirect URI**: `https://wiki.company.com/api/integrations/gitlab/callback`. Keep **Confidential** checked.
+3. **Scopes**: **api**. It is the smallest GitLab scope that creates commits and merge requests through the API, and it covers everything the account can reach. So connect with an account just for Tramaki, with the **Developer** role on the wiki projects.
+4. Copy the **Application ID** and **Secret** to `GITLAB_CLIENT_ID` and `GITLAB_CLIENT_SECRET` in `.env`. For self-managed GitLab, also set `GITLAB_URL` (e.g. `https://gitlab.company.com`); the Tramaki server must be able to reach it.
+
+Then a workspace admin connects it in the **Integrations** tab. The refresh token is stored encrypted, like Jira's. If the branch is protected and the account cannot push to it, use a merge request.
 
 ### Jira integration
 
@@ -229,10 +252,27 @@ Bitbucket Cloud PR links (`bitbucket.org/<workspace>/<repo>/pull-requests/12`) b
 
 1. On Bitbucket, go to **Workspace settings → OAuth consumers → Add consumer**.
 2. **Callback URL**: `https://wiki.company.com/api/integrations/bitbucket/callback`.
-3. **Permissions**: **Pull requests → Read** (which includes repository read).
+3. **Permissions**: **Account → Read** and **Pull requests → Read** (which includes repository read). To [publish to Git](#publish-to-git), also check **Repositories → Write** and **Pull requests → Write**; if the workspace was already connected, connect it again after the change.
 4. Save it and copy the **Key** and **Secret** to `BITBUCKET_CLIENT_ID` and `BITBUCKET_CLIENT_SECRET` in `.env`.
 
 Then a workspace admin connects it in the **Integrations** tab. Tramaki reads PRs with the access of the account that authorized it and stores the refresh token encrypted, like Jira.
+
+### External notices
+
+A workspace admin can send publication notices to a Slack, Discord or Teams channel, or to their own URL (ADR 0042), under **Integrations → External notices**. There is nothing to set up on the server besides outbound internet access (port 443).
+
+- **Slack**: create an app at [api.slack.com/apps](https://api.slack.com/apps), turn on **Incoming Webhooks** and copy the channel address.
+- **Discord**: **Edit channel → Integrations → Webhooks → Copy URL**.
+- **Teams**: on the channel, open **Workflows** and pick the template that posts to a channel when a webhook is received.
+- **Your own URL**: receives a JSON `POST` with the `webhook-id`, `webhook-timestamp` and `webhook-signature` headers of the [Standard Webhooks](https://www.standardwebhooks.com/) format. The signing key is shown once, on creation.
+
+The server only calls https addresses on the internet. To use something on your own network (e.g. n8n on the same server), set `WEBHOOK_PRIVATE_NETWORK=true` in `.env`. Workspace admins can then make the server call internal addresses: only turn it on if you trust them.
+
+### Administration
+
+With your email in `ADMIN_EMAILS` (several, separated by commas), the account menu gains **Administration** (`/admin`): the server's users (block, end sessions, give admin access to someone else) the list of workspaces, the server status, the audit log and the rules: open or **invitation-only** sign-up and who can create workspaces. Workspace content is not shown there: you must be a member to read it.
+
+Without SMTP, emails are not confirmed, and the access goes to whichever account has that email. Create your account **before** sharing the address.
 
 ### Email (SMTP)
 
@@ -246,20 +286,31 @@ With HTTPS, the MCP server is already on at `https://wiki.company.com/mcp`. How 
 
 ## 7. Backup
 
-All content lives in Postgres. Dump it regularly (e.g. a daily cron job) and keep the dumps off the server:
+All content lives in Postgres, including images and attachments (up to 20 MB each). The `backup` container saves the database once a day to `./backups`, **tests the restore** in a temporary database and keeps the 7 newest. The result shows up in **Administration → Server** ([ADR 0035](adr/0035-backup-automatico.md), in Portuguese).
+
+| Variable         | What it does                                                       |
+| ---------------- | ------------------------------------------------------------------ |
+| `BACKUP_TIME`    | Time of day (default `03:00`), in the `TZ` time zone (default UTC) |
+| `BACKUP_KEEP`    | How many to keep (default `7`)                                     |
+| `BACKUP_DIR`     | Folder on the server (default `./backups`)                         |
+| `BACKUP_ENABLED` | `false` turns it off, if you already have another routine          |
+
+Create the folder before starting (`mkdir -p backups`). If Docker creates it, it will belong to root.
+
+**Keep a copy off the server.** On the same disk, the backup is lost along with it: point `BACKUP_DIR` to another disk or sync the folder. Keep a safe copy of `.env` too.
+
+To back up right now, with the same test:
 
 ```sh
-docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > tramaki-$(date +%F).dump
+docker compose exec backup sh /backup.sh now
 ```
-
-Keep a safe copy of `.env` too.
 
 ### Restore
 
 ```sh
-docker compose stop server collab
-docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < tramaki-YYYY-MM-DD.dump
-docker compose start server collab
+docker compose stop server collab backup
+docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < backups/tramaki-auto-YYYYMMDD-HHMMSSZ.dump
+docker compose start server collab backup
 ```
 
 ## 8. Update

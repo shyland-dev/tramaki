@@ -1,4 +1,13 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import {
   can,
@@ -6,6 +15,7 @@ import {
   promotionDecisionSchema,
   promotionListQuerySchema,
   type PromotionDetail,
+  type PromotionError,
   type PromotionRequest,
 } from '@tramaki/shared';
 import { userActor } from '../audit/audit.js';
@@ -42,7 +52,11 @@ export class PromotionsController {
     @Param('promotionId') promotionId: string,
   ): Promise<PromotionDetail> {
     await this.requirePromotion(session, workspaceId, promotionId, 'staging:read');
-    return this.promotions.get(workspaceId, promotionId);
+    const [detail, author] = await Promise.all([
+      this.promotions.get(workspaceId, promotionId),
+      this.promotions.authorOf(workspaceId, promotionId),
+    ]);
+    return { ...detail, own: author === session.user.id };
   }
 
   @Post('pages/:pageId/promotions')
@@ -67,6 +81,16 @@ export class PromotionsController {
   ): Promise<PromotionDetail> {
     await this.requirePromotion(session, workspaceId, promotionId, 'promotion:approve');
     const input = parseBody(promotionDecisionSchema, body ?? {});
+    // Os admins podem exigir uma segunda pessoa (ADR 0031). Pedido do agente de IA conta como da dona.
+    const grant = await this.access.grantOf(session.user.id, workspaceId);
+    if (
+      !grant?.permissions.includes('promotion:approve-own') &&
+      (await this.promotions.authorOf(workspaceId, promotionId)) === session.user.id
+    )
+      throw new ForbiddenException({
+        code: 'own_request',
+        message: 'Neste workspace, outra pessoa precisa aprovar o seu pedido.',
+      } satisfies PromotionError);
     return this.promotions.approve(
       workspaceId,
       promotionId,
@@ -95,12 +119,7 @@ export class PromotionsController {
     @Param('workspaceId') workspaceId: string,
     @Param('promotionId') promotionId: string,
   ): Promise<PromotionDetail> {
-    const role = await this.requirePromotion(
-      session,
-      workspaceId,
-      promotionId,
-      'promotion:request',
-    );
+    const role = await this.requirePromotion(session, workspaceId, promotionId, 'staging:write');
     const requester = await this.promotions.requesterOf(workspaceId, promotionId);
     // Cancelar o pedido de outra pessoa é decisão de revisor.
     if (requester !== session.user.id && !can(role, 'promotion:approve'))

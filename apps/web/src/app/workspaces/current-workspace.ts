@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal, untracked } from '@angular/core';
-import { can, type Permission, type WorkspaceAccess, type WorkspaceChange } from '@tramaki/shared';
+import { type Permission, type WorkspaceAccess, type WorkspaceChange } from '@tramaki/shared';
 import { WorkspaceService, type WorkspaceDetail } from './workspace.service';
 import { openLiveChannel } from '../live/live-channel';
 import { I18n } from '../i18n/i18n';
@@ -20,6 +20,8 @@ export class CurrentWorkspace {
   /** A seção aberta usa a altura toda no celular (grafo do Mapa): sem banner e sem rolagem. */
   readonly fullHeight = signal(false);
   readonly role = computed(() => this.access()?.role ?? null);
+  /** O papel só vê o que foi publicado (ADR 0031): sem rascunhos, mapa, atividade nem aprovações. */
+  readonly publishedOnly = computed(() => !!this.access() && !this.can('staging:read'));
 
   /**
    * Avisos de mudança do server (SSE, #162): um contador por categoria. As telas leem o contador
@@ -31,6 +33,7 @@ export class CurrentWorkspace {
     promotions: signal(0),
     revisions: signal(0),
     workspace: signal(0),
+    comments: signal(0),
   };
 
   /** Sobe com qualquer mudança (ex.: a tela de atividade). */
@@ -57,8 +60,9 @@ export class CurrentWorkspace {
     });
   }
 
+  /** Permissões que valem neste workspace, já sem o que os admins tiraram do papel (ADR 0031). */
   can(permission: Permission): boolean {
-    return can(this.role(), permission);
+    return this.access()?.permissions.includes(permission) ?? false;
   }
 
   async load(slug: string): Promise<void> {

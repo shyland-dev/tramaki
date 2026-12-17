@@ -16,6 +16,9 @@ describe('WorkspaceIntegrations', () => {
       if (url.endsWith('/integrations') && (init?.method ?? 'GET') === 'GET') {
         return new Response(JSON.stringify([github]));
       }
+      if (url.endsWith('/git')) {
+        return new Response(JSON.stringify({ providers: [], targets: [] }));
+      }
       if (init?.method === 'DELETE') {
         github = { ...github, connection: null };
         return new Response(null, { status: 204 });
@@ -36,6 +39,7 @@ describe('WorkspaceIntegrations', () => {
         {
           provide: CurrentWorkspace,
           useValue: {
+            id: signal('ws1'),
             detail: signal({ id: 'ws1', slug: 'docs', name: 'Docs' }),
             can: () => manage,
             changes: { workspace: signal(0) },

@@ -57,6 +57,7 @@ export interface PromotionRequest {
   id: string;
   pageId: string;
   pageTitle: string;
+  spaceId: string;
   status: PromotionStatus;
   message: string | null;
   /** Revisão de Staging que vai para a Produção. */
@@ -78,6 +79,8 @@ export interface PromotionDetail extends PromotionRequest {
   removed: number;
   /** A Produção já tem esta revisão ou uma mais nova: aprovar voltaria a página no tempo. */
   outdated: boolean;
+  /** Quem lê é quem pediu, direto ou por um agente de IA (só em GET promotions/:id). */
+  own?: boolean;
 }
 
 /** O que está publicado de uma página: a versão oficial, quem aprovou e quando. */
@@ -105,7 +108,11 @@ export interface PublishedPage {
 }
 
 export type PromotionErrorCode =
-  'nothing_to_promote' | 'promotion_closed' | 'promotion_outdated' | 'agent_cannot_approve';
+  | 'nothing_to_promote'
+  | 'promotion_closed'
+  | 'promotion_outdated'
+  | 'agent_cannot_approve'
+  | 'own_request';
 
 export interface PromotionError {
   message: string;

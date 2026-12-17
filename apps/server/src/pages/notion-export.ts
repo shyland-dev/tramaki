@@ -1,18 +1,34 @@
+import { randomUUID } from 'node:crypto';
 import { posix } from 'node:path';
-import { stripTitleHeading } from '@tramaki/shared';
+import { attachmentUrl, stripTitleHeading } from '@tramaki/shared';
 import { readZip, type ZipEntry } from './zip.js';
 
 /** Página do export, em ordem: o pai (índice em `pages`) sempre vem antes dos filhos. */
 export interface NotionPage {
   title: string;
   parent: number | null;
-  /** Markdown com os links internos como `[[notion:N]]` (N = índice da página de destino). */
+  /**
+   * Markdown com os links internos como `[[notion:N]]` (N = índice da página de destino) e as imagens e
+   * anexos já com o endereço que terão (`assets`).
+   */
   markdown: string;
+}
+
+/** Imagem ou anexo citado numa página. */
+export interface NotionAsset {
+  /** Id do anexo que o import deve criar: os links do Markdown já apontam para ele. */
+  id: string;
+  name: string;
+  /** Índice da primeira página que o cita. */
+  page: number;
+  image: boolean;
+  read: ZipEntry['read'];
 }
 
 export interface NotionExport {
   pages: NotionPage[];
-  /** Imagens e anexos que ficaram de fora (o editor ainda não tem imagens). */
+  assets: NotionAsset[];
+  /** Imagens e anexos citados que não vieram no zip. */
   images: number;
   files: number;
 }
@@ -44,7 +60,8 @@ interface Node {
  * `_all.csv`) com uma página por linha na pasta de mesmo nome: vira uma página com a tabela.
  */
 export function parseNotionExport(zip: Buffer): NotionExport {
-  const nodes = collectNodes(readZip(zip));
+  const files = new Map<string, ZipEntry>();
+  const nodes = collectNodes(readZip(zip), files);
   if (!nodes.length)
     throw new NotionImportError(
       'Nenhuma página encontrada. Exporte do Notion em "Markdown & CSV" e envie o .zip.',
@@ -63,7 +80,8 @@ export function parseNotionExport(zip: Buffer): NotionExport {
 
   const titles = nodes.map(titleOf);
   const parents = nodes.map((node) => parentOf(node.key, indexByKey));
-  const result: NotionExport = { pages: [], images: 0, files: 0 };
+  const result: NotionExport = { pages: [], assets: [], images: 0, files: 0 };
+  const assets = new Map<string, NotionAsset>();
 
   const resolve = (target: string, fromDir: string): number | null => {
     if (/^[a-z][a-z0-9+.-]*:/i.test(target)) {
@@ -79,34 +97,66 @@ export function parseNotionExport(zip: Buffer): NotionExport {
     return id ? (indexById.get(id.toLowerCase()) ?? null) : null;
   };
 
-  const convertLinks = (markdown: string, fromDir: string): string =>
+  /** O arquivo citado, se veio no zip. */
+  const assetAt = (target: string, fromDir: string, page: number, image: boolean) => {
+    const path = posix.normalize(posix.join(fromDir, safeDecode(target)));
+    const entry = files.get(path);
+    if (!entry) return null;
+    let asset = assets.get(path);
+    if (!asset) {
+      const name = posix.basename(path);
+      asset = { id: randomUUID(), name, page, image, read: entry.read };
+      assets.set(path, asset);
+      result.assets.push(asset);
+    }
+    return asset;
+  };
+
+  const convertLinks = (markdown: string, fromDir: string, page: number): string =>
     markdown.replace(MARKDOWN_LINK, (match, bang: string, text: string, target: string) => {
       const external = /^[a-z][a-z0-9+.-]*:/i.test(target);
       if (bang) {
         if (external) return `[${text || 'imagem'}](${target})`;
+        const asset = assetAt(target, fromDir, page, true);
+        if (asset) return `![${text === asset.name ? '' : text}](${attachmentUrl(asset.id)})`;
         result.images++;
-        return `[imagem: ${posix.basename(safeDecode(target))}]`;
+        return missingImage(posix.basename(safeDecode(target)));
       }
       const index = resolve(target, fromDir);
       if (index !== null) return token(index);
       if (external) return match;
+      const asset = assetAt(target, fromDir, page, false);
+      if (asset) return `[${text || asset.name}](${attachmentUrl(asset.id)})`;
       result.files++;
-      return `[arquivo: ${posix.basename(safeDecode(target))}]`;
+      return missingFile(posix.basename(safeDecode(target)));
     });
 
   nodes.forEach((node, index) => {
     const fromDir = posix.dirname(node.key);
     const markdown =
       node.kind === 'csv'
-        ? csvTable(node.text, index, parents, titles, (cell) => convertLinks(cell, fromDir))
-        : convertLinks(asides(stripTitleHeading(node.text, titles[index]!)), fromDir);
+        ? csvTable(node.text, index, parents, titles, (cell) => convertLinks(cell, fromDir, index))
+        : convertLinks(asides(stripTitleHeading(node.text, titles[index]!)), fromDir, index);
     result.pages.push({ title: titles[index]!, parent: parents[index]!, markdown });
   });
   return result;
 }
 
-/** Arquivos .md e .csv do export (inclusive dentro de zips em partes), pais antes dos filhos. */
-function collectNodes(entries: ZipEntry[]): Node[] {
+const missingImage = (name: string) => `[imagem: ${name}]`;
+const missingFile = (name: string) => `[arquivo: ${name}]`;
+
+/** Troca os links de um anexo que não deu para guardar pelo nome dele. */
+export function withoutAsset(markdown: string, asset: NotionAsset): string {
+  return markdown.replace(MARKDOWN_LINK, (match, bang: string, _text: string, target: string) =>
+    target === attachmentUrl(asset.id) ? (bang ? missingImage : missingFile)(asset.name) : match,
+  );
+}
+
+/**
+ * Arquivos .md e .csv do export (inclusive dentro de zips em partes), pais antes dos filhos. Os outros vão
+ * para `files`, sem descompactar.
+ */
+function collectNodes(entries: ZipEntry[], files: Map<string, ZipEntry>): Node[] {
   const nodes = new Map<string, Node>();
   let total = 0;
   const visit = (list: ZipEntry[], level: number) => {
@@ -118,7 +168,10 @@ function collectNodes(entries: ZipEntry[]): Node[] {
         continue;
       }
       const csv = /\.csv$/i.test(path);
-      if (!csv && !/\.md$/i.test(path)) continue;
+      if (!csv && !/\.md$/i.test(path)) {
+        files.set(path, entry);
+        continue;
+      }
       const all = /_all\.csv$/i.test(path);
       const key = path.replace(/(_all)?\.csv$|\.md$/i, '');
       // O `_all.csv` tem todas as linhas (o outro só a visão padrão): ele vence.

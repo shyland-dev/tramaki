@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { authorize, createCollab, touchEditor } from './collab.ts';
+import { AccessDenied, authorize, createCollab, touchEditor } from './collab.ts';
 
 const access = {
   sessionId: 's1',
@@ -32,6 +32,54 @@ describe('authorize', () => {
     fetch.mockResolvedValueOnce(new Response('{}', { status: 409 }));
     await expect(authorize(options, 'session:s1', 'c')).rejects.toThrow('Sessão finalizada');
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('server fora do ar não conta como acesso negado', async () => {
+    const fetch = vi.fn(async () => new Response('', { status: 502 }));
+    const error = await authorize(
+      { serverUrl: 'http://server:3000', fetch },
+      'session:s1',
+      'c',
+    ).catch((error: unknown) => error);
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(AccessDenied);
+  });
+});
+
+describe('recheck', () => {
+  it('fecha quem perdeu o acesso, atualiza o papel e poupa quem o server não respondeu', async () => {
+    const answers: Record<string, () => Response> = {
+      ana: () => new Response(JSON.stringify({ ...access, readOnly: true })),
+      bia: () => new Response('{}', { status: 401 }),
+      caio: () => new Response('', { status: 503 }),
+    };
+    const { server, recheck } = createCollab({
+      db: {} as never,
+      serverUrl: 'http://server:3000',
+      secret: 'x'.repeat(32),
+      port: 0,
+      closeDelayMs: 1000,
+      fetch: vi.fn(async (_url, init) =>
+        answers[(init?.headers as { cookie: string }).cookie]!(),
+      ) as never,
+    });
+    const connect = (cookie: string) => ({
+      context: { access, cookie },
+      readOnly: false,
+      close: vi.fn(),
+      webSocket: { close: vi.fn() },
+    });
+    const [ana, bia, caio] = [connect('ana'), connect('bia'), connect('caio')];
+    server.hocuspocus.documents.set('session:s1', {
+      getConnections: () => [ana, bia, caio],
+    } as never);
+
+    expect(await recheck()).toBe(1);
+    expect(ana.readOnly).toBe(true);
+    expect(ana.close).not.toHaveBeenCalled();
+    expect(bia.close).toHaveBeenCalled();
+    expect(bia.webSocket.close).toHaveBeenCalled();
+    expect(caio.close).not.toHaveBeenCalled();
   });
 });
 

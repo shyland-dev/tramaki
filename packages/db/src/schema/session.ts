@@ -2,26 +2,12 @@
 // pelo collab. A sessão mais recente da página é o rascunho do Staging: a próxima continua dela.
 // Fechar não gera revisão; a revisão nasce no pedido de promoção para Produção.
 import { sql } from 'drizzle-orm';
-import {
-  customType,
-  index,
-  jsonb,
-  pgEnum,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-} from 'drizzle-orm/pg-core';
+import { index, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { user } from './auth.ts';
+import { bytea } from './bytea.ts';
 import { revision, type BlameData } from './revision.ts';
 import { page } from './wiki.ts';
 import { workspace } from './workspace.ts';
-
-const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
-  dataType: () => 'bytea',
-  toDriver: (value) => Buffer.from(value),
-  fromDriver: (value) => new Uint8Array(value),
-});
 
 export const sessionStatus = pgEnum('collab_session_status', ['open', 'finalized', 'abandoned']);
 

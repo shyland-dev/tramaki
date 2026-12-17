@@ -1,16 +1,16 @@
+import { BitbucketHost } from '../git/bitbucket-host.js';
+import type { GitHost } from '../git/git-host.js';
 import type { BitbucketRef, IntegrationDetails } from '@tramaki/shared';
 import {
   OAuthRevokedError,
   type OAuthConnection,
+  type OAuthGit,
   type OAuthIntegration,
   type OAuthTokenSet,
 } from './oauth.js';
 
-/** Token de injeção do Bitbucket. O valor é `null` quando o consumer OAuth não está configurado. */
-export const BITBUCKET = Symbol('BITBUCKET');
-
-/** Bitbucket Cloud por OAuth 2.0, só leitura de pull requests (ADR 0019). */
-export interface Bitbucket extends OAuthIntegration {
+/** Bitbucket Cloud por OAuth 2.0: cartões de pull requests (ADR 0019) e publicar no Git (ADR 0032). */
+export interface Bitbucket extends OAuthIntegration, OAuthGit {
   /** Título, estado e autor de um PR. null se a conta não enxerga o repositório. */
   details(accessToken: string, ref: BitbucketRef): Promise<IntegrationDetails | null>;
 }
@@ -56,6 +56,10 @@ export class BitbucketClient implements Bitbucket {
 
   refresh(refreshToken: string): Promise<OAuthTokenSet> {
     return this.token({ grant_type: 'refresh_token', refresh_token: refreshToken });
+  }
+
+  git(token: () => Promise<string>): GitHost {
+    return new BitbucketHost(token);
   }
 
   async details(accessToken: string, ref: BitbucketRef): Promise<IntegrationDetails | null> {

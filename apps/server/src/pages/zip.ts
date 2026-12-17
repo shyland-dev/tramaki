@@ -3,7 +3,7 @@ import { inflateRawSync } from 'node:zlib';
 /** Arquivo de dentro do zip. `read()` descompacta só quando chamado. */
 export interface ZipEntry {
   path: string;
-  read(): Buffer;
+  read(limit?: number): Buffer;
 }
 
 export class ZipError extends Error {}
@@ -41,7 +41,7 @@ export function readZip(buffer: Buffer): ZipEntry[] {
     if (flags & 1) throw new ZipError('Zip com senha não é aceito.');
     entries.push({
       path,
-      read: () => {
+      read: (limit = MAX_ZIP_ENTRY_BYTES) => {
         if (buffer.readUInt32LE(localOffset) !== LOCAL_FILE) throw new ZipError('Zip corrompido.');
         const start =
           localOffset +
@@ -49,10 +49,11 @@ export function readZip(buffer: Buffer): ZipEntry[] {
           buffer.readUInt16LE(localOffset + 26) +
           buffer.readUInt16LE(localOffset + 28);
         const data = buffer.subarray(start, start + compressedSize);
+        if ((method === 0 ? compressedSize : size) > limit)
+          throw new ZipError(`"${path}" é grande demais.`);
         if (method === 0) return data;
         if (method !== 8) throw new ZipError(`Compressão não suportada em "${path}".`);
-        if (size > MAX_ZIP_ENTRY_BYTES) throw new ZipError(`"${path}" é grande demais.`);
-        return inflateRawSync(data, { maxOutputLength: MAX_ZIP_ENTRY_BYTES });
+        return inflateRawSync(data, { maxOutputLength: limit });
       },
     });
   }

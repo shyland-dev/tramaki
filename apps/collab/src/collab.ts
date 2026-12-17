@@ -29,7 +29,12 @@ export interface CollabOptions {
 /** Contexto de cada conexão: quem é e o que pode (vem do server). */
 interface Context {
   access: SessionAccess;
+  /** Cookie de quem conectou, para conferir o acesso de novo (só na memória). */
+  cookie: string | null;
 }
+
+/** O server respondeu que a pessoa não pode entrar (diferente de o server não responder). */
+export class AccessDenied extends Error {}
 
 /** Tentativas de fechar uma sessão quando o server não responde. */
 const MAX_CLOSE_ATTEMPTS = 5;
@@ -44,13 +49,14 @@ export async function authorize(
   cookie: string | null,
 ): Promise<SessionAccess> {
   const sessionId = sessionIdFromDocument(documentName);
-  if (!sessionId || !cookie) throw new Error('Sem permissão');
+  if (!sessionId || !cookie) throw new AccessDenied('Sem permissão');
   const response = await (options.fetch ?? fetch)(
     `${options.serverUrl}/api/collab/sessions/${encodeURIComponent(sessionId)}/access`,
     { headers: { cookie } },
   );
+  if (response.status >= 500) throw new Error(`server respondeu ${response.status}`);
   if (!response.ok)
-    throw new Error(response.status === 409 ? 'Sessão finalizada' : 'Sem permissão');
+    throw new AccessDenied(response.status === 409 ? 'Sessão finalizada' : 'Sem permissão');
   return (await response.json()) as SessionAccess;
 }
 
@@ -118,12 +124,13 @@ export function createCollab(options: CollabOptions) {
     maxDebounce: 10000,
 
     async onAuthenticate({ documentName, requestHeaders, connectionConfig }) {
-      const access = await authorize(options, documentName, requestHeaders.get('cookie'));
+      const cookie = requestHeaders.get('cookie');
+      const access = await authorize(options, documentName, cookie);
       // Leitora vê as edições ao vivo, mas o collab recusa as alterações dela.
       connectionConfig.readOnly = access.readOnly;
       // Voltou alguém antes do prazo: a sessão continua.
       cancelClose(documentName);
-      return { access };
+      return { access, cookie };
     },
 
     // O estado inicial (a revisão base) é gravado pelo server quando a sessão abre.
@@ -197,6 +204,35 @@ export function createCollab(options: CollabOptions) {
         );
       for (const name of idle) scheduleClose(name);
       return idle.length;
+    },
+    /**
+     * Confere de novo o acesso de quem está conectado: conta bloqueada, sessão encerrada, saída do
+     * workspace ou troca de papel valem também para a edição que já estava aberta (ADR 0030).
+     * Server fora do ar não derruba ninguém. Devolve quantas conexões foram fechadas.
+     */
+    async recheck(): Promise<number> {
+      const connections = [...server.hocuspocus.documents.entries()].flatMap(([name, document]) =>
+        document.getConnections().map((connection) => ({ name, connection })),
+      );
+      const closed = await Promise.all(
+        connections.map(async ({ name, connection }) => {
+          const context = connection.context as Context;
+          try {
+            const access = await authorize(options, name, context.cookie);
+            context.access = access;
+            connection.readOnly = access.readOnly;
+            return false;
+          } catch (error) {
+            if (!(error instanceof AccessDenied)) return false;
+            // Fecha o socket junto: o web reconecta, é recusado na entrada e avisa a pessoa.
+            const event = { code: 4403, reason: 'Forbidden' };
+            connection.close(event);
+            connection.webSocket.close(event.code, event.reason);
+            return true;
+          }
+        }),
+      );
+      return closed.filter(Boolean).length;
     },
   };
 }

@@ -64,10 +64,15 @@ export class Signup implements OnInit {
   protected readonly error = signal<string | null>(null);
   /** Email para onde foi o link de confirmação (só com SMTP ativo). */
   protected readonly verifyEmailSentTo = signal<string | null>(null);
+  /** A instalação só aceita cadastro de quem foi convidado (ADR 0030). */
+  protected readonly inviteOnly = signal(false);
   protected readonly providers = signal<SocialProvider[]>([]);
 
   constructor() {
-    void this.auth.config().then((config) => this.providers.set(config.socialProviders));
+    void this.auth.config().then((config) => {
+      this.providers.set(config.socialProviders);
+      this.inviteOnly.set(config.signup === 'invite');
+    });
   }
 
   ngOnInit(): void {

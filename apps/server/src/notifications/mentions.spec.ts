@@ -77,6 +77,13 @@ describe.skipIf(!hasDatabase)('menções nas páginas (ADR 0028, integração)',
     );
   }
 
+  const taskNotices = async (person: Person, pageId: string) =>
+    (
+      await json<NotificationList>(
+        await t.request('GET', '/api/me/notifications', { cookie: person.cookie }),
+      )
+    ).items.filter((item) => item.type === 'task.assigned' && item.data.pageId === pageId).length;
+
   beforeAll(async () => {
     t = await createTestApp();
     ana = { ...(await t.signUp('Ana')), name: 'Ana' };
@@ -108,6 +115,42 @@ describe.skipIf(!hasDatabase)('menções nas páginas (ADR 0028, integração)',
     const third = await save(caio, pageId, second.id, text('Sem menções'));
     await save(caio, pageId, third.id, mention(bia));
     expect(await mentionsOf(bia, pageId)).toEqual(['Ana']);
+  });
+
+  it('tarefa nova avisa o responsável, mesmo já citado; marcar como feita não avisa', async () => {
+    const pageId = await newPage();
+    const write = async (base: string | null, done: boolean, ...people: Person[]) => {
+      const response = await as(ana, 'POST', `/pages/${pageId}/revisions`, {
+        content: {
+          type: 'doc',
+          content: [
+            { type: 'paragraph', content: [mention(bia)] },
+            {
+              type: 'taskList',
+              content: people.map((person) => ({
+                type: 'taskItem',
+                attrs: { checked: done },
+                content: [{ type: 'paragraph', content: [text('Revisar '), mention(person)] }],
+              })),
+            },
+          ],
+        },
+        baseRevisionId: base,
+      });
+      expect(response.status).toBe(201);
+      return json<Revision>(response);
+    };
+    const first = await save(ana, pageId, null, mention(bia));
+    const second = await write(first.id, false, bia);
+    expect(await taskNotices(bia, pageId)).toBe(1);
+    const third = await write(second.id, true, bia);
+    expect(await taskNotices(bia, pageId)).toBe(1);
+    await write(third.id, true, bia, bia, caio, ana);
+    expect(await taskNotices(bia, pageId)).toBe(2);
+    expect(await taskNotices(caio, pageId)).toBe(1);
+    // Um aviso só por tarefa: sem repetir o da menção, e nada para quem escreveu.
+    expect(await mentionsOf(caio, pageId)).toEqual([]);
+    expect(await taskNotices(ana, pageId)).toBe(0);
   });
 
   it('o nome guardado é o atual, não o que o cliente mandou', async () => {
@@ -148,6 +191,59 @@ describe.skipIf(!hasDatabase)('menções nas páginas (ADR 0028, integração)',
     const pageId = await newPage(secret.id);
     await save(ana, pageId, null, mention(bia));
     expect(await mentionsOf(bia, pageId)).toEqual([]);
+  });
+
+  it('grupo avisa quem está nele e vê o space, menos quem escreveu', async () => {
+    const group = (id: string, label: string): Inline => ({
+      type: 'mention',
+      attrs: { userId: `group:${id}`, label },
+    });
+    const pageId = await newPage();
+    const saved = await save(bia, pageId, null, group('admins', 'nome falso'));
+    expect(saved.contentMd).toBe('@[admins]\n');
+    expect(await mentionsOf(ana, pageId)).toEqual(['Bia Reis']);
+    expect(await mentionsOf(caio, pageId)).toEqual([]);
+
+    const everyone = await newPage();
+    await save(ana, everyone, null, group('all', 'everyone'));
+    expect(await mentionsOf(bia, everyone)).toEqual(['Ana']);
+    expect(await mentionsOf(caio, everyone)).toEqual(['Ana']);
+    expect(await mentionsOf(ana, everyone)).toEqual([]);
+
+    const secret = await json<Space>(await as(ana, 'POST', '/spaces', { name: 'Diretoria' }));
+    await as(ana, 'PUT', `/spaces/${secret.id}/access`, { restricted: true, userIds: [] });
+    const hidden = await newPage(secret.id);
+    await save(ana, hidden, null, group('all', 'todos'));
+    expect(await mentionsOf(bia, hidden)).toEqual([]);
+  });
+
+  it('comentário da publicação avisa os citados, sem repetir quem já recebeu o pedido', async () => {
+    const pageId = await newPage();
+    await save(bia, pageId, null, text('Conteúdo'));
+    const types = async (person: Person) => {
+      const { items } = await json<NotificationList>(
+        await t.request('GET', '/api/me/notifications', { cookie: person.cookie }),
+      );
+      return items
+        .filter((item) => 'pageId' in item.data && item.data.pageId === pageId)
+        .map((item) => item.type)
+        .sort();
+    };
+    const request = await json<{ id: string; spaceId: string }>(
+      await as(bia, 'POST', `/pages/${pageId}/promotions`, {
+        message: 'Confere, @[Caio] e @[revisores]?',
+      }),
+    );
+    expect(request.spaceId).toBe(space.id);
+    expect(await types(caio)).toEqual(['promotion.mention']);
+    // A dona revisa: já recebeu o próprio pedido.
+    expect(await types(ana)).toEqual(['promotion.requested']);
+
+    await as(ana, 'POST', `/promotions/${request.id}/reject`, {
+      comment: 'Falta o passo 2, @[Bia Reis]. @[Caio], ajuda?',
+    });
+    expect(await types(bia)).toEqual(['promotion.rejected']);
+    expect(await types(caio)).toEqual(['promotion.mention', 'promotion.mention']);
   });
 
   it('agente de IA menciona com @[Nome]; nome repetido fica como texto', async () => {

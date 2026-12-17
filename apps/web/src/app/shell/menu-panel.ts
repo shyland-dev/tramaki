@@ -7,6 +7,7 @@ import {
   IconComponent,
   ShyOverlayRef,
 } from '@shyland-dev/ui';
+import { AdminService } from '../admin/admin.service';
 import { AuthService } from '../auth/auth.service';
 import { PwaInstall } from '../pwa/pwa-install';
 import { ThemeSwitch } from '../brand/theme-switch';
@@ -44,6 +45,11 @@ import { I18n } from '../i18n/i18n';
         <a class="link" routerLink="/settings" (click)="close()"
           ><shy-icon name="gear" /> {{ t.navSettings }}</a
         >
+        @if (admin.isAdmin()) {
+          <a class="link" routerLink="/admin" (click)="close()"
+            ><shy-icon name="shield-lock" /> {{ t.navAdmin }}</a
+          >
+        }
         @if (workspaces().length) {
           <p class="section shy-small">{{ t.yourWorkspaces }}</p>
           @for (workspace of workspaces(); track workspace.id) {
@@ -95,6 +101,7 @@ export class MenuPanel {
   private readonly ref = inject(ShyOverlayRef);
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
+  protected readonly admin = inject(AdminService);
   protected readonly pwaInstall = inject(PwaInstall);
   protected readonly i18n = inject(I18n);
   protected readonly workspaces = signal<WorkspaceSummary[]>([]);

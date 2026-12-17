@@ -1,4 +1,5 @@
 import type { JSONContent } from '@tiptap/core';
+import { attachmentUrl } from '../attachment.ts';
 import { mentionMarkdown } from './mention.ts';
 
 /**
@@ -26,6 +27,10 @@ function block(node: JSONContent): string | null {
     }
     case 'bulletList':
       return (node.content ?? []).map((item) => listItem(item, '- ')).join('\n');
+    case 'taskList':
+      return (node.content ?? [])
+        .map((item) => listItem(item, item.attrs?.['checked'] ? '- [x] ' : '- [ ] ', 2))
+        .join('\n');
     case 'orderedList': {
       const start = Number(node.attrs?.['start'] ?? 1);
       return (node.content ?? [])
@@ -45,6 +50,10 @@ function block(node: JSONContent): string | null {
     case 'integrationLink':
       // Link vivo (ADR 0019): no Markdown é a URL pura, sozinha no parágrafo.
       return String(node.attrs?.['url'] ?? '') || null;
+    case 'image':
+      return `![${linkText(node.attrs?.['alt'])}](${attachmentUrl(String(node.attrs?.['attachmentId']))})`;
+    case 'attachment':
+      return `[${linkText(node.attrs?.['name'] || 'arquivo')}](${attachmentUrl(String(node.attrs?.['attachmentId']))})`;
     case 'table':
       return table(node);
     default:
@@ -72,9 +81,10 @@ function table(node: JSONContent): string {
   return [line(header), line(Array<string>(columns).fill('---')), ...body.map(line)].join('\n');
 }
 
-function listItem(item: JSONContent, marker: string): string {
+/** `width`: recuo das linhas de baixo. Na tarefa é o do `- `, porque o `[ ]` já é conteúdo do item. */
+function listItem(item: JSONContent, marker: string, width = marker.length): string {
   const body = blocks(item.content ?? [], '\n');
-  const indent = ' '.repeat(marker.length);
+  const indent = ' '.repeat(width);
   return prefixLines(body, indent, '').replace(indent, marker);
 }
 
@@ -104,6 +114,14 @@ function pageLink(node: JSONContent): string {
   const label = String(node.attrs?.['label'] || 'Página').replace(/[\\\]|]/g, '\\$&');
   return `[[${label}]]`;
 }
+
+/** Texto dentro de `[...]`: numa linha só e escapado. */
+const linkText = (value: unknown): string =>
+  escapeText(
+    String(value ?? '')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  );
 
 function applyMarks(node: JSONContent): string {
   const marks = node.marks ?? [];

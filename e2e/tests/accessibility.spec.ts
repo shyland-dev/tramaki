@@ -1,44 +1,10 @@
-import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
-import { type Page, expect, test } from '@playwright/test';
-import { type Person, signUp, stamp } from './helpers.ts';
+import { expect, test } from '@playwright/test';
+import { axe, describe } from './axe.ts';
+import { adminEmail, type Person, signUp, stamp } from './helpers.ts';
 
 // Acessibilidade (axe-core, WCAG 2.2 A/AA) nas telas principais, no desktop e no celular com toque.
 // Falha em violações sérias ou críticas e em conteúdo mais largo que a tela; as moderadas aparecem no
 // relatório, sem quebrar.
-const axeSource = readFileSync(
-  createRequire(import.meta.url).resolve('axe-core/axe.min.js'),
-  'utf8',
-);
-
-interface Violation {
-  id: string;
-  impact: string | null;
-  nodes: { target: string[] }[];
-}
-
-async function axe(page: Page): Promise<Violation[]> {
-  await page.evaluate(axeSource);
-  const result = await page.evaluate(() =>
-    (
-      window as unknown as {
-        axe: { run(context: Document, options: object): Promise<{ violations: Violation[] }> };
-      }
-    ).axe.run(document, {
-      resultTypes: ['violations'],
-      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-      // Experimental no axe, mas é WCAG 2.5.3 (A): o nome acessível contém o texto visível (#244).
-      rules: { 'label-content-name-mismatch': { enabled: true } },
-    }),
-  );
-  return result.violations;
-}
-
-const describe = (violations: Violation[]) =>
-  violations.map(
-    (v) => `${v.impact} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
-  );
-
 const viewports = {
   desktop: { viewport: { width: 1366, height: 768 } },
   'desktop, tema claro': { viewport: { width: 1366, height: 768 } },
@@ -51,8 +17,8 @@ test.describe('acessibilidade', () => {
   let ana: Person;
   const screens: Record<string, string> = { login: '/login' };
 
-  test.beforeAll(async ({ browser }) => {
-    ana = await signUp(browser, 'Ana A11y');
+  test.beforeAll(async ({ browser }, info) => {
+    ana = await signUp(browser, 'Ana A11y', undefined, adminEmail('a11y', info.retry));
     const slug = `a11y-${stamp}`;
     const ws = await ana.api<{ id: string }>('/api/auth/organization/create', 'POST', {
       name: 'Acessibilidade',
@@ -111,6 +77,11 @@ test.describe('acessibilidade', () => {
       mapa: `/w/${slug}/map`,
       atividade: `/w/${slug}/activity`,
       pedido: `/w/${slug}/publish/${request.id}`,
+      'admin: usuários': '/admin/users',
+      'admin: workspaces': '/admin/workspaces',
+      'admin: integrações': '/admin/integrations',
+      'admin: servidor': '/admin/server',
+      'admin: auditoria': '/admin/audit',
     });
   });
 

@@ -43,6 +43,41 @@ export function documentText(content: unknown): DocumentText {
   return { text: parts.join(''), leaves };
 }
 
+/**
+ * Ida e volta entre o texto corrido e as posições do editor (âncoras dos comentários, ADR 0036).
+ */
+export class TextPositions {
+  readonly text: string;
+  private readonly parts: { start: number; length: number; pos: number }[] = [];
+
+  constructor(doc: Node) {
+    const texts: string[] = [];
+    let start = 0;
+    visitText(doc, 0, (text, pos) => {
+      this.parts.push({ start, length: text.length, pos });
+      texts.push(text);
+      start += text.length;
+    });
+    this.text = texts.join('');
+  }
+
+  /** Posição no texto corrido de uma posição do editor (a seguinte, se cair entre dois blocos). */
+  offsetAt(pos: number): number {
+    const part = this.parts.find((item) => item.pos + item.length > pos);
+    return part ? part.start + Math.max(0, pos - part.pos) : this.text.length;
+  }
+
+  /** Posições do editor do trecho [from, to), que não pode ser vazio. */
+  range(from: number, to: number): { from: number; to: number } {
+    return { from: this.posAt(from), to: this.posAt(to - 1) + 1 };
+  }
+
+  private posAt(offset: number): number {
+    const part = this.parts.find((item) => item.start + item.length > offset)!;
+    return part.pos + offset - part.start;
+  }
+}
+
 /** Trecho do documento (posições do ProseMirror) com a mesma autoria, dentro de um bloco só. */
 export interface BlameRange {
   from: number;

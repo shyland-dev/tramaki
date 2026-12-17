@@ -20,13 +20,22 @@ export function maskEmail(email: string): string {
 }
 
 // SMTP é opcional (ADR 0004): sem SMTP_HOST e SMTP_FROM, não há envio de email.
-export function createMailer(env: Env): Mailer | undefined {
+export function createMailer(
+  env: Pick<
+    Env,
+    'SMTP_HOST' | 'SMTP_PORT' | 'SMTP_SECURE' | 'SMTP_USER' | 'SMTP_PASSWORD' | 'SMTP_FROM'
+  >,
+): Mailer | undefined {
   if (!env.SMTP_HOST || !env.SMTP_FROM) return undefined;
 
   const transport = nodemailer.createTransport({
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,
     secure: env.SMTP_SECURE,
+    // Servidor que não responde não pode prender o pedido de quem está na tela.
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    socketTimeout: 30_000,
     auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASSWORD } : undefined,
   });
   const from = env.SMTP_FROM;

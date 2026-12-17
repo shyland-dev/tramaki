@@ -35,7 +35,7 @@
   @if (item.message) {
     <section class="block" [attr.aria-label]="t.messageLabel">
       <h3 class="block-title shy-small">{{ t.messageTitle }}</h3>
-      <p class="message">{{ item.message }}</p>
+      <p class="message"><app-mention-text [text]="item.message" /></p>
     </section>
   }
 
@@ -49,7 +49,7 @@
     <shy-alert [intent]="item.status === 'approved' ? 'success' : 'info'">
       {{ t.decided(labels()[item.status], item.decidedBy.name, date(item.decidedAt)) }}
       @if (item.decisionComment) {
-        <span class="comment">“{{ item.decisionComment }}”</span>
+        <span class="comment">“<app-mention-text [text]="item.decisionComment" />”</span>
       }
     </shy-alert>
   }
@@ -73,29 +73,28 @@
     <section class="block decision" [attr.aria-label]="t.decision">
       @if (canDecide()) {
         <label class="shy-small" for="decision-comment">{{ t.comment }}</label>
-        <textarea
-          shyInput
-          id="decision-comment"
-          name="comment"
-          rows="3"
-          maxlength="2000"
+        <app-mention-input
+          inputId="decision-comment"
           [placeholder]="t.commentPlaceholder"
-          [(ngModel)]="comment"
-        ></textarea>
+          [people]="people()"
+          [(value)]="comment"
+        />
       }
       <div class="actions">
         @if (canDecide()) {
-          <button
-            shyButton
-            type="button"
-            intent="success"
-            [disabled]="!!busy() || item.outdated"
-            [shyTooltip]="t.approveHint"
-            (click)="decide('approve')"
-          >
-            <shy-icon slot="start" name="check2-circle" />
-            {{ busy() === 'approve' ? t.publishing : t.approve }}
-          </button>
+          @if (!needsOther()) {
+            <button
+              shyButton
+              type="button"
+              intent="success"
+              [disabled]="!!busy() || item.outdated"
+              [shyTooltip]="t.approveHint"
+              (click)="decide('approve')"
+            >
+              <shy-icon slot="start" name="check2-circle" />
+              {{ busy() === 'approve' ? t.publishing : t.approve }}
+            </button>
+          }
           <button
             shyButton
             type="button"
@@ -126,6 +125,8 @@
       </div>
       @if (!current.can('promotion:approve')) {
         <p class="shy-small hint">{{ t.onlyReviewers }}</p>
+      } @else if (needsOther()) {
+        <p class="shy-small hint">{{ t.needsOther }}</p>
       }
     </section>
   }

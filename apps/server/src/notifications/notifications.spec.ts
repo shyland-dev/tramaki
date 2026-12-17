@@ -143,6 +143,46 @@ describe.skipIf(!hasDatabase)(
       expect(bad.status).toBe(400);
     });
 
+    it('marca uma só, volta para não lida e filtra as não lidas', async () => {
+      const person = await t.signUp('Organizada');
+      const other = await t.signUp('Outra');
+      await invite(person.email);
+      const second = await t.request('POST', '/api/auth/organization/create', {
+        cookie: owner.cookie,
+        body: { name: 'Segundo', slug: `ntf-${randomBytes(4).toString('hex')}` },
+      });
+      await t.request('POST', '/api/auth/organization/invite-member', {
+        cookie: owner.cookie,
+        body: {
+          email: person.email,
+          role: 'editor',
+          organizationId: ((await second.json()) as { id: string }).id,
+        },
+      });
+      const setRead = (cookie: string, body: object) =>
+        t.request('POST', '/api/me/notifications/read', { cookie, body });
+      const unreadOnly = async () =>
+        (await (
+          await t.request('GET', '/api/me/notifications?unread=true', { cookie: person.cookie })
+        ).json()) as NotificationList;
+
+      const [first] = (await list(person.cookie)).items;
+      expect((await setRead(person.cookie, { ids: [first!.id] })).status).toBe(204);
+      expect((await list(person.cookie)).unread).toBe(1);
+      const left = await unreadOnly();
+      expect(left.items).toHaveLength(1);
+      expect(left.items[0]?.id).not.toBe(first!.id);
+
+      // Outra pessoa não mexe nos avisos alheios.
+      await setRead(other.cookie, { ids: [first!.id], read: false });
+      expect((await list(person.cookie)).unread).toBe(1);
+
+      await setRead(person.cookie, { ids: [first!.id], read: false });
+      expect((await list(person.cookie)).unread).toBe(2);
+      // Voltar tudo para não lido não existe: precisa dizer quais.
+      expect((await setRead(person.cookie, { read: false })).status).toBe(400);
+    });
+
     it('o SSE da pessoa avisa quando chega um convite, sem conteúdo', async () => {
       const person = await t.signUp('Ao vivo');
       const abort = new AbortController();

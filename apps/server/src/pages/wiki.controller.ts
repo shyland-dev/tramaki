@@ -15,6 +15,8 @@ import { userActor } from '../audit/audit.js';
 import { AuditService } from '../audit/audit.service.js';
 import { parseBody } from '../common/validation.js';
 import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
+import { RevisionsService } from '../revisions/revisions.service.js';
+import { TemplatesService } from '../templates/templates.service.js';
 import { WikiService } from './wiki.service.js';
 
 // Rotas de spaces e páginas (Staging). Leitura: staging:read; escrita: staging:write;
@@ -26,6 +28,8 @@ export class WikiController {
     private readonly access: WorkspaceAccess,
     private readonly wiki: WikiService,
     private readonly audit: AuditService,
+    private readonly templates: TemplatesService,
+    private readonly revisions: RevisionsService,
   ) {}
 
   @Get('spaces')
@@ -43,7 +47,7 @@ export class WikiController {
     @Param('workspaceId') workspaceId: string,
     @Body() body: unknown,
   ): Promise<Space> {
-    await this.access.require(session.user.id, workspaceId, 'staging:write');
+    await this.access.require(session.user.id, workspaceId, 'space:create');
     const created = await this.wiki.createSpace(workspaceId, parseBody(spaceCreateSchema, body));
     await this.audit.record({
       workspaceId,
@@ -164,12 +168,12 @@ export class WikiController {
     @Body() body: unknown,
   ): Promise<PageNode> {
     await this.access.requireSpace(session.user.id, workspaceId, spaceId, 'staging:write');
-    const created = await this.wiki.createPage(
-      workspaceId,
-      spaceId,
-      session.user.id,
-      parseBody(pageCreateSchema, body),
-    );
+    const input = parseBody(pageCreateSchema, body);
+    // Antes de criar: com o modelo excluído nesse meio-tempo, não sobra uma página vazia.
+    const content = input.templateId
+      ? await this.templates.content(workspaceId, input.templateId)
+      : null;
+    const created = await this.wiki.createPage(workspaceId, spaceId, session.user.id, input);
     const parent = created.parentId ? await this.wiki.getPage(workspaceId, created.parentId) : null;
     await this.audit.record({
       workspaceId,
@@ -179,6 +183,15 @@ export class WikiController {
       pageId: created.id,
       data: { spaceId, parentTitle: parent?.title ?? null },
     });
+    if (content)
+      await this.revisions.create({
+        workspaceId,
+        pageId: created.id,
+        actor: userActor(session.user),
+        origin: 'manual',
+        content,
+        baseRevisionId: null,
+      });
     return created;
   }
 
@@ -248,7 +261,7 @@ export class WikiController {
     @Param('workspaceId') workspaceId: string,
     @Param('pageId') pageId: string,
   ): Promise<void> {
-    await this.access.requirePage(session.user.id, workspaceId, pageId, 'staging:write');
+    await this.access.requirePage(session.user.id, workspaceId, pageId, 'page:delete');
     const before = await this.wiki.getPage(workspaceId, pageId);
     await this.wiki.deletePage(workspaceId, pageId);
     await this.audit.record({

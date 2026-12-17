@@ -24,6 +24,8 @@ export const pageCreateSchema = z.object({
   title: titleSchema,
   slug: wikiSlugSchema.optional(),
   parentId: z.string().min(1).nullable().optional(),
+  /** Modelo do app ou do workspace que preenche o rascunho (ADR 0038). */
+  templateId: z.string().min(1).max(64).optional(),
 });
 export type PageCreate = z.infer<typeof pageCreateSchema>;
 
@@ -78,6 +80,20 @@ export interface PageNode {
   position: number;
 }
 
+/** Uma exclusão que dá para desfazer: a página com as subpáginas, ou o space com as páginas. */
+export interface TrashItem {
+  type: 'page' | 'space';
+  id: string;
+  label: string;
+  spaceId: string;
+  spaceName: string;
+  deletedAt: string;
+  deletedBy: string | null;
+  /** Páginas que voltam junto, contando a própria, e quantas delas voltam publicadas. */
+  pages: number;
+  published: number;
+}
+
 /** Nó da árvore: a página (com o que mais ela carregar, ex.: dados do índice) e os filhos. */
 export type TreeNode<T extends PageNode> = T & { children: TreeNode<T>[] };
 export type PageTreeNode = TreeNode<PageNode>;
@@ -125,9 +141,12 @@ export type PageImport = z.infer<typeof pageImportSchema>;
 // Import do export do Notion (ADR 0022): o .zip "Markdown & CSV" vai inteiro para o server.
 export const MAX_NOTION_ZIP_BYTES = 50 * 1024 * 1024;
 
-/** Resumo do import do Notion. Imagens e anexos ficam de fora (o editor ainda não tem imagens). */
+/** Resumo do import do Notion. */
 export interface NotionImportResult {
   pages: number;
+  /** Imagens e anexos importados. */
+  attached: number;
+  /** Imagens e anexos que ficaram de fora: grandes demais ou ausentes do zip. */
   images: number;
   files: number;
   /** Páginas que o editor não aceitou como Markdown e entraram como texto simples. */

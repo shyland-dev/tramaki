@@ -71,6 +71,18 @@
               >
                 {{ isOpen(revision.id, 'content') ? t.hideContent : t.showContent }}
               </button>
+              @if (current.can('staging:write')) {
+                <button
+                  shyButton
+                  type="button"
+                  size="sm"
+                  variant="link"
+                  class="tramaki-touch"
+                  (click)="restore(revision)"
+                >
+                  {{ t.restoreVersion }}
+                </button>
+              }
             </div>
             @if (opened(); as open) {
               @if (open.id === revision.id) {

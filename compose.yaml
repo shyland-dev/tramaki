@@ -22,6 +22,30 @@ services:
       timeout: 5s
       retries: 10
 
+  # Um backup por dia em ./backups, com a restauração testada (ADR 0035). O resultado aparece no /admin.
+  backup:
+    image: ghcr.io/shyland-dev/tramaki-postgres:19
+    restart: unless-stopped
+    entrypoint: ['sh', '/backup.sh']
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-tramaki}
+      PGDATABASE: ${POSTGRES_DB:-tramaki}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_ENABLED: ${BACKUP_ENABLED:-true}
+      BACKUP_TIME: ${BACKUP_TIME:-03:00}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+      - ./docker/backup/backup.sh:/backup.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'test ! -e /tmp/backup-failed']
+      interval: 60s
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   server:
     image: ghcr.io/shyland-dev/tramaki-server:${TRAMAKI_VERSION:-latest}
     restart: unless-stopped
@@ -43,10 +67,14 @@ services:
       GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
       GITHUB_APP_CLIENT_ID: ${GITHUB_APP_CLIENT_ID:-}
       GITHUB_APP_CLIENT_SECRET: ${GITHUB_APP_CLIENT_SECRET:-}
+      GITLAB_CLIENT_ID: ${GITLAB_CLIENT_ID:-}
+      GITLAB_CLIENT_SECRET: ${GITLAB_CLIENT_SECRET:-}
+      GITLAB_URL: ${GITLAB_URL:-}
       JIRA_CLIENT_ID: ${JIRA_CLIENT_ID:-}
       JIRA_CLIENT_SECRET: ${JIRA_CLIENT_SECRET:-}
       BITBUCKET_CLIENT_ID: ${BITBUCKET_CLIENT_ID:-}
       BITBUCKET_CLIENT_SECRET: ${BITBUCKET_CLIENT_SECRET:-}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}
@@ -58,6 +86,7 @@ services:
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
       MCP_RATE_LIMIT: ${MCP_RATE_LIMIT:-120}
       UPDATE_CHECK: ${UPDATE_CHECK:-true}
+      WEBHOOK_PRIVATE_NETWORK: ${WEBHOOK_PRIVATE_NETWORK:-false}
     depends_on:
       postgres:
         condition: service_healthy

@@ -1,5 +1,7 @@
+import type { GitHost } from '../git/git-host.js';
+
 /**
- * Provedor ligado por OAuth com refresh token (Jira; o Bitbucket entra no mesmo molde). Interface
+ * Provedor ligado por OAuth com refresh token (Jira, GitLab e Bitbucket). Interface
  * pequena para os testes trocarem por um falso (eles nunca saem para a internet).
  */
 export interface OAuthIntegration {
@@ -9,6 +11,11 @@ export interface OAuthIntegration {
   connect(code: string): Promise<OAuthConnection | null>;
   /** Novo access token. O refresh token pode girar: o novo substitui o guardado. */
   refresh(refreshToken: string): Promise<OAuthTokenSet>;
+}
+
+/** Provedor OAuth que também recebe o Publicado (ADR 0032). */
+export interface OAuthGit {
+  git(token: () => Promise<string>): GitHost;
 }
 
 export interface OAuthConnection {

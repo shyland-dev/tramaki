@@ -44,6 +44,7 @@ export const ptBr = {
     mainNav: 'Navegação principal',
     navHome: 'Início',
     navSettings: 'Configurações',
+    navAdmin: 'Administração',
     yourWorkspaces: 'Seus workspaces',
     installTheApp: 'Instalar o app',
     theme: 'Tema',
@@ -55,7 +56,15 @@ export const ptBr = {
     title: 'Notificações',
     close: 'Fechar notificações',
     empty: 'Nada por aqui',
-    emptyText: 'Convites, pedidos de publicação e menções aparecem aqui, ao vivo.',
+    filter: 'Filtrar notificações',
+    all: 'Todas',
+    onlyUnread: 'Não lidas',
+    markAllRead: 'Marcar todas como lidas',
+    markRead: 'Marcar como lida',
+    markUnread: 'Marcar como não lida',
+    emptyUnread: 'Tudo lido',
+    emptyUnreadText: 'Nenhuma notificação por ler.',
+    emptyText: 'Convites, pedidos de publicação, menções e respostas aparecem aqui, ao vivo.',
     workspaceInvitation: (actor: string, workspace: string, role: string) =>
       `${actor} convidou você para o workspace ${workspace} como ${role}.`,
     spaceInvitation: (actor: string, space: string) =>
@@ -66,6 +75,26 @@ export const ptBr = {
     promotionRejected: (actor: string, page: string) =>
       `${actor} recusou a publicação de "${page}".`,
     mention: (actor: string, page: string) => `Mencionaram você em "${page}" (${actor}).`,
+    taskAssigned: (actor: string, page: string) =>
+      `${actor} passou uma tarefa para você em "${page}".`,
+    reviewDue: (page: string) => `A revisão de "${page}" venceu.`,
+    pagePublished: (page: string) => `"${page}", que você segue, tem versão nova publicada.`,
+    promotionMention: (actor: string, page: string) =>
+      `${actor} mencionou você na publicação de "${page}".`,
+    device: 'Avisar neste aparelho',
+    deviceHints: {
+      off: 'Você recebe os avisos mesmo com o Tramaki fechado.',
+      on: 'Os avisos chegam mesmo com o Tramaki fechado. Para quando você sair da conta.',
+      denied: 'As notificações estão bloqueadas. Libere nas permissões do site, no navegador.',
+      insecure: 'Só funciona com o Tramaki em um endereço https.',
+      install: 'No iPhone e no iPad, adicione o Tramaki à Tela de Início e abra por lá.',
+      unsupported: 'Este navegador não recebe avisos com o app fechado.',
+    },
+    deviceFailed: 'Não deu para ligar os avisos neste aparelho.',
+    commentMention: (actor: string, page: string) =>
+      `${actor} mencionou você num comentário em "${page}".`,
+    commentReply: (actor: string, page: string) =>
+      `${actor} respondeu num comentário em "${page}".`,
     accept: 'Aceitar',
     acceptHint: 'Aceitar o convite e abrir o workspace',
     reject: 'Recusar',
@@ -130,6 +159,7 @@ export const ptBr = {
       'O SSO deste domínio ainda não está ativo: falta o admin do workspace verificar o domínio.',
   },
   signup: {
+    inviteOnly: 'Aqui o cadastro é só por convite. Use o email que recebeu o convite.',
     lead: 'Comece uma wiki com o seu time em poucos minutos.',
     confirmTitle: 'Confirme seu email',
     confirmSent: (email: string) =>
@@ -140,6 +170,9 @@ export const ptBr = {
     hasAccount: 'Já tem conta?',
   },
   authErrors: {
+    SIGNUP_INVITE_ONLY:
+      'O cadastro é só por convite. Peça um convite ou use o email que recebeu um.',
+    ACCOUNT_BLOCKED: 'Esta conta está bloqueada. Fale com quem administra esta instalação.',
     INVALID_EMAIL_OR_PASSWORD: 'Email ou senha incorretos.',
     INVALID_EMAIL: 'Email inválido.',
     INVALID_PASSWORD: 'A senha atual não confere.',
@@ -193,6 +226,8 @@ export const ptBr = {
     accept: 'Aceitar convite',
   },
   home: {
+    emptyInviteOnly:
+      'Nesta instalação, só admins criam workspaces. Peça um convite a quem já participa de um.',
     eyebrow: 'Sua wiki',
     hello: (name: string) => `Olá, ${name}`,
     subtitle: 'Escolha um workspace para continuar de onde parou.',
@@ -263,7 +298,8 @@ export const ptBr = {
       approvals: 'Aprovações',
       approvalsHint: 'Pedidos para publicar páginas',
       integrations: 'Integrações',
-      integrationsHint: 'GitHub, Jira, Bitbucket e agentes de IA (Claude Code, ChatGPT, Cursor...)',
+      integrationsHint:
+        'GitHub, GitLab, Jira, Bitbucket e agentes de IA (Claude Code, ChatGPT, Cursor...)',
       members: 'Membros',
       membersHint: 'Pessoas, papéis e convites',
     },
@@ -303,12 +339,12 @@ export const ptBr = {
       `Excluir "${title}" tira do que está publicado: ${list}.`,
     confirmTitle: 'Para confirmar, digite o título da página:',
     deleteConfirm: (title: string) => `Excluir "${title}"?`,
-    deleteWithChildren: 'A página e todas as subpáginas saem da árvore.',
-    deleteAlone: 'A página sai da árvore.',
+    deleteWithChildren: 'A página e todas as subpáginas vão para a lixeira.',
+    deleteAlone: 'A página vai para a lixeira.',
     deleted: 'Página excluída',
     deleteSpace: 'Excluir space',
     deleteSpaceAria: (name: string) => `Excluir space: ${name}`,
-    deleteSpaceEmpty: 'O space está vazio e sai da lista para todo o workspace.',
+    deleteSpaceEmpty: 'O space está vazio e vai para a lixeira.',
     deleteSpaceWarning: (name: string, pages: number, published: number) =>
       `Excluir "${name}" tira do workspace ${pages === 1 ? 'a página' : `as ${pages} páginas`} do space` +
       (published
@@ -320,6 +356,11 @@ export const ptBr = {
     titlePlaceholder: 'Ex.: Como instalar',
     where: 'Onde',
     whereLabel: 'Onde fica a nova página',
+    template: 'Modelo',
+    blankTemplate: 'Página em branco',
+    deleteTemplate: (name: string) => `Excluir o modelo ${name}`,
+    deleteTemplateTitle: (name: string) => `Excluir o modelo "${name}"?`,
+    deleteTemplateMessage: 'As páginas criadas com ele continuam como estão.',
     atRoot: 'No topo do space',
     inside: (title: string) => `Dentro de ${title}`,
     draftNote: (space: string) =>
@@ -359,15 +400,38 @@ export const ptBr = {
         result.pages === 1
           ? 'Uma página importada do Notion como rascunho.'
           : `${result.pages} páginas importadas do Notion como rascunho.`,
+        result.attached === 1
+          ? 'Uma imagem ou anexo veio junto.'
+          : result.attached
+            ? `${result.attached} imagens e anexos vieram junto.`
+            : '',
         result.images + result.files === 1
-          ? 'Uma imagem ou anexo ficou de fora (o editor ainda não tem imagens).'
+          ? 'Uma imagem ou anexo ficou de fora (grande demais ou ausente no .zip).'
           : result.images + result.files
-            ? `${result.images + result.files} imagens e anexos ficaram de fora (o editor ainda não tem imagens).`
+            ? `${result.images + result.files} imagens e anexos ficaram de fora (grandes demais ou ausentes no .zip).`
             : '',
         result.asText ? `${result.asText} entraram como texto simples.` : '',
       ]
         .filter(Boolean)
         .join(' '),
+  },
+  trash: {
+    title: 'Lixeira',
+    intro: 'O que foi excluído fica aqui e volta como estava, inclusive o que estava publicado.',
+    empty: 'A lixeira está vazia',
+    emptyHint: 'Páginas e spaces excluídos aparecem aqui.',
+    space: 'Space',
+    inSpace: (name: string) => `Página do space ${name}`,
+    pages: (count: number) => (count === 1 ? '1 página' : `${count} páginas`),
+    deletedAt: (when: string) => `exclusão em ${when}`,
+    deletedBy: (when: string, name: string) => `exclusão em ${when}, por ${name}`,
+    published: (count: number) =>
+      count === 1 ? 'Volta publicada' : `${count} páginas voltam publicadas`,
+    restore: 'Restaurar',
+    restoreItem: (name: string) => `Restaurar ${name}`,
+    restoreHint: 'Tirar da lixeira',
+    restored: (name: string) => `"${name}" está de volta`,
+    undo: 'Desfazer',
   },
   editor: {
     toolbar: {
@@ -384,10 +448,13 @@ export const ptBr = {
       heading: (level: number) => `Título ${level}`,
       bulletList: 'Lista com marcadores',
       orderedList: 'Lista numerada',
+      taskList: 'Lista de tarefas',
       quote: 'Citação',
       codeBlock: 'Bloco de código',
       divider: 'Linha divisória',
       table: 'Tabela',
+      attach: 'Imagem ou arquivo',
+      alt: 'Texto alternativo da imagem',
       undo: 'Desfazer (Ctrl+Z)',
       redo: 'Refazer (Ctrl+Shift+Z)',
     },
@@ -415,11 +482,30 @@ export const ptBr = {
     notPublished: 'Ainda não publicada',
     moreActions: 'Mais ações da página',
     pageActivity: 'Atividade da página',
+    template: {
+      save: 'Salvar como modelo',
+      name: 'Nome do modelo',
+      help: 'Copia o rascunho como está agora, sem imagens nem anexos. Todos que escrevem páginas neste workspace vão ver e usar o modelo, mesmo que a página esteja num space restrito.',
+      confirm: 'Salvar modelo',
+      saving: 'Salvando…',
+      saved: (name: string) => `Modelo "${name}" salvo`,
+    },
     downloadMd: 'Baixar .md',
     savePdf: 'Salvar como PDF',
     requestApproval: 'Enviar para aprovação',
     requestApprovalHint: 'Pede a um revisor que aprove e publique este rascunho',
     readOnly: 'Somente leitura',
+    attachments: {
+      noAlt: 'Imagem sem descrição',
+      altLabel: 'Descreva a imagem para quem não pode vê-la',
+      offline: 'Sem conexão: imagens e arquivos só podem ser enviados online.',
+      sending: (count: number) =>
+        count === 1 ? 'Enviando o arquivo…' : `Enviando ${count} arquivos…`,
+      sent: (count: number) =>
+        count === 1 ? 'Arquivo adicionado' : `${count} arquivos adicionados`,
+      tooBig: (name: string, mb: number) => `${name}: passa do limite de ${mb} MB.`,
+      left: 'A página foi fechada antes do fim do envio, e os arquivos não entraram nela.',
+    },
     linkAddress: 'Endereço (deixe vazio para remover o link)',
     apply: 'Aplicar',
     publishHelp:
@@ -473,7 +559,12 @@ export const ptBr = {
     openPage: (title: string) => `Abrir a página “${title}”`,
     brokenLink: 'Link quebrado: a página foi excluída ou não existe',
     noMatches: 'Nenhuma página encontrada.',
-    mentionPerson: 'Mencionar pessoa',
+    mentionPerson: 'Mencionar pessoa ou grupo',
+    mentionGroups: {
+      all: 'quem vê este space',
+      admins: 'admins e dono',
+      reviewers: 'quem aprova publicações',
+    },
     noPeople: 'Ninguém com esse nome vê este space.',
     export: 'Exportar',
     exportHint: 'Baixar em Markdown ou salvar como PDF',
@@ -491,6 +582,66 @@ export const ptBr = {
     unassigned: 'sem responsável',
     unknownAuthor: 'autor desconhecido',
   } as Record<string, string>,
+  shortcuts: {
+    favorites: 'Favoritas',
+    recent: 'Recentes',
+    favorite: 'Favorita',
+    favoriteHint: 'Pôr nas favoritas (só você vê)',
+    unfavoriteHint: 'Tirar das favoritas',
+    follow: 'Seguir página',
+    followHint: 'Avisar quando sair versão nova publicada',
+    unfollowHint: 'Parar de seguir',
+    followed: 'Você recebe um aviso a cada versão publicada',
+  },
+  review: {
+    title: 'Responsável e revisão',
+    owner: 'Responsável',
+    noOwner: 'Sem responsável',
+    every: 'Revisar',
+    noDate: 'Sem prazo',
+    months: (count: number): string =>
+      count === 12 ? 'Todo ano' : count === 1 ? 'Todo mês' : `A cada ${count} meses`,
+    help: 'O responsável recebe um aviso quando a revisão vence. Marcar como revisada conta o prazo de novo.',
+    last: (date: string, by: string) => `Última revisão em ${date}, por ${by}.`,
+    ownedBy: (name: string) => `Responsável: ${name}`,
+    ownerGone: 'O responsável não tem mais acesso',
+    due: (date: string) => `Revisar até ${date}`,
+    overdueSince: (date: string) => `Revisão vencida em ${date}`,
+    overdue: 'Revisão vencida',
+    done: 'Marcar como revisada',
+    save: 'Salvar',
+    saved: 'Revisão atualizada',
+  },
+  comments: {
+    title: 'Comentários',
+    openHint: 'Comentar e ver os comentários desta página',
+    openLabel: (n: number): string => (n === 1 ? 'aberto' : 'abertos'),
+    pin: (n: number) => `${n} ${n === 1 ? 'mensagem' : 'mensagens'}: abrir comentário`,
+    add: 'Comentar',
+    newOnText: 'Comentar este trecho',
+    newOnPage: 'Comentar a página',
+    wholePage: 'Comentar a página inteira',
+    placeholder: 'Escreva aqui. Use @ para chamar alguém.',
+    hint: 'Para comentar um trecho, selecione o texto antes.',
+    threadBy: (name: string) => `Comentário de ${name}`,
+    goTo: 'Mostrar no texto',
+    lost: 'O trecho mudou ou não está nesta versão.',
+    you: 'Você',
+    reply: 'Responder',
+    yourReply: 'Sua resposta',
+    sendReply: 'Enviar resposta',
+    resolve: 'Resolver',
+    reopen: 'Reabrir',
+    resolvedBy: (name: string, when: string) => `Resolvido por ${name} em ${when}`,
+    showResolved: (n: number) => (n === 1 ? 'Ver 1 resolvido' : `Ver ${n} resolvidos`),
+    hideResolved: 'Esconder os resolvidos',
+    empty: 'Nenhum comentário aberto',
+    gone: 'Este comentário foi excluído.',
+    remove: 'Excluir comentário',
+    removeFrom: (name: string) => `Excluir o comentário de ${name}`,
+    removeTitle: 'Excluir o comentário?',
+    removeMessage: 'Não dá para desfazer.',
+  },
   blame: {
     show: 'Autoria',
     showHint: 'Ver quem editou cada trecho por último',
@@ -532,6 +683,12 @@ export const ptBr = {
     showDiff: 'Ver o que mudou',
     hideContent: 'Esconder esta versão',
     showContent: 'Ler esta versão',
+    restoreVersion: 'Restaurar no rascunho',
+    restoreTitle: (number: number) => `Restaurar a revisão #${number}?`,
+    restoreMessage:
+      'O texto dela substitui o rascunho atual. O que está publicado só muda quando você pedir aprovação. Dá para desfazer (Ctrl+Z) enquanto o editor estiver aberto.',
+    restoreDone: (number: number) => `Texto da revisão #${number} no rascunho`,
+    restoreFailed: 'Não foi possível restaurar a revisão: o editor não conectou. Tente de novo.',
     revisionDiff: (n: number) => `O que a revisão #${n} mudou`,
     revision: (n: number) => `Revisão #${n}`,
     noRevisions: 'Nenhuma revisão ainda',
@@ -716,6 +873,7 @@ export const ptBr = {
     cancelHint: 'Retira o pedido; o rascunho continua como está',
     cancel: 'Cancelar pedido',
     onlyReviewers: 'Só revisores, admins e donos aprovam pedidos.',
+    needsOther: 'Neste workspace, outra pessoa precisa aprovar o seu pedido.',
     openDraft: 'Abrir o rascunho da página',
     confirmTitle: 'Aprovar e publicar?',
     confirmMessage: (n: number, title: string) =>
@@ -725,6 +883,83 @@ export const ptBr = {
     rejected: 'Pedido recusado. A versão publicada continua como estava.',
     cancelled: 'Pedido cancelado.',
     notFound: 'Este pedido não existe ou não é deste workspace.',
+  },
+  git: {
+    title: 'Publicar no Git',
+    intro:
+      'Cada página aprovada também vai para um repositório, em Markdown. É só de ida: mudanças feitas no repositório não voltam para o Tramaki.',
+    connectFirst: 'Conecte o GitHub, o GitLab ou o Bitbucket acima para escolher um repositório.',
+    add: 'Adicionar destino',
+    addTitle: 'Publicar no Git',
+    editTitle: 'Editar destino',
+    wholeWorkspace: 'Workspace inteiro',
+    space: (name: string) => `Space ${name}`,
+    statusOk: 'Em dia',
+    statusPending: 'Enviando',
+    statusError: 'Com erro',
+    byCommit: 'Commit direto.',
+    byPull: (pull: string) => `Por ${pull}.`,
+    pages: (count: number) => (count === 1 ? '1 página.' : `${count} páginas.`),
+    lastSync: (date: string) => `Último envio em ${date}.`,
+    seeCommit: 'Ver o último commit',
+    seePull: (pull: string) => `Ver o ${pull}`,
+    sync: 'Enviar agora',
+    syncHint: 'Deixa o repositório igual ao Publicado',
+    syncAria: (name: string) => `Enviar agora: ${name}`,
+    edit: 'Editar',
+    editAria: (name: string) => `Editar destino: ${name}`,
+    remove: 'Desligar',
+    removeAria: (name: string) => `Desligar envio: ${name}`,
+    removeTitle: (name: string) => `Desligar o envio de ${name}?`,
+    removeMessage: (repository: string) =>
+      `As próximas publicações não vão mais para ${repository}. O que já foi enviado fica lá.`,
+    retrying: 'Vamos tentar de novo em alguns minutos.',
+    errors: {
+      not_connected:
+        'A integração não está conectada ou perdeu o acesso. Conecte de novo e envie outra vez.',
+      no_permission:
+        'O repositório recusou a escrita. Confira se o app tem permissão para escrever no repositório e se a branch não é protegida (nesse caso, envie por pull request ou merge request).',
+      repository_missing: 'O repositório não existe ou a conexão não tem acesso a ele.',
+      branch_missing: 'A branch não existe no repositório.',
+      empty_repository: 'O repositório está vazio. Crie um primeiro commit nele (um README basta).',
+      conflict:
+        'Já existem arquivos com o mesmo caminho que não são do Tramaki, então nada foi enviado. Escolha outra pasta ou mova os arquivos:',
+      too_large:
+        'O repositório tem arquivos demais para comparar. Escolha uma pasta só para a wiki.',
+      unreachable: 'O serviço do Git não respondeu. A publicação no Tramaki vale mesmo assim.',
+    },
+    scope: 'O que enviar',
+    provider: 'Serviço',
+    repository: 'Repositório',
+    repositoryHint: 'Aparecem os repositórios que a conexão alcança.',
+    chooseRepository: 'Escolha um repositório',
+    loadingRepositories: 'Carregando…',
+    repositoriesFailed: 'Não deu para listar os repositórios. Confira a conexão e tente de novo.',
+    branch: 'Branch',
+    directory: 'Pasta (opcional)',
+    directoryPlaceholder: 'Ex.: docs',
+    layout: 'Organização dos arquivos',
+    layouts: { directories: 'Diretórios', files: 'Arquivos .md' },
+    example: 'Exemplo:',
+    exampleSpace: 'guia',
+    examplePage: 'instalacao',
+    exampleSubpage: 'linux',
+    mode: 'Como enviar',
+    modes: {
+      commit: 'Commit direto',
+      pull: (pull: string) => pull[0]!.toUpperCase() + pull.slice(1),
+    },
+    modeHints: {
+      commit: 'Cada aprovação vira um commit na branch, na hora.',
+      pull: (pull: string) =>
+        `As aprovações entram num ${pull} aberto, e alguém faz o merge no Git.`,
+    },
+    includeRestricted: 'Incluir spaces restritos',
+    restrictedWarning:
+      'Quem tem acesso ao repositório vai ler o conteúdo de space restrito, mesmo sem acesso a ele no Tramaki. O histórico do Git guarda o que já foi enviado.',
+    namesNote: 'As mensagens de commit citam o nome de quem pediu e de quem aprovou.',
+    save: 'Salvar e enviar',
+    saved: 'Destino salvo. Enviando o que está publicado.',
   },
   integrations: {
     title: 'Integrações',
@@ -745,7 +980,7 @@ export const ptBr = {
         accountLabel: 'Conta',
         connected:
           'Quem lê as páginas vê o título e o estado das issues e PRs dos repositórios que o app pode acessar, inclusive privados.',
-        idle: 'Instale o app do Tramaki no GitHub e escolha os repositórios. Ele só lê issues, PRs e dados básicos dos repositórios.',
+        idle: 'Instale o app do Tramaki no GitHub e escolha os repositórios. Ele lê issues e PRs, e só escreve num repositório se você ligar o "Publicar no Git".',
         unavailable:
           'Este servidor não tem o GitHub App configurado. No self-host, veja o passo a passo em docs/self-host.md.',
         disconnect:
@@ -765,15 +1000,27 @@ export const ptBr = {
         denied:
           'Não deu para conectar: a autorização foi negada na Atlassian, ou você não administra este workspace.',
       },
+      gitlab: {
+        accountLabel: 'Conta',
+        connected:
+          'Quem administra o workspace pode enviar o Publicado para os repositórios em que essa conta escreve.',
+        idle: 'Autorize com uma conta do GitLab para publicar no Git. O acesso vale para tudo o que a conta alcança: prefira uma conta só para isso.',
+        unavailable:
+          'Este servidor não tem o app do GitLab configurado. No self-host, veja o passo a passo em docs/self-host.md.',
+        disconnect:
+          'O envio para o GitLab para. O que já foi enviado fica lá. Para revogar o acesso de vez, remova o app em "Preferências → Aplicativos" no GitLab.',
+        denied:
+          'Não deu para conectar: a autorização foi negada no GitLab, ou você não administra este workspace.',
+      },
       bitbucket: {
         accountLabel: 'Conta',
         connected:
           'Quem lê as páginas vê o título, o estado e o autor dos PRs dos repositórios que a conta conectada enxerga, inclusive privados.',
-        idle: 'Autorize com a sua conta do Bitbucket. O Tramaki só lê pull requests, com o acesso dessa conta.',
+        idle: 'Autorize com a sua conta do Bitbucket. O Tramaki lê pull requests com o acesso dessa conta e só escreve num repositório se você ligar "Publicar no Git".',
         unavailable:
           'Este servidor não tem o app do Bitbucket configurado. No self-host, veja o passo a passo em docs/self-host.md.',
         disconnect:
-          'Os links de PRs do Bitbucket voltam a ser links simples. Para revogar o acesso de vez, remova o app em "Configurações pessoais → Apps autorizados" no Bitbucket.',
+          'Os links de PRs do Bitbucket voltam a ser links simples, e o envio para ele para. Para revogar o acesso de vez, remova o app em "Configurações pessoais → Apps autorizados" no Bitbucket.',
         denied:
           'Não deu para conectar: a autorização foi negada no Bitbucket, ou você não administra este workspace.',
       },
@@ -873,6 +1120,324 @@ export const ptBr = {
     removeMessage:
       'Quem já é membro continua no workspace. Só o login por este provedor deixa de funcionar.',
     removed: (domain: string) => `SSO do domínio ${domain} removido`,
+  },
+  admin: {
+    title: 'Administração',
+    intro: 'Contas e workspaces desta instalação. O conteúdo dos workspaces não aparece aqui.',
+    sections: 'Seções da administração',
+    loadMore: 'Carregar mais',
+    tabs: {
+      users: 'Usuários',
+      workspaces: 'Workspaces',
+      integrations: 'Integrações',
+      server: 'Servidor',
+      audit: 'Auditoria',
+    },
+    config: {
+      title: 'Integrações e email',
+      intro:
+        'Credenciais desta instalação. Ficam criptografadas e o que é secreto nunca volta para a tela. O que está no .env do servidor vale primeiro.',
+      on: 'Ligado',
+      off: 'desligado',
+      fromEnv: 'No .env',
+      fromEnvText: 'Definido no .env do servidor. Para mudar, edite o arquivo e suba de novo.',
+      unreadable: 'Precisa preencher de novo',
+      unreadableText:
+        'O BETTER_AUTH_SECRET do servidor mudou e o que estava salvo não abre mais. Preencha de novo ou remova.',
+      restartTitle: 'Falta reiniciar o servidor',
+      restartText: 'A mudança no email só vale depois de reiniciar:',
+      configure: 'Configurar',
+      edit: 'Alterar',
+      remove: 'Remover',
+      save: 'Salvar',
+      testAndSave: 'Testar e salvar',
+      saved: 'Integração salva. Já está valendo.',
+      savedMail: 'Email de teste enviado e configuração salva. Reinicie o servidor para valer.',
+      missing: (fields: string) => `Preencha ou corrija: ${fields}.`,
+      optional: 'Opcional',
+      secretSaved: 'Já salvo. Deixe vazio para manter.',
+      callback: 'Endereço para cadastrar no provedor:',
+      mailTestHint:
+        'Antes de salvar, um email de teste vai para o seu endereço. Com o email ligado, cada conta precisa confirmar o próprio endereço para entrar.',
+      removeTitle: (name: string) => `Remover a configuração de ${name}?`,
+      removeMessage:
+        'Os workspaces conectados param de mostrar os detalhes dos links e de enviar para o Git até ela ser configurada de novo.',
+      removeMailMessage:
+        'Depois de reiniciar, convites e redefinição de senha deixam de sair por email.',
+      groups: {
+        github: {
+          name: 'GitHub',
+          text: 'GitHub App usado pelos workspaces para mostrar issues e pull requests.',
+        },
+        jira: {
+          name: 'Jira',
+          text: 'App OAuth 2.0 (3LO) da Atlassian, para issues do Jira Cloud.',
+        },
+        gitlab: {
+          name: 'GitLab',
+          text: 'App OAuth do gitlab.com ou do GitLab da empresa, para publicar no Git.',
+        },
+        bitbucket: {
+          name: 'Bitbucket',
+          text: 'Consumer OAuth do Bitbucket Cloud, para pull requests e para publicar no Git.',
+        },
+        smtp: {
+          name: 'Email (SMTP)',
+          text: 'Convites, confirmação de email e redefinição de senha.',
+        },
+      },
+      fields: {
+        'github.appId': 'App ID',
+        'github.slug': 'Nome do app na URL (slug)',
+        'github.clientId': 'Client ID',
+        'github.clientSecret': 'Client secret',
+        'github.privateKey': 'Chave privada (.pem)',
+        'gitlab.url': 'Endereço (vazio = gitlab.com)',
+        'gitlab.clientId': 'Application ID',
+        'gitlab.clientSecret': 'Secret',
+        'jira.clientId': 'Client ID',
+        'jira.clientSecret': 'Client secret',
+        'bitbucket.clientId': 'Key',
+        'bitbucket.clientSecret': 'Secret',
+        'smtp.host': 'Servidor',
+        'smtp.port': 'Porta',
+        'smtp.secure': 'Segurança',
+        'smtp.user': 'Usuário',
+        'smtp.password': 'Senha',
+        'smtp.from': 'Remetente',
+      } as Record<string, string>,
+    },
+    server: {
+      rules: 'Regras',
+      saved: 'Regra salva',
+      signup: 'Quem pode criar conta',
+      signupOpen: 'Qualquer pessoa',
+      signupInvite: 'Só convidados',
+      signupOpenHint: 'Quem tiver o endereço cria uma conta. Sem convite, não vê nenhum workspace.',
+      signupInviteHint:
+        'Cria conta só quem tem convite pendente para um workspace ou entra pelo SSO de um deles.',
+      creation: 'Quem pode criar workspaces',
+      creationEveryone: 'Todos',
+      creationAdmins: 'Só admins',
+      status: 'Estado do servidor',
+      newVersion: (version: string) => `A versão ${version} está disponível.`,
+      seeRelease: 'Ver o que mudou',
+      version: 'Versão',
+      startedAt: 'No ar desde',
+      memory: 'Memória do server',
+      database: 'Banco de dados',
+      databaseSize: 'Tamanho do banco',
+      backup: 'Backup automático',
+      backupNone: 'Nenhum registrado. No self-host ele vem ligado no compose.',
+      backupLast: (when: string, size: string, pages: number) =>
+        `O último foi em ${when} (${size}). A restauração foi testada com ${pages} ${pages === 1 ? 'página' : 'páginas'}.`,
+      backupFailed: (when: string, error: string) => `O backup de ${when} falhou: ${error}`,
+      backupLate: 'Sem um backup bom há mais de dois dias. Confira o container de backup.',
+      users: 'Usuários',
+      workspaces: 'Workspaces',
+      pages: 'Páginas',
+      openSessions: 'Edições ao vivo abertas',
+      email: 'Envio de email',
+      mcp: 'Agentes de IA (MCP)',
+      sso: 'Login único (SSO)',
+      semantic: 'Busca semântica',
+      on: 'ligado',
+      off: 'desligado',
+    },
+    events: {
+      title: 'Auditoria da instalação',
+      search: 'Buscar por pessoa ou alvo',
+      empty: 'Nada registrado ainda.',
+      actions: {
+        'user.blocked': (target: string) => `bloqueou a conta de ${target}`,
+        'user.unblocked': (target: string) => `desbloqueou a conta de ${target}`,
+        'user.sessions_ended': (target: string) => `encerrou as sessões de ${target}`,
+        'admin.granted': (target: string) => `tornou ${target} admin da instalação`,
+        'admin.revoked': (target: string) => `tirou o acesso de admin de ${target}`,
+        'config.updated': (target: string) => `mudou a configuração de ${target}`,
+        'config.removed': (target: string) => `removeu a configuração de ${target}`,
+      },
+      settingChanged: (setting: string, from: string, to: string) =>
+        `mudou "${setting}" de "${from}" para "${to}"`,
+      settings: {
+        signup: 'Quem pode criar conta',
+        workspaceCreation: 'Quem pode criar workspaces',
+      } as Record<string, string>,
+      values: {
+        open: 'Qualquer pessoa',
+        invite: 'Só convidados',
+        everyone: 'Todos',
+        admins: 'Só admins',
+      } as Record<string, string>,
+    },
+    users: {
+      title: (count: number) => `Usuários (${count})`,
+      search: 'Buscar por nome ou email',
+      empty: 'Nenhuma conta encontrada.',
+      you: '(você)',
+      admin: 'Admin',
+      blocked: 'Bloqueada',
+      workspaces: (count: number) => `${count} ${count === 1 ? 'workspace' : 'workspaces'}`,
+      since: (date: string) => `desde ${date}`,
+      lastSeen: (date: string) => `último acesso em ${date}`,
+      noSession: 'sem sessão aberta',
+      actions: 'Ações',
+      actionsOf: (name: string) => `Ações de ${name}`,
+      envAdminHint: 'Admin definido no servidor (ADMIN_EMAILS)',
+      block: 'Bloquear conta',
+      unblock: 'Desbloquear conta',
+      endSessions: 'Encerrar sessões',
+      grantAdmin: 'Tornar admin',
+      revokeAdmin: 'Tirar acesso de admin',
+      blockTitle: (name: string) => `Bloquear ${name}?`,
+      blockMessage:
+        'A pessoa sai de todos os aparelhos, não consegue mais entrar e os agentes de IA dela param. O que ela escreveu continua nos workspaces. Dá para desbloquear depois.',
+      blockedDone: (name: string) => `Conta de ${name} bloqueada`,
+      unblockedDone: (name: string) => `Conta de ${name} desbloqueada`,
+      endTitle: (name: string) => `Encerrar as sessões de ${name}?`,
+      endMessage: 'A pessoa sai de todos os aparelhos e precisa entrar de novo.',
+      endedDone: (name: string) => `Sessões de ${name} encerradas`,
+      grantTitle: (name: string) => `Tornar ${name} admin da instalação?`,
+      grantMessage:
+        'A pessoa vai poder bloquear contas, ver a lista de usuários e workspaces e dar o mesmo acesso a outras pessoas.',
+      grantedDone: (name: string) => `${name} agora é admin da instalação`,
+      revokedDone: (name: string) => `${name} não é mais admin da instalação`,
+    },
+    workspaces: {
+      title: (count: number) => `Workspaces (${count})`,
+      search: 'Buscar por nome ou endereço',
+      empty: 'Nenhum workspace encontrado.',
+      owners: (names: string) => (names ? `dono: ${names}` : 'sem dono'),
+      members: (count: number) => `${count} ${count === 1 ? 'membro' : 'membros'}`,
+      pages: (count: number) => `${count} ${count === 1 ? 'página' : 'páginas'}`,
+      since: (date: string) => `desde ${date}`,
+    },
+  },
+  publicLinks: {
+    title: 'Links públicos',
+    allow: 'Permitir links públicos',
+    intro:
+      'Com isto ligado, quem aprova publicações pode criar um link para uma página publicada. Qualquer pessoa com o link lê a página, sem conta.',
+    blocks:
+      'Desligar bloqueia todos os links na hora. Ligar de novo reativa os que não foram revogados.',
+    allowed: 'Links públicos permitidos',
+    blocked: 'Links públicos bloqueados',
+    active: 'Páginas com link',
+    by: (name: string, date: string) => `Criado por ${name} em ${date}`,
+    page: 'Link público',
+    hint: 'Compartilhar esta página com quem não tem conta',
+    onHint: 'Esta página tem um link público',
+    none: 'Qualquer pessoa com o link poderá ler a versão publicada, sem conta. Rascunho, comentários e histórico não aparecem.',
+    url: 'Endereço da página',
+    help: 'O link mostra sempre a última versão publicada.',
+    create: 'Criar link',
+    revoke: 'Revogar',
+    revokeAria: (title: string) => `Revogar o link de ${title}`,
+    revokeTitle: 'Revogar o link público?',
+    revokeBody: (title: string) =>
+      `Quem tem o link de “${title}” deixa de ver a página. Um link novo terá outro endereço.`,
+    revoked: 'Link revogado',
+    missing: 'Este link não existe ou foi desativado.',
+    missingHint: 'Peça um link novo a quem enviou este.',
+    section: 'Página compartilhada',
+    published: (date: string) => `Publicada em ${date}`,
+  },
+  webhooks: {
+    title: 'Avisos externos',
+    intro:
+      'O Tramaki escreve num canal do Slack, do Discord ou do Teams, ou chama uma URL sua, quando uma página é publicada ou alguém pede a publicação.',
+    add: 'Adicionar aviso',
+    addTitle: 'Novo aviso externo',
+    editTitle: 'Editar aviso externo',
+    kind: 'Serviço',
+    kinds: { slack: 'Slack', discord: 'Discord', teams: 'Microsoft Teams', custom: 'URL própria' },
+    name: 'Nome',
+    namePlaceholder: 'Ex.: canal #wiki',
+    url: 'Endereço do webhook',
+    urlHints: {
+      slack: 'No Slack: crie um app com Incoming Webhooks e copie o endereço do canal.',
+      discord: 'No Discord: Editar canal → Integrações → Webhooks → Copiar URL.',
+      teams: 'No Teams: no canal, Fluxos de trabalho → modelo de webhook para o canal.',
+      custom: 'Recebe um POST em JSON, assinado no padrão Standard Webhooks.',
+    },
+    urlKeep: 'Deixe vazio para manter o endereço atual.',
+    events: 'Avisar quando',
+    eventNames: {
+      'page.published': 'Uma página for publicada',
+      'publication.requested': 'Alguém pedir a publicação',
+    },
+    eventShort: { 'page.published': 'publicações', 'publication.requested': 'pedidos' },
+    includeRestricted: 'Incluir spaces restritos',
+    restrictedWarning:
+      'Quem lê o canal vai ver o título das páginas de spaces restritos, mesmo sem acesso a eles.',
+    language: 'As mensagens saem no idioma em que você está usando o Tramaki.',
+    save: 'Salvar',
+    saved: 'Aviso externo salvo',
+    test: 'Testar',
+    testAria: (name: string) => `Testar o aviso ${name}`,
+    testOk: 'Mensagem de teste enviada',
+    edit: 'Editar',
+    editAria: (name: string) => `Editar o aviso ${name}`,
+    remove: 'Remover',
+    removeAria: (name: string) => `Remover o aviso ${name}`,
+    removeTitle: 'Remover o aviso externo?',
+    removeMessage: (name: string) =>
+      `“${name}” deixa de receber avisos. O endereço salvo é apagado.`,
+    ok: 'Funcionando',
+    failed: 'Com erro',
+    unused: 'Ainda não usado',
+    last: (date: string) => `Último envio em ${date}.`,
+    pending: (count: number): string =>
+      count === 1
+        ? '1 aviso espera uma nova tentativa.'
+        : `${count} avisos esperam uma nova tentativa.`,
+    errors: {
+      blocked:
+        'O endereço é da rede interna ou não usa https. Quem cuida do servidor pode liberar com WEBHOOK_PRIVATE_NETWORK.',
+      rejected: (status: number) =>
+        `O serviço recusou o aviso (erro ${status}). Confira se o webhook ainda existe.`,
+      unreachable: 'O endereço não respondeu.',
+      unreadable: 'O segredo do servidor mudou. Edite o aviso e cole o endereço de novo.',
+    },
+    secretTitle: 'Chave da assinatura',
+    secretHelp:
+      'Use esta chave para conferir que o aviso veio do Tramaki. Ela não aparece de novo: guarde agora.',
+    secretCopied: 'Chave copiada',
+    copySecret: 'Copiar chave',
+    done: 'Já guardei',
+  },
+  diagram: {
+    show: 'Ver diagrama',
+    code: 'Ver código',
+    zoom: 'Ampliar',
+    fit: 'Ajustar à página',
+    alt: 'Diagrama. O texto dele está em “Ver código”.',
+    drawing: 'Desenhando o diagrama…',
+    empty: 'O diagrama está vazio.',
+    unavailable: 'Não deu para carregar o desenho dos diagramas. Confira a conexão.',
+    invalid: (reason: string) => `O diagrama tem um erro: ${reason}`,
+  },
+  rolePermissions: {
+    title: 'Permissões por papel',
+    intro:
+      'Desligue o que um papel não deve fazer neste workspace. Vale na hora para todos com esse papel.',
+    fixed:
+      'Admin e Dono sempre podem tudo. Agentes de IA seguem o papel da pessoa e nunca aprovam publicações.',
+    saved: (role: string) => `Permissões de ${role} atualizadas`,
+    always: {
+      viewer: 'Sempre lê o que foi publicado.',
+      editor: 'Sempre cria e edita rascunhos.',
+      reviewer: 'Sempre edita rascunhos e aprova publicações.',
+    },
+    hints: {
+      'staging:read':
+        'Desligado, vê só as páginas publicadas: sem rascunhos, mapa, atividade e aprovações.',
+      'space:create': 'Desligado, só admins e o dono criam spaces.',
+      'page:delete': 'Desligado, ainda cria e edita páginas, mas não exclui.',
+      'promotion:request': 'Desligado, escreve o rascunho e outra pessoa pede a publicação.',
+      'promotion:approve-own':
+        'Desligado, outra pessoa precisa aprovar. Pedido do agente de IA conta como da pessoa dona.',
+    },
   },
   members: {
     title: (count: number) => `Membros (${count})`,

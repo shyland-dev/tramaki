@@ -39,6 +39,7 @@ bash scripts/self-host-tunnel.sh          # pergunta versão e porta; Enter acei
 O script:
 
 - gera os segredos no `.env` (com permissão 600) e preserva os que já existem; antes de mudar um `.env` existente, salva um backup em `.env.bak-<data>`;
+- pergunta, só na primeira vez, o email de quem administra a instalação (opcional; veja [Administração](#administração));
 - deixa você escolher a versão (as releases do GitHub ou `build`, para compilar o código da pasta) e uma porta livre;
 - prende a porta a esta máquina (`WEB_BIND=127.0.0.1`): o acesso de fora entra só pelo tunnel;
 - grava a URL do tunnel em `PUBLIC_URL`, condição para o login e o MCP funcionarem.
@@ -50,7 +51,7 @@ Outros comandos: `update` (vai direto à atualização; com `--no-backup`, sem b
 Limitações deste modo:
 
 - **O endereço muda** sempre que o tunnel reinicia (ex.: depois de reiniciar o computador). Rode o script de novo, que ele acerta o `PUBLIC_URL`. O `status` avisa quando estão diferentes.
-- **O cadastro é aberto:** quem tiver o endereço consegue criar uma conta. Sem convite, a pessoa não vê os seus workspaces.
+- **O cadastro é aberto:** quem tiver o endereço consegue criar uma conta. Sem convite, a pessoa não vê os seus workspaces. Em [Administração](#administração) dá para aceitar só convidados.
 - **Sem email:** não há confirmação de cadastro nem "esqueci a senha". Para convidar alguém, copie o link em Membros.
 - O _quick tunnel_ é gratuito, sem garantia de disponibilidade: serve para testes e uso pessoal. Para uma equipe, siga o guia abaixo com um domínio. Na Cloudflare isso pode ser um _named tunnel_, apontando para `http://127.0.0.1:<WEB_PORT>`.
 
@@ -87,6 +88,7 @@ Edite o `.env`. O mínimo para o self-host:
 | `POSTGRES_PASSWORD`  | Gere com `openssl rand -hex 24`                                                                   |
 | `BETTER_AUTH_SECRET` | Gere com `openssl rand -hex 32`                                                                   |
 | `COLLAB_SECRET`      | Gere com `openssl rand -hex 32` (diferente do anterior)                                           |
+| `ADMIN_EMAILS`       | Opcional: o seu email, para abrir a [Administração](#administração)                               |
 | `WEB_PORT`           | Porta do app no servidor. O `.env.example` traz `4200` (a do dev); os exemplos abaixo usam `8080` |
 
 Guarde os segredos com cuidado: sem o `BETTER_AUTH_SECRET` todos precisam entrar de novo, e sem o `POSTGRES_PASSWORD` você não acessa o banco. O `.env` nunca deve ir para um repositório.
@@ -200,6 +202,10 @@ A aba **Busca** e a tool `search_pages` do MCP acham páginas pelo significado (
 - Usa ~400 MB de RAM a mais. `SEMANTIC_SEARCH=false` desliga e não carrega o modelo; a busca por palavras continua.
 - Ao subir, o server indexa em segundo plano as páginas que mudaram com ele parado. Depois, cada página é reindexada quando muda.
 
+### Integrações e email pela tela
+
+O GitHub App, o GitLab, o Jira, o Bitbucket e o SMTP descritos abaixo podem ser preenchidos no `.env` ou em [Administração → Integrações](#administração), sem mexer no servidor. Pela tela, os valores ficam criptografados no banco e o que é secreto não volta. Se estiver nos dois, vale o `.env`. O email só passa a valer depois de `docker compose restart server`.
+
 ### Integração com o GitHub
 
 Com ela, links de issues e PRs viram cartões com título e estado (ADR 0019). Cada servidor usa o próprio GitHub App:
@@ -207,10 +213,28 @@ Com ela, links de issues e PRs viram cartões com título e estado (ADR 0019). C
 1. No GitHub, em **Settings → Developer settings → GitHub Apps → New GitHub App** (da sua conta ou da organização).
 2. **Callback URL** e **Setup URL**: `https://wiki.empresa.com/api/integrations/github/setup`. Marque **Request user authorization (OAuth) during installation**: é com ela que o Tramaki confere que quem instalou tem acesso à instalação.
 3. Desmarque **Webhook → Active** (o Tramaki não usa webhooks).
-4. **Permissões de repositório**, todas só leitura: **Issues**, **Pull requests** e **Metadata**.
+4. **Permissões de repositório:** **Issues** e **Metadata** em leitura, **Contents** e **Pull requests** em leitura e escrita. A escrita serve para [publicar no Git](#publicar-no-git); se não for usar, deixe **Pull requests** em leitura e **Contents** sem acesso.
 5. Crie o app, gere um **client secret** e uma **private key** (.pem) e preencha no `.env`: `GITHUB_APP_ID` (App ID), `GITHUB_APP_SLUG` (o nome na URL `github.com/apps/<slug>`), `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` e `GITHUB_APP_PRIVATE_KEY` (o conteúdo do .pem; numa linha só, troque as quebras por `\n`).
 
 Depois, um admin do workspace conecta na aba **Integrações**. Sem as cinco variáveis, a integração não aparece.
+
+### Publicar no Git
+
+Cada página aprovada também pode ir, em Markdown, para um repositório (ADR 0032). Com a integração conectada, um admin do workspace escolhe na aba **Integrações → Publicar no Git**: workspace inteiro ou um space, repositório, branch, pasta, organização (um diretório por página ou arquivos `.md`) e se o envio é commit direto ou pull request.
+
+- Se o GitHub App já existia, mude as permissões dele para as da lista acima. O GitHub pede a quem instalou que aceite a mudança; até lá o envio falha com "sem permissão".
+- Em branch protegida, use pull request ou libere o app nas regras da branch.
+
+### Integração com o GitLab
+
+Serve só para [publicar no Git](#publicar-no-git), no gitlab.com ou no GitLab da empresa. Cada servidor usa o próprio app OAuth:
+
+1. No GitLab, crie o app em **Preferências → Aplicativos** (de uma conta), nas configurações de um grupo ou, no GitLab próprio, em **Admin → Applications**.
+2. **Redirect URI**: `https://wiki.empresa.com/api/integrations/gitlab/callback`. Deixe **Confidential** marcado.
+3. **Scopes**: **api**. É o menor escopo do GitLab que cria commits e merge requests pela API, e vale para tudo o que a conta alcança. Por isso, conecte com uma conta só para o Tramaki, com papel **Developer** nos projetos da wiki.
+4. Copie o **Application ID** e o **Secret** para `GITLAB_CLIENT_ID` e `GITLAB_CLIENT_SECRET` no `.env`. No GitLab próprio, preencha também `GITLAB_URL` (ex.: `https://gitlab.empresa.com`); o servidor do Tramaki precisa alcançar esse endereço.
+
+Depois, um admin do workspace conecta na aba **Integrações**. O refresh token fica criptografado como o do Jira. Se a branch é protegida e a conta não pode enviar para ela, use merge request.
 
 ### Integração com o Jira
 
@@ -229,10 +253,27 @@ Links de PRs do Bitbucket Cloud (`bitbucket.org/<workspace>/<repo>/pull-requests
 
 1. No Bitbucket, em **Configurações do workspace → OAuth consumers → Add consumer**.
 2. **Callback URL**: `https://wiki.empresa.com/api/integrations/bitbucket/callback`.
-3. **Permissões**: **Pull requests → Read** (que inclui a leitura de repositórios).
+3. **Permissões**: **Account → Read** e **Pull requests → Read** (que inclui a leitura de repositórios). Para [publicar no Git](#publicar-no-git), marque também **Repositories → Write** e **Pull requests → Write**; se o workspace já estava conectado, conecte de novo depois de mudar.
 4. Salve e copie a **Key** e o **Secret** para `BITBUCKET_CLIENT_ID` e `BITBUCKET_CLIENT_SECRET` no `.env`.
 
 Depois, um admin do workspace conecta na aba **Integrações**. O Tramaki lê os PRs com o acesso da conta que autorizou e guarda o refresh token criptografado, como no Jira.
+
+### Avisos externos
+
+Um admin do workspace pode mandar avisos de publicação para um canal do Slack, do Discord ou do Teams, ou para uma URL própria (ADR 0042), na aba **Integrações → Avisos externos**. Não há nada para configurar no servidor, só a saída para a internet (porta 443).
+
+- **Slack**: crie um app em [api.slack.com/apps](https://api.slack.com/apps), ligue **Incoming Webhooks** e copie o endereço do canal.
+- **Discord**: **Editar canal → Integrações → Webhooks → Copiar URL**.
+- **Teams**: no canal, **Fluxos de trabalho**, e escolha o modelo que publica no canal ao receber um webhook.
+- **URL própria**: recebe um `POST` em JSON com os cabeçalhos `webhook-id`, `webhook-timestamp` e `webhook-signature` do padrão [Standard Webhooks](https://www.standardwebhooks.com/). A chave da assinatura aparece uma vez, na criação.
+
+O servidor só chama endereços https da internet. Para usar algo da sua rede (ex.: n8n no mesmo servidor), ponha `WEBHOOK_PRIVATE_NETWORK=true` no `.env`. Com isso, admins de workspace podem fazer o servidor chamar endereços internos: ligue só se confia neles.
+
+### Administração
+
+Com o seu email em `ADMIN_EMAILS` (mais de um, separados por vírgula), o menu da conta ganha **Administração** (`/admin`): usuários da instalação (bloquear, encerrar sessões, dar o acesso de admin a outra pessoa) a lista de workspaces, o estado do servidor, a auditoria e as regras: cadastro aberto ou **só por convite** e quem pode criar workspaces. O conteúdo dos workspaces não aparece ali: para ler, é preciso ser membro.
+
+Sem SMTP o email não é confirmado, e o acesso vale para a conta que tiver aquele email. Crie a sua conta **antes** de divulgar o endereço.
 
 ### Email (SMTP)
 
@@ -246,20 +287,31 @@ Com HTTPS, o servidor MCP já vem ligado em `https://wiki.empresa.com/mcp`. Como
 
 ## 7. Backup
 
-Todo o conteúdo fica no Postgres. Faça um dump periódico (ex.: num cron diário) e guarde fora do servidor:
+Todo o conteúdo fica no Postgres, inclusive as imagens e os anexos (até 20 MB cada). O container `backup` salva o banco uma vez por dia em `./backups`, **testa a restauração** num banco temporário e guarda os 7 mais novos. O resultado aparece em **Administração → Servidor** ([ADR 0035](adr/0035-backup-automatico.md)).
+
+| Variável         | O que faz                                                |
+| ---------------- | -------------------------------------------------------- |
+| `BACKUP_TIME`    | Horário (padrão `03:00`), no fuso de `TZ` (padrão UTC)   |
+| `BACKUP_KEEP`    | Quantos guardar (padrão `7`)                             |
+| `BACKUP_DIR`     | Pasta no servidor (padrão `./backups`)                   |
+| `BACKUP_ENABLED` | `false` desliga, para quem já tem outra rotina de backup |
+
+Crie a pasta antes de subir (`mkdir -p backups`). Se o Docker a criar, ela será do root.
+
+**Leve uma cópia para fora do servidor.** No mesmo disco, o backup se perde junto com ele: aponte `BACKUP_DIR` para outro disco ou sincronize a pasta. Guarde também o `.env`, em lugar seguro.
+
+Para fazer um backup agora, com o mesmo teste:
 
 ```sh
-docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > tramaki-$(date +%F).dump
+docker compose exec backup sh /backup.sh now
 ```
-
-Guarde também o `.env`, em lugar seguro.
 
 ### Restaurar
 
 ```sh
-docker compose stop server collab
-docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < tramaki-AAAA-MM-DD.dump
-docker compose start server collab
+docker compose stop server collab backup
+docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < backups/tramaki-auto-AAAAMMDD-HHMMSSZ.dump
+docker compose start server collab backup
 ```
 
 ## 8. Atualizar

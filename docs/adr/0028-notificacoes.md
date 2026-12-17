@@ -12,7 +12,7 @@ O pedido é ter notificações dentro da própria conta, ao vivo, com Aceitar e 
 ## Decisão
 
 - **Dentro do app, sem serviço externo:** tabela `notification` no Postgres (uma linha por pessoa, sempre ligada a um workspace) e um canal SSE por pessoa, `GET /api/me/events`, no mesmo molde do canal do workspace (ADR 0018): avisa só que há novidade, sem conteúdo; a tela busca a lista pela API. Funciona sem domínio e sem email; no quick tunnel, que não suporta SSE, o web usa a consulta longa descrita no ADR 0018.
-- **Interface:** sininho no header (também no celular) com a contagem de não lidas; a lista abre num painel lateral e marca tudo como lido ao abrir.
+- **Interface:** sininho no header (também no celular) com a contagem de não lidas; a lista abre num painel lateral. Abrir o painel não marca nada como lido (mudou em 17/12/2026): cada aviso vira lido ao ser aberto, respondido ou pelo botão dele, e pode voltar a não lido. Há "Marcar todas como lidas" e o filtro de não lidas; as outras abas da pessoa acompanham.
 - **Tipos:**
   1. **Convite para workspace** (`workspace.invitation`), com Aceitar e Recusar pelo Better Auth.
   2. **Convite para space restrito** (`space.invitation`), recurso novo: em vez de adicionar a pessoa direto à lista do space (ADR 0025), admin ou dono convida, e ela aceita ou recusa. O convite fica em `space_invitation`, não vence, e o diálogo "Acesso ao space" mostra os pendentes; desmarcar a pessoa cancela.
@@ -24,6 +24,11 @@ O pedido é ter notificações dentro da própria conta, ao vivo, com Aceitar e 
   - quem ainda não tem conta no servidor sem email continua recebendo o link copiado em Membros, como antes.
 - **Sem repetição:** uma notificação por pessoa, tipo e referência (convite, pedido de publicação ou página).
 - **Permissões de sempre:** o aviso leva só nomes e ids; abrir o que ele aponta passa pelas rotas e permissões normais. Ninguém recebe aviso de space ou página que não pode ver.
+
+### Grupos e comentários (17/12/2026)
+
+- `@todos`, `@admins` (admins e dono) e `@revisores` (quem aprova publicações) usam o mesmo nó da menção, com `group:<grupo>` no lugar do id da pessoa, e o mesmo `@[Nome]` no Markdown. Avisam só quem vê o space, menos quem escreveu.
+- A mensagem do pedido de publicação e o comentário da decisão aceitam `@[Nome]` em texto puro e avisam com `promotion.mention`. Quem já recebe o aviso do próprio pedido não recebe outro.
 
 ## Consequências
 

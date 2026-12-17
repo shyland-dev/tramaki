@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { fromMarkdown } from './from-markdown.ts';
 import { toMarkdown } from './markdown.ts';
+import { LOCALES } from '../locale.ts';
+import { builtinTemplateMarkdown, builtinTemplates } from '../page-template.ts';
+import { countTasksWith } from './task-list.ts';
 
 describe('fromMarkdown', () => {
   it('volta ao mesmo Markdown nos nós do editor', () => {
@@ -15,6 +18,31 @@ describe('fromMarkdown', () => {
       '| A | B |\n| --- | --- |\n| 1 | 2 |',
     ].join('\n\n');
     expect(toMarkdown(fromMarkdown(markdown))).toBe(`${markdown}\n`);
+  });
+
+  it.each([
+    '- [ ] a\n- [x] b\n  - [ ] c\n  - d',
+    '- a\n  - [x] b',
+    '1. a\n   - [ ] b',
+    '> - [ ] a',
+    '- [ ] a **n**\n\n- b',
+    '- \\[ \\] texto que só parece tarefa',
+  ])('lista de tarefas vai e volta igual: %j', (markdown) => {
+    expect(toMarkdown(fromMarkdown(markdown))).toBe(`${markdown}\n`);
+  });
+
+  it('conta as tarefas que citam alguém, feitas ou não', () => {
+    const markdown = '@[Ana]\n\n- [ ] a @[Ana]\n  - [x] b @[Ana]\n- [ ] c @[Bia]\n- d @[Ana]\n';
+    expect(countTasksWith(markdown, '@[Ana]')).toBe(2);
+  });
+
+  it.each(LOCALES)('os modelos do app cabem no editor (%s)', (locale) => {
+    for (const { id } of builtinTemplates(locale)) {
+      const doc = fromMarkdown(builtinTemplateMarkdown(id)!);
+      const markdown = toMarkdown(doc);
+      expect(fromMarkdown(markdown)).toEqual(doc);
+    }
+    expect(builtinTemplateMarkdown('outro.pt-BR')).toBeNull();
   });
 
   it('URL de issue ou PR sozinha no parágrafo vira link vivo e volta igual (ADR 0019)', () => {
@@ -87,7 +115,9 @@ describe('fromMarkdown', () => {
       type: 'paragraph',
       content: [{ type: 'text', text: '<script>alert(1)</script>' }],
     });
-    expect(toMarkdown(doc)).toBe('\\<script>alert(1)\\</script>\n\nfoto\n\n- tarefa\n');
+    expect(toMarkdown(doc)).toBe(
+      '\\<script>alert(1)\\</script>\n\n[foto](https://x.com/a.png)\n\n- [ ] tarefa\n',
+    );
   });
 
   it('tabela com célula vazia continua válida', () => {

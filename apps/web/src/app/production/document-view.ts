@@ -12,7 +12,9 @@ import { Router } from '@angular/router';
 import { Editor, type AnyExtension, type JSONContent } from '@tiptap/core';
 import type { DocumentJson, PageNode } from '@tramaki/shared';
 import { createEditorExtensions, pageTitleResolver, withTitleLinks } from '@tramaki/shared/editor';
+import { attachmentNode } from '../workspaces/attachments';
 import { highlightedCodeBlock } from '../workspaces/code-highlight';
+import { drawDiagram } from '../workspaces/mermaid';
 import { TiptapEditorDirective } from 'ngx-tiptap';
 import { pageLinkExtension } from '../workspaces/page-links';
 import { CurrentWorkspace } from '../workspaces/current-workspace';
@@ -58,10 +60,14 @@ export class DocumentView {
   readonly extensions = input<AnyExtension[]>([]);
   /** Mostra `[[Título]]` escrito como texto já como link. Troca nós: a autoria precisa do texto original. */
   readonly titleLinks = input(true);
+  /** Bloco `mermaid` vira diagrama (ADR 0043). A autoria precisa do código, onde ficam as marcas. */
+  readonly diagrams = input(true);
   /** Links abrem o rascunho da página, em vez da versão publicada. */
   readonly draftLinks = input(false);
+  /** De onde vêm imagens e anexos (link público, ADR 0041). Lido só ao montar o editor. */
+  readonly attachmentUrl = input<(id: string) => string>();
 
-  protected readonly editor = signal<Editor | null>(null);
+  readonly editor = signal<Editor | null>(null);
   /** Conteúdo que está no editor agora. */
   private shown: DocumentJson | null = null;
 
@@ -103,7 +109,11 @@ export class DocumentView {
     this.editor.set(
       new Editor({
         extensions: [
-          ...createEditorExtensions({ codeBlock: highlightedCodeBlock }).map((extension) =>
+          ...createEditorExtensions({
+            codeBlock: highlightedCodeBlock.configure({
+              drawDiagram: this.diagrams() ? drawDiagram : null,
+            }),
+          }).map((extension) =>
             extension.name === 'pageLink'
               ? pageLinkExtension({
                   page: (id) => byId.get(id),
@@ -114,7 +124,7 @@ export class DocumentView {
                 ? integrationLinkExtension(
                     integrationPreviewHooks(this.wiki, () => this.current?.detail()?.id),
                   )
-                : extension,
+                : attachmentNode(extension, this.attachmentUrl()),
           ),
           ...view.extensions,
         ],

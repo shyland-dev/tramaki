@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, desc, eq, schema, type Db } from '@tramaki/db';
 import type { ConnectedApp } from '@tramaki/shared';
+import { isBlocked } from '../admin/instance.js';
 import { DB } from '../db/db.token.js';
 
 /**
@@ -33,13 +34,14 @@ export class ConnectedAppsService {
     }));
   }
 
+  /** O app vale para esta pessoa: consentimento vigente e conta não bloqueada (ADR 0030). */
   async isConnected(userId: string, clientId: string): Promise<boolean> {
     const [row] = await this.db
       .select({ id: schema.oauthConsent.id })
       .from(schema.oauthConsent)
       .where(byApp(schema.oauthConsent, userId, clientId))
       .limit(1);
-    return Boolean(row);
+    return Boolean(row) && !(await isBlocked(this.db, userId));
   }
 
   /** Desconecta o app: o próximo pedido dele ao /mcp recebe 401 e o refresh token deixa de valer. */

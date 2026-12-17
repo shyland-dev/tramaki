@@ -37,19 +37,24 @@ import {
 } from '@shyland-dev/ui';
 import {
   buildPageTree,
+  builtinTemplates,
   MAX_IMPORT_FILES,
   MAX_NOTION_ZIP_BYTES,
   MAX_IMPORT_TOTAL_CHARS,
   type PageNode,
+  type PageTemplate,
   type PageTreeNode,
   type Space,
 } from '@tramaki/shared';
+import { ShortcutList } from '../shortcuts/shortcut-list';
 import { CurrentWorkspace } from './current-workspace';
 import { WikiService } from './wiki.service';
 import { I18n } from '../i18n/i18n';
 
 /** Valor de "No topo do space" no seletor de página-mãe. */
 const ROOT = 'root';
+/** Valor de "Página em branco" no seletor de modelo. */
+const BLANK = 'blank';
 
 // Aba "Páginas": spaces do workspace e a árvore de páginas (Staging) do space escolhido.
 @Component({
@@ -72,6 +77,7 @@ const ROOT = 'root';
     MenuItemComponent,
     SelectComponent,
     SkeletonComponent,
+    ShortcutList,
     SwitchComponent,
     TooltipDirective,
   ],
@@ -99,12 +105,17 @@ export class WorkspacePages {
   protected readonly pages = signal<PageNode[] | null>(null);
   /** Páginas publicadas na Produção (id → número da revisão), para o selo na árvore. */
   protected readonly published = signal<Map<string, number>>(new Map());
+  /** Páginas com a revisão vencida (ADR 0039). */
+  protected readonly overdue = signal<ReadonlySet<string>>(new Set());
   protected readonly error = signal<string | null>(null);
   protected readonly tree = computed(() => buildPageTree(this.pages() ?? []));
   protected readonly selected = computed(
     () => this.spaces()?.find((space) => space.id === this.selectedId()) ?? null,
   );
   protected readonly canWrite = computed(() => this.current.can('staging:write'));
+  // Os admins podem tirar estas do papel (ADR 0031).
+  protected readonly canCreateSpace = computed(() => this.current.can('space:create'));
+  protected readonly canDeletePage = computed(() => this.current.can('page:delete'));
 
   /** Exclusão de página publicada (#157): a página e quais dela (ou das subpáginas) estão publicadas. */
   protected readonly deleting = signal<{ page: PageTreeNode; published: string[] } | null>(null);
@@ -152,6 +163,23 @@ export class WorkspacePages {
     walk(this.tree(), 0);
     return options;
   });
+  /** Modelo da página nova (ADR 0038): em branco, um do app ou um salvo no workspace. */
+  protected readonly newPageTemplate = signal<unknown>(BLANK);
+  private readonly templates = signal<PageTemplate[]>([]);
+  protected readonly templateOptions = computed<ShySelectOption[]>(() => [
+    { value: BLANK, label: this.i18n.t().pages.blankTemplate },
+    ...[...this.templates(), ...builtinTemplates(this.i18n.locale())].map(({ id, name }) => ({
+      value: id,
+      label: name,
+    })),
+  ]);
+  /** O modelo do workspace que está escolhido, se a pessoa puder excluir. */
+  protected readonly deletableTemplate = computed(
+    () =>
+      this.templates().find(
+        (template) => template.canDelete && template.id === this.newPageTemplate(),
+      ) ?? null,
+  );
   // Acesso ao space (ADR 0025): aberto a todos ou só às pessoas marcadas.
   protected readonly canManage = computed(() => this.current.can('workspace:manage'));
   /** O space do diálogo de acesso: o da linha em que o menu foi aberto, não o selecionado (#247). */
@@ -302,9 +330,35 @@ export class WorkspacePages {
   protected openNewPage(parentId: string | null): void {
     this.newPageTitle = '';
     this.newPageParent = parentId ?? ROOT;
+    this.newPageTemplate.set(BLANK);
+    void this.loadTemplates();
     this.newPageRef = this.dialogs.open(this.newPageDialog(), {
       ariaLabel: this.i18n.t().pages.newPage,
     });
+  }
+
+  private async loadTemplates(): Promise<void> {
+    const id = this.workspaceId();
+    const result = id ? await this.wiki.templates(id) : null;
+    if (result && result.error === undefined) this.templates.set(result.data);
+  }
+
+  protected async removeTemplate(template: PageTemplate): Promise<void> {
+    const id = this.workspaceId();
+    const t = this.i18n.t();
+    if (!id) return;
+    const ok = await this.dialogs.confirm({
+      title: t.pages.deleteTemplateTitle(template.name),
+      message: t.pages.deleteTemplateMessage,
+      confirmLabel: t.common.delete,
+      cancelLabel: t.common.cancel,
+      intent: 'danger',
+    });
+    if (!ok) return;
+    const result = await this.wiki.deleteTemplate(id, template.id);
+    if (result.error !== undefined) this.snackbar.show(result.error, { intent: 'danger' });
+    else this.newPageTemplate.set(BLANK);
+    await this.loadTemplates();
   }
 
   protected closeNewPage(): void {
@@ -323,8 +377,13 @@ export class WorkspacePages {
       typeof this.newPageParent === 'string' && this.newPageParent !== ROOT
         ? this.newPageParent
         : null;
+    const template = this.newPageTemplate();
     await this.run(async () => {
-      const result = await this.wiki.createPage(id, spaceId, { title, parentId });
+      const result = await this.wiki.createPage(id, spaceId, {
+        title,
+        parentId,
+        ...(typeof template === 'string' && template !== BLANK && { templateId: template }),
+      });
       if (result.error !== undefined) return result.error;
       this.closeNewPage();
       await this.router.navigate(['/w', slug, 'p', result.data.id]);
@@ -529,7 +588,7 @@ export class WorkspacePages {
     await this.run(async () => {
       const result = await this.wiki.deleteSpace(id, space.id);
       if (result.error !== undefined) return result.error;
-      this.snackbar.show(this.i18n.t().pages.spaceDeleted, { intent: 'success' });
+      this.showDeleted(id, 'space', space.id, this.i18n.t().pages.spaceDeleted);
       await this.loadSpaces(id);
       // O botão que abriu o menu saiu da tela: sem isso o foco voltaria ao começo da página.
       this.spacesHeading()?.nativeElement.focus();
@@ -544,10 +603,32 @@ export class WorkspacePages {
     await this.run(async () => {
       const result = await this.wiki.deletePage(id, page.id);
       if (result.error !== undefined) return result.error;
-      this.snackbar.show(this.i18n.t().pages.deleted, { intent: 'success' });
+      this.showDeleted(id, 'page', page.id, this.i18n.t().pages.deleted);
       await this.loadPages(id, spaceId);
       this.pagesHeading()?.nativeElement.focus();
       return null;
+    });
+  }
+
+  /** Aviso da exclusão com "Desfazer", que restaura da lixeira (ADR 0034). */
+  private showDeleted(
+    workspaceId: string,
+    type: 'page' | 'space',
+    id: string,
+    message: string,
+  ): void {
+    const t = this.i18n.t();
+    const toast = this.snackbar.show(message, {
+      intent: 'success',
+      action: { label: t.trash.undo },
+    });
+    void toast.closed.then(async (reason) => {
+      if (reason !== 'action') return;
+      const result = await this.wiki.restore(workspaceId, type, id);
+      if (result.error !== undefined) this.snackbar.show(result.error, { intent: 'danger' });
+      else await this.loadSpaces(workspaceId);
+      const spaceId = this.selectedId();
+      if (spaceId) await this.loadPages(workspaceId, spaceId);
     });
   }
 
@@ -572,9 +653,10 @@ export class WorkspacePages {
   }
 
   private async loadPages(workspaceId: string, spaceId: string): Promise<void> {
-    const [result, published] = await Promise.all([
+    const [result, published, overdue] = await Promise.all([
       this.wiki.listPages(workspaceId, spaceId),
       this.wiki.publishedPages(workspaceId),
+      this.wiki.overdueReviews(workspaceId),
     ]);
     // A pessoa trocou de space, ou ele foi excluído, durante a busca: a resposta não vale mais.
     if (this.selectedId() !== spaceId) return;
@@ -582,6 +664,7 @@ export class WorkspacePages {
     this.published.set(
       new Map((published.data ?? []).map((item) => [item.pageId, item.revisionNumber])),
     );
+    this.overdue.set(new Set(overdue.data ?? []));
     if (result.error !== undefined) this.error.set(result.error);
     else this.pages.set(result.data);
   }

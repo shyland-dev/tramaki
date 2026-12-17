@@ -91,6 +91,7 @@ export class AuthService {
         emailEnabled: false,
         ssoEnabled: false,
         semanticSearch: false,
+        signup: 'open' as const,
       }));
     return this.configRequest;
   }

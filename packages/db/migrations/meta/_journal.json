@@ -127,6 +127,97 @@
       "when": 1797458102210,
       "tag": "0017_page_blame",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797478151862,
+      "tag": "0018_instance_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797478532156,
+      "tag": "0019_instance_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797479529497,
+      "tag": "0020_role_restriction",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797480091601,
+      "tag": "0021_git_publish",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797481915422,
+      "tag": "0022_attachments",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797482757963,
+      "tag": "0023_instance_backup",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797483596683,
+      "tag": "0024_comments",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797484541043,
+      "tag": "0025_push_subscription",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797485123089,
+      "tag": "0026_page_template",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797486110418,
+      "tag": "0027_page_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797486436256,
+      "tag": "0028_page_mark",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797486910175,
+      "tag": "0029_public_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797487562579,
+      "tag": "0030_webhook",
+      "breakpoints": true
     }
   ]
 }

@@ -34,6 +34,111 @@
   margin-block-end: var(--shy-space-1);
 }
 
+/* Lista de tarefas (ADR 0038): a caixa fica no lugar do marcador, com a área de toque maior que ela. */
+.tramaki-document ul[data-type='taskList'] {
+  padding-inline-start: 0;
+  list-style-type: none;
+}
+
+.tramaki-document ul[data-type='taskList'] > li {
+  display: flex;
+  align-items: flex-start;
+}
+
+.tramaki-document ul[data-type='taskList'] > li > label {
+  position: relative;
+  flex-shrink: 0;
+  margin-inline-end: var(--shy-space-1);
+  user-select: none;
+}
+
+.tramaki-document ul[data-type='taskList'] > li > label > input {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Alvo de pelo menos 24 px na menor tela (WCAG 2.5.8). */
+  width: calc(var(--shy-responsive-unit) * 14);
+  height: calc(var(--shy-responsive-unit) * 14);
+  margin-block-start: 0;
+  margin-block-end: 0;
+  margin-inline-start: 0;
+  margin-inline-end: 0;
+  appearance: none;
+}
+
+.tramaki-document ul[data-type='taskList'] > li > label > input::before {
+  box-sizing: border-box;
+  width: calc(var(--shy-responsive-unit) * 8);
+  height: calc(var(--shy-responsive-unit) * 8);
+  border-top-width: calc(var(--shy-responsive-unit) * 0.5);
+  border-right-width: calc(var(--shy-responsive-unit) * 0.5);
+  border-bottom-width: calc(var(--shy-responsive-unit) * 0.5);
+  border-left-width: calc(var(--shy-responsive-unit) * 0.5);
+  border-top-style: solid;
+  border-right-style: solid;
+  border-bottom-style: solid;
+  border-left-style: solid;
+  border-top-color: var(--shy-color-text-muted);
+  border-right-color: var(--shy-color-text-muted);
+  border-bottom-color: var(--shy-color-text-muted);
+  border-left-color: var(--shy-color-text-muted);
+  border-start-start-radius: var(--shy-radius-sm);
+  border-start-end-radius: var(--shy-radius-sm);
+  border-end-start-radius: var(--shy-radius-sm);
+  border-end-end-radius: var(--shy-radius-sm);
+  content: '';
+}
+
+.tramaki-document ul[data-type='taskList'] > li > label > input:checked::before {
+  border-top-color: var(--shy-color-primary);
+  border-right-color: var(--shy-color-primary);
+  border-bottom-color: var(--shy-color-primary);
+  border-left-color: var(--shy-color-primary);
+  background-color: var(--shy-color-primary);
+}
+
+/* O visto: dois lados de um retângulo girado. */
+.tramaki-document ul[data-type='taskList'] > li > label > input:checked::after {
+  position: absolute;
+  box-sizing: border-box;
+  width: calc(var(--shy-responsive-unit) * 2.5);
+  height: calc(var(--shy-responsive-unit) * 4.5);
+  border-right-width: calc(var(--shy-responsive-unit) * 1);
+  border-bottom-width: calc(var(--shy-responsive-unit) * 1);
+  border-right-style: solid;
+  border-bottom-style: solid;
+  border-right-color: var(--shy-color-on-primary);
+  border-bottom-color: var(--shy-color-on-primary);
+  transform: translateY(-12%) rotate(45deg);
+  content: '';
+}
+
+.tramaki-document ul[data-type='taskList'] > li > label > input:enabled {
+  cursor: pointer;
+}
+
+@media (forced-colors: active) {
+  .tramaki-document ul[data-type='taskList'] > li > label > input {
+    appearance: auto;
+  }
+}
+
+.tramaki-document ul[data-type='taskList'] > li > div {
+  /* Centraliza a primeira linha com a caixa, que é um pouco mais alta. */
+  padding-block-start: calc(var(--shy-responsive-unit) * 0.8);
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.tramaki-document ul[data-type='taskList'] > li > div > p {
+  margin-block-end: var(--shy-space-1);
+}
+
+.tramaki-document ul[data-type='taskList'] > li[data-checked='true'] > div > p:first-child {
+  color: var(--shy-color-text-muted);
+  text-decoration-line: line-through;
+}
+
 .tramaki-document blockquote {
   margin-block-start: 0;
   margin-block-end: var(--shy-space-3);
@@ -99,7 +204,7 @@
   user-select: none;
 }
 
-.tramaki-document .tramaki-code-language select {
+.tramaki-document .tramaki-code-language :is(select, button) {
   block-size: var(--shy-size-control-sm);
   padding-inline-start: var(--shy-space-2);
   padding-inline-end: var(--shy-space-2);
@@ -117,31 +222,151 @@
   cursor: pointer;
 }
 
-.tramaki-document .tramaki-code-language select:hover,
-.tramaki-document .tramaki-code-language select:focus-visible {
+.tramaki-document .tramaki-code-language :is(select, button):hover,
+.tramaki-document .tramaki-code-language :is(select, button):focus-visible {
   border-color: var(--shy-color-primary);
   color: var(--shy-color-text);
 }
 
-.tramaki-document .tramaki-code-language select:focus-visible {
+.tramaki-document .tramaki-code-language :is(select, button):focus-visible {
   outline-width: var(--shy-focus-ring-width);
   outline-style: solid;
   outline-color: var(--shy-color-focus);
   outline-offset: var(--shy-focus-ring-offset);
 }
 
-.tramaki-document .tramaki-code-language span {
+.tramaki-document .tramaki-code-language > span {
   color: var(--shy-color-text-muted);
 }
 
-/* Toque: o seletor com o alvo mínimo de toque. */
+/* Toque: o seletor e os botões com o alvo mínimo de toque. */
 @media (pointer: coarse) {
-  .tramaki-document .tramaki-code-language select {
+  .tramaki-document .tramaki-code-language :is(select, button) {
+    min-inline-size: var(--shy-size-touch-target);
     block-size: var(--shy-size-touch-target);
+  }
+
+  .tramaki-document .tramaki-code-block > .tramaki-diagram {
+    padding-block-start: calc(var(--shy-space-3) + var(--shy-size-touch-target));
   }
 
   .tramaki-document .tramaki-code-block > pre {
     padding-block-start: calc(var(--shy-space-3) + var(--shy-size-touch-target));
+  }
+}
+
+/* Diagramas Mermaid (ADR 0043): o desenho no lugar do código. */
+.tramaki-document .tramaki-code-language {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+}
+
+.tramaki-document .tramaki-code-language[hidden],
+.tramaki-document .tramaki-code-language [hidden],
+.tramaki-document .tramaki-code-block:not(.is-diagram) > .tramaki-diagram,
+.tramaki-document .tramaki-code-block.is-diagram > pre {
+  display: none;
+}
+
+.tramaki-document .tramaki-code-language button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  column-gap: var(--shy-space-1);
+  min-inline-size: var(--shy-size-control-sm);
+}
+
+/* Celular em pé: só o ícone; o nome fica para o leitor de tela. */
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
+  .tramaki-document .tramaki-code-language button > span {
+    position: absolute;
+    inline-size: calc(var(--shy-responsive-unit) * 1);
+    block-size: calc(var(--shy-responsive-unit) * 1);
+    overflow-x: hidden;
+    overflow-y: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.tramaki-document .tramaki-diagram {
+  margin-block-end: var(--shy-space-3);
+  padding-block-start: calc(var(--shy-space-3) + var(--shy-size-control-sm));
+  padding-block-end: var(--shy-space-3);
+  padding-inline-start: var(--shy-space-3);
+  padding-inline-end: var(--shy-space-3);
+  border-width: var(--shy-border-width);
+  border-style: solid;
+  border-color: var(--shy-color-border);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  overflow-x: auto;
+  color: var(--shy-color-text-muted);
+  user-select: none;
+}
+
+.tramaki-document .tramaki-diagram:focus-visible {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+  outline-offset: var(--shy-focus-ring-offset);
+}
+
+.tramaki-document .tramaki-diagram img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-inline-start: auto;
+  margin-inline-end: auto;
+}
+
+.tramaki-document .tramaki-diagram[data-zoom] img {
+  max-inline-size: none;
+}
+
+:root[data-theme='light'] .tramaki-diagram img[data-diagram-theme='dark'],
+:root:not([data-theme='light']) .tramaki-diagram img[data-diagram-theme='light'] {
+  display: none;
+}
+
+.tramaki-document .tramaki-diagram-message {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-2);
+  color: var(--shy-color-danger-text);
+  font-size: var(--shy-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.tramaki-document .tramaki-diagram-message[hidden] {
+  display: none;
+}
+
+/* Onde o Mermaid mede e desenha: precisa de tamanho, mas fica fora da tela. */
+.tramaki-diagram-frame {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--shy-responsive-unit) * 500);
+  block-size: calc(var(--shy-responsive-unit) * 300);
+  border-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media print {
+  .tramaki-document .tramaki-diagram {
+    padding-block-start: 0;
+    border-style: none;
+    overflow-x: visible;
+  }
+
+  .tramaki-document .tramaki-diagram[data-zoom] img {
+    max-inline-size: 100%;
   }
 }
 
@@ -281,6 +506,80 @@
   color: var(--shy-color-danger-text);
   text-decoration-line: line-through;
   cursor: not-allowed;
+}
+
+/* Imagem enviada (ADR 0033): cabe na coluna, e o clique abre no tamanho original. */
+.tramaki-document .tramaki-image {
+  margin-top: var(--shy-space-3);
+  margin-right: 0;
+  margin-bottom: var(--shy-space-3);
+  margin-left: 0;
+}
+
+.tramaki-document .tramaki-image a {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.tramaki-document .tramaki-image img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+}
+
+/* Arquivo para baixar. */
+.tramaki-document .tramaki-file {
+  display: flex;
+  align-items: baseline;
+  column-gap: var(--shy-space-3);
+  margin-top: var(--shy-space-3);
+  margin-bottom: var(--shy-space-3);
+  padding-right: var(--shy-space-4);
+  padding-left: var(--shy-space-4);
+  border-top-width: var(--shy-border-width);
+  border-right-width: var(--shy-border-width);
+  border-bottom-width: var(--shy-border-width);
+  border-left-width: var(--shy-border-width);
+  border-top-style: solid;
+  border-right-style: solid;
+  border-bottom-style: solid;
+  border-left-style: solid;
+  border-top-color: var(--shy-color-border);
+  border-right-color: var(--shy-color-border);
+  border-bottom-color: var(--shy-color-border);
+  border-left-color: var(--shy-color-border);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  background-color: var(--shy-color-surface-sunken);
+}
+
+.tramaki-document .tramaki-file a {
+  flex-grow: 1;
+  min-width: 0;
+  /* O espaço do cartão fica no link: alvo de toque da altura toda. */
+  padding-top: var(--shy-space-3);
+  padding-bottom: var(--shy-space-3);
+  overflow-wrap: anywhere;
+}
+
+.tramaki-document .tramaki-file span {
+  flex-shrink: 0;
+  color: var(--shy-color-text-muted);
+  font-size: var(--shy-text-sm);
+}
+
+.tramaki-document .tramaki-image.ProseMirror-selectednode img,
+.tramaki-document .tramaki-file.ProseMirror-selectednode {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
 }
 
 /* Cartão de link vivo (issue/PR do GitHub): bloco inteiro clicável, abre em outra aba. */
@@ -587,4 +886,71 @@
 
 .tramaki-document .blame-mark--selected {
   background-color: color-mix(in srgb, var(--blame) 32%, transparent);
+}
+
+/* Trecho comentado (ADR 0036): só exibição, não está no documento. */
+.tramaki-document .tramaki-comment {
+  background-color: color-mix(in srgb, var(--shy-color-warning) 22%, transparent);
+  box-shadow: inset 0 calc(var(--shy-responsive-unit) * -1) 0 var(--shy-color-warning);
+}
+
+.tramaki-document .tramaki-comment--current {
+  background-color: color-mix(in srgb, var(--shy-color-warning) 45%, transparent);
+}
+
+/* Balão com o número de mensagens, no fim do trecho. */
+.tramaki-comment-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: calc(var(--shy-responsive-unit) * 12);
+  min-block-size: calc(var(--shy-responsive-unit) * 12);
+  margin-inline-start: var(--shy-space-1);
+  margin-inline-end: var(--shy-space-1);
+  padding-block-start: 0;
+  padding-block-end: 0;
+  padding-inline-start: var(--shy-space-1);
+  padding-inline-end: var(--shy-space-1);
+  border-block-start-width: var(--shy-border-width);
+  border-block-end-width: var(--shy-border-width);
+  border-inline-start-width: var(--shy-border-width);
+  border-inline-end-width: var(--shy-border-width);
+  border-block-start-style: solid;
+  border-block-end-style: solid;
+  border-inline-start-style: solid;
+  border-inline-end-style: solid;
+  border-block-start-color: var(--shy-color-warning);
+  border-block-end-color: var(--shy-color-warning);
+  border-inline-start-color: var(--shy-color-warning);
+  border-inline-end-color: var(--shy-color-warning);
+  border-start-start-radius: var(--shy-radius-full);
+  border-start-end-radius: var(--shy-radius-full);
+  border-end-start-radius: 0;
+  border-end-end-radius: var(--shy-radius-full);
+  background-color: var(--shy-color-surface-raised);
+  color: var(--shy-color-text);
+  font-family: var(--shy-font-family-base);
+  font-size: var(--shy-text-xs);
+  font-weight: var(--shy-weight-bold);
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tramaki-comment-pin:focus-visible {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+}
+
+@media print {
+  .tramaki-comment-pin {
+    display: none;
+  }
+
+  .tramaki-document .tramaki-comment {
+    background-color: transparent;
+    box-shadow: none;
+  }
 }

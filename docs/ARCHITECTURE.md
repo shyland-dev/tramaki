@@ -50,6 +50,18 @@ Workspace ─┬─ Member (user, role)
   - O editor confere revisões novas a cada 30 s: sem alterações locais, carrega a nova sozinho e avisa; com alterações, mostra o mesmo painel.
   - Na sessão colaborativa não há conflito: o Yjs junta as edições em tempo real.
 
+### Administração da instalação
+
+`/api/admin/*` exige admin da instalação (`ADMIN_EMAILS` ou acesso dado por outro admin) e nunca devolve conteúdo de workspace. `instance_user` guarda admin e bloqueio; `instance_event` é a auditoria append-only da instalação. O collab confere o acesso das conexões abertas a cada minuto (ADR 0030).
+
+### Publicar no Git
+
+`GitPublishService` deixa o repositório igual ao Publicado: a cada promoção aprovada (ou página movida, renomeada ou excluída), compara os arquivos esperados com os da branch e manda a diferença num commit ou PR, pela API do provedor (`GitHost`). `git_target` guarda o destino do workspace ou de um space; `git_file`, o que já foi enviado. É só de ida e nunca segura a aprovação (ADR 0032).
+
+### Imagens e anexos
+
+`attachment` guarda o arquivo no Postgres, ligado à página em que foi enviado; o documento só tem o id. `GET /api/attachments/:id` confere o acesso ao space a cada abertura e nunca deixa o arquivo agir como página do app (ADR 0033).
+
 ### Auditoria
 
 - A tabela `audit_event` é append-only (trigger `append_only`). Cada evento guarda: ator (usuário, agente ou sistema, com o nome no momento), ação (ex.: `page.created`, `revision.created`, `member.role_changed`), alvo, página relacionada, detalhes (antes e depois, número da revisão, linhas adicionadas e removidas) e data.
@@ -114,7 +126,7 @@ Ver o ADR 0009.
 | admin/owner  | ✓        | ✓                  | ✓            | ✓                | ✓         |
 | agente (MCP) | ✓        | ✓ (escopo)         | –            | **nunca**        | –         |
 
-- A matriz fica em `packages/shared/src/roles.ts` (`can(role, permission)`), usada pelo server e pelo web. O papel `owner` só existe pela criação do workspace: convite e troca de papel não atribuem owner.
+- A matriz fica em `packages/shared/src/roles.ts`, usada pelo server e pelo web. Admin e dono podem **tirar** permissões de viewer, editor e reviewer por workspace (`role_restriction`, ADR 0031): as permissões efetivas vêm do `WorkspaceAccess`, e o `can(role, permission)` estático só aceita as que nunca mudam. O papel `owner` só existe pela criação do workspace: convite e troca de papel não atribuem owner.
 - Escopo: toda rota de domínio fica sob `/api/workspaces/:workspaceId/...` e passa pelo `WorkspaceAccess` do server. Quem não é membro recebe 404; membro sem permissão, 403.
 - Spaces e páginas: a árvore usa `parent_id` (filhos de página excluída somem junto). O slug é único entre os itens não excluídos do space (índice único parcial), então excluir libera o slug. "Excluir" é soft delete (`deleted_at`) da página e de toda a subárvore; excluir um space exige `workspace:manage`, leva junto todas as páginas dele e cancela os convites pendentes (na interface, space com páginas pede o nome digitado).
 - Workspaces, membros e convites usam o plugin `organization` do Better Auth (ADR 0003). Sem SMTP, o admin copia o link do convite (`/invite/:id`, válido por 48 horas).

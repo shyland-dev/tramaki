@@ -49,6 +49,7 @@ import {
 } from './map-graph-data';
 import { AuthService } from '../auth/auth.service';
 import { I18n } from '../i18n/i18n';
+import { GraphPainter, type HubLabel } from './map-graph-canvas';
 import { storeAnimation, storedAnimation } from './map-animation';
 
 const GROUPING_KEY = 'tramaki.map-colors';
@@ -60,19 +61,10 @@ const MAX_ZOOM = 4;
 const CLICK_SLOP = 5;
 /** Toque: o dedo acerta a página mais próxima até esta distância, em pixels. */
 const TOUCH_REACH = 24;
+/** Com o dedo na tela o grafo só é repintado a cada tanto (ms); no meio, a GPU desloca o desenho. */
+const GESTURE_REPAINT = 120;
 /** Espaço livre em volta do grafo ao enquadrar, em pixels; em cima ficam os botões. */
 const PAD = { x: 40, top: 84, bottom: 24 };
-
-/** Título de um assunto (ou da raiz), em pixels da tela. */
-interface HubLabel {
-  id: string;
-  x: number;
-  y: number;
-  lines: string[];
-  /** Metade da largura estimada. */
-  half: number;
-  dim: boolean;
-}
 
 type Gesture =
   | { kind: 'pan'; x: number; y: number; travel: number; node: GraphNode | undefined }
@@ -82,12 +74,12 @@ type Gesture =
 /**
  * Grafo do Mapa (#161, ADR 0017): páginas como nós (cor e forma do assunto, anel = publicada) e
  * citações [[ ]] como arestas; a hierarquia (mãe → subpágina) entra tracejada. Cada assunto fica num
- * grupo, e a legenda destaca um deles. Layout do d3-force em SVG, num chunk lazy (@defer na tela do
+ * grupo, e a legenda destaca um deles. Layout do d3-force desenhado em Canvas, num chunk lazy (@defer na tela do
  * Mapa). Zoom com roda ou pinça, arrastar o fundo move a vista e um clique (ou Enter) abre a página.
  * Com o mouse, arrastar um nó o reposiciona. No toque, o primeiro toque mostra qual é a página e o
  * segundo abre: sem cursor, não havia como saber o nome de um ponto antes de sair da tela.
- * Parado por padrão: o layout é calculado antes e desenhado uma vez só, porque redesenhar o SVG a cada
- * passo trava celulares. Quem quiser ver o grafo se mexer liga a animação no painel "Cores por".
+ * Parado por padrão: o layout é calculado antes e desenhado uma vez só, para não gastar o
+ * celular. Quem quiser ver o grafo se mexer liga a animação no painel "Cores por".
  */
 @Component({
   selector: 'app-map-graph',
@@ -117,7 +109,7 @@ export class MapGraph {
   private readonly router = inject(Router);
   private readonly userId = inject(AuthService).user()?.id;
   private readonly frameBox = viewChild.required<ElementRef<HTMLElement>>('box');
-  private readonly svg = viewChild.required<ElementRef<SVGSVGElement>>('svg');
+  private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
   protected readonly graph = computed(() =>
     buildMapGraph(this.index(), this.withHierarchy(), this.grouping()),
@@ -129,16 +121,20 @@ export class MapGraph {
   protected readonly animated = signal(storedAnimation(this.userId));
   /** Sem animação: calculando o primeiro layout, com o desenho ainda escondido. */
   protected readonly settling = signal(false);
-  /** Sobe quando as posições mudam (com animação, a cada tick do d3-force): o template as relê. */
-  protected readonly frame = signal(0);
-  protected readonly view = signal({ x: 0, y: 0, k: 1 });
+  /** Sobe quando as posições mudam (com animação, a cada tick do d3-force): pede outro desenho. */
+  private readonly frame = signal(0);
+  private readonly view = signal({ x: 0, y: 0, k: 1 });
   protected readonly hovered = signal<string | null>(null);
+  /** Página com o foco do teclado ou do leitor de tela. */
+  protected readonly focused = signal<string | null>(null);
   /** Página escolhida com um toque: aparece no cartão, com o botão de abrir. */
   protected readonly selectedId = signal<string | null>(null);
   protected readonly selected = computed(
     () => this.graph().nodes.find((node) => node.id === this.selectedId()) ?? null,
   );
-  protected readonly active = computed(() => this.hovered() ?? this.selected()?.id ?? null);
+  protected readonly active = computed(
+    () => this.hovered() ?? this.focused() ?? this.selected()?.id ?? null,
+  );
   /** Assunto destacado pela legenda. */
   protected readonly topicId = signal<string | null>(null);
   protected readonly focusedTopic = computed(
@@ -147,14 +143,16 @@ export class MapGraph {
   protected readonly anyPublished = computed(() => this.graph().nodes.some((n) => n.published));
   protected readonly expanded = signal(false);
   private readonly width = signal(0);
+  /** Sobe quando o tema muda: as cores do desenho são lidas de novo. */
+  private readonly theme = signal(0);
   /** Letra dos títulos, em pixels (muda com o tamanho da tela). */
   private readonly letter = signal(12);
-  protected readonly line = computed(() => this.letter() * 1.25);
+  private readonly line = computed(() => this.letter() * 1.25);
   /**
    * Títulos dos assuntos numa camada por cima de tudo: acima do grupo (a raiz, embaixo dela), para
    * nenhum ponto cobrir o nome.
    */
-  protected readonly hubLabels = computed<HubLabel[]>(() => {
+  private readonly hubLabels = computed<HubLabel[]>(() => {
     this.frame();
     const { x, y, k } = this.view();
     const { nodes } = this.graph();
@@ -192,12 +190,8 @@ export class MapGraph {
     return placed;
   });
   protected readonly shapePath = shapePath;
-  protected readonly transform = computed(() => {
-    const { x, y, k } = this.view();
-    return `translate(${x} ${y}) scale(${k})`;
-  });
   /** Vizinhos do nó sob o cursor (ou com foco): eles e as arestas deles ficam em destaque. */
-  protected readonly neighbors = computed(() => {
+  private readonly neighbors = computed(() => {
     const id = this.active();
     if (!id) return null;
     const set = new Set([id]);
@@ -209,10 +203,16 @@ export class MapGraph {
     return set;
   });
   /** Com muitas páginas, os títulos só aparecem de perto (ou no destaque). */
-  protected readonly showLabels = computed(
+  private readonly showLabels = computed(
     () => this.graph().nodes.length <= 40 || this.view().k >= 1.8,
   );
 
+  private readonly hits = viewChild.required<ElementRef<HTMLElement>>('hits');
+  private painter: GraphPainter | null = null;
+  private paintRequest = 0;
+  /** Vista do último desenho e quando ele foi feito. */
+  private painted = { x: 0, y: 0, k: 1, at: 0 };
+  private placeTimer: ReturnType<typeof setTimeout> | undefined;
   private simulation: Simulation<GraphNode, GraphLink> | null = null;
   /** Páginas do último desenho, com as posições. */
   private drawn = new Map<string, GraphNode>();
@@ -227,7 +227,7 @@ export class MapGraph {
     effect((onCleanup) => {
       const { nodes, links, topics } = this.graph();
       this.autoFit = true;
-      const box = this.svg().nativeElement.getBoundingClientRect();
+      const box = this.hits().nativeElement.getBoundingClientRect();
       const aspect = box.height ? box.width / box.height : 1;
       let centers = topicCenters(topics, aspect);
       const grouped = topics.length > 1;
@@ -296,19 +296,123 @@ export class MapGraph {
       };
       onCleanup(() => this.halt());
     });
+    // Qualquer mudança no que aparece pede um desenho, no máximo um por quadro.
+    effect(() => {
+      this.frame();
+      this.theme();
+      this.graph();
+      this.view();
+      this.line();
+      this.hubLabels();
+      this.neighbors();
+      this.focusedTopic();
+      this.selectedId();
+      this.settling();
+      this.paintRequest ||= requestAnimationFrame(() => this.nextFrame());
+    });
     const destroyRef = inject(DestroyRef);
-    destroyRef.onDestroy(() => this.halt());
+    destroyRef.onDestroy(() => {
+      this.halt();
+      cancelAnimationFrame(this.paintRequest);
+      clearTimeout(this.placeTimer);
+    });
     // Girar o aparelho, abrir em tela cheia ou mostrar o cartão muda a área: enquadra de novo.
     afterNextRender(() => {
+      const canvas = this.canvas().nativeElement;
+      this.painter = new GraphPainter(canvas);
       const observer = new ResizeObserver(() => {
-        const { width, height } = this.svg().nativeElement.getBoundingClientRect();
+        const { width, height } = this.hits().nativeElement.getBoundingClientRect();
+        this.painter?.resize(width, height);
         this.width.set(width);
         if (this.autoFit && width && height) this.rearrange(width / height);
-        this.letter.set(parseFloat(getComputedStyle(this.svg().nativeElement).fontSize) || 12);
+        this.letter.set(parseFloat(getComputedStyle(canvas).fontSize) || 12);
         if (this.autoFit) this.fitView();
+        // Mudar o tamanho apaga o bitmap: desenha já, para não piscar.
+        this.paint();
       });
-      observer.observe(this.svg().nativeElement);
-      destroyRef.onDestroy(() => observer.disconnect());
+      observer.observe(canvas);
+      // Fora do template: mover o dedo não precisa verificar a tela inteira a cada evento.
+      const onMove = (event: PointerEvent) => this.onPointerMove(event);
+      const onWheel = (event: WheelEvent) => this.onWheel(event);
+      canvas.addEventListener('pointermove', onMove);
+      canvas.addEventListener('wheel', onWheel, { passive: false });
+      const recolor = () => {
+        this.painter?.resetColors();
+        this.theme.update((n) => n + 1);
+      };
+      const themes = new MutationObserver(recolor);
+      themes.observe(document.documentElement, { attributeFilter: ['data-theme', 'class'] });
+      destroyRef.onDestroy(() => {
+        observer.disconnect();
+        themes.disconnect();
+        canvas.removeEventListener('pointermove', onMove);
+        canvas.removeEventListener('wheel', onWheel);
+      });
+    });
+  }
+
+  // ---- Desenho ----
+
+  /**
+   * Um quadro. Durante um gesto de mover ou de pinça, desloca e escala o desenho que já existe (a GPU
+   * faz isso sem repintar nada) e repinta de tempos em tempos, para preencher as bordas.
+   */
+  private nextFrame(): void {
+    const moving = this.gesture?.kind === 'pan' || this.gesture?.kind === 'pinch';
+    if (!moving || performance.now() - this.painted.at > GESTURE_REPAINT) {
+      this.paint();
+      return;
+    }
+    this.paintRequest = 0;
+    const { x, y, k } = this.view();
+    const scale = k / this.painted.k;
+    const [left, top] = [x - this.painted.x * scale, y - this.painted.y * scale];
+    this.canvas().nativeElement.style.transform = `matrix(${scale}, 0, 0, ${scale}, ${left}, ${top})`;
+  }
+
+  private paint(): void {
+    cancelAnimationFrame(this.paintRequest);
+    this.paintRequest = 0;
+    if (!this.painter) return;
+    this.painted = { ...untracked(this.view), at: performance.now() };
+    this.canvas().nativeElement.style.transform = '';
+    untracked(() => {
+      if (this.settling()) {
+        this.painter?.clear();
+        return;
+      }
+      const { nodes, links } = this.graph();
+      const marked = new Set([this.hovered(), this.focused(), this.selectedId()]);
+      this.painter?.paint({
+        nodes,
+        links,
+        view: this.view(),
+        hubLabels: this.hubLabels(),
+        line: this.line(),
+        radius: (node) => this.radius(node),
+        dimmed: (node) => this.dimmed(node),
+        label: (node) => (this.labeled(node) ? this.label(node) : null),
+        marked: (node) => marked.has(node.id),
+        linkActive: (link) => this.linkActive(link),
+        linkDimmed: (link) => this.linkDimmed(link),
+      });
+    });
+    // Os links invisíveis só vão para o lugar quando a vista para: durante o gesto custaria caro.
+    clearTimeout(this.placeTimer);
+    this.placeTimer = setTimeout(() => this.place(), 150);
+  }
+
+  /** Põe o link de cada página em cima do ponto dela, para o foco e o leitor de tela. */
+  private place(): void {
+    const { x, y, k } = this.view();
+    const { nodes } = this.graph();
+    const links = this.hits().nativeElement.children;
+    nodes.forEach((node, i) => {
+      const link = links[i] as HTMLElement | undefined;
+      if (!link) return;
+      const r = this.radius(node) * k;
+      link.style.inlineSize = link.style.blockSize = `${r * 2}px`;
+      link.style.transform = `translate(${(node.x ?? 0) * k + x - r}px, ${(node.y ?? 0) * k + y - r}px)`;
     });
   }
 
@@ -316,12 +420,8 @@ export class MapGraph {
     return node.hub ? 20 : 6 + Math.min(node.degree, 8) * 1;
   }
 
-  protected label(node: GraphNode): string {
+  private label(node: GraphNode): string {
     return node.title.length > 28 ? `${node.title.slice(0, 27)}…` : node.title;
-  }
-
-  protected linkEnd(link: GraphLink, end: 'source' | 'target'): GraphNode {
-    return link[end] as GraphNode;
   }
 
   protected dimmed(node: GraphNode): boolean {
@@ -331,14 +431,14 @@ export class MapGraph {
     return !!topic && node.topicId !== topic;
   }
 
-  protected linkDimmed(link: GraphLink): boolean {
+  private linkDimmed(link: GraphLink): boolean {
     if (this.active()) return !this.linkActive(link);
     const topic = this.focusedTopic();
     return !!topic && link.topicId !== topic;
   }
 
   /** Título da página: de perto ou em destaque. Os dos assuntos têm camada própria (hubLabels). */
-  protected labeled(node: GraphNode): boolean {
+  private labeled(node: GraphNode): boolean {
     if (node.hub) return false;
     if (this.neighbors()?.has(node.id)) return true;
     const topic = this.focusedTopic();
@@ -447,7 +547,7 @@ export class MapGraph {
     (back ? last : first)?.focus();
   }
 
-  protected linkActive(link: GraphLink): boolean {
+  private linkActive(link: GraphLink): boolean {
     const id = this.active();
     return !!id && (endId(link.source) === id || endId(link.target) === id);
   }
@@ -460,7 +560,7 @@ export class MapGraph {
 
   protected zoomBy(factor: number, center?: { x: number; y: number }): void {
     this.autoFit = false;
-    const rect = this.svg().nativeElement.getBoundingClientRect();
+    const rect = this.hits().nativeElement.getBoundingClientRect();
     const cx = center?.x ?? rect.width / 2;
     const cy = center?.y ?? rect.height / 2;
     this.view.update(({ x, y, k }) => {
@@ -480,7 +580,7 @@ export class MapGraph {
     const { nodes: all } = untracked(this.graph);
     const topic = untracked(this.focusedTopic);
     const nodes = topic ? all.filter((node) => node.topicId === topic) : all;
-    const rect = this.svg().nativeElement.getBoundingClientRect();
+    const rect = this.hits().nativeElement.getBoundingClientRect();
     this.width.set(rect.width);
     if (!nodes.length || !rect.width || !rect.height) return;
     const xs = nodes.map((node) => node.x ?? 0);
@@ -507,7 +607,7 @@ export class MapGraph {
     });
   }
 
-  protected onWheel(event: WheelEvent): void {
+  private onWheel(event: WheelEvent): void {
     event.preventDefault();
     this.zoomBy(Math.exp(-event.deltaY * 0.0015), this.local(event));
   }
@@ -529,15 +629,19 @@ export class MapGraph {
       this.gesture = { kind: 'pan', ...point, travel: 0, node: this.nearest(point) };
       return;
     }
-    const id = (event.target as Element).closest('[data-node]')?.getAttribute('data-node');
-    const node = id ? this.graph().nodes.find((item) => item.id === id) : undefined;
+    const node = this.nearest(point, 2);
     this.gesture = node
       ? { kind: 'node', node, startX: point.x, startY: point.y, moved: false }
       : { kind: 'pan', ...point, travel: 0, node: undefined };
   }
 
-  protected onPointerMove(event: PointerEvent): void {
-    if (!this.pointers.has(event.pointerId)) return;
+  private onPointerMove(event: PointerEvent): void {
+    if (!this.pointers.has(event.pointerId)) {
+      // O toque não passa por cima: nele quem destaca é a seleção.
+      if (event.pointerType !== 'touch')
+        this.hovered.set(this.nearest(this.local(event), 2)?.id ?? null);
+      return;
+    }
     const point = this.local(event);
     this.pointers.set(event.pointerId, point);
     const gesture = this.gesture;
@@ -598,27 +702,24 @@ export class MapGraph {
     if (this.pointers.size === 0) {
       this.releaseNode();
       this.gesture = null;
+      // O gesto acabou: desenha nítido no lugar final.
+      this.paint();
     }
   }
 
-  /** Página mais perto do dedo, se houver alguma ao alcance. */
-  private nearest(point: { x: number; y: number }): GraphNode | undefined {
+  /** Página mais perto do ponto, se houver alguma ao alcance (em pixels). */
+  private nearest(point: { x: number; y: number }, touch = TOUCH_REACH): GraphNode | undefined {
     const { x, y, k } = this.view();
     let best: GraphNode | undefined;
     let reach = Infinity;
     for (const node of this.graph().nodes) {
       const gap = distance(point, { x: (node.x ?? 0) * k + x, y: (node.y ?? 0) * k + y });
-      if (gap < reach && gap <= Math.max(TOUCH_REACH, this.radius(node) * k)) {
+      if (gap < reach && gap <= Math.max(touch, this.radius(node) * k + 2)) {
         best = node;
         reach = gap;
       }
     }
     return best;
-  }
-
-  /** O toque também dispara pointerenter; nele quem destaca é a seleção. */
-  protected hover(event: PointerEvent, node: GraphNode): void {
-    if (event.pointerType !== 'touch') this.hovered.set(node.id);
   }
 
   private releaseNode(): void {
@@ -629,7 +730,7 @@ export class MapGraph {
   }
 
   private local(event: { clientX: number; clientY: number }): { x: number; y: number } {
-    const rect = this.svg().nativeElement.getBoundingClientRect();
+    const rect = this.hits().nativeElement.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
 }

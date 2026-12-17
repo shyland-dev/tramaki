@@ -13,7 +13,7 @@ O ROADMAP (Fase 3) pede o import do Notion, para quem migra uma wiki que já exi
 - As imagens e os anexos vêm como arquivos dentro das pastas.
 - Exports grandes chegam como um zip com outros zips dentro, em partes.
 
-O editor do Tramaki ainda não tem imagens.
+O editor do Tramaki ainda não tinha imagens na época desta decisão. Desde a ADR 0033 ele tem, e o import traz as imagens e os anexos.
 
 Uma alternativa seria usar a API do Notion, mas ela exige uma integração com token e com acesso concedido página por página, e tem limite de requisições. O export não pede nada disso e é o mesmo para qualquer plano do Notion.
 
@@ -30,13 +30,12 @@ Uma alternativa seria usar a API do Notion, mas ela exige uma integração com t
   - Os links externos ficam como estão.
   - Os callouts (`<aside>`) viram citação.
 - **Bancos de dados:** o banco vira uma página com a tabela do CSV, usando o `_all.csv` quando existe. Cada linha com conteúdo vira subpágina, e a primeira coluna da tabela liga para ela.
-- **Imagens e anexos:** ficam de fora, com um aviso no lugar (`[imagem: nome]` e `[arquivo: nome]`). O resumo do import conta quantos ficaram de fora. O suporte a imagens é um item separado.
+- **Imagens e anexos:** entram na página (ADR 0033). Os que passam de 20 MB, faltam no `.zip` ou excedem 500 MB no total ficam de fora, com um aviso no lugar (`[imagem: nome]` e `[arquivo: nome]`). O resumo do import conta os que entraram e os que não.
 - **Página que o editor não aceita:** entra como texto simples, um parágrafo por linha, em vez de barrar o import inteiro. O resumo também mostra quantas foram assim.
 
 ## Consequências
 
 - **Para quem migra:** uma wiki do Notion entra com estrutura, links e tabelas num passo só, sem token nem configuração.
-- **Imagens:** as imagens se perdem até o editor ter suporte a elas. O aviso no texto mostra onde cada uma estava.
 - **Imports grandes:** o import roda numa requisição só. Com 2.000 páginas no Raspberry Pi ele pode levar alguns minutos, e a tela avisa.
 - **Formato:** se o Notion mudar o formato do export, o leitor precisa acompanhar. Os testes usam um export montado no mesmo formato.
 - **nginx do container web:** o `/api/` tem 10 minutos de leitura e aceita até 5 MB (o maior JSON do server). Só a rota do import aceita 50 MB, em streaming (`proxy_request_buffering off`): o corpo não fica no tmpfs do nginx, que conta na memória do container (#225). Os limites por rota continuam no server.
