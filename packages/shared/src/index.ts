@@ -14,6 +14,7 @@ export * from './blame.ts';
 export * from './comment.ts';
 export * from './page-review.ts';
 export * from './page-template.ts';
+export * from './shortcuts.ts';
 export * from './audit.ts';
 export * from './instance-config.ts';
 export * from './integration.ts';

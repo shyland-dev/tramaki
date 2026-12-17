@@ -25,6 +25,7 @@ import { WikiService } from '../workspaces/wiki.service';
 import { CommentLayer } from '../comments/comment-layer';
 import { PageComments } from '../comments/page-comments';
 import { PageReview } from '../reviews/page-review';
+import { PageMarks } from '../shortcuts/page-marks';
 import { DocumentView } from './document-view';
 import { PageBlame } from './page-blame';
 import { PageViews } from './page-views';
@@ -42,6 +43,7 @@ import { usePageTitle } from '../page-title';
     PageBlame,
     PageComments,
     PageReview,
+    PageMarks,
     PageViews,
     PageExport,
     AlertComponent,
@@ -71,7 +73,10 @@ import { usePageTitle } from '../page-title';
             <span class="tramaki-wide-label">{{ i18n.t().editor.back }}</span>
           </a>
         </div>
-        <h2 class="shy-h4 title">{{ item.page.title }}</h2>
+        <div class="title-row">
+          <h2 class="shy-h4 title">{{ item.page.title }}</h2>
+          <app-page-marks [pageId]="pageId()" />
+        </div>
         @if (item.revision) {
           <button
             shyButton
@@ -202,6 +207,13 @@ import { usePageTitle } from '../page-title';
       flex-basis: 100%;
     }
 
+    .title-row {
+      display: flex;
+      align-items: center;
+      column-gap: var(--shy-space-2);
+      min-inline-size: 0;
+    }
+
     .title {
       min-inline-size: 0;
       margin-block-start: 0;
@@ -285,7 +297,7 @@ import { usePageTitle } from '../page-title';
         margin-inline-end: auto;
       }
 
-      .title {
+      .title-row {
         order: 1;
         flex-basis: 100%;
       }

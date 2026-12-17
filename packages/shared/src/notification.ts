@@ -13,6 +13,7 @@ export const NOTIFICATION_TYPES = [
   'page.mention',
   'task.assigned',
   'page.review_due',
+  'page.published',
   'promotion.mention',
   'comment.mention',
   'comment.reply',
@@ -51,6 +52,7 @@ export interface NotificationDataByType {
   'task.assigned': NotificationBase & { pageId: string; pageTitle: string };
   /** `actorName` é o responsável, ou vazio se ele saiu. */
   'page.review_due': NotificationBase & { pageId: string; pageTitle: string };
+  'page.published': NotificationBase & { pageId: string; pageTitle: string };
   'promotion.mention': NotificationBase & {
     promotionId: string;
     pageId: string;
@@ -114,6 +116,8 @@ export function notificationLink(item: AppNotification): string[] | null {
     case 'comment.mention':
     case 'comment.reply':
       return [...workspace, 'p', item.data.pageId];
+    case 'page.published':
+      return [...workspace, 'p', item.data.pageId, 'prod'];
   }
 }
 

@@ -31,7 +31,14 @@ app-page-editor .heading {
   min-inline-size: 0;
 }
 
+app-page-editor .title-row {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+}
+
 app-page-editor .page-title {
+  min-inline-size: 0;
   margin-block-start: 0;
   margin-block-end: var(--shy-space-1);
   overflow-wrap: anywhere;

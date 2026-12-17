@@ -46,6 +46,7 @@ import {
   type PageTreeNode,
   type Space,
 } from '@tramaki/shared';
+import { ShortcutList } from '../shortcuts/shortcut-list';
 import { CurrentWorkspace } from './current-workspace';
 import { WikiService } from './wiki.service';
 import { I18n } from '../i18n/i18n';
@@ -76,6 +77,7 @@ const BLANK = 'blank';
     MenuItemComponent,
     SelectComponent,
     SkeletonComponent,
+    ShortcutList,
     SwitchComponent,
     TooltipDirective,
   ],

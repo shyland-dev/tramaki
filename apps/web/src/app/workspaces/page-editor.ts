@@ -72,6 +72,7 @@ import { TapBelowToAddLine } from './tap-below';
 import { CommentLayer } from '../comments/comment-layer';
 import { PageComments } from '../comments/page-comments';
 import { PageReview } from '../reviews/page-review';
+import { PageMarks } from '../shortcuts/page-marks';
 import { PageBlame } from '../production/page-blame';
 import { PageViews } from '../production/page-views';
 import { downloadPageMarkdown, printPage } from './page-export';
@@ -266,6 +267,7 @@ interface OpenSuggestion {
     PageBlame,
     PageComments,
     PageReview,
+    PageMarks,
     PageViews,
     DrawerComponent,
     AlertComponent,
