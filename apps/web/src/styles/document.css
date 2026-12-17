@@ -204,7 +204,7 @@
   user-select: none;
 }
 
-.tramaki-document .tramaki-code-language select {
+.tramaki-document .tramaki-code-language :is(select, button) {
   block-size: var(--shy-size-control-sm);
   padding-inline-start: var(--shy-space-2);
   padding-inline-end: var(--shy-space-2);
@@ -222,31 +222,151 @@
   cursor: pointer;
 }
 
-.tramaki-document .tramaki-code-language select:hover,
-.tramaki-document .tramaki-code-language select:focus-visible {
+.tramaki-document .tramaki-code-language :is(select, button):hover,
+.tramaki-document .tramaki-code-language :is(select, button):focus-visible {
   border-color: var(--shy-color-primary);
   color: var(--shy-color-text);
 }
 
-.tramaki-document .tramaki-code-language select:focus-visible {
+.tramaki-document .tramaki-code-language :is(select, button):focus-visible {
   outline-width: var(--shy-focus-ring-width);
   outline-style: solid;
   outline-color: var(--shy-color-focus);
   outline-offset: var(--shy-focus-ring-offset);
 }
 
-.tramaki-document .tramaki-code-language span {
+.tramaki-document .tramaki-code-language > span {
   color: var(--shy-color-text-muted);
 }
 
-/* Toque: o seletor com o alvo mínimo de toque. */
+/* Toque: o seletor e os botões com o alvo mínimo de toque. */
 @media (pointer: coarse) {
-  .tramaki-document .tramaki-code-language select {
+  .tramaki-document .tramaki-code-language :is(select, button) {
+    min-inline-size: var(--shy-size-touch-target);
     block-size: var(--shy-size-touch-target);
+  }
+
+  .tramaki-document .tramaki-code-block > .tramaki-diagram {
+    padding-block-start: calc(var(--shy-space-3) + var(--shy-size-touch-target));
   }
 
   .tramaki-document .tramaki-code-block > pre {
     padding-block-start: calc(var(--shy-space-3) + var(--shy-size-touch-target));
+  }
+}
+
+/* Diagramas Mermaid (ADR 0043): o desenho no lugar do código. */
+.tramaki-document .tramaki-code-language {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-2);
+}
+
+.tramaki-document .tramaki-code-language[hidden],
+.tramaki-document .tramaki-code-language [hidden],
+.tramaki-document .tramaki-code-block:not(.is-diagram) > .tramaki-diagram,
+.tramaki-document .tramaki-code-block.is-diagram > pre {
+  display: none;
+}
+
+.tramaki-document .tramaki-code-language button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  column-gap: var(--shy-space-1);
+  min-inline-size: var(--shy-size-control-sm);
+}
+
+/* Celular em pé: só o ícone; o nome fica para o leitor de tela. */
+@media (max-aspect-ratio: 3/5),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5) and (max-aspect-ratio: 3/2) {
+  .tramaki-document .tramaki-code-language button > span {
+    position: absolute;
+    inline-size: calc(var(--shy-responsive-unit) * 1);
+    block-size: calc(var(--shy-responsive-unit) * 1);
+    overflow-x: hidden;
+    overflow-y: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.tramaki-document .tramaki-diagram {
+  margin-block-end: var(--shy-space-3);
+  padding-block-start: calc(var(--shy-space-3) + var(--shy-size-control-sm));
+  padding-block-end: var(--shy-space-3);
+  padding-inline-start: var(--shy-space-3);
+  padding-inline-end: var(--shy-space-3);
+  border-width: var(--shy-border-width);
+  border-style: solid;
+  border-color: var(--shy-color-border);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  overflow-x: auto;
+  color: var(--shy-color-text-muted);
+  user-select: none;
+}
+
+.tramaki-document .tramaki-diagram:focus-visible {
+  outline-width: var(--shy-focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--shy-color-focus);
+  outline-offset: var(--shy-focus-ring-offset);
+}
+
+.tramaki-document .tramaki-diagram img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-inline-start: auto;
+  margin-inline-end: auto;
+}
+
+.tramaki-document .tramaki-diagram[data-zoom] img {
+  max-inline-size: none;
+}
+
+:root[data-theme='light'] .tramaki-diagram img[data-diagram-theme='dark'],
+:root:not([data-theme='light']) .tramaki-diagram img[data-diagram-theme='light'] {
+  display: none;
+}
+
+.tramaki-document .tramaki-diagram-message {
+  margin-block-start: 0;
+  margin-block-end: var(--shy-space-2);
+  color: var(--shy-color-danger-text);
+  font-size: var(--shy-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.tramaki-document .tramaki-diagram-message[hidden] {
+  display: none;
+}
+
+/* Onde o Mermaid mede e desenha: precisa de tamanho, mas fica fora da tela. */
+.tramaki-diagram-frame {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--shy-responsive-unit) * 500);
+  block-size: calc(var(--shy-responsive-unit) * 300);
+  border-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media print {
+  .tramaki-document .tramaki-diagram {
+    padding-block-start: 0;
+    border-style: none;
+    overflow-x: visible;
+  }
+
+  .tramaki-document .tramaki-diagram[data-zoom] img {
+    max-inline-size: 100%;
   }
 }
 

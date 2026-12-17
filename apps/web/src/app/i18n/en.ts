@@ -1390,6 +1390,17 @@ export const en: Messages = {
     copySecret: 'Copy key',
     done: 'I saved it',
   },
+  diagram: {
+    show: 'View diagram',
+    code: 'View code',
+    zoom: 'Enlarge',
+    fit: 'Fit to page',
+    alt: 'Diagram. Its text is under “View code”.',
+    drawing: 'Drawing the diagram…',
+    empty: 'The diagram is empty.',
+    unavailable: 'Could not load the diagram renderer. Check the connection.',
+    invalid: (reason: string) => `The diagram has an error: ${reason}`,
+  },
   rolePermissions: {
     title: 'Permissions by role',
     intro:
