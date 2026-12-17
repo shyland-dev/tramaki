@@ -51,7 +51,17 @@ async function createIsolatedDatabase(url: string) {
   return {
     url: target.href,
     async drop() {
-      await admin.execute(sql.raw(`drop database ${name} with (force)`));
+      // Sem `force`: o pool resolve o `end()` antes de o Postgres fechar as conexões, e derrubá-las
+      // aqui vira erro solto no teste. Espera elas saírem.
+      for (let attempt = 1; ; attempt++) {
+        try {
+          await admin.execute(sql.raw(`drop database ${name}`));
+          break;
+        } catch (error) {
+          if (attempt === 50) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+      }
       await admin.$client.end();
     },
   };
