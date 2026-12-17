@@ -5,6 +5,7 @@ import { AttachmentFile, AttachmentImage } from './attachment.ts';
 import { IntegrationLink } from './integration-link.ts';
 import { Mention } from './mention.ts';
 import { PageLink } from './page-link.ts';
+import { Tasks } from './task-list.ts';
 
 /**
  * Extensões que definem o schema do documento (ADR 0006). Mesma lista no web (editor), no server
@@ -36,6 +37,7 @@ export function createEditorExtensions(
      * cellMinWidth (px) é a largura mínima de uma coluna sem largura própria.
      */
     TableKit.configure({ table: { resizable: false, cellMinWidth: 48 } }),
+    ...Tasks,
     PageLink,
     Mention,
     IntegrationLink,

@@ -24,6 +24,8 @@ export const pageCreateSchema = z.object({
   title: titleSchema,
   slug: wikiSlugSchema.optional(),
   parentId: z.string().min(1).nullable().optional(),
+  /** Modelo do app ou do workspace que preenche o rascunho (ADR 0038). */
+  templateId: z.string().min(1).max(64).optional(),
 });
 export type PageCreate = z.infer<typeof pageCreateSchema>;
 

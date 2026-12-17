@@ -37,10 +37,12 @@ import {
 } from '@shyland-dev/ui';
 import {
   buildPageTree,
+  builtinTemplates,
   MAX_IMPORT_FILES,
   MAX_NOTION_ZIP_BYTES,
   MAX_IMPORT_TOTAL_CHARS,
   type PageNode,
+  type PageTemplate,
   type PageTreeNode,
   type Space,
 } from '@tramaki/shared';
@@ -50,6 +52,8 @@ import { I18n } from '../i18n/i18n';
 
 /** Valor de "No topo do space" no seletor de página-mãe. */
 const ROOT = 'root';
+/** Valor de "Página em branco" no seletor de modelo. */
+const BLANK = 'blank';
 
 // Aba "Páginas": spaces do workspace e a árvore de páginas (Staging) do space escolhido.
 @Component({
@@ -155,6 +159,23 @@ export class WorkspacePages {
     walk(this.tree(), 0);
     return options;
   });
+  /** Modelo da página nova (ADR 0038): em branco, um do app ou um salvo no workspace. */
+  protected readonly newPageTemplate = signal<unknown>(BLANK);
+  private readonly templates = signal<PageTemplate[]>([]);
+  protected readonly templateOptions = computed<ShySelectOption[]>(() => [
+    { value: BLANK, label: this.i18n.t().pages.blankTemplate },
+    ...[...this.templates(), ...builtinTemplates(this.i18n.locale())].map(({ id, name }) => ({
+      value: id,
+      label: name,
+    })),
+  ]);
+  /** O modelo do workspace que está escolhido, se a pessoa puder excluir. */
+  protected readonly deletableTemplate = computed(
+    () =>
+      this.templates().find(
+        (template) => template.canDelete && template.id === this.newPageTemplate(),
+      ) ?? null,
+  );
   // Acesso ao space (ADR 0025): aberto a todos ou só às pessoas marcadas.
   protected readonly canManage = computed(() => this.current.can('workspace:manage'));
   /** O space do diálogo de acesso: o da linha em que o menu foi aberto, não o selecionado (#247). */
@@ -305,9 +326,35 @@ export class WorkspacePages {
   protected openNewPage(parentId: string | null): void {
     this.newPageTitle = '';
     this.newPageParent = parentId ?? ROOT;
+    this.newPageTemplate.set(BLANK);
+    void this.loadTemplates();
     this.newPageRef = this.dialogs.open(this.newPageDialog(), {
       ariaLabel: this.i18n.t().pages.newPage,
     });
+  }
+
+  private async loadTemplates(): Promise<void> {
+    const id = this.workspaceId();
+    const result = id ? await this.wiki.templates(id) : null;
+    if (result && result.error === undefined) this.templates.set(result.data);
+  }
+
+  protected async removeTemplate(template: PageTemplate): Promise<void> {
+    const id = this.workspaceId();
+    const t = this.i18n.t();
+    if (!id) return;
+    const ok = await this.dialogs.confirm({
+      title: t.pages.deleteTemplateTitle(template.name),
+      message: t.pages.deleteTemplateMessage,
+      confirmLabel: t.common.delete,
+      cancelLabel: t.common.cancel,
+      intent: 'danger',
+    });
+    if (!ok) return;
+    const result = await this.wiki.deleteTemplate(id, template.id);
+    if (result.error !== undefined) this.snackbar.show(result.error, { intent: 'danger' });
+    else this.newPageTemplate.set(BLANK);
+    await this.loadTemplates();
   }
 
   protected closeNewPage(): void {
@@ -326,8 +373,13 @@ export class WorkspacePages {
       typeof this.newPageParent === 'string' && this.newPageParent !== ROOT
         ? this.newPageParent
         : null;
+    const template = this.newPageTemplate();
     await this.run(async () => {
-      const result = await this.wiki.createPage(id, spaceId, { title, parentId });
+      const result = await this.wiki.createPage(id, spaceId, {
+        title,
+        parentId,
+        ...(typeof template === 'string' && template !== BLANK && { templateId: template }),
+      });
       if (result.error !== undefined) return result.error;
       this.closeNewPage();
       await this.router.navigate(['/w', slug, 'p', result.data.id]);

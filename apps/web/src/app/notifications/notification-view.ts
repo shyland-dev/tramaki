@@ -23,6 +23,8 @@ export function notificationText(item: AppNotification, t: Messages, locale: Loc
       return n.promotionRejected(item.data.actorName, item.data.pageTitle);
     case 'page.mention':
       return n.mention(item.data.actorName, item.data.pageTitle);
+    case 'task.assigned':
+      return n.taskAssigned(item.data.actorName, item.data.pageTitle);
     case 'promotion.mention':
       return n.promotionMention(item.data.actorName, item.data.pageTitle);
     case 'comment.mention':
@@ -49,6 +51,8 @@ export function notificationIcon(item: AppNotification): string {
     case 'promotion.mention':
     case 'comment.mention':
       return 'at';
+    case 'task.assigned':
+      return 'list-check';
     case 'comment.reply':
       return 'chat-left-text';
   }

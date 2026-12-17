@@ -98,6 +98,12 @@
           <shy-icon slot="start" name="file-earmark-text" />
           {{ t.savePdf }}
         </button>
+        @if (canWrite() && !offlineDoc()) {
+          <button shyMenuItem (click)="openTemplate()">
+            <shy-icon slot="start" name="journal-plus" />
+            {{ t.template.save }}
+          </button>
+        }
       </shy-menu>
     </ng-template>
     @if (canRequest() && !offlineDoc()) {
@@ -354,6 +360,35 @@
     </form>
     <div slot="footer">
       <button shyButton type="submit" form="alt-form">{{ t.apply }}</button>
+    </div>
+  </shy-dialog>
+</ng-template>
+
+<ng-template #templateDialog let-ref="overlayRef">
+  <shy-dialog [heading]="t.template.save" [closeLabel]="c.close" (dismissed)="ref.close()">
+    <form id="template-form" class="page-editor-link-form" (ngSubmit)="saveTemplate()">
+      <label class="shy-small" for="template-name">{{ t.template.name }}</label>
+      <input
+        shyInput
+        id="template-name"
+        name="templateName"
+        type="text"
+        maxlength="80"
+        autocomplete="off"
+        aria-describedby="template-help"
+        [(ngModel)]="templateName"
+      />
+      <p class="shy-small publish-help" id="template-help">{{ t.template.help }}</p>
+    </form>
+    <div slot="footer">
+      <button
+        shyButton
+        type="submit"
+        form="template-form"
+        [disabled]="!templateName.trim() || savingTemplate()"
+      >
+        {{ savingTemplate() ? t.template.saving : t.template.confirm }}
+      </button>
     </div>
   </shy-dialog>
 </ng-template>

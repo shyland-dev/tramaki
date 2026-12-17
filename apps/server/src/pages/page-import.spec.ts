@@ -113,7 +113,9 @@ describe.skipIf(!hasDatabase)('importar .md (integração)', () => {
     const guide = byTitle.get('Guia')!;
     const tasks = byTitle.get('Tarefas')!;
     expect(guide.parentId).toBeNull();
-    expect(byTitle.get('Instalação')!.parentId).toBe(guide.id);
+    // Outro teste já criou uma "Instalação" no topo do space.
+    const install = pages.filter((page) => page.title === 'Instalação');
+    expect(install.map((page) => page.parentId)).toContain(guide.id);
     expect(byTitle.get('Comprar')!.parentId).toBe(tasks.id);
 
     const { revision } = await staging(guide.id);

@@ -62,4 +62,5 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] Backup automático no self-host, com a restauração testada (ADR 0035)
 - [x] Comentários presos a um trecho, com respostas, menções e resolver (ADR 0036)
 - [x] Avisos no aparelho com o app fechado, por Web Push (ADR 0037)
+- [x] Modelos de página (do app e do workspace) e listas de tarefas com responsável (ADR 0038)
 - [ ] Migração da cloud para AWS/Cloudflare

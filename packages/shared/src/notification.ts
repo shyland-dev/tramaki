@@ -11,6 +11,7 @@ export const NOTIFICATION_TYPES = [
   'promotion.approved',
   'promotion.rejected',
   'page.mention',
+  'task.assigned',
   'promotion.mention',
   'comment.mention',
   'comment.reply',
@@ -46,6 +47,7 @@ export interface NotificationDataByType {
     pageTitle: string;
   };
   'page.mention': NotificationBase & { pageId: string; pageTitle: string };
+  'task.assigned': NotificationBase & { pageId: string; pageTitle: string };
   'promotion.mention': NotificationBase & {
     promotionId: string;
     pageId: string;
@@ -104,6 +106,7 @@ export function notificationLink(item: AppNotification): string[] | null {
     case 'promotion.mention':
       return [...workspace, 'publish', item.data.promotionId];
     case 'page.mention':
+    case 'task.assigned':
     case 'comment.mention':
     case 'comment.reply':
       return [...workspace, 'p', item.data.pageId];

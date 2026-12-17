@@ -28,6 +28,8 @@ export const AUDIT_ACTIONS = [
   'page.updated',
   'page.deleted',
   'page.restored',
+  'template.created',
+  'template.deleted',
   'comment.created',
   'comment.replied',
   'comment.resolved',
@@ -195,6 +197,10 @@ export function describeAudit(event: AuditSummary, locale: Locale = 'pt-BR'): st
       return `excluiu a página ${label}`;
     case 'page.restored':
       return `restaurou a página ${label}`;
+    case 'template.created':
+      return `criou o modelo de página ${label}`;
+    case 'template.deleted':
+      return `excluiu o modelo de página ${label}`;
     case 'comment.created':
       return `comentou em ${label}`;
     case 'comment.replied':
@@ -316,6 +322,10 @@ function describeEn(event: AuditSummary): string {
       return `deleted the page ${label}`;
     case 'page.restored':
       return `restored the page ${label}`;
+    case 'template.created':
+      return `created the page template ${label}`;
+    case 'template.deleted':
+      return `deleted the page template ${label}`;
     case 'comment.created':
       return `commented on ${label}`;
     case 'comment.replied':
