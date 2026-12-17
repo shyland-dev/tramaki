@@ -252,7 +252,7 @@ Bitbucket Cloud PR links (`bitbucket.org/<workspace>/<repo>/pull-requests/12`) b
 
 1. On Bitbucket, go to **Workspace settings → OAuth consumers → Add consumer**.
 2. **Callback URL**: `https://wiki.company.com/api/integrations/bitbucket/callback`.
-3. **Permissions**: **Pull requests → Read** (which includes repository read).
+3. **Permissions**: **Account → Read** and **Pull requests → Read** (which includes repository read). To [publish to Git](#publish-to-git), also check **Repositories → Write** and **Pull requests → Write**; if the workspace was already connected, connect it again after the change.
 4. Save it and copy the **Key** and **Secret** to `BITBUCKET_CLIENT_ID` and `BITBUCKET_CLIENT_SECRET` in `.env`.
 
 Then a workspace admin connects it in the **Integrations** tab. Tramaki reads PRs with the access of the account that authorized it and stores the refresh token encrypted, like Jira.

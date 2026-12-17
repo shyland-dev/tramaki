@@ -1,5 +1,5 @@
 import type { GitRepositoryOption } from '@tramaki/shared';
-import { GitError, GitMovedError, type GitChange, type GitHost } from './git-host.js';
+import { GitError, GitMovedError, type GitBlob, type GitChange, type GitHost } from './git-host.js';
 import { gitFetch, gitToken, refused } from './http.js';
 
 const API = 'https://api.github.com';
@@ -43,7 +43,7 @@ export class GitHubHost implements GitHost {
     repository: string,
     commit: string,
     directory: string,
-  ): Promise<Map<string, string | null>> {
+  ): Promise<Map<string, GitBlob>> {
     const treeish = encodeURIComponent(directory ? `${commit}:${directory}` : commit);
     const response = await this.call(
       'GET',

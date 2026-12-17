@@ -1,5 +1,5 @@
 import type { GitRepositoryOption } from '@tramaki/shared';
-import { GitError, GitMovedError, type GitChange, type GitHost } from './git-host.js';
+import { GitError, GitMovedError, type GitBlob, type GitChange, type GitHost } from './git-host.js';
 import { gitFetch, gitToken, refused } from './http.js';
 
 const MAX_PROJECT_PAGES = 10;
@@ -58,8 +58,8 @@ export class GitLabHost implements GitHost {
     repository: string,
     commit: string,
     directory: string,
-  ): Promise<Map<string, string | null>> {
-    const found = new Map<string, string | null>();
+  ): Promise<Map<string, GitBlob>> {
+    const found = new Map<string, GitBlob>();
     for (let page = 1; ; page++) {
       if (page > MAX_TREE_PAGES) throw new GitError('too_large');
       const query = new URLSearchParams({
