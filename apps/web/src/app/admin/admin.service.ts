@@ -5,6 +5,9 @@ import type {
   AdminUser,
   AdminUserUpdate,
   AdminWorkspace,
+  ConfigGroup,
+  ConfigGroupView,
+  ConfigValues,
   InstanceEvent,
   InstanceSettings,
   InstanceSettingsUpdate,
@@ -64,6 +67,18 @@ export class AdminService {
 
   events(q: string, offset: number): Promise<Result<AdminList<InstanceEvent>>> {
     return call(`/api/admin/events?${query(q, offset)}`);
+  }
+
+  config(): Promise<Result<ConfigGroupView[]>> {
+    return call('/api/admin/config');
+  }
+
+  saveConfig(group: ConfigGroup, values: ConfigValues): Promise<Result<ConfigGroupView>> {
+    return call(`/api/admin/config/${group}`, 'PUT', { values });
+  }
+
+  removeConfig(group: ConfigGroup): Promise<Result<ConfigGroupView>> {
+    return call(`/api/admin/config/${group}`, 'DELETE');
   }
 
   status(): Promise<Result<InstanceStatus>> {

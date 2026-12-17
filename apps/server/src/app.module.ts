@@ -6,6 +6,8 @@ import type { Auth } from './auth/auth.js';
 import { AUTH_CONFIG } from './auth/auth-config.js';
 import { AdminController } from './admin/admin.controller.js';
 import { InstanceService } from './admin/instance.service.js';
+import { ConfigService } from './admin/config.service.js';
+import { InstanceConfig } from './admin/instance-config.js';
 import { AdminService } from './admin/admin.service.js';
 import { ADMIN_CONFIG, type AdminConfig } from './admin/instance.js';
 import { InstanceAccess, InstanceAdminGuard } from './admin/instance-admin.guard.js';
@@ -15,9 +17,6 @@ import { AuthConfigController } from './auth/auth-config.controller.js';
 import { SsoController } from './auth/sso.controller.js';
 import { MeController } from './auth/me.controller.js';
 import { DB } from './db/db.token.js';
-import { GITHUB_APP, type GitHubApp } from './integrations/github-app.js';
-import { BITBUCKET, type Bitbucket } from './integrations/bitbucket.js';
-import { JIRA, type Jira } from './integrations/jira.js';
 import {
   INTEGRATION_SECRET,
   IntegrationsController,
@@ -72,12 +71,8 @@ export interface AppDeps {
   mcpRateLimit: number;
   /** Versão instalada e aviso de release nova. */
   updates: UpdateConfig;
-  /** GitHub App das integrações (null sem configuração). */
-  githubApp: GitHubApp | null;
-  /** App OAuth do Jira (null sem configuração). */
-  jira: Jira | null;
-  /** Consumer OAuth do Bitbucket (null sem configuração). */
-  bitbucket: Bitbucket | null;
+  /** Integrações e email: `.env` ou /admin (ADR 0030). */
+  config: InstanceConfig;
   /** Segredo que assina o `state` das integrações e deriva a chave dos refresh tokens. */
   integrationSecret: string;
   /** Modelo da busca semântica (null desligada ou sem o modelo; ADR 0027). */
@@ -95,9 +90,7 @@ export class AppModule {
     collabSecret,
     mcpRateLimit,
     updates,
-    githubApp,
-    jira,
-    bitbucket,
+    config,
     integrationSecret,
     embedder,
   }: AppDeps): DynamicModule {
@@ -143,9 +136,8 @@ export class AppModule {
         { provide: AUTH, useValue: auth },
         { provide: MCP_RATE_LIMIT, useValue: mcpRateLimit },
         { provide: UPDATE_CONFIG, useValue: updates },
-        { provide: GITHUB_APP, useValue: githubApp },
-        { provide: JIRA, useValue: jira },
-        { provide: BITBUCKET, useValue: bitbucket },
+        { provide: InstanceConfig, useValue: config },
+        ConfigService,
         { provide: INTEGRATION_SECRET, useValue: integrationSecret },
         { provide: EMBEDDER, useValue: embedder },
         IntegrationsService,

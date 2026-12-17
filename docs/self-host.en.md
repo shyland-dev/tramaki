@@ -201,6 +201,10 @@ The **Search** tab and the MCP `search_pages` tool find pages by meaning ("how d
 - Uses ~400 MB of extra RAM. `SEMANTIC_SEARCH=false` turns it off and does not load the model; word search keeps working.
 - On startup, the server indexes in the background the pages that changed while it was down. After that, each page is reindexed when it changes.
 
+### Integrations and email from the screen
+
+The GitHub App, Jira, Bitbucket and SMTP settings described below can go in `.env` or in [Administration → Integrations](#administration), without touching the server. From the screen, values are stored encrypted in the database and secrets never come back. If both are set, `.env` wins. Email only takes effect after `docker compose restart server`.
+
 ### GitHub integration
 
 It turns issue and PR links into cards with title and state (ADR 0019). Each server uses its own GitHub App:

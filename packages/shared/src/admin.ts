@@ -13,6 +13,8 @@ export const INSTANCE_ACTIONS = [
   'admin.granted',
   'admin.revoked',
   'settings.updated',
+  'config.updated',
+  'config.removed',
 ] as const;
 export type InstanceAction = (typeof INSTANCE_ACTIONS)[number];
 

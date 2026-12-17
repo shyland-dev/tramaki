@@ -109,3 +109,52 @@ test('admin muda uma regra da instalação e ela aparece na auditoria', async ({
   await person.page.context().close();
   await root.page.context().close();
 });
+
+// Credenciais pela tela: valem na hora para os workspaces e o segredo não volta.
+test('admin configura o Jira pela tela e ele aparece no workspace', async ({ browser }, info) => {
+  const root = await signUp(browser, 'Dona Config', undefined, adminEmail('config', info.retry));
+  const slug = `config-${stamp}`;
+  const workspace = await root.api<{ id: string }>('/api/auth/organization/create', 'POST', {
+    name: 'Config',
+    slug,
+  });
+  const jira = async () => {
+    const items = await root.api<{ provider: string; available: boolean }[]>(
+      `/api/workspaces/${workspace.id}/integrations`,
+    );
+    return items.find((item) => item.provider === 'jira')?.available;
+  };
+  try {
+    await root.page.goto('/admin/integrations');
+    const card = root.page.locator('app-admin-config-form').filter({ hasText: 'Atlassian' });
+    await card.getByRole('button', { name: 'Configurar Jira' }).click();
+    await expect(card.getByText('/api/integrations/jira/callback')).toBeVisible();
+    await card.getByLabel('Client ID').fill('id-de-teste');
+    await card.getByRole('button', { name: 'Salvar' }).click();
+    await expect(card.getByText('Preencha ou corrija: Client secret.')).toBeVisible();
+    await card.getByLabel('Client secret').fill('segredo-de-teste');
+    await card.getByRole('button', { name: 'Salvar' }).click();
+    await expect(card.getByText('Ligado', { exact: true })).toBeVisible();
+    expect(await jira()).toBe(true);
+
+    await card.getByRole('button', { name: 'Alterar Jira' }).click();
+    await expect(card.getByLabel('Client ID')).toHaveValue('id-de-teste');
+    await expect(card.getByLabel('Client secret')).toHaveValue('');
+    if (process.env.SHOTS) {
+      await root.page.screenshot({ path: `${process.env.SHOTS}/admin-config.png`, fullPage: true });
+      await root.page.setViewportSize({ width: 390, height: 844 });
+      await root.page.screenshot({ path: `${process.env.SHOTS}/admin-config-m.png` });
+    }
+    await card.getByRole('button', { name: 'Cancelar' }).click();
+    await card.getByRole('button', { name: 'Remover Jira' }).click();
+    await root.page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Remover', exact: true })
+      .click();
+    await expect(card.getByText('desligado', { exact: true })).toBeVisible();
+    expect(await jira()).toBe(false);
+  } finally {
+    await root.api('/api/admin/config/jira', 'DELETE');
+  }
+  await root.page.context().close();
+});

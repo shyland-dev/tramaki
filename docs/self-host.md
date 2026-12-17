@@ -202,6 +202,10 @@ A aba **Busca** e a tool `search_pages` do MCP acham páginas pelo significado (
 - Usa ~400 MB de RAM a mais. `SEMANTIC_SEARCH=false` desliga e não carrega o modelo; a busca por palavras continua.
 - Ao subir, o server indexa em segundo plano as páginas que mudaram com ele parado. Depois, cada página é reindexada quando muda.
 
+### Integrações e email pela tela
+
+O GitHub App, o Jira, o Bitbucket e o SMTP descritos abaixo podem ser preenchidos no `.env` ou em [Administração → Integrações](#administração), sem mexer no servidor. Pela tela, os valores ficam criptografados no banco e o que é secreto não volta. Se estiver nos dois, vale o `.env`. O email só passa a valer depois de `docker compose restart server`.
+
 ### Integração com o GitHub
 
 Com ela, links de issues e PRs viram cartões com título e estado (ADR 0019). Cada servidor usa o próprio GitHub App:

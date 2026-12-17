@@ -24,14 +24,15 @@ import {
   type IntegrationStatus,
 } from '@tramaki/shared';
 import type { Response } from 'express';
+import { InstanceConfig } from '../admin/instance-config.js';
 import { userActor } from '../audit/audit.js';
 import { AuditService } from '../audit/audit.service.js';
 import { WorkspaceAccess } from '../workspaces/workspace-access.service.js';
-import { BITBUCKET, type Bitbucket } from './bitbucket.js';
-import { GITHUB_APP, type GitHubApp } from './github-app.js';
+import type { Bitbucket } from './bitbucket.js';
+import type { GitHubApp } from './github-app.js';
 import { readState, signState } from './integration-state.js';
 import { IntegrationsService } from './integrations.service.js';
-import { JIRA, type Jira } from './jira.js';
+import type { Jira } from './jira.js';
 import type { OAuthIntegration } from './oauth.js';
 import { OAuthTokens } from './oauth-tokens.js';
 import { tokenKey } from './token-crypto.js';
@@ -56,12 +57,23 @@ export class IntegrationsController {
     private readonly access: WorkspaceAccess,
     private readonly integrations: IntegrationsService,
     private readonly audit: AuditService,
-    @Inject(GITHUB_APP) private readonly github: GitHubApp | null,
-    @Inject(JIRA) private readonly jira: Jira | null,
-    @Inject(BITBUCKET) private readonly bitbucket: Bitbucket | null,
+    private readonly config: InstanceConfig,
     @Inject(INTEGRATION_SECRET) private readonly secret: string,
   ) {
     this.tokens = new OAuthTokens(integrations, tokenKey(secret));
+  }
+
+  // Lidos a cada uso: salvar no /admin troca os clientes sem reiniciar.
+  private get github(): GitHubApp | null {
+    return this.config.clients.github;
+  }
+
+  private get jira(): Jira | null {
+    return this.config.clients.jira;
+  }
+
+  private get bitbucket(): Bitbucket | null {
+    return this.config.clients.bitbucket;
   }
 
   /**

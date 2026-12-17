@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { createDb, runMigrations, sql, type Db } from '@tramaki/db';
 import { AppModule } from '../app.module.js';
+import { InstanceConfig } from '../admin/instance-config.js';
 import { adminConfig } from '../admin/instance.js';
 import { createAuth } from '../auth/auth.js';
 import { authConfig } from '../auth/auth-config.js';
@@ -82,6 +83,12 @@ export async function createTestApp(
   const isolated = options.isolated ? await createIsolatedDatabase(env.DATABASE_URL) : null;
   const db = createDb(isolated?.url ?? env.DATABASE_URL);
   if (isolated) await runMigrations(db);
+  const config = new InstanceConfig(db, env, {
+    ...(options.githubApp && { github: options.githubApp }),
+    ...(options.jira && { jira: options.jira }),
+    ...(options.bitbucket && { bitbucket: options.bitbucket }),
+  });
+  await config.load();
   const auth = createAuth(env, db, undefined);
   const app = await NestFactory.create(
     AppModule.forRoot({
@@ -93,9 +100,7 @@ export async function createTestApp(
       mcpRateLimit: options.mcpRateLimit ?? env.MCP_RATE_LIMIT,
       // Testes nunca saem para a internet.
       updates: { version: 'dev', check: false },
-      githubApp: options.githubApp ?? null,
-      jira: options.jira ?? null,
-      bitbucket: options.bitbucket ?? null,
+      config,
       integrationSecret: env.BETTER_AUTH_SECRET,
       embedder: options.embedder ?? null,
     }),

@@ -6,9 +6,6 @@ import {
   type OAuthTokenSet,
 } from './oauth.js';
 
-/** Token de injeção do Jira. O valor é `null` quando o app OAuth não está configurado. */
-export const JIRA = Symbol('JIRA');
-
 /** Jira Cloud por OAuth 2.0 (3LO), só leitura de issues (ADR 0019). */
 export interface Jira extends OAuthIntegration {
   /** Título, status e responsável de uma issue. null se a conta não enxerga a issue. */

@@ -6,9 +6,6 @@ import {
   type OAuthTokenSet,
 } from './oauth.js';
 
-/** Token de injeção do Bitbucket. O valor é `null` quando o consumer OAuth não está configurado. */
-export const BITBUCKET = Symbol('BITBUCKET');
-
 /** Bitbucket Cloud por OAuth 2.0, só leitura de pull requests (ADR 0019). */
 export interface Bitbucket extends OAuthIntegration {
   /** Título, estado e autor de um PR. null se a conta não enxerga o repositório. */
