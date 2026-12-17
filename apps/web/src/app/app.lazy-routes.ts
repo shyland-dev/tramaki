@@ -77,6 +77,10 @@ export const lazyRoutes: Routes = [
                   import('./admin/admin-workspaces').then((m) => m.AdminWorkspaces),
               },
               {
+                path: 'integrations',
+                loadComponent: () => import('./admin/admin-config').then((m) => m.AdminConfig),
+              },
+              {
                 path: 'server',
                 loadComponent: () => import('./admin/admin-server').then((m) => m.AdminServer),
               },

@@ -1,9 +1,6 @@
 import { createSign } from 'node:crypto';
 import type { GitHubRef, IntegrationDetails } from '@tramaki/shared';
 
-/** Token de injeção do GitHub App. O valor é `null` quando o app não está configurado. */
-export const GITHUB_APP = Symbol('GITHUB_APP');
-
 /**
  * GitHub App do workspace (ADR 0019): só leitura de issues, PRs e metadata. Interface pequena para
  * os testes trocarem por um falso (eles nunca saem para a internet).

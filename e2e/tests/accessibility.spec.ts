@@ -113,6 +113,7 @@ test.describe('acessibilidade', () => {
       pedido: `/w/${slug}/publish/${request.id}`,
       'admin: usuários': '/admin/users',
       'admin: workspaces': '/admin/workspaces',
+      'admin: integrações': '/admin/integrations',
       'admin: servidor': '/admin/server',
       'admin: auditoria': '/admin/audit',
     });

@@ -6,7 +6,7 @@ import {
   InputComponent,
   SkeletonComponent,
 } from '@shyland-dev/ui';
-import type { InstanceEvent } from '@tramaki/shared';
+import type { ConfigGroup, InstanceEvent } from '@tramaki/shared';
 import { I18n } from '../i18n/i18n';
 import { AdminService } from './admin.service';
 import { PagedList } from './paged-list';
@@ -81,6 +81,10 @@ export class AdminEvents {
 
   protected describe(event: InstanceEvent): string {
     const t = this.i18n.t().admin;
+    if (event.action === 'config.updated' || event.action === 'config.removed') {
+      const group = t.config.groups[event.target.label as ConfigGroup]?.name ?? event.target.label;
+      return t.events.actions[event.action](group);
+    }
     if (event.action !== 'settings.updated')
       return t.events.actions[event.action](event.target.label);
     const value = (raw: unknown) => t.events.values[String(raw)] ?? String(raw);

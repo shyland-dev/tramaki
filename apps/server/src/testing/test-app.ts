@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { createDb, runMigrations, sql, type Db } from '@tramaki/db';
 import { AppModule } from '../app.module.js';
+import { InstanceConfig } from '../admin/instance-config.js';
 import { adminConfig } from '../admin/instance.js';
 import { createAuth } from '../auth/auth.js';
 import { authConfig } from '../auth/auth-config.js';
@@ -50,7 +51,17 @@ async function createIsolatedDatabase(url: string) {
   return {
     url: target.href,
     async drop() {
-      await admin.execute(sql.raw(`drop database ${name} with (force)`));
+      // Sem `force`: o pool resolve o `end()` antes de o Postgres fechar as conexões, e derrubá-las
+      // aqui vira erro solto no teste. Espera elas saírem.
+      for (let attempt = 1; ; attempt++) {
+        try {
+          await admin.execute(sql.raw(`drop database ${name}`));
+          break;
+        } catch (error) {
+          if (attempt === 50) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+      }
       await admin.$client.end();
     },
   };
@@ -82,6 +93,12 @@ export async function createTestApp(
   const isolated = options.isolated ? await createIsolatedDatabase(env.DATABASE_URL) : null;
   const db = createDb(isolated?.url ?? env.DATABASE_URL);
   if (isolated) await runMigrations(db);
+  const config = new InstanceConfig(db, env, {
+    ...(options.githubApp && { github: options.githubApp }),
+    ...(options.jira && { jira: options.jira }),
+    ...(options.bitbucket && { bitbucket: options.bitbucket }),
+  });
+  await config.load();
   const auth = createAuth(env, db, undefined);
   const app = await NestFactory.create(
     AppModule.forRoot({
@@ -93,9 +110,7 @@ export async function createTestApp(
       mcpRateLimit: options.mcpRateLimit ?? env.MCP_RATE_LIMIT,
       // Testes nunca saem para a internet.
       updates: { version: 'dev', check: false },
-      githubApp: options.githubApp ?? null,
-      jira: options.jira ?? null,
-      bitbucket: options.bitbucket ?? null,
+      config,
       integrationSecret: env.BETTER_AUTH_SECRET,
       embedder: options.embedder ?? null,
     }),

@@ -160,6 +160,8 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
     ...(mailer && {
       emailVerification: {
         sendOnSignUp: true,
+        // Conta criada antes de o email ser ligado: o link de confirmação vai quando ela tenta entrar.
+        sendOnSignIn: true,
         autoSignInAfterVerification: true,
         // Convites para este email viram notificação quando ele é confirmado (ADR 0028).
         afterEmailVerification: async (user) => {

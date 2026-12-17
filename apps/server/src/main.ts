@@ -1,21 +1,23 @@
 import { createDb, runMigrations } from '@tramaki/db';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
+import { InstanceConfig } from './admin/instance-config.js';
 import { adminConfig } from './admin/instance.js';
 import { createAuth } from './auth/auth.js';
 import { authConfig } from './auth/auth-config.js';
 import { mountOAuthDiscovery } from './auth/oauth-discovery.js';
 import { loadEnv } from './config.js';
-import { createGitHubApp } from './integrations/github-app.js';
-import { createBitbucket } from './integrations/bitbucket.js';
-import { createJira } from './integrations/jira.js';
 import { createMailer } from './mail/mailer.js';
 import { createEmbedder } from './search/embedder.js';
 import { SemanticIndex } from './search/semantic-index.service.js';
 
-const env = loadEnv();
-const db = createDb(env.DATABASE_URL);
+const base = loadEnv();
+const db = createDb(base.DATABASE_URL);
 await runMigrations(db);
+// Email e integrações salvos no /admin completam o que falta no .env (ADR 0030).
+const config = new InstanceConfig(db, base);
+await config.load();
+const env = config.effective();
 
 const mailer = createMailer(env);
 const auth = createAuth(env, db, mailer);
@@ -31,9 +33,7 @@ const app = await NestFactory.create(
     collabSecret: env.COLLAB_SECRET,
     mcpRateLimit: env.MCP_RATE_LIMIT,
     updates: { version: env.TRAMAKI_VERSION, check: env.UPDATE_CHECK },
-    githubApp: createGitHubApp(env),
-    jira: createJira(env),
-    bitbucket: createBitbucket(env),
+    config,
     integrationSecret: env.BETTER_AUTH_SECRET,
     embedder,
   }),
