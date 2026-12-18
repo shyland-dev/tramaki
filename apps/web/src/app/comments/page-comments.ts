@@ -82,6 +82,7 @@ interface SelectionButton {
     '(document:selectionchange)': 'onSelection()',
     '(document:scroll.capture)': 'onSelection()',
     '(document:keydown)': 'onKeydown($event)',
+    '(document:pointerup)': 'onPointerUp($event)',
   },
 })
 export class PageComments {
@@ -133,6 +134,9 @@ export class PageComments {
 
   private readonly panel = viewChild.required<TemplateRef<ShyOverlayContext>>('panel');
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
+  private readonly floating = viewChild<ElementRef<HTMLElement>>('floating');
+  /** Largura do botão da última vez que apareceu, para ele não sair da tela. */
+  private floatingWidth = 160;
   private ref: ShyOverlayRef<unknown> | null = null;
   private locateTimer: ReturnType<typeof setTimeout> | undefined;
   private selectTimer: ReturnType<typeof setTimeout> | undefined;
@@ -192,6 +196,21 @@ export class PageComments {
       !thread.resolved &&
       !this.marks().some((mark) => mark.id === thread.id)
     );
+  }
+
+  private readonly measureFloating = effect(() => {
+    const width = this.floating()?.nativeElement.offsetWidth;
+    if (width) this.floatingWidth = width;
+  });
+
+  /** Onde o mouse soltou a última seleção: o botão aparece ali. */
+  private pointer: { x: number; y: number; at: number } | null = null;
+
+  protected onPointerUp(event: PointerEvent): void {
+    this.pointer =
+      event.pointerType === 'mouse'
+        ? { x: event.clientX, y: event.clientY, at: performance.now() }
+        : null;
   }
 
   /** Seleção ou rolagem: some e volta no lugar certo quando parar. */
@@ -382,15 +401,33 @@ export class PageComments {
       positions.offsetAt(view.posAtDOM(range.startContainer, range.startOffset)),
       positions.offsetAt(view.posAtDOM(range.endContainer, range.endOffset, -1)),
     );
-    const rects = [...range.getClientRects()].filter((rect) => rect.width > 0);
-    const last = rects.at(-1);
-    if (!anchor || !last || last.bottom < 0 || last.top > innerHeight) return null;
-    const above = last.bottom > innerHeight * 0.8;
+    if (!anchor) return null;
+    const spot = this.spot(view);
+    if (spot.bottom < 0 || spot.top > innerHeight) return null;
+    const above = spot.bottom > innerHeight * 0.8;
     return {
       anchor,
-      top: ((above ? last.top : last.bottom) / innerHeight) * 100,
-      left: Math.min(Math.max((last.right / innerWidth) * 100, 15), 85),
+      top: ((above ? spot.top : spot.bottom) / innerHeight) * 100,
+      left: (this.inside(spot.x) / innerWidth) * 100,
       above,
     };
+  }
+
+  /** O centro do botão, perto do ponto e sem que ele saia da tela. */
+  private inside(x: number): number {
+    const half = this.floatingWidth / 2 + 8;
+    return Math.min(Math.max(x, half), innerWidth - half);
+  }
+
+  /**
+   * Onde a seleção terminou: a linha da ponta que se moveu e, com mouse, a coluna em que ele soltou.
+   * Os retângulos da seleção não servem: numa tabela ou num bloco de código, o último ocupa a largura toda.
+   */
+  private spot(view: Editor['view']): { x: number; top: number; bottom: number } {
+    // A altura é a da linha, para o botão não cobrir o fim do trecho.
+    const caret = view.coordsAtPos(view.state.selection.head);
+    const pointer = this.pointer;
+    const x = pointer && performance.now() - pointer.at < 2_000 ? pointer.x : caret.left;
+    return { x, top: caret.top, bottom: caret.bottom };
   }
 }
