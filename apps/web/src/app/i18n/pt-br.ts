@@ -59,7 +59,8 @@ export const ptBr = {
     filter: 'Filtrar notificações',
     all: 'Todas',
     onlyUnread: 'Não lidas',
-    markAllRead: 'Marcar todas como lidas',
+    // Começa pelo texto visível (markAllReadShort): o nome acessível precisa contê-lo (WCAG 2.5.3).
+    markAllRead: 'Marcar lidas: todas as notificações',
     markAllReadShort: 'Marcar lidas',
     markRead: 'Marcar como lida',
     markUnread: 'Marcar como não lida',

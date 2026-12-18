@@ -63,7 +63,7 @@ test('quem já tem conta aceita o convite pela notificação', async ({ browser 
   // "Marcar todas como lidas" na mesma linha do filtro.
   const filter = await guest.page.locator('.toolbar shy-segmented').boundingBox();
   const markAll = await guest.page
-    .getByRole('button', { name: 'Marcar todas como lidas' })
+    .getByRole('button', { name: 'Marcar lidas: todas as notificações' })
     .boundingBox();
   expect(
     Math.abs(filter!.y + filter!.height / 2 - (markAll!.y + markAll!.height / 2)),
@@ -74,7 +74,7 @@ test('quem já tem conta aceita o convite pela notificação', async ({ browser 
   await expect(guest.page.getByText('Marcar lidas', { exact: true })).toBeVisible();
   const [wideFilter, wideMarkAll] = await Promise.all([
     guest.page.locator('.toolbar shy-segmented').boundingBox(),
-    guest.page.getByRole('button', { name: 'Marcar todas como lidas' }).boundingBox(),
+    guest.page.getByRole('button', { name: 'Marcar lidas: todas as notificações' }).boundingBox(),
   ]);
   if (process.env['SHOTS'])
     await guest.page.screenshot({ path: `${process.env['SHOTS']}/notifications-desktop.png` });

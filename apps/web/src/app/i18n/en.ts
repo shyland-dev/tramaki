@@ -55,7 +55,7 @@ export const en: Messages = {
     filter: 'Filter notifications',
     all: 'All',
     onlyUnread: 'Unread',
-    markAllRead: 'Mark all as read',
+    markAllRead: 'Mark read: all notifications',
     markAllReadShort: 'Mark read',
     markRead: 'Mark as read',
     markUnread: 'Mark as unread',
