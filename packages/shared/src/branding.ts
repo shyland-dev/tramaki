@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_PALETTE, paletteSchema, type Palette } from './palette.ts';
 
 // Marca da instalação (white-label, ADR 0044): o admin troca nome, logo e ícone em /admin → Aparência.
 
@@ -23,11 +24,20 @@ export interface Branding {
   name: string;
   /** Versão de cada imagem enviada, para o endereço mudar quando ela muda; null: sem imagem. */
   images: Record<BrandImage, string | null>;
+  /** Cores escolhidas (vazio: as do Tramaki). */
+  palette: Palette;
+  /** A paleta em CSS, pronta para aplicar por cima dos temas. Vazio sem paleta. */
+  css: string;
+  /** Cor da barra do navegador e do app instalado: o fundo do tema escuro. */
+  themeColor: string;
 }
 
 export const DEFAULT_BRANDING: Branding = {
   name: '',
   images: { logo: null, logoLight: null, icon: null },
+  palette: DEFAULT_PALETTE,
+  css: '',
+  themeColor: '#060f0d',
 };
 
 /** Nome que aparece para as pessoas. */
@@ -64,6 +74,8 @@ export const brandingUpdateSchema = z.object({
       ) as Record<BrandImage, z.ZodOptional<z.ZodNullable<z.ZodString>>>,
     )
     .default({}),
+  /** Ausente: mantém a paleta salva. */
+  palette: paletteSchema.optional(),
 });
 export type BrandingUpdate = z.infer<typeof brandingUpdateSchema>;
 

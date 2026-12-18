@@ -49,6 +49,11 @@ shy-form-field {
   background-color: var(--shy-neutral-900);
 }
 
+/* Fundos fixos, de qualquer tema: o texto de dentro também. */
+.preview .muted {
+  color: var(--shy-neutral-300);
+}
+
 .preview--light {
   background-color: var(--shy-neutral-50);
 }
@@ -59,6 +64,10 @@ shy-form-field {
 
 .preview--icon {
   background-color: var(--shy-color-surface-sunken);
+}
+
+.preview--icon .muted {
+  color: var(--shy-color-text-muted);
 }
 
 .preview img {
@@ -77,4 +86,14 @@ shy-form-field {
   flex-wrap: wrap;
   column-gap: var(--shy-space-2);
   row-gap: var(--shy-space-2);
+}
+
+/* Salvar fica à vista enquanto a lista de cores rola. */
+.sticky {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  padding-block-start: var(--shy-space-3);
+  padding-block-end: var(--shy-space-3);
+  background-color: var(--shy-color-bg);
 }

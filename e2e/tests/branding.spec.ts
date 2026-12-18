@@ -88,3 +88,70 @@ test('marca da instalacao', async ({ browser }, info) => {
     await page.context().close();
   }
 });
+
+// Paleta (ADR 0044): prévia ao vivo no app todo, vale para todos ao salvar e já na abertura.
+test('paleta da instalacao', async ({ browser }, info) => {
+  const root = await signUp(browser, 'Dona Cor', undefined, adminEmail('palette', info.retry));
+  const { page } = root;
+  const css = (name: string) =>
+    page.evaluate(
+      (variable) => getComputedStyle(document.documentElement).getPropertyValue(variable).trim(),
+      name,
+    );
+  try {
+    await page.goto('/admin/appearance');
+    await expect(page.getByRole('heading', { name: 'Cores' })).toBeVisible();
+    const primary = await css('--shy-primary-500');
+
+    // Cor-base principal: a escala inteira muda na hora, sem salvar.
+    await page.locator('input[type="color"]').first().fill('#3355ff');
+    await expect.poll(() => css('--shy-primary-500')).not.toBe(primary);
+    expect(await css('--shy-primary-600')).not.toBe('');
+
+    // Tema claro: o app passa para ele, e o fundo do claro troca pelo campo de texto.
+    await page.locator('app-admin-palette').getByRole('radio', { name: 'Claro' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    // Espera o campo mostrar o fundo do tema claro antes de digitar, senão o redesenho apaga o texto.
+    await expect(page.locator('#hex-bg')).toHaveValue('#f5faf8');
+    await page.locator('#hex-bg').fill('#fafafa');
+    await page.locator('#hex-bg').press('Enter');
+    await expect.poll(() => css('--shy-color-bg')).toBe('#fafafa');
+    // Cor inválida volta para a atual.
+    await page.locator('#hex-text').fill('azul');
+    await page.locator('#hex-text').press('Enter');
+    await expect(page.locator('#hex-text')).not.toHaveValue('azul');
+    expect(await blockers(page)).toEqual([]);
+    if (process.env['SHOTS'])
+      await page.screenshot({ path: `${process.env['SHOTS']}/brand-palette.png`, fullPage: true });
+
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByText('Marca salva.')).toBeVisible();
+
+    // Outra pessoa já abre com a paleta, antes do Angular (o index.html aplica a guardada).
+    const guest = await browser.newContext();
+    const login = await guest.newPage();
+    await login.goto('/login');
+    await expect
+      .poll(() =>
+        login.evaluate(() =>
+          getComputedStyle(document.documentElement).getPropertyValue('--shy-primary-500').trim(),
+        ),
+      )
+      .toBe(await css('--shy-primary-500'));
+    await login.reload();
+    expect(
+      await login.evaluate(() => document.getElementById('tramaki-palette')?.textContent ?? ''),
+    ).toContain('#fafafa');
+    await guest.close();
+
+    // Ao sair da tela, o tema volta ao de antes.
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  } finally {
+    await root.api('/api/admin/branding', 'PUT', {
+      name: '',
+      palette: { scales: {}, dark: {}, light: {} },
+    });
+    await page.context().close();
+  }
+});

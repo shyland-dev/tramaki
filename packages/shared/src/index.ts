@@ -2,6 +2,7 @@
 export * from './admin.ts';
 export * from './attachment.ts';
 export * from './branding.ts';
+export * from './palette.ts';
 export * from './auth.ts';
 export * from './locale.ts';
 export * from './git.ts';

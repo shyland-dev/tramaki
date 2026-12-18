@@ -36,6 +36,12 @@
         try {
           var brand = JSON.parse(localStorage.getItem('tramaki.branding') || 'null');
           if (brand && brand.name) document.title = brand.name;
+          if (brand && brand.css) {
+            var style = document.createElement('style');
+            style.id = 'tramaki-palette';
+            style.textContent = brand.css;
+            document.head.appendChild(style);
+          }
           if (brand && brand.images && brand.images.icon) {
             var href = '/api/branding/icon?v=' + encodeURIComponent(brand.images.icon);
             var icon = document.querySelector('link[rel="icon"]');

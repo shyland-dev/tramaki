@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  OnDestroy,
+  signal,
+} from '@angular/core';
 import {
   AlertComponent,
   ButtonComponent,
@@ -15,12 +23,24 @@ import {
   BRAND_LOGO_TYPES,
   BRAND_NAME_MAX,
   DEFAULT_BRAND_NAME,
+  paletteCss,
+  type Palette,
   type BrandImage,
   type BrandingUpdate,
 } from '@tramaki/shared';
 import { BrandingService } from '../brand/branding';
 import { I18n } from '../i18n/i18n';
+import { AdminPalette } from './admin-palette';
 import { AdminService } from './admin.service';
+
+/** Mesma paleta, em qualquer ordem de chaves. */
+function samePalette(a: Palette, b: Palette): boolean {
+  const key = (palette: Palette) =>
+    JSON.stringify(
+      (['scales', 'dark', 'light'] as const).map((part) => Object.entries(palette[part]).sort()),
+    );
+  return key(a) === key(b);
+}
 
 /** Imagem escolhida e ainda não salva: `data:` URL, ou null para tirar a atual. */
 type Pending = Partial<Record<BrandImage, string | null>>;
@@ -29,6 +49,7 @@ type Pending = Partial<Record<BrandImage, string | null>>;
 @Component({
   selector: 'app-admin-branding',
   imports: [
+    AdminPalette,
     AlertComponent,
     ButtonComponent,
     CardComponent,
@@ -116,7 +137,9 @@ type Pending = Partial<Record<BrandImage, string | null>>;
         </div>
       </section>
 
-      <div class="actions">
+      <app-admin-palette [(palette)]="palette" />
+
+      <div class="actions sticky">
         <button shyButton type="submit" [loading]="saving()" [disabled]="!changed()">
           <shy-icon slot="start" name="check-lg" />
           {{ t.save }}
@@ -132,7 +155,7 @@ type Pending = Partial<Record<BrandImage, string | null>>;
   styleUrl: './admin-branding.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AdminBranding {
+export class AdminBranding implements OnDestroy {
   protected readonly i18n = inject(I18n);
   private readonly admin = inject(AdminService);
   private readonly branding = inject(BrandingService);
@@ -143,13 +166,28 @@ export class AdminBranding {
   protected readonly nameMax = BRAND_NAME_MAX;
   protected readonly name = signal(this.branding.current().name);
   protected readonly pending = signal<Pending>({});
+  protected readonly palette = signal<Palette>(this.branding.current().palette);
+  private readonly paletteChanged = computed(
+    () => !samePalette(this.palette(), this.branding.current().palette),
+  );
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly changed = computed(
     () =>
-      this.name().trim() !== this.branding.current().name || Object.keys(this.pending()).length > 0,
+      this.name().trim() !== this.branding.current().name ||
+      Object.keys(this.pending()).length > 0 ||
+      this.paletteChanged(),
   );
+
+  constructor() {
+    // Prévia ao vivo: o app todo com a paleta em edição, até salvar, descartar ou sair.
+    effect(() => this.branding.preview(this.paletteChanged() ? paletteCss(this.palette()) : null));
+  }
+
+  ngOnDestroy(): void {
+    this.branding.preview(null);
+  }
 
   protected preview(image: BrandImage): string | null {
     const pending = this.pending();
@@ -193,6 +231,7 @@ export class AdminBranding {
   protected reset(): void {
     this.name.set(this.branding.current().name);
     this.pending.set({});
+    this.palette.set(this.branding.current().palette);
     this.error.set(null);
   }
 
@@ -200,7 +239,11 @@ export class AdminBranding {
     if (!this.changed() || this.saving()) return;
     this.saving.set(true);
     this.error.set(null);
-    const input: BrandingUpdate = { name: this.name().trim(), images: this.pending() };
+    const input: BrandingUpdate = {
+      name: this.name().trim(),
+      images: this.pending(),
+      ...(this.paletteChanged() ? { palette: this.palette() } : {}),
+    };
     const result = await this.admin.updateBranding(input);
     this.saving.set(false);
     if (result.error !== undefined || !result.data) {
@@ -210,6 +253,7 @@ export class AdminBranding {
     this.branding.apply(result.data);
     this.pending.set({});
     this.name.set(result.data.name);
+    this.palette.set(result.data.palette);
     this.snackbar.show(this.i18n.t().admin.branding.saved, { intent: 'success' });
   }
 }

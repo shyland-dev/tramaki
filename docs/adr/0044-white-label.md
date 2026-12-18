@@ -14,7 +14,12 @@ Empresas que instalam o Tramaki querem a wiki com a própria cara: nome, logo, �
 - **Logo** (PNG, SVG ou WebP), com uma versão opcional para o tema claro, e **ícone** (PNG quadrado de 512 px ou mais, ou SVG). Até 256 KB cada, guardados no banco junto com o nome (`instance_setting`), o que faz o backup levar tudo.
 - **O conteúdo da imagem é conferido**, como nos anexos (ADR 0033): o tipo vem dos bytes, e a imagem é servida com `nosniff` e CSP `sandbox`, porque um SVG pode ter script. O endereço leva a versão (hash), com cache de um ano.
 - **Sem piscar**: o app guarda a última marca vista neste aparelho e a aplica antes do primeiro desenho; a do server chega logo depois.
-- **Crédito**: o rodapé continua com "Feito com Tramaki <versão>", com link para o código daquela versão. A AGPL exige oferecer o código a quem usa pela rede.
+- **Paleta de cores**, nos temas escuro e claro:
+  - **Cores-base** (principal, destaque e neutra) geram as escalas de tons em OKLCH, com a cor escolhida no passo mais próximo. As escalas alimentam o que deriva delas: botões, links, foco, fundos e o gradiente das áreas de marca.
+  - **Cada cor de cada tema** (47 tokens em grupos: fundos, texto, bordas, principal, destaque, sucesso, atenção, perigo e informação) pode ser trocada à mão, em `#rrggbb` ou `#rrggbbaa`.
+  - O server monta o CSS a partir de cores validadas (`:root:root`, para vencer os temas da lib em qualquer ordem de carga) e o app aplica num `<style>`, também antes do primeiro desenho. O manifesto usa o fundo do tema escuro como cor do app.
+  - A tela mostra a prévia no app inteiro enquanto se edita, passando para o tema em edição sem mudar a escolha da pessoa, e avisa os pares de cor com contraste abaixo do WCAG (4,5:1 para texto, 3:1 para controles). O aviso não impede salvar.
+- **Crédito**: com marca própria, o rodapé mostra "Feito com Tramaki <versão>", com link para o código daquela versão. A AGPL exige oferecer o código a quem usa pela rede. Sem marca, fica o texto "Tramaki <versão>", sem link.
 
 ## Alternativas
 
@@ -24,4 +29,5 @@ Empresas que instalam o Tramaki querem a wiki com a própria cara: nome, logo, �
 ## Consequências
 
 - O app instalado (PWA) só pega o nome e o ícone novos quando o sistema relê o manifesto. Em alguns aparelhos, isso só acontece ao instalar de novo.
-- O favicon de quem abre o app pela primeira vez é o do Tramaki até a marca chegar.
+- O favicon e as cores de quem abre o app pela primeira vez são os do Tramaki até a marca chegar.
+- Uma paleta com pouco contraste é permitida: a responsabilidade é de quem administra, e a tela avisa.

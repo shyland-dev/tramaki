@@ -274,7 +274,7 @@ With your email in `ADMIN_EMAILS` (several, separated by commas), the account me
 
 Without SMTP, emails are not confirmed, and the access goes to whichever account has that email. Create your account **before** sharing the address.
 
-**Administration → Appearance** holds the installation brand (ADR 0044): the product name, the logo (with an optional version for the light theme) and the icon. It applies to everyone right away: on the sign-in screen, the installed app, emails and notices. The footer keeps "Made with Tramaki" and the link to the source code, as the AGPL license requires. An app already installed on a phone may take a while to pick up the new name and icon; on some devices, only after reinstalling.
+**Administration → Appearance** holds the installation brand (ADR 0044): the product name, the logo (with an optional version for the light theme), the icon and the colors of the dark and light themes: three base colors that generate the shades, or any single color of a theme. While you edit, the whole app shows a preview, and the screen warns about color pairs with low contrast. It applies to everyone right away: on the sign-in screen, the installed app, emails and notices. The footer keeps "Made with Tramaki" and the link to the source code, as the AGPL license requires. An app already installed on a phone may take a while to pick up the new name and icon; on some devices, only after reinstalling.
 
 ### Email (SMTP)
 

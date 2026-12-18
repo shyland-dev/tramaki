@@ -1,17 +1,29 @@
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
-import { withBrandName as sharedWithBrandName, type Branding } from '@tramaki/shared';
+import {
+  DEFAULT_BRANDING,
+  withBrandName as sharedWithBrandName,
+  type Branding,
+} from '@tramaki/shared';
 import { I18n } from '../i18n/i18n';
-import { BRANDING_KEY, BrandingService, branding, withBrandName } from './branding';
+import {
+  BRANDING_KEY,
+  BrandingService,
+  PALETTE_STYLE_ID,
+  DEFAULT_BRANDING as WEB_DEFAULT_BRANDING,
+  branding,
+  withBrandName,
+} from './branding';
 
 const ACME: Branding = {
+  ...DEFAULT_BRANDING,
   name: 'Wiki ACME',
   images: { logo: null, logoLight: null, icon: 'v1' },
 };
 
 describe('marca da instalação (ADR 0044)', () => {
   afterEach(() => {
-    branding.set({ name: '', images: { logo: null, logoLight: null, icon: null } });
+    branding.set(DEFAULT_BRANDING);
     localStorage.clear();
   });
 
@@ -53,5 +65,23 @@ describe('marca da instalação (ADR 0044)', () => {
     expect(TestBed.inject(Title).getTitle()).toBe('Tramaki: plano · Busca · Wiki ACME');
     expect(icon.getAttribute('href')).toBe('/api/branding/icon?v=v1');
     icon.remove();
+  });
+
+  it('paleta: a salva e a prévia vão para o <style>', () => {
+    const service = TestBed.inject(BrandingService);
+    service.apply({ ...ACME, css: ':root{--shy-color-bg:#101010}', themeColor: '#101010' });
+    TestBed.tick();
+    const style = () => document.getElementById(PALETTE_STYLE_ID)?.textContent;
+    expect(style()).toBe(':root{--shy-color-bg:#101010}');
+    service.preview(':root{--shy-color-bg:#202020}');
+    TestBed.tick();
+    expect(style()).toBe(':root{--shy-color-bg:#202020}');
+    service.preview(null);
+    TestBed.tick();
+    expect(style()).toBe(':root{--shy-color-bg:#101010}');
+  });
+
+  it('a padrão do web é a mesma do shared', () => {
+    expect(WEB_DEFAULT_BRANDING).toEqual(DEFAULT_BRANDING);
   });
 });
