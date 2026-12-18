@@ -68,4 +68,5 @@ Cada fase termina com tudo funcionando via `docker compose up`. Uma issue por it
 - [x] Links públicos de páginas publicadas, permitidos pelo admin e revogáveis (ADR 0041)
 - [x] Avisos externos ao publicar: Slack, Discord, Teams ou URL própria assinada (ADR 0042)
 - [x] Diagramas Mermaid nos blocos de código, desenhados no navegador (ADR 0043)
+- [x] White-label: nome, logo e ícone da instalação pelo /admin (ADR 0044)
 - [ ] Migração da cloud para AWS/Cloudflare

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { IconComponent, SnackbarService, TooltipDirective } from '@shyland-dev/ui';
 import type { UpdateInfo } from '@tramaki/shared';
+import { BrandingService } from '../brand/branding';
 import { BUILD_INFO } from '../build-info';
 import { I18n } from '../i18n/i18n';
 
@@ -17,8 +18,13 @@ export const NOTIFIED_RELEASE_KEY = 'tramaki.update.notified';
   template: `
     <!-- div: o <footer> já é o do shell; dois marcos iguais confundem o leitor de tela. -->
     <div class="footer shy-small">
+      <!-- Com marca própria, o crédito fica; o link do código cumpre a AGPL (ADR 0044). -->
       <span [shyTooltip]="details()">
-        Tramaki {{ version }} · build <code>{{ commit }}</code>
+        @if (branding.current().name) {
+          {{ i18n.t().footer.madeWith }}
+        }
+        <a class="source" [href]="source" target="_blank" rel="noopener">Tramaki {{ version }}</a>
+        · build <code>{{ commit }}</code>
       </span>
       @if (update(); as release) {
         <a class="update" [href]="release.url" target="_blank" rel="noopener">
@@ -35,7 +41,12 @@ export class AppFooter {
   private readonly snackbar = inject(SnackbarService);
   protected readonly i18n = inject(I18n);
 
+  protected readonly branding = inject(BrandingService);
   protected readonly version = BUILD_INFO.version;
+  /** Código desta versão; sem release (dev), o repositório. */
+  protected readonly source = /^\d/.test(BUILD_INFO.version)
+    ? `https://github.com/shyland-dev/tramaki/tree/v${BUILD_INFO.version}`
+    : 'https://github.com/shyland-dev/tramaki';
   protected readonly commit = BUILD_INFO.commit.slice(0, 7);
   protected readonly info = signal<UpdateInfo | null>(null);
   protected readonly update = computed(() => this.info()?.latest ?? null);

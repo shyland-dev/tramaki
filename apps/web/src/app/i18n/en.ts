@@ -116,6 +116,7 @@ export const en: Messages = {
     newVersion: (version: string) => `New version ${version} available`,
     released: (version: string) => `Tramaki ${version} is out.`,
     seeWhatsNew: "See what's new",
+    madeWith: 'Made with',
   },
   pwa: {
     installed: 'Tramaki installed. Open it from the icon on your home screen.',
@@ -1119,6 +1120,38 @@ export const en: Messages = {
       integrations: 'Integrations',
       server: 'Server',
       audit: 'Audit log',
+      appearance: 'Appearance',
+    },
+    branding: {
+      brand: 'Brand',
+      intro:
+        'Name, logo and icon of this installation. They apply to everyone: on the sign-in screen, the installed app, emails and notices.',
+      name: 'Product name',
+      nameHint: (fallback: string) => `Empty: ${fallback}.`,
+      images: {
+        logo: {
+          title: 'Logo',
+          hint: 'PNG, SVG or WebP, up to 256 KB. Shown in the header and on the sign-in screen, in the dark theme and over the brand color.',
+        },
+        logoLight: {
+          title: 'Logo for the light theme',
+          hint: 'Optional. Without it, the light theme uses the logo above.',
+        },
+        icon: {
+          title: 'Icon',
+          hint: 'Square PNG of 512 px or more, or SVG, up to 256 KB. Used as the tab icon and the installed app icon.',
+        },
+      },
+      none: 'Default',
+      choose: 'Choose file',
+      chooseOf: (image: string) => `Choose file: ${image}`,
+      remove: 'Remove',
+      removeOf: (image: string) => `Remove: ${image}`,
+      save: 'Save',
+      discard: 'Discard',
+      saved: 'Brand saved. It already applies to everyone.',
+      failed: 'Could not save the brand.',
+      tooLarge: (image: string) => `${image}: the file is over 256 KB.`,
     },
     config: {
       title: 'Integrations and email',
@@ -1241,6 +1274,7 @@ export const en: Messages = {
         'admin.revoked': (target) => `removed admin access from ${target}`,
         'config.updated': (target) => `changed the ${target} settings`,
         'config.removed': (target) => `removed the ${target} settings`,
+        'branding.updated': (target) => `changed the installation brand (${target})`,
       },
       settingChanged: (setting, from, to) => `changed "${setting}" from "${from}" to "${to}"`,
       settings: {
