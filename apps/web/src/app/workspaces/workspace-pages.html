@@ -7,7 +7,7 @@
 
 @if (spaces(); as list) {
   <div class="layout">
-    <nav class="spaces" [attr.aria-label]="t.spaces">
+    <nav #spacesNav class="spaces" [attr.aria-label]="t.spaces">
       <div class="section-head">
         <h2 #spacesHeading class="shy-h6 label" tabindex="-1">{{ t.spaces }}</h2>
         @if (canCreateSpace()) {
@@ -25,73 +25,78 @@
           </button>
         }
       </div>
-      <ul class="space-list">
-        @for (space of list; track space.id) {
-          <!-- As ações do space (#243) ficam na linha dele, longe das ações das páginas. -->
-          <li class="space-row" [class.active]="space.id === selectedId()">
-            <button
-              type="button"
-              class="space tramaki-touch"
-              [attr.aria-current]="space.id === selectedId() ? 'true' : null"
-              (click)="select(space)"
-            >
-              <span class="space-name">{{ space.name }}</span>
-              @if (space.restricted) {
-                <shy-icon name="lock" class="space-lock" [label]="t.restricted" />
-              }
-            </button>
-            @if (canWrite()) {
+      <!-- Só a lista rola; a lixeira fica fixa no pé da coluna. -->
+      <div class="spaces-scroll">
+        <ul class="space-list">
+          @for (space of list; track space.id) {
+            <!-- As ações do space (#243) ficam na linha dele, longe das ações das páginas. -->
+            <li class="space-row" [class.active]="space.id === selectedId()">
               <button
-                shyIconButton
                 type="button"
-                size="sm"
-                variant="ghost"
-                intent="neutral"
-                class="tramaki-compact"
-                [label]="t.spaceActions(space.name)"
-                [shyTooltip]="t.spaceActionsHint"
-                [disabled]="busy()"
-                [shyMenu]="spaceMenu"
-                shyMenuPlacement="bottom-end"
+                class="space tramaki-touch"
+                [attr.aria-current]="space.id === selectedId() ? 'true' : null"
+                (click)="select(space)"
               >
-                <shy-icon name="three-dots" />
+                <span class="space-name">{{ space.name }}</span>
+                @if (space.restricted) {
+                  <shy-icon name="lock" class="space-lock" [label]="t.restricted" />
+                }
               </button>
-              <ng-template #spaceMenu>
-                <shy-menu [label]="t.spaceActions(space.name)">
-                  <button shyMenuItem (click)="openSpaceForm(space)">
-                    <shy-icon slot="start" name="pencil-square" />
-                    {{ t.editSpace }}
-                  </button>
-                  @if (canManage()) {
-                    <button shyMenuItem (click)="openAccess(space)">
-                      <shy-icon slot="start" name="shield-lock" />
-                      {{ t.accessLabel }}
+              @if (canWrite()) {
+                <button
+                  shyIconButton
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  intent="neutral"
+                  class="tramaki-compact"
+                  [label]="t.spaceActions(space.name)"
+                  [shyTooltip]="t.spaceActionsHint"
+                  [disabled]="busy()"
+                  [shyMenu]="spaceMenu"
+                  shyMenuPlacement="bottom-end"
+                >
+                  <shy-icon name="three-dots" />
+                </button>
+                <ng-template #spaceMenu>
+                  <shy-menu class="compact-menu" [label]="t.spaceActions(space.name)">
+                    <button shyMenuItem (click)="openSpaceForm(space)">
+                      <shy-icon slot="start" name="pencil-square" />
+                      {{ t.editSpace }}
                     </button>
-                    <button shyMenuItem class="danger" (click)="removeSpace(space)">
-                      <shy-icon slot="start" name="trash3" />
-                      {{ t.deleteSpace }}
-                    </button>
-                  }
-                </shy-menu>
-              </ng-template>
-            }
-          </li>
-        }
-      </ul>
+                    @if (canManage()) {
+                      <button shyMenuItem (click)="openAccess(space)">
+                        <shy-icon slot="start" name="shield-lock" />
+                        {{ t.accessLabel }}
+                      </button>
+                      <button shyMenuItem class="danger" (click)="removeSpace(space)">
+                        <shy-icon slot="start" name="trash3" />
+                        {{ t.deleteSpace }}
+                      </button>
+                    }
+                  </shy-menu>
+                </ng-template>
+              }
+            </li>
+          }
+        </ul>
+        <app-shortcut-list class="shortcuts" />
+      </div>
       @if (canDeletePage()) {
-        <a
-          shyButton
-          size="sm"
-          variant="ghost"
-          intent="neutral"
-          class="trash tramaki-touch"
-          [routerLink]="['/w', current.detail()?.slug, 'trash']"
-        >
-          <shy-icon slot="start" name="trash3" />
-          {{ i18n.t().trash.title }}
-        </a>
+        <div class="trash-area">
+          <a
+            shyButton
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            class="trash tramaki-touch"
+            [routerLink]="['/w', current.detail()?.slug, 'trash']"
+          >
+            <shy-icon slot="start" name="trash3" />
+            {{ i18n.t().trash.title }}
+          </a>
+        </div>
       }
-      <app-shortcut-list class="shortcuts" />
     </nav>
 
     <section class="pages" aria-labelledby="space-title">
@@ -289,7 +294,7 @@
             </button>
           </span>
           <ng-template #rowMenu>
-            <shy-menu [label]="t.pageActions(page.title)">
+            <shy-menu class="compact-menu" [label]="t.pageActions(page.title)">
               <button shyMenuItem (click)="openNewPage(page.id)">
                 <shy-icon slot="start" name="plus-lg" />
                 {{ t.newSubpage }}
