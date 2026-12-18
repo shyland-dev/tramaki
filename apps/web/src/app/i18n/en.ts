@@ -56,6 +56,7 @@ export const en: Messages = {
     all: 'All',
     onlyUnread: 'Unread',
     markAllRead: 'Mark all as read',
+    markAllReadShort: 'Mark read',
     markRead: 'Mark as read',
     markUnread: 'Mark as unread',
     emptyUnread: 'All caught up',

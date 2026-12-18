@@ -60,6 +60,7 @@ export const ptBr = {
     all: 'Todas',
     onlyUnread: 'Não lidas',
     markAllRead: 'Marcar todas como lidas',
+    markAllReadShort: 'Marcar lidas',
     markRead: 'Marcar como lida',
     markUnread: 'Marcar como não lida',
     emptyUnread: 'Tudo lido',

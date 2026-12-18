@@ -60,6 +60,28 @@ test('quem já tem conta aceita o convite pela notificação', async ({ browser 
   await expect(
     guest.page.getByText(`Dona Aviso convidou você para o workspace Aviso ${stamp} como Editor.`),
   ).toBeVisible();
+  // "Marcar todas como lidas" na mesma linha do filtro.
+  const filter = await guest.page.locator('.toolbar shy-segmented').boundingBox();
+  const markAll = await guest.page
+    .getByRole('button', { name: 'Marcar todas como lidas' })
+    .boundingBox();
+  expect(
+    Math.abs(filter!.y + filter!.height / 2 - (markAll!.y + markAll!.height / 2)),
+  ).toBeLessThan(4);
+  // No desktop, com o texto do botão, também.
+  const size = guest.page.viewportSize()!;
+  await guest.page.setViewportSize({ width: 1366, height: 768 });
+  await expect(guest.page.getByText('Marcar lidas', { exact: true })).toBeVisible();
+  const [wideFilter, wideMarkAll] = await Promise.all([
+    guest.page.locator('.toolbar shy-segmented').boundingBox(),
+    guest.page.getByRole('button', { name: 'Marcar todas como lidas' }).boundingBox(),
+  ]);
+  if (process.env['SHOTS'])
+    await guest.page.screenshot({ path: `${process.env['SHOTS']}/notifications-desktop.png` });
+  expect(
+    Math.abs(wideFilter!.y + wideFilter!.height / 2 - (wideMarkAll!.y + wideMarkAll!.height / 2)),
+  ).toBeLessThan(4);
+  await guest.page.setViewportSize(size);
   // Abrir o painel não marca como lida; a pessoa marca, filtra e volta atrás.
   await expect(guest.page.locator('.item.unread')).toHaveCount(1);
   await guest.page.getByRole('button', { name: 'Marcar como lida' }).click();
