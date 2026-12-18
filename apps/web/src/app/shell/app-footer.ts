@@ -20,10 +20,13 @@ export const NOTIFIED_RELEASE_KEY = 'tramaki.update.notified';
     <div class="footer shy-small">
       <!-- Com marca própria, o crédito fica; o link do código cumpre a AGPL (ADR 0044). -->
       <span [shyTooltip]="details()">
+        <!-- Sem marca, texto: o rodapé fica por cima do fim da página e um link ali disputaria o toque. -->
         @if (branding.current().name) {
           {{ i18n.t().footer.madeWith }}
+          <a class="source" [href]="source" target="_blank" rel="noopener">Tramaki {{ version }}</a>
+        } @else {
+          Tramaki {{ version }}
         }
-        <a class="source" [href]="source" target="_blank" rel="noopener">Tramaki {{ version }}</a>
         · build <code>{{ commit }}</code>
       </span>
       @if (update(); as release) {
