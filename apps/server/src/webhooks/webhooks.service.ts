@@ -22,6 +22,7 @@ import {
   type WebhookUpdate,
 } from '@tramaki/shared';
 import { recordAudit, type Actor } from '../audit/audit.js';
+import { brandNameOf } from '../branding/branding.service.js';
 import { DB } from '../db/db.token.js';
 import { onWorkspaceAction, workspaceChanges } from '../events/workspace-events.js';
 import { INTEGRATION_SECRET } from '../integrations/oauth-tokens.js';
@@ -324,7 +325,8 @@ export class WebhooksService implements OnApplicationBootstrap, OnApplicationShu
     const secret = hook.secret && openToken(this.key, hook.secret);
     if (!url || (secret === null && hook.kind === 'custom'))
       return { error: 'unreadable', httpStatus: null, retry: false };
-    const body = JSON.stringify(webhookBody(hook.kind, message, hook.locale as Locale));
+    const brand = await brandNameOf(this.db);
+    const body = JSON.stringify(webhookBody(hook.kind, message, hook.locale as Locale, brand));
     try {
       const status = await postOutbound(
         url,

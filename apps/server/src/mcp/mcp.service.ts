@@ -2,9 +2,10 @@ import { Inject, Injectable, Logger, type OnApplicationShutdown } from '@nestjs/
 import { requireMcpAuth } from '@better-auth/mcp';
 import { createMcpHandler, McpServer, type McpHttpHandler } from '@modelcontextprotocol/server';
 import { eq, schema, type Db } from '@tramaki/db';
-import { MCP_SCOPES } from '@tramaki/shared';
+import { DEFAULT_BRAND_NAME, MCP_SCOPES } from '@tramaki/shared';
 import { mcpResource, type Auth } from '../auth/auth.js';
 import { AuditService } from '../audit/audit.service.js';
+import { brandNameOf } from '../branding/branding.service.js';
 import { DB } from '../db/db.token.js';
 import { WikiService } from '../pages/wiki.service.js';
 import { PromotionsService } from '../promotions/promotions.service.js';
@@ -32,6 +33,8 @@ export class McpService implements OnApplicationShutdown {
   private readonly handler: McpHttpHandler;
   private readonly protectedFetch: (request: Request) => Promise<Response>;
   private readonly services: ToolServices;
+  /** Nome do produto nas instruções; lido a cada pedido, porque o admin pode trocar (ADR 0044). */
+  private brand = DEFAULT_BRAND_NAME;
   private readonly limiter: RateLimiter;
   private readonly logger = new Logger('MCP');
 
@@ -77,6 +80,7 @@ export class McpService implements OnApplicationShutdown {
         }
         // Uma linha por pedido, sem token nem conteúdo: o que foi chamado, por qual app e pessoa.
         this.logger.log(`${call} app=${clientId} user=${userId}`);
+        this.brand = await brandNameOf(this.db);
         return this.handler.fetch(request, {
           authInfo: {
             token: '',
@@ -117,7 +121,7 @@ export class McpService implements OnApplicationShutdown {
       { name: 'tramaki', version: '0.1.0' },
       {
         instructions:
-          'Tramaki é uma wiki com duas camadas: Staging (rascunho) e Produção (oficial, revisada). ' +
+          `${this.brand} é uma wiki com duas camadas: Staging (rascunho) e Produção (oficial, revisada). ` +
           'Comece por list_workspaces e get_workspace_map. Você escreve só no Staging; para publicar, ' +
           'peça com request_publication e uma pessoa revisa.',
       },

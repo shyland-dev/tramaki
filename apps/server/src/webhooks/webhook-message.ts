@@ -1,5 +1,10 @@
 import { createHmac } from 'node:crypto';
-import type { Locale, WebhookEvent, WebhookKind } from '@tramaki/shared';
+import {
+  DEFAULT_BRAND_NAME,
+  type Locale,
+  type WebhookEvent,
+  type WebhookKind,
+} from '@tramaki/shared';
 
 export interface WebhookMessage {
   event: WebhookEvent | 'test';
@@ -29,16 +34,25 @@ export function webhookText(message: WebhookMessage, locale: Locale): string {
     : `${by} pediu para publicar a revisão #${revision} de ${where}`;
 }
 
-const OPEN: Record<Locale, string> = { 'pt-BR': 'Abrir no Tramaki', en: 'Open in Tramaki' };
+const OPEN: Record<Locale, (brand: string) => string> = {
+  'pt-BR': (brand) => `Abrir no ${brand}`,
+  en: (brand) => `Open in ${brand}`,
+};
 
 /** Corpo no formato de cada serviço. Nome e título são de quem escreve: nunca viram menção nem link. */
-export function webhookBody(kind: WebhookKind, message: WebhookMessage, locale: Locale): unknown {
+export function webhookBody(
+  kind: WebhookKind,
+  message: WebhookMessage,
+  locale: Locale,
+  brand = DEFAULT_BRAND_NAME,
+): unknown {
   const text = webhookText(message, locale);
+  const open = OPEN[locale](brand);
   switch (kind) {
     case 'slack': {
       const escape = (value: string) =>
         value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-      return { text: `${escape(text)}\n<${message.url}|${OPEN[locale]}>`, unfurl_links: false };
+      return { text: `${escape(text)}\n<${message.url}|${escape(open)}>`, unfurl_links: false };
     }
     case 'discord':
       return {
@@ -57,7 +71,7 @@ export function webhookBody(kind: WebhookKind, message: WebhookMessage, locale: 
               version: '1.4',
               // RichTextBlock, e não TextBlock: este interpreta Markdown.
               body: [{ type: 'RichTextBlock', inlines: [{ type: 'TextRun', text }] }],
-              actions: [{ type: 'Action.OpenUrl', title: OPEN[locale], url: message.url }],
+              actions: [{ type: 'Action.OpenUrl', title: open, url: message.url }],
             },
           },
         ],

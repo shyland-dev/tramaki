@@ -15,6 +15,7 @@ export const INSTANCE_ACTIONS = [
   'settings.updated',
   'config.updated',
   'config.removed',
+  'branding.updated',
 ] as const;
 export type InstanceAction = (typeof INSTANCE_ACTIONS)[number];
 

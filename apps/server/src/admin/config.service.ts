@@ -16,6 +16,7 @@ import {
   type ConfigValues,
 } from '@tramaki/shared';
 import type { Actor } from '../audit/audit.js';
+import { brandNameOf } from '../branding/branding.service.js';
 import { DB } from '../db/db.token.js';
 import { createMailer, type Mailer } from '../mail/mailer.js';
 import { recordInstanceEvent } from './instance.js';
@@ -109,10 +110,11 @@ export class ConfigService {
 
   private async testMail(values: ConfigValues, to: string): Promise<void> {
     try {
+      const name = await brandNameOf(this.db);
       await this.mailer(values)!.send({
         to,
-        subject: 'Tramaki: teste de email',
-        text: 'O envio de email do Tramaki está funcionando. Ele passa a valer quando o servidor reiniciar.',
+        subject: `${name}: teste de email`,
+        text: `O envio de email do ${name} está funcionando. Ele passa a valer quando o servidor reiniciar.`,
       });
     } catch (error) {
       const { code, responseCode } = error as { code?: string; responseCode?: number };

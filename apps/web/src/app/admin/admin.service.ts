@@ -5,6 +5,8 @@ import type {
   AdminUser,
   AdminUserUpdate,
   AdminWorkspace,
+  Branding,
+  BrandingUpdate,
   ConfigGroup,
   ConfigGroupView,
   ConfigValues,
@@ -79,6 +81,10 @@ export class AdminService {
 
   removeConfig(group: ConfigGroup): Promise<Result<ConfigGroupView>> {
     return call(`/api/admin/config/${group}`, 'DELETE');
+  }
+
+  updateBranding(input: BrandingUpdate): Promise<Result<Branding>> {
+    return call('/api/admin/branding', 'PUT', input);
   }
 
   status(): Promise<Result<InstanceStatus>> {

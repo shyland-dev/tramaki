@@ -24,6 +24,9 @@ import { I18n } from '../i18n/i18n';
         <a routerLink="/admin/integrations" routerLinkActive="active" ariaCurrentWhenActive="page"
           ><shy-icon name="plug" /> {{ t.tabs.integrations }}</a
         >
+        <a routerLink="/admin/appearance" routerLinkActive="active" ariaCurrentWhenActive="page"
+          ><shy-icon name="palette" /> {{ t.tabs.appearance }}</a
+        >
         <a routerLink="/admin/server" routerLinkActive="active" ariaCurrentWhenActive="page"
           ><shy-icon name="gear" /> {{ t.tabs.server }}</a
         >
