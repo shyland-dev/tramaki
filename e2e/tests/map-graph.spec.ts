@@ -120,6 +120,40 @@ test.describe('grafo do mapa', () => {
     expect(state).toEqual({ x: 0, y: 0, outside: 0 });
   }
 
+  test('lista: citações afastadas do resumo, menores e com o ícone na primeira linha', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      storageState: await ana.page.context().storageState(),
+    });
+    const page = await context.newPage();
+    await page.goto(`/w/${slug}/map`);
+    const card = page.locator('.card').filter({ hasText: 'Mapa do Conhecimento' }).first();
+    await expect(card.locator('.link-line').first()).toBeVisible();
+    if (process.env['SHOTS'])
+      await card.screenshot({ path: `${process.env['SHOTS']}/map-card.png` });
+    const layout = await card.evaluate((element) => {
+      const box = (selector: string) => element.querySelector(selector)!.getBoundingClientRect();
+      const line = element.querySelector('.link-line')!;
+      const icon = line.querySelector('shy-icon')!.getBoundingClientRect();
+      const first = line.querySelector('a')!.getClientRects()[0]!;
+      return {
+        gap: box('.meta').top - box('.summary').bottom,
+        iconCenter: icon.top + icon.height / 2,
+        lineCenter: first.top + first.height / 2,
+        iconSize: icon.height,
+        linkFont: parseFloat(getComputedStyle(line).fontSize),
+        summaryFont: parseFloat(getComputedStyle(element.querySelector('.summary')!).fontSize),
+      };
+    });
+    expect(layout.gap).toBeGreaterThan(8);
+    expect(Math.abs(layout.iconCenter - layout.lineCenter)).toBeLessThan(3);
+    // --shy-text-xs, o menor da lib (antes, shy-small).
+    expect(layout.linkFont).toBeLessThan(layout.summaryFont);
+    expect(layout.iconSize).toBeLessThanOrEqual(layout.linkFont * 1.6);
+    await context.close();
+  });
+
   const phone = { viewport: { width: 412, height: 815 }, hasTouch: true, isMobile: true };
 
   test('no celular o grafo cabe na tela sem rolar, com os assuntos na legenda', async ({
