@@ -221,6 +221,8 @@ export class PageComments {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    // Seleção pelo teclado: o botão segue o cursor de texto, não o último clique.
+    this.pointer = null;
     if (!event.ctrlKey && !event.metaKey) return;
     if (!event.altKey || event.code !== 'KeyM' || this.ref) return;
     event.preventDefault();

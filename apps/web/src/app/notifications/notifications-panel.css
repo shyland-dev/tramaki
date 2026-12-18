@@ -65,14 +65,19 @@
   display: none;
 }
 
+/* Filtro e "marcar como lidas" na mesma linha. */
 .toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   column-gap: var(--shy-space-2);
   row-gap: var(--shy-space-2);
   margin-block-end: var(--shy-space-4);
+}
+
+.toolbar shy-segmented {
+  flex-shrink: 0;
 }
 
 .device {
