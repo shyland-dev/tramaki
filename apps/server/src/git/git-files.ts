@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 import type { GitLayout } from '@tramaki/shared';
-import { attachmentUrl, stripTitleHeading } from '@tramaki/shared';
+import { DEFAULT_BRAND_NAME, attachmentUrl, stripTitleHeading } from '@tramaki/shared';
 import {
   collectAttachments,
   pageTitleResolver,
@@ -188,7 +188,11 @@ export interface GitMessage {
 const LISTED = 30;
 
 /** Mensagem do commit e do PR: o que mudou, quem pediu e quem aprovou. */
-export function gitMessage(changed: readonly PublishedDoc[], removed: number): GitMessage {
+export function gitMessage(
+  changed: readonly PublishedDoc[],
+  removed: number,
+  brand = DEFAULT_BRAND_NAME,
+): GitMessage {
   const credits = (page: PublishedDoc) =>
     `revisão ${page.number}, pedida por ${plain(page.requestedBy)}` +
     (page.approvedBy ? ` e aprovada por ${plain(page.approvedBy)}` : '');
@@ -204,5 +208,5 @@ export function gitMessage(changed: readonly PublishedDoc[], removed: number): G
     lines.push(
       `- ${removed === 1 ? '1 arquivo saiu' : `${removed} arquivos saíram`} do lugar antigo`,
     );
-  return { title, body: [...lines, '', 'Enviado pelo Tramaki.'].join('\n').trim() };
+  return { title, body: [...lines, '', `Enviado pelo ${brand}.`].join('\n').trim() };
 }

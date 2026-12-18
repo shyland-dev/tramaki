@@ -198,10 +198,13 @@ test('botao de comentar perto do cursor', async ({ browser }) => {
   await page.keyboard.press('End');
   await page.keyboard.press('Shift+Home');
   const line = await textBox('Depois');
-  await expect(floating).toBeVisible();
-  const moved = (await floating.boundingBox())!;
-  expect(Math.abs(moved.x + moved.width / 2 - line.x)).toBeLessThan(60);
-  expect(moved.y).toBeGreaterThan(line.y);
+  // O clique fecha o botão e a seleção nova o abre de novo: espera ele reaparecer no lugar novo.
+  await expect
+    .poll(async () => {
+      const moved = await floating.boundingBox();
+      return !!moved && Math.abs(moved.x + moved.width / 2 - line.x) < 60 && moved.y > line.y;
+    })
+    .toBe(true);
   expect(await blockers(page)).toEqual([]);
   await page.context().close();
 });

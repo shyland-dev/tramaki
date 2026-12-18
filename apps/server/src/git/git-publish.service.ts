@@ -21,6 +21,7 @@ import { collectAttachments } from '@tramaki/shared/editor';
 import { InstanceConfig } from '../admin/instance-config.js';
 import { AttachmentsService } from '../attachments/attachments.service.js';
 import { recordAudit, type Actor } from '../audit/audit.js';
+import { brandNameOf } from '../branding/branding.service.js';
 import { DB } from '../db/db.token.js';
 import { onWorkspaceAction, workspaceChanges } from '../events/workspace-events.js';
 import { IntegrationsService } from '../integrations/integrations.service.js';
@@ -437,7 +438,7 @@ export class GitPublishService implements OnApplicationBootstrap, OnApplicationS
     const pullBranch = `tramaki/${target.id.slice(0, 8)}`;
     let url: string | null = null;
     if (changes.length) {
-      const { title, body } = gitMessage([...changed], removed);
+      const { title, body } = gitMessage([...changed], removed, await brandNameOf(this.db));
       const pulls = target.mode === 'pull';
       const commit = await host.commit(repository, {
         branch: pulls ? pullBranch : branch,

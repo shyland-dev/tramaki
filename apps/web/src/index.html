@@ -15,7 +15,8 @@
     <meta name="theme-color" content="#060f0d" />
     <link rel="icon" type="image/svg+xml" href="brand/favicon.svg" />
     <link rel="apple-touch-icon" href="brand/apple-touch-icon.png" />
-    <link rel="manifest" href="manifest.webmanifest" />
+    <!-- Manifesto com o nome e o ícone da marca da instalação (ADR 0044). -->
+    <link rel="manifest" href="api/branding/manifest.webmanifest" />
     <meta name="description" content="Wiki colaborativa com rascunho, revisão e publicação." />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Tramaki" />
@@ -30,6 +31,18 @@
             (mode === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
           document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
           document.documentElement.setAttribute('data-theme-mode', mode);
+        } catch (e) {}
+        // Marca da instalação (ADR 0044), a última vista: nome e ícone sem piscar os do Tramaki.
+        try {
+          var brand = JSON.parse(localStorage.getItem('tramaki.branding') || 'null');
+          if (brand && brand.name) document.title = brand.name;
+          if (brand && brand.images && brand.images.icon) {
+            var href = '/api/branding/icon?v=' + encodeURIComponent(brand.images.icon);
+            var icon = document.querySelector('link[rel="icon"]');
+            icon.removeAttribute('type');
+            icon.href = href;
+            document.querySelector('link[rel="apple-touch-icon"]').href = href;
+          }
         } catch (e) {}
       })();
     </script>

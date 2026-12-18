@@ -274,6 +274,8 @@ With your email in `ADMIN_EMAILS` (several, separated by commas), the account me
 
 Without SMTP, emails are not confirmed, and the access goes to whichever account has that email. Create your account **before** sharing the address.
 
+**Administration → Appearance** holds the installation brand (ADR 0044): the product name, the logo (with an optional version for the light theme) and the icon. It applies to everyone right away: on the sign-in screen, the installed app, emails and notices. The footer keeps "Made with Tramaki" and the link to the source code, as the AGPL license requires. An app already installed on a phone may take a while to pick up the new name and icon; on some devices, only after reinstalling.
+
 ### Email (SMTP)
 
 With `SMTP_HOST` and `SMTP_FROM` (plus user and password if your server needs them), Tramaki sends invitations, email confirmation and password resets. Without SMTP everything works, but there is no email confirmation or "forgot password".

@@ -59,7 +59,9 @@ export const ptBr = {
     filter: 'Filtrar notificações',
     all: 'Todas',
     onlyUnread: 'Não lidas',
-    markAllRead: 'Marcar todas como lidas',
+    // Começa pelo texto visível (markAllReadShort): o nome acessível precisa contê-lo (WCAG 2.5.3).
+    markAllRead: 'Marcar lidas: todas as notificações',
+    markAllReadShort: 'Marcar lidas',
     markRead: 'Marcar como lida',
     markUnread: 'Marcar como não lida',
     emptyUnread: 'Tudo lido',
@@ -122,6 +124,7 @@ export const ptBr = {
     newVersion: (version: string) => `Nova versão ${version} disponível`,
     released: (version: string) => `Saiu o Tramaki ${version}.`,
     seeWhatsNew: 'Ver novidades',
+    madeWith: 'Feito com',
   },
   pwa: {
     installed: 'Tramaki instalado. Abra pelo ícone na tela inicial.',
@@ -1136,6 +1139,38 @@ export const ptBr = {
       integrations: 'Integrações',
       server: 'Servidor',
       audit: 'Auditoria',
+      appearance: 'Aparência',
+    },
+    branding: {
+      brand: 'Marca',
+      intro:
+        'Nome, logo e ícone desta instalação. Valem para todas as pessoas, na tela de entrada, no app instalado, nos emails e nos avisos.',
+      name: 'Nome do produto',
+      nameHint: (fallback: string) => `Vazio: ${fallback}.`,
+      images: {
+        logo: {
+          title: 'Logo',
+          hint: 'PNG, SVG ou WebP, até 256 KB. Aparece no cabeçalho e na tela de entrada, no tema escuro e sobre a cor da marca.',
+        },
+        logoLight: {
+          title: 'Logo para o tema claro',
+          hint: 'Opcional. Sem ele, o tema claro usa o logo acima.',
+        },
+        icon: {
+          title: 'Ícone',
+          hint: 'PNG quadrado com 512 px ou mais, ou SVG, até 256 KB. Vira o ícone da aba e do app instalado.',
+        },
+      },
+      none: 'Padrão',
+      choose: 'Escolher arquivo',
+      chooseOf: (image: string) => `Escolher arquivo: ${image}`,
+      remove: 'Remover',
+      removeOf: (image: string) => `Remover: ${image}`,
+      save: 'Salvar',
+      discard: 'Descartar',
+      saved: 'Marca salva. Já está valendo para todos.',
+      failed: 'Não deu para salvar a marca.',
+      tooLarge: (image: string) => `${image}: o arquivo passa de 256 KB.`,
     },
     config: {
       title: 'Integrações e email',
@@ -1260,6 +1295,7 @@ export const ptBr = {
         'admin.revoked': (target: string) => `tirou o acesso de admin de ${target}`,
         'config.updated': (target: string) => `mudou a configuração de ${target}`,
         'config.removed': (target: string) => `removeu a configuração de ${target}`,
+        'branding.updated': (target: string) => `mudou a marca da instalação (${target})`,
       },
       settingChanged: (setting: string, from: string, to: string) =>
         `mudou "${setting}" de "${from}" para "${to}"`,

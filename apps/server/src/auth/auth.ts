@@ -22,6 +22,7 @@ import {
   touchNotifications,
 } from '../notifications/notifications.js';
 import { leaveSpaces } from '../pages/space-invitations.service.js';
+import { brandNameOf } from '../branding/branding.service.js';
 import { joinByVerifiedDomain, SSO_ROLES } from './sso-provisioning.js';
 import { workspaceAc, workspaceRoles } from './workspace-roles.js';
 
@@ -151,7 +152,7 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
         sendResetPassword: async ({ user, url }) => {
           await mailer.send({
             to: user.email,
-            subject: 'Tramaki: redefinir senha',
+            subject: `${await brandNameOf(db)}: redefinir senha`,
             text: `Para criar uma senha nova, abra: ${url}\n\nSe você não pediu, ignore este email.`,
           });
         },
@@ -170,7 +171,7 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
         sendVerificationEmail: async ({ user, url }) => {
           await mailer.send({
             to: user.email,
-            subject: 'Tramaki: confirme seu email',
+            subject: `${await brandNameOf(db)}: confirme seu email`,
             text: `Para confirmar seu email, abra: ${url}`,
           });
         },
@@ -375,7 +376,7 @@ export function createAuth(env: Env, db: Db, mailer: Mailer | undefined) {
           sendInvitationEmail: async ({ id, email, inviter, organization: workspace }) => {
             await mailer.send({
               to: email,
-              subject: `Tramaki: convite para ${workspace.name}`,
+              subject: `${await brandNameOf(db)}: convite para ${workspace.name}`,
               text: `${inviter.user.name} convidou você para o workspace ${workspace.name}.\n\nPara aceitar, abra: ${env.PUBLIC_URL}/invite/${id}`,
             });
           },
