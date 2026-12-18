@@ -71,7 +71,8 @@ import { PushService } from './push.service';
           (click)="notifications.markAllRead()"
         >
           <shy-icon slot="start" name="check2-all" />
-          <span class="tramaki-wide-label">{{ t.markAllRead }}</span>
+          <!-- Texto curto: cabe na mesma linha do filtro; o nome completo fica no aria-label. -->
+          <span class="tramaki-wide-label">{{ t.markAllReadShort }}</span>
         </button>
       </div>
       <div class="device">

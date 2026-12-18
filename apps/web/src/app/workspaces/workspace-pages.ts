@@ -57,6 +57,21 @@ const ROOT = 'root';
 const BLANK = 'blank';
 
 // Aba "Páginas": spaces do workspace e a árvore de páginas (Staging) do space escolhido.
+/** localStorage: páginas recolhidas na árvore, por workspace. */
+const COLLAPSED_KEY = 'tramaki.tree.collapsed';
+
+function readCollapsed(workspaceId: string | null): ReadonlySet<string> {
+  if (!workspaceId) return new Set();
+  try {
+    const ids = JSON.parse(
+      localStorage.getItem(`${COLLAPSED_KEY}.${workspaceId}`) ?? '[]',
+    ) as unknown;
+    return new Set(Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
 @Component({
   selector: 'app-workspace-pages',
   imports: [
@@ -203,7 +218,27 @@ export class WorkspacePages {
 
   private readonly workspaceId = computed(() => this.current.detail()?.id ?? null);
 
+  /** Páginas com as subpáginas recolhidas, por workspace, guardadas neste aparelho. */
+  protected readonly collapsed = signal<ReadonlySet<string>>(new Set());
+  /** Páginas que têm subpáginas (as que podem recolher). */
+  protected readonly parents = computed(() => {
+    const ids: string[] = [];
+    const walk = (nodes: PageTreeNode[]): void => {
+      for (const node of nodes)
+        if (node.children.length) {
+          ids.push(node.id);
+          walk(node.children);
+        }
+    };
+    walk(this.tree());
+    return ids;
+  });
+  protected readonly allCollapsed = computed(() =>
+    this.parents().every((id) => this.collapsed().has(id)),
+  );
+
   constructor() {
+    effect(() => this.collapsed.set(readCollapsed(this.workspaceId())));
     effect(() => {
       const id = this.workspaceId();
       this.current.changes.pages(); // SSE (#162): space criado, renomeado ou excluído
@@ -218,6 +253,34 @@ export class WorkspacePages {
       this.current.changes.promotions();
       if (id && spaceId) void this.loadPages(id, spaceId);
     });
+  }
+
+  protected toggle(id: string): void {
+    const next = new Set(this.collapsed());
+    if (!next.delete(id)) next.add(id);
+    this.saveCollapsed(next);
+  }
+
+  protected expandAll(): void {
+    // Só tira as deste space: as recolhidas em outro space continuam.
+    const next = new Set(this.collapsed());
+    for (const id of this.parents()) next.delete(id);
+    this.saveCollapsed(next);
+  }
+
+  protected collapseAll(): void {
+    this.saveCollapsed(new Set([...this.collapsed(), ...this.parents()]));
+  }
+
+  private saveCollapsed(next: ReadonlySet<string>): void {
+    this.collapsed.set(next);
+    const id = this.workspaceId();
+    if (!id) return;
+    try {
+      localStorage.setItem(`${COLLAPSED_KEY}.${id}`, JSON.stringify([...next]));
+    } catch {
+      // Sem localStorage (modo privado): vale só nesta tela.
+    }
   }
 
   protected select(space: Space): void {

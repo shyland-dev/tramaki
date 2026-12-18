@@ -14,11 +14,13 @@ import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import {
   adminListQuerySchema,
   adminUserUpdateSchema,
+  brandingUpdateSchema,
   configUpdateSchema,
   instanceSettingsUpdateSchema,
   type AdminList,
   type AdminUser,
   type AdminWorkspace,
+  type Branding,
   type ConfigGroupView,
   type InstanceEvent,
   type InstanceSettings,
@@ -26,6 +28,7 @@ import {
 } from '@tramaki/shared';
 import { userActor } from '../audit/audit.js';
 import { parseBody } from '../common/validation.js';
+import { BrandingService } from '../branding/branding.service.js';
 import { AdminService } from './admin.service.js';
 import { ConfigService } from './config.service.js';
 import { InstanceService } from './instance.service.js';
@@ -39,7 +42,14 @@ export class AdminController {
     private readonly admin: AdminService,
     private readonly instance: InstanceService,
     private readonly configs: ConfigService,
+    private readonly branding: BrandingService,
   ) {}
+
+  /** Marca da instalação (ADR 0044). */
+  @Put('branding')
+  updateBranding(@Session() session: UserSession, @Body() body: unknown): Promise<Branding> {
+    return this.branding.update(userActor(session.user), parseBody(brandingUpdateSchema, body));
+  }
 
   @Get('users')
   users(@Query() query: unknown): Promise<AdminList<AdminUser>> {

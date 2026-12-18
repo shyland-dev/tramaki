@@ -24,6 +24,8 @@ import { TemplatesController } from './templates/templates.controller.js';
 import { TemplatesService } from './templates/templates.service.js';
 import { AuditService } from './audit/audit.service.js';
 import { AuthConfigController } from './auth/auth-config.controller.js';
+import { BrandingController } from './branding/branding.controller.js';
+import { BrandingService } from './branding/branding.service.js';
 import { SsoController } from './auth/sso.controller.js';
 import { MeController } from './auth/me.controller.js';
 import { DB } from './db/db.token.js';
@@ -136,6 +138,7 @@ export class AppModule {
         AdminController,
         MeController,
         AuthConfigController,
+        BrandingController,
         SsoController,
         WorkspacesController,
         InvitationsController,
@@ -175,6 +178,7 @@ export class AppModule {
         InstanceAdminGuard,
         AdminService,
         InstanceService,
+        BrandingService,
         { provide: COLLAB_SECRET, useValue: collabSecret },
         { provide: AUTH, useValue: auth },
         { provide: MCP_RATE_LIMIT, useValue: mcpRateLimit },

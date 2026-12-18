@@ -12,8 +12,10 @@ export interface Person {
 }
 
 /** Email que o server trata como admin da instalação (playwright.config.ts). */
-export const adminEmail = (who: 'admin' | 'a11y' | 'rules' | 'config', retry: number) =>
-  `${who}-${process.env.E2E_RUN}-${retry}@example.com`;
+export const adminEmail = (
+  who: 'admin' | 'a11y' | 'rules' | 'config' | 'brand' | 'palette',
+  retry: number,
+) => `${who}-${process.env.E2E_RUN}-${retry}@example.com`;
 
 /** Cadastro pela tela, como uma pessoa faria. Cada pessoa tem o próprio contexto (cookies). */
 export async function signUp(

@@ -275,6 +275,8 @@ Com o seu email em `ADMIN_EMAILS` (mais de um, separados por vírgula), o menu d
 
 Sem SMTP o email não é confirmado, e o acesso vale para a conta que tiver aquele email. Crie a sua conta **antes** de divulgar o endereço.
 
+Em **Administração → Aparência** fica a marca da instalação (ADR 0044): o nome do produto, o logo (com uma versão opcional para o tema claro), o ícone e as cores dos temas escuro e claro: três cores-base que geram os tons, ou cada cor de um tema. Enquanto edita, o app inteiro mostra a prévia, e a tela avisa os pares de cor com pouco contraste. Vale para todos na hora, na tela de entrada, no app instalado, nos emails e nos avisos. O rodapé continua com "Feito com Tramaki" e o link do código, que a licença AGPL pede. O app já instalado num celular pode levar um tempo para pegar o nome e o ícone novos; em alguns aparelhos, só instalando de novo.
+
 ### Email (SMTP)
 
 Com `SMTP_HOST` e `SMTP_FROM` (e usuário e senha, se o servidor pedir), o Tramaki envia convites, confirmação de email e redefinição de senha. Sem SMTP tudo funciona, mas sem confirmação de email nem "esqueci a senha" (ADR 0004).

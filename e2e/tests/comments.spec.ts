@@ -121,3 +121,90 @@ for (const [device, viewport] of [
     await expect(thread).toContainText(/Resolvido por Ana Comenta/);
     await expect(leo.page.locator('.tramaki-comment')).toHaveCount(0);
   });
+
+// O botão de comentar aparece onde a seleção terminou, mesmo quando ela pega uma tabela de largura total.
+test('botao de comentar perto do cursor', async ({ browser }) => {
+  const ana = await signUp(browser, 'Ana Cursor', { width: 1366, height: 768 });
+  const slug = `comentar-cursor-${stamp}`;
+  const workspace = await ana.api<{ id: string }>('/api/auth/organization/create', 'POST', {
+    name: `Cursor ${stamp}`,
+    slug,
+  });
+  const base = `/api/workspaces/${workspace.id}`;
+  const space = await ana.api<{ id: string }>(`${base}/spaces`, 'POST', { name: 'Guia' });
+  const { id } = await ana.api<{ id: string }>(`${base}/spaces/${space.id}/pages`, 'POST', {
+    title: 'Cursor',
+  });
+  const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+  const cell = (type: string, text: string) => ({ type, content: [paragraph(text)] });
+  await ana.api(`${base}/pages/${id}/revisions`, 'POST', {
+    baseRevisionId: null,
+    content: {
+      type: 'doc',
+      content: [
+        paragraph('Começo do trecho'),
+        {
+          type: 'table',
+          content: [
+            { type: 'tableRow', content: ['A', 'B', 'C'].map((t) => cell('tableHeader', t)) },
+            { type: 'tableRow', content: ['1', '2', '3'].map((t) => cell('tableCell', t)) },
+          ],
+        },
+        paragraph('Fim'),
+        paragraph('Depois'),
+      ],
+    },
+  });
+  const { page } = ana;
+  await page.goto(`/w/${slug}/p/${id}`);
+  const document = page.locator('.tramaki-document');
+  await expect(document).toContainText('Depois');
+
+  // O retângulo do texto, e não do parágrafo, que ocupa a largura toda.
+  const textBox = (text: string) =>
+    page.evaluate((quote) => {
+      const root = window.document.querySelector('.tramaki-document')!;
+      const walker = window.document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode())
+        if (walker.currentNode.textContent === quote) {
+          const range = window.document.createRange();
+          range.selectNodeContents(walker.currentNode);
+          const { x, y, width, height } = range.getBoundingClientRect();
+          return { x, y, width, height };
+        }
+      throw new Error(`Texto ausente: ${quote}`);
+    }, text);
+  const start = await textBox('Começo do trecho');
+  const end = await textBox('Fim');
+  const release = { x: end.x + end.width, y: end.y + end.height / 2 };
+  await page.mouse.move(start.x + 1, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(release.x, release.y, { steps: 8 });
+  await page.mouse.up();
+  const floating = page.locator('.floating');
+  await expect(floating).toBeVisible();
+  if (process.env['SHOTS'])
+    await page.screenshot({ path: `${process.env['SHOTS']}/comment-cursor.png` });
+  const box = (await floating.boundingBox())!;
+  const distance = (x: number, y: number) =>
+    Math.hypot(
+      Math.max(box.x - x, 0, x - box.x - box.width),
+      Math.max(box.y - y, 0, y - box.y - box.height),
+    );
+  expect(distance(release.x, release.y)).toBeLessThan(40);
+
+  // No teclado, o botão segue a ponta da seleção.
+  await document.getByText('Depois').click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Shift+Home');
+  const line = await textBox('Depois');
+  // O clique fecha o botão e a seleção nova o abre de novo: espera ele reaparecer no lugar novo.
+  await expect
+    .poll(async () => {
+      const moved = await floating.boundingBox();
+      return !!moved && Math.abs(moved.x + moved.width / 2 - line.x) < 60 && moved.y > line.y;
+    })
+    .toBe(true);
+  expect(await blockers(page)).toEqual([]);
+  await page.context().close();
+});

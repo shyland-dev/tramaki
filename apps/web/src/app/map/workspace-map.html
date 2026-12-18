@@ -167,34 +167,43 @@
       <p class="path shy-small">{{ page.path }}</p>
     }
     <p class="summary">{{ page.summary || t.emptyPage }}</p>
-    @if (page.headings.length) {
-      <ul class="topics" [attr.aria-label]="t.topics">
-        @for (heading of page.headings; track $index) {
-          <li class="shy-small">{{ heading.text }}</li>
-        }
-      </ul>
-    }
-    @if (page.linksTo.length || page.linkedFrom.length) {
-      <p class="links shy-small">
-        @if (page.linksTo.length) {
-          <span>
-            <shy-icon name="box-arrow-up-right" />
-            {{ t.cites }}
-            @for (id of page.linksTo; track id; let last = $last) {
-              <a [routerLink]="link(id)">{{ title(id) }}</a>{{ last ? '' : ', ' }}
+    <!-- Tópicos e citações num bloco à parte, mais longe do título e do resumo. -->
+    @if (page.headings.length || page.linksTo.length || page.linkedFrom.length) {
+      <div class="meta">
+        @if (page.headings.length) {
+          <ul class="topics" [attr.aria-label]="t.topics">
+            @for (heading of page.headings; track $index) {
+              <li class="shy-small">{{ heading.text }}</li>
             }
-          </span>
+          </ul>
         }
-        @if (page.linkedFrom.length) {
-          <span>
-            <shy-icon name="link-45deg" />
-            {{ t.citedBy }}
-            @for (id of page.linkedFrom; track id; let last = $last) {
-              <a [routerLink]="link(id)">{{ title(id) }}</a>{{ last ? '' : ', ' }}
+        @if (page.linksTo.length || page.linkedFrom.length) {
+          <div class="links">
+            @if (page.linksTo.length) {
+              <p class="link-line">
+                <shy-icon name="box-arrow-up-right" />
+                <span>
+                  {{ t.cites }}
+                  @for (id of page.linksTo; track id; let last = $last) {
+                    <a [routerLink]="link(id)">{{ title(id) }}</a>{{ last ? '' : ', ' }}
+                  }
+                </span>
+              </p>
             }
-          </span>
+            @if (page.linkedFrom.length) {
+              <p class="link-line">
+                <shy-icon name="link-45deg" />
+                <span>
+                  {{ t.citedBy }}
+                  @for (id of page.linkedFrom; track id; let last = $last) {
+                    <a [routerLink]="link(id)">{{ title(id) }}</a>{{ last ? '' : ', ' }}
+                  }
+                </span>
+              </p>
+            }
+          </div>
         }
-      </p>
+      </div>
     }
   </article>
 </ng-template>

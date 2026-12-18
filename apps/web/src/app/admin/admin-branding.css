@@ -1,0 +1,99 @@
+.form,
+.block,
+.body {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--shy-space-4);
+}
+
+.form {
+  row-gap: var(--shy-space-6);
+}
+
+h2,
+h3,
+p {
+  margin-block-start: 0;
+  margin-block-end: 0;
+}
+
+.muted {
+  color: var(--shy-color-text-muted);
+}
+
+shy-form-field {
+  max-inline-size: calc(var(--shy-responsive-unit) * 250);
+}
+
+.images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--shy-responsive-unit) * 110), 1fr));
+  column-gap: var(--shy-space-4);
+  row-gap: var(--shy-space-4);
+}
+
+/* Fundo da cor do lugar onde a imagem vai aparecer: o logo no tema escuro, o do claro no claro. */
+.preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  block-size: calc(var(--shy-responsive-unit) * 32);
+  padding-block-start: var(--shy-space-3);
+  padding-block-end: var(--shy-space-3);
+  padding-inline-start: var(--shy-space-3);
+  padding-inline-end: var(--shy-space-3);
+  border-start-start-radius: var(--shy-radius-md);
+  border-start-end-radius: var(--shy-radius-md);
+  border-end-start-radius: var(--shy-radius-md);
+  border-end-end-radius: var(--shy-radius-md);
+  background-color: var(--shy-neutral-900);
+}
+
+/* Fundos fixos, de qualquer tema: o texto de dentro também. */
+.preview .muted {
+  color: var(--shy-neutral-300);
+}
+
+.preview--light {
+  background-color: var(--shy-neutral-50);
+}
+
+.preview--light .muted {
+  color: var(--shy-neutral-600);
+}
+
+.preview--icon {
+  background-color: var(--shy-color-surface-sunken);
+}
+
+.preview--icon .muted {
+  color: var(--shy-color-text-muted);
+}
+
+.preview img {
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  object-fit: contain;
+}
+
+.preview--icon img {
+  inline-size: calc(var(--shy-responsive-unit) * 24);
+  block-size: calc(var(--shy-responsive-unit) * 24);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--shy-space-2);
+  row-gap: var(--shy-space-2);
+}
+
+/* Salvar fica à vista enquanto a lista de cores rola. */
+.sticky {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  padding-block-start: var(--shy-space-3);
+  padding-block-end: var(--shy-space-3);
+  background-color: var(--shy-color-bg);
+}
