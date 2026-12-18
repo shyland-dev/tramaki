@@ -25,7 +25,7 @@ export const NOTIFIED_RELEASE_KEY = 'tramaki.update.notified';
           {{ i18n.t().footer.madeWith }}
           <a class="source" [href]="source" target="_blank" rel="noopener">Tramaki {{ version }}</a>
         } @else {
-          Tramaki {{ version }}
+          <span>Tramaki {{ version }}</span>
         }
         · build <code>{{ commit }}</code>
       </span>
