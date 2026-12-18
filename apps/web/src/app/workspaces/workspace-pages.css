@@ -331,3 +331,30 @@
   margin-block-start: 0;
   margin-block-end: 0;
 }
+
+/* Título "Páginas" com expandir e recolher tudo ao lado. */
+.pages-title {
+  display: flex;
+  align-items: center;
+  column-gap: var(--shy-space-1);
+  min-inline-size: 0;
+}
+
+/* Seta de recolher as subpáginas, e o espaço do mesmo tamanho nas páginas sem subpáginas. */
+.row .toggle,
+.toggle-spacer {
+  flex-shrink: 0;
+  margin-inline-start: calc(var(--shy-space-2) * -1);
+}
+
+.toggle-spacer {
+  inline-size: var(--shy-size-control-sm);
+}
+
+.row:has(.toggle, .toggle-spacer) {
+  column-gap: var(--shy-space-1);
+}
+
+.row:has(.toggle, .toggle-spacer) .title {
+  margin-inline-end: var(--shy-space-2);
+}

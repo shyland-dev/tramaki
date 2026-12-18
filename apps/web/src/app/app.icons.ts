@@ -110,6 +110,9 @@ import {
   iconSlack,
   iconDiscord,
   iconMicrosoftTeams,
+  iconChevronRight,
+  iconChevronExpand,
+  iconChevronContract,
   iconUpload,
 } from '@shyland-dev/ui/icons';
 
@@ -146,6 +149,9 @@ export const APP_ICONS = [
   iconSlack,
   iconDiscord,
   iconMicrosoftTeams,
+  iconChevronRight,
+  iconChevronExpand,
+  iconChevronContract,
   iconUpload,
   iconAt,
   iconBell,

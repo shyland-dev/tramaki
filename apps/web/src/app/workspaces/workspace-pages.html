@@ -108,7 +108,37 @@
           }
         </div>
         <div class="section-head pages-head">
-          <h3 #pagesHeading class="shy-h6 label" tabindex="-1">{{ t.pages }}</h3>
+          <div class="pages-title">
+            <h3 #pagesHeading class="shy-h6 label" tabindex="-1">{{ t.pages }}</h3>
+            @if (parents().length) {
+              <button
+                shyIconButton
+                type="button"
+                size="sm"
+                variant="ghost"
+                intent="neutral"
+                [label]="t.expandAll"
+                [shyTooltip]="t.expandAll"
+                [disabled]="collapsed().size === 0"
+                (click)="expandAll()"
+              >
+                <shy-icon name="chevron-expand" />
+              </button>
+              <button
+                shyIconButton
+                type="button"
+                size="sm"
+                variant="ghost"
+                intent="neutral"
+                [label]="t.collapseAll"
+                [shyTooltip]="t.collapseAll"
+                [disabled]="allCollapsed()"
+                (click)="collapseAll()"
+              >
+                <shy-icon name="chevron-contract" />
+              </button>
+            }
+          </div>
           @if (canWrite()) {
             <div class="page-actions">
               <button
@@ -197,7 +227,27 @@
 <ng-template #nodes let-list>
   @for (page of list; track page.id) {
     <li class="node">
+      @let closed = collapsed().has(page.id);
       <div class="row">
+        <!-- Recolher e expandir as subpáginas; sem subpáginas, um espaço do mesmo tamanho alinha os títulos. -->
+        @if (page.children.length) {
+          <button
+            shyIconButton
+            type="button"
+            size="sm"
+            variant="ghost"
+            intent="neutral"
+            class="toggle"
+            [label]="closed ? t.expandPage(page.title) : t.collapsePage(page.title)"
+            [attr.aria-expanded]="!closed"
+            [attr.aria-controls]="'subpages-' + page.id"
+            (click)="toggle(page.id)"
+          >
+            <shy-icon [name]="closed ? 'chevron-right' : 'chevron-down'" />
+          </button>
+        } @else {
+          <span class="toggle-spacer" aria-hidden="true"></span>
+        }
         <a
           class="title tramaki-touch"
           [routerLink]="['/w', current.detail()?.slug, 'p', page.id]"
@@ -255,7 +305,7 @@
         }
       </div>
       @if (page.children.length) {
-        <ul class="tree">
+        <ul class="tree" [id]="'subpages-' + page.id" [hidden]="closed">
           <ng-container
             [ngTemplateOutlet]="nodes"
             [ngTemplateOutletContext]="{ $implicit: page.children }"
