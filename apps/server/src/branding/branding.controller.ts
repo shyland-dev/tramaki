@@ -81,8 +81,8 @@ export function webManifest(
     id: '/',
     display: 'standalone',
     orientation: 'any',
-    theme_color: '#060f0d',
-    background_color: '#060f0d',
+    theme_color: branding.themeColor,
+    background_color: branding.themeColor,
     categories: ['productivity', 'education'],
     // Endereços absolutos: o manifesto mora em /api/branding, e os relativos partiriam dali.
     // Sem versão "maskable": recortado em círculo, um ícone qualquer perderia as bordas.

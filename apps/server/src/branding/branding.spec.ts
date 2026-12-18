@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 import { schema } from '@tramaki/db';
-import { type Branding, withBrandName } from '@tramaki/shared';
+import { type Branding, DEFAULT_BRANDING, withBrandName } from '@tramaki/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { gitMessage } from '../git/git-files.js';
 import { createTestApp, hasDatabase, type TestApp, uniqueEmail } from '../testing/test-app.js';
@@ -99,7 +99,7 @@ describe.skipIf(!hasDatabase)('marca da instalação (integração)', () => {
   afterAll(() => t?.close());
 
   it('sem marca: nome vazio, sem imagens, e o manifesto de sempre', async () => {
-    expect(await get()).toEqual({ name: '', images: { logo: null, logoLight: null, icon: null } });
+    expect(await get()).toEqual(DEFAULT_BRANDING);
     const manifest = await (await t.request('GET', '/api/branding/manifest.webmanifest')).json();
     expect(manifest).toMatchObject({ name: 'Tramaki', short_name: 'Tramaki' });
     expect((await t.request('GET', '/api/branding/logo')).status).toBe(404);
@@ -177,6 +177,9 @@ describe.skipIf(!hasDatabase)('marca da instalação (integração)', () => {
       [{ name: 'X', images: { logo: dataUrl(Buffer.alloc(300 * 1024, 1)) } }, '256 KB'],
       [{ name: 'A<b>' }, '< >'],
       [{ name: 'x'.repeat(41) }, ''],
+      [{ name: 'X', palette: { scales: { primary: 'verde' } } }, ''],
+      [{ name: 'X', palette: { dark: { bg: '#12345' } } }, ''],
+      [{ name: 'X', palette: { light: { inexistente: '#123456' } } }, ''],
     ];
     for (const [body, reason] of cases) {
       const response = await put(body);
@@ -184,5 +187,24 @@ describe.skipIf(!hasDatabase)('marca da instalação (integração)', () => {
       expect(JSON.stringify(await response.json())).toContain(reason);
     }
     expect(await get()).toEqual(before);
+  });
+
+  it('paleta: vale no CSS, no manifesto e fica até ser trocada', async () => {
+    const palette = { scales: { primary: '#3355FF' }, dark: {}, light: { bg: '#fafafa' } };
+    expect((await put({ name: '', palette })).status).toBe(200);
+    const branding = await get();
+    expect(branding.palette.scales.primary).toBe('#3355ff');
+    expect(branding.css).toMatch(/--shy-primary-\d+:#3355ff/);
+    expect(branding.css).toContain("[data-theme='light']");
+    expect(branding.css).toContain('--shy-color-bg:#fafafa');
+
+    // Sem `palette`: a paleta fica.
+    await put({ name: 'Wiki ACME' });
+    expect((await get()).palette).toEqual(branding.palette);
+    const manifest = await (await t.request('GET', '/api/branding/manifest.webmanifest')).json();
+    expect(manifest.theme_color).toBe(branding.themeColor);
+
+    await put({ name: '', palette: { scales: {}, dark: {}, light: {} } });
+    expect(await get()).toMatchObject({ css: '', themeColor: DEFAULT_BRANDING.themeColor });
   });
 });

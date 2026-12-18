@@ -5,10 +5,16 @@ import { Title } from '@angular/platform-browser';
 import type { BrandImage, Branding } from '@tramaki/shared';
 
 const DEFAULT_NAME = 'Tramaki';
-const DEFAULT_BRANDING: Branding = {
+export const DEFAULT_BRANDING: Branding = {
   name: '',
   images: { logo: null, logoLight: null, icon: null },
+  palette: { scales: {}, dark: {}, light: {} },
+  css: '',
+  themeColor: '#060f0d',
 };
+
+/** `<style>` da paleta; o index.html já cria com a guardada, antes do primeiro paint. */
+export const PALETTE_STYLE_ID = 'tramaki-palette';
 
 export const brandImageUrl = (image: BrandImage, version: string): string =>
   `/api/branding/${image}?v=${version}`;
@@ -25,7 +31,8 @@ export const BRANDING_KEY = 'tramaki.branding';
 function stored(): Branding {
   try {
     const value = JSON.parse(localStorage.getItem(BRANDING_KEY) ?? 'null') as Branding | null;
-    if (value && typeof value.name === 'string' && value.images) return value;
+    if (value && typeof value.name === 'string' && value.images)
+      return { ...DEFAULT_BRANDING, ...value };
   } catch {
     // Valor estragado: fica o padrão.
   }
@@ -52,6 +59,8 @@ export class BrandingService {
 
   readonly current = branding.asReadonly();
   readonly name = appName;
+  /** CSS de uma paleta ainda em edição no /admin; null: a salva. */
+  private readonly previewCss = signal<string | null>(null);
 
   constructor() {
     effect(() => {
@@ -60,6 +69,12 @@ export class BrandingService {
       this.title.setTitle(prefix ? `${prefix} · ${branded}` : branded);
     });
     effect(() => applyIcon(branding().images.icon));
+    effect(() => applyPalette(this.previewCss() ?? branding().css));
+  }
+
+  /** Mostra uma paleta sem salvar (a tela de Aparência); null volta para a salva. */
+  preview(css: string | null): void {
+    this.previewCss.set(css);
   }
 
   /** Busca a marca no server. Sem rede, fica a guardada. */
@@ -107,4 +122,25 @@ function applyIcon(version: string | null): void {
     link.href = href ?? fallback;
     if (selector === 'link[rel="icon"]') link.removeAttribute('type');
   }
+}
+
+/** Paleta da instalação por cima dos temas, e a cor da barra do navegador, do fundo do tema atual. */
+function applyPalette(css: string): void {
+  let style = document.getElementById(PALETTE_STYLE_ID);
+  if (!style) {
+    style = document.createElement('style');
+    style.id = PALETTE_STYLE_ID;
+    document.head.append(style);
+  }
+  // textContent: o CSS vem do server já montado de cores validadas, mas nunca vira HTML.
+  if (style.textContent === css) return;
+  style.textContent = css;
+  // Como o ThemeService da lib faz ao trocar de tema.
+  const background = getComputedStyle(document.documentElement)
+    .getPropertyValue('--shy-color-bg')
+    .trim();
+  if (background)
+    document.head
+      .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+      ?.setAttribute('content', background);
 }

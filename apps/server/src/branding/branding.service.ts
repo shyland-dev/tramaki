@@ -7,6 +7,10 @@ import {
   BRAND_IMAGE_MAX_BYTES,
   BRAND_IMAGES,
   BRAND_LOGO_TYPES,
+  DEFAULT_PALETTE,
+  paletteCss,
+  paletteSchema,
+  resolveToken,
   brandName,
   type BrandImage,
   type Branding,
@@ -31,6 +35,7 @@ const storedSchema = z.object({
       z.object({ type: z.string(), data: z.string(), version: z.string() }),
     )
     .default({}),
+  palette: paletteSchema.catch(DEFAULT_PALETTE).default(DEFAULT_PALETTE),
 });
 type Stored = z.infer<typeof storedSchema>;
 type StoredImage = NonNullable<Stored['images'][BrandImage]>;
@@ -77,7 +82,11 @@ export class BrandingService {
     });
     return this.db.transaction(async (tx) => {
       const before = await this.read(tx);
-      const next: Stored = { name: input.name, images: { ...before.images } };
+      const next: Stored = {
+        name: input.name,
+        images: { ...before.images },
+        palette: input.palette ?? before.palette,
+      };
       for (const { image, file } of files) {
         if (file) next.images[image] = file;
         else delete next.images[image];
@@ -91,6 +100,7 @@ export class BrandingService {
           from: before.name,
           to: next.name,
           images: files.map(({ image }) => image),
+          palette: input.palette !== undefined,
         },
       });
       return view(next);
@@ -105,7 +115,7 @@ export class BrandingService {
 async function readStored(db: DbOrTx): Promise<Stored> {
   const [row] = await db.select().from(instanceSetting).where(eq(instanceSetting.key, KEY));
   const parsed = storedSchema.safeParse(row?.value);
-  return parsed.success ? parsed.data : { name: '', images: {} };
+  return parsed.success ? parsed.data : { name: '', images: {}, palette: DEFAULT_PALETTE };
 }
 
 /** Nome do produto nesta instalação, para quem não tem o serviço à mão (auth, MCP). */
@@ -119,6 +129,9 @@ function view(stored: Stored): Branding {
     images: Object.fromEntries(
       BRAND_IMAGES.map((image) => [image, stored.images[image]?.version ?? null]),
     ) as Branding['images'],
+    palette: stored.palette,
+    css: paletteCss(stored.palette),
+    themeColor: resolveToken(stored.palette, 'dark', 'bg'),
   };
 }
 
