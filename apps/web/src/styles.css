@@ -23,6 +23,11 @@
    */
   --shy-container-max: none;
   --tramaki-tabs-height: calc(var(--shy-responsive-unit) * 0);
+  /* Altura do rodapé fixo (versão e build): a coluna de spaces termina acima dele. */
+  --tramaki-footer-height: calc(
+    var(--shy-space-2) * 2 + var(--shy-text-sm) * var(--shy-leading-normal) +
+      var(--shy-border-width) + var(--shy-safe-area-bottom)
+  );
 }
 
 /*
@@ -73,6 +78,32 @@ shy-app-shell > footer.footer.footer {
     > footer.footer.footer {
     display: none;
   }
+}
+
+/*
+ * Confirmações e alertas do DialogService (#346): mais largos, para o título caber numa linha e os
+ * botões ficarem lado a lado, com mais respiro nas bordas, entrelinha folgada e distância maior
+ * entre o texto e os botões. O `.body.body` e o `.footer.footer` vencem o estilo do componente.
+ */
+shy-prompt-dialog shy-dialog {
+  --shy-dialog-width: calc(var(--shy-responsive-unit) * 200);
+  --shy-dialog-padding: var(--shy-space-14);
+}
+
+shy-prompt-dialog shy-dialog .body.body {
+  padding-block-start: var(--shy-space-8);
+  padding-block-end: var(--shy-space-14);
+  line-height: var(--shy-leading-relaxed);
+}
+
+/* Os botões ficam numa div dentro do rodapé: o espaço entre eles vem daqui. */
+shy-prompt-dialog [slot='footer'] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  column-gap: var(--shy-space-8);
+  row-gap: var(--shy-space-4);
 }
 
 /*

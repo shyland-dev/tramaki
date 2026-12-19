@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -74,6 +75,10 @@ function readCollapsed(workspaceId: string | null): ReadonlySet<string> {
 
 @Component({
   selector: 'app-workspace-pages',
+  host: {
+    '(window:scroll)': 'fitSpaces()',
+    '(window:resize)': 'fitSpaces()',
+  },
   imports: [
     FormsModule,
     NgTemplateOutlet,
@@ -116,6 +121,8 @@ export class WorkspacePages {
     this.route.snapshot.queryParamMap.get('space') ?? this.current.lastSpaceId(),
   );
   private readonly spacesHeading = viewChild<ElementRef<HTMLElement>>('spacesHeading');
+  private readonly spacesNav = viewChild<ElementRef<HTMLElement>>('spacesNav');
+  private fitFrame = 0;
   private readonly pagesHeading = viewChild<ElementRef<HTMLElement>>('pagesHeading');
   protected readonly pages = signal<PageNode[] | null>(null);
   /** Páginas publicadas na Produção (id → número da revisão), para o selo na árvore. */
@@ -238,6 +245,10 @@ export class WorkspacePages {
   );
 
   constructor() {
+    afterRenderEffect(() => {
+      this.spacesNav();
+      this.fitSpaces();
+    });
     effect(() => this.collapsed.set(readCollapsed(this.workspaceId())));
     effect(() => {
       const id = this.workspaceId();
@@ -252,6 +263,20 @@ export class WorkspacePages {
       this.current.changes.pages();
       this.current.changes.promotions();
       if (id && spaceId) void this.loadPages(id, spaceId);
+    });
+  }
+
+  /**
+   * A coluna de spaces vai de onde começa até o rodapé. Onde ela começa muda com a rolagem (o banner
+   * sai da tela e ela gruda abaixo das abas), então o topo vai para o CSS como fração da tela.
+   */
+  protected fitSpaces(): void {
+    cancelAnimationFrame(this.fitFrame);
+    this.fitFrame = requestAnimationFrame(() => {
+      const nav = this.spacesNav()?.nativeElement;
+      if (!nav) return;
+      const top = Math.max(nav.getBoundingClientRect().top, 0) / window.innerHeight;
+      nav.style.setProperty('--_top-ratio', top.toFixed(4));
     });
   }
 
