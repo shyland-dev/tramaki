@@ -144,6 +144,11 @@
   color: var(--shy-color-primary-text);
 }
 
+/* Ícones das abas menores que o texto (ajuste de UI/UX, #346). No celular a grade usa os grandes. */
+.tabs shy-icon {
+  --shy-icon-size: var(--shy-size-icon-sm);
+}
+
 /*
  * Abas fixas logo abaixo do header (#152), com o fundo da página para o conteúdo passar por baixo.
  * Altura fixa (--tramaki-tabs-height) para a toolbar do editor grudar logo abaixo delas.
