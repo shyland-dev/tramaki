@@ -156,7 +156,7 @@ function normalize(text: string): string {
     :host {
       display: flex;
       flex-direction: column;
-      row-gap: var(--shy-space-5);
+      row-gap: var(--shy-space-10);
     }
 
     /* Faixa de destaque com o mesmo selo da versão oficial de cada página. */
@@ -164,7 +164,7 @@ function normalize(text: string): string {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      column-gap: var(--shy-space-4);
+      column-gap: var(--shy-space-6);
       row-gap: var(--shy-space-3);
       padding-block-start: var(--shy-space-5);
       padding-block-end: var(--shy-space-5);
@@ -205,7 +205,7 @@ function normalize(text: string): string {
 
     .hero-title {
       margin-block-start: 0;
-      margin-block-end: var(--shy-space-1);
+      margin-block-end: var(--shy-space-3);
       font-size: var(--shy-text-2xl);
       font-weight: var(--shy-weight-bold);
       color: var(--shy-color-primary-text);
@@ -220,12 +220,16 @@ function normalize(text: string): string {
       color: var(--shy-color-text-muted);
     }
 
+    /* Resumo menor e alinhado à direita da faixa. */
     .totals {
       display: flex;
       flex-direction: column;
+      align-items: flex-end;
       row-gap: var(--shy-space-1);
       margin-block-start: 0;
       margin-block-end: 0;
+      font-size: var(--shy-text-xs);
+      text-align: end;
       color: var(--shy-color-text-muted);
     }
 
@@ -236,7 +240,7 @@ function normalize(text: string): string {
     .space {
       display: flex;
       flex-direction: column;
-      row-gap: var(--shy-space-2);
+      row-gap: var(--shy-space-4);
     }
 
     .space-name {
@@ -272,10 +276,10 @@ function normalize(text: string): string {
     .item {
       display: flex;
       align-items: center;
-      column-gap: var(--shy-space-3);
-      padding-block-start: var(--shy-space-3);
-      padding-block-end: var(--shy-space-3);
-      padding-inline-start: var(--shy-space-4);
+      column-gap: var(--shy-space-6);
+      padding-block-start: var(--shy-space-4);
+      padding-block-end: var(--shy-space-4);
+      padding-inline-start: var(--shy-space-5);
       padding-inline-end: var(--shy-space-4);
       border-block-start-width: var(--shy-border-width);
       border-block-end-width: var(--shy-border-width);
@@ -319,6 +323,7 @@ function normalize(text: string): string {
     .item-text {
       display: flex;
       flex-direction: column;
+      row-gap: var(--shy-space-1);
       flex-grow: 1;
       flex-shrink: 1;
       flex-basis: 0;
@@ -331,6 +336,7 @@ function normalize(text: string): string {
     }
 
     .item-meta {
+      font-size: var(--shy-text-xs);
       color: var(--shy-color-text-muted);
     }
 
@@ -365,7 +371,9 @@ function normalize(text: string): string {
         flex-basis: 100%;
         flex-direction: row;
         flex-wrap: wrap;
+        align-items: baseline;
         column-gap: var(--shy-space-4);
+        text-align: start;
       }
     }
   `,
