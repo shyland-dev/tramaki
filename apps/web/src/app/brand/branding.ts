@@ -53,7 +53,7 @@ export const appName = computed(() => branding().name || DEFAULT_NAME);
 export class BrandingService {
   private readonly title = inject(Title);
   /** Título pedido pela rota ou pela tela, ainda com o nome padrão, e o nome do que está aberto. */
-  private readonly rawTitle = signal<{ text: string; prefix?: string }>({
+  private readonly rawTitle = signal<{ text: string | (() => string); prefix?: string }>({
     text: this.title.getTitle(),
   });
 
@@ -65,7 +65,8 @@ export class BrandingService {
   constructor() {
     effect(() => {
       const { text, prefix } = this.rawTitle();
-      const branded = withBrandName(text, appName());
+      // Função: o texto depende de um signal (o idioma) e o título acompanha a troca.
+      const branded = withBrandName(typeof text === 'function' ? text() : text, appName());
       this.title.setTitle(prefix ? `${prefix} · ${branded}` : branded);
     });
     effect(() => applyIcon(branding().images.icon));
@@ -100,7 +101,7 @@ export class BrandingService {
    * Título da aba; "Tramaki" vira o nome da marca. `prefix` é conteúdo (o nome de uma página) e não é
    * trocado.
    */
-  setTitle(title: string, prefix?: string): void {
+  setTitle(title: string | (() => string), prefix?: string): void {
     this.rawTitle.set({ text: title, prefix });
   }
 

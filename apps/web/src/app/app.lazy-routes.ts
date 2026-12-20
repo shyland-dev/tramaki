@@ -3,6 +3,7 @@ import { IconRegistry, provideShyIcons } from '@shyland-dev/ui';
 import { adminGuard } from './admin/admin.service';
 import { APP_ICONS } from './app.icons';
 import { authGuard, guestGuard } from './auth/guards';
+import { routeTitle } from './brand/brand-title';
 
 /**
  * Todas as telas, carregadas depois do bootstrap (ver app.routes.ts). A lib de UI e os ícones ficam
@@ -18,37 +19,37 @@ export const lazyRoutes: Routes = [
         path: 'login',
         canActivate: [guestGuard],
         loadComponent: () => import('./auth/login').then((m) => m.Login),
-        title: 'Entrar · Tramaki',
+        title: routeTitle('login'),
       },
       {
         path: 'signup',
         canActivate: [guestGuard],
         loadComponent: () => import('./auth/signup').then((m) => m.Signup),
-        title: 'Criar conta · Tramaki',
+        title: routeTitle('signup'),
       },
       {
         // Consentimento do OAuth de agentes MCP: o server manda para cá com a query assinada.
         path: 'consent',
         canActivate: [authGuard],
         loadComponent: () => import('./auth/consent').then((m) => m.Consent),
-        title: 'Conectar agente · Tramaki',
+        title: routeTitle('consent'),
       },
       {
         // Pública: quem ainda não tem conta vê o convite e é levado ao cadastro.
         path: 'invite/:id',
         loadComponent: () => import('./workspaces/invite').then((m) => m.Invite),
-        title: 'Convite · Tramaki',
+        title: routeTitle('invite'),
       },
       {
         // Página publicada aberta por um link público, sem conta (ADR 0041).
         path: 's/:token',
         loadComponent: () => import('./public-links/shared-page').then((m) => m.SharedPageView),
-        title: 'Página compartilhada · Tramaki',
+        title: routeTitle('shared'),
       },
       {
         path: 'offline',
         loadComponent: () => import('./pwa/offline').then((m) => m.Offline),
-        title: 'Sem conexão · Tramaki',
+        title: routeTitle('offline'),
       },
       {
         path: '',
@@ -58,19 +59,19 @@ export const lazyRoutes: Routes = [
           {
             path: '',
             loadComponent: () => import('./home/home').then((m) => m.Home),
-            title: 'Tramaki',
+            title: routeTitle('home'),
           },
           {
             path: 'settings',
             loadComponent: () => import('./settings/settings').then((m) => m.Settings),
-            title: 'Configurações · Tramaki',
+            title: routeTitle('settings'),
           },
           {
             // Administração da instalação (ADR 0030): só para admins globais.
             path: 'admin',
             canActivate: [adminGuard],
             loadComponent: () => import('./admin/admin-layout').then((m) => m.AdminLayout),
-            title: 'Administração · Tramaki',
+            title: routeTitle('admin'),
             children: [
               { path: '', pathMatch: 'full', redirectTo: 'users' },
               {
@@ -109,13 +110,13 @@ export const lazyRoutes: Routes = [
                 path: '',
                 loadComponent: () =>
                   import('./workspaces/workspace-pages').then((m) => m.WorkspacePages),
-                title: 'Páginas · Tramaki',
+                title: routeTitle('pages'),
               },
               {
                 path: 'trash',
                 loadComponent: () =>
                   import('./workspaces/workspace-trash').then((m) => m.WorkspaceTrash),
-                title: 'Lixeira · Tramaki',
+                title: routeTitle('trash'),
               },
               {
                 path: 'p/:pageId',
@@ -125,53 +126,53 @@ export const lazyRoutes: Routes = [
                   (component: import('./workspaces/page-editor').PageEditor | null) =>
                     component?.confirmLeave() ?? true,
                 ],
-                title: 'Página · Tramaki',
+                title: routeTitle('page'),
               },
               {
                 path: 'production',
                 loadComponent: () =>
                   import('./production/workspace-production').then((m) => m.WorkspaceProduction),
-                title: 'Publicado · Tramaki',
+                title: routeTitle('published'),
               },
               {
                 path: 'p/:pageId/prod',
                 loadComponent: () =>
                   import('./production/page-production').then((m) => m.PageProduction),
-                title: 'Publicado · Tramaki',
+                title: routeTitle('published'),
               },
               {
                 path: 'p/:pageId/history',
                 loadComponent: () => import('./production/page-history').then((m) => m.PageHistory),
-                title: 'Histórico · Tramaki',
+                title: routeTitle('history'),
               },
               {
                 path: 'search',
                 loadComponent: () =>
                   import('./search/workspace-search').then((m) => m.WorkspaceSearch),
-                title: 'Busca · Tramaki',
+                title: routeTitle('search'),
               },
               {
                 path: 'map',
                 loadComponent: () => import('./map/workspace-map').then((m) => m.WorkspaceMap),
-                title: 'Mapa · Tramaki',
+                title: routeTitle('map'),
               },
               {
                 path: 'activity',
                 loadComponent: () =>
                   import('./workspaces/workspace-activity').then((m) => m.WorkspaceActivity),
-                title: 'Atividade · Tramaki',
+                title: routeTitle('activity'),
               },
               {
                 path: 'publish',
                 loadComponent: () =>
                   import('./promotions/promotion-list').then((m) => m.PromotionList),
-                title: 'Aprovações · Tramaki',
+                title: routeTitle('approvals'),
               },
               {
                 path: 'publish/:promotionId',
                 loadComponent: () =>
                   import('./promotions/promotion-detail').then((m) => m.PromotionDetail),
-                title: 'Pedido de aprovação · Tramaki',
+                title: routeTitle('approval'),
               },
               {
                 // Integrações e agentes de IA (ADR 0019); /agents continua valendo.
@@ -180,13 +181,13 @@ export const lazyRoutes: Routes = [
                   import('./integrations/workspace-integrations').then(
                     (m) => m.WorkspaceIntegrations,
                   ),
-                title: 'Integrações · Tramaki',
+                title: routeTitle('integrations'),
               },
               { path: 'agents', redirectTo: 'integrations' },
               {
                 path: 'members',
                 loadComponent: () => import('./workspaces/members').then((m) => m.Members),
-                title: 'Membros · Tramaki',
+                title: routeTitle('members'),
               },
             ],
           },
