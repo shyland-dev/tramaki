@@ -80,7 +80,7 @@ import { I18n } from '../i18n/i18n';
       inline-size: var(--shy-size-control-sm);
       block-size: var(--shy-size-control-sm);
       margin-inline-end: calc(var(--shy-responsive-unit) * -2);
-      color: #fff;
+      color: var(--tramaki-on-person);
       font-weight: var(--shy-weight-bold);
       border-width: var(--shy-border-width);
       border-style: solid;

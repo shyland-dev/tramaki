@@ -29,7 +29,8 @@
   --logo-size: calc(var(--shy-responsive-unit) * 32);
 
   filter: drop-shadow(
-    0 calc(var(--shy-responsive-unit) * 2) calc(var(--shy-responsive-unit) * 6) rgb(0 0 0 / 35%)
+    0 calc(var(--shy-responsive-unit) * 2) calc(var(--shy-responsive-unit) * 6)
+      var(--tramaki-logo-shadow-color)
   );
 }
 
@@ -72,7 +73,7 @@
   border-start-end-radius: var(--shy-radius-full);
   border-end-start-radius: var(--shy-radius-full);
   border-end-end-radius: var(--shy-radius-full);
-  background-color: rgb(3 39 31 / 45%);
+  background-color: var(--tramaki-glass);
   backdrop-filter: blur(calc(var(--shy-responsive-unit) * 2));
 }
 

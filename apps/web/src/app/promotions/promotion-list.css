@@ -50,12 +50,20 @@
   text-decoration-line: none;
 }
 
-.request:hover,
 .request:focus-visible {
   border-block-start-color: var(--shy-color-primary);
   border-block-end-color: var(--shy-color-primary);
   border-inline-start-color: var(--shy-color-primary);
   border-inline-end-color: var(--shy-color-primary);
+}
+
+@media (hover: hover) {
+  .request:hover {
+    border-block-start-color: var(--shy-color-primary);
+    border-block-end-color: var(--shy-color-primary);
+    border-inline-start-color: var(--shy-color-primary);
+    border-inline-end-color: var(--shy-color-primary);
+  }
 }
 
 .title-row {

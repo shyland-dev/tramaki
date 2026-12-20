@@ -96,8 +96,10 @@
   cursor: pointer;
 }
 
-.author:hover {
-  background-color: var(--shy-color-surface-sunken);
+@media (hover: hover) {
+  .author:hover {
+    background-color: var(--shy-color-surface-sunken);
+  }
 }
 
 .author[aria-pressed='true'] {
@@ -195,8 +197,10 @@
   cursor: pointer;
 }
 
-.lines button:hover {
-  background-color: var(--shy-color-surface-sunken);
+@media (hover: hover) {
+  .lines button:hover {
+    background-color: var(--shy-color-surface-sunken);
+  }
 }
 
 .author:focus-visible,

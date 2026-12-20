@@ -210,8 +210,10 @@
   cursor: pointer;
 }
 
-.topic:hover {
-  background-color: var(--shy-color-neutral-soft);
+@media (hover: hover) {
+  .topic:hover {
+    background-color: var(--shy-color-neutral-soft);
+  }
 }
 
 .topic[aria-pressed='true'] {
@@ -382,8 +384,9 @@
   color: var(--shy-color-text-muted);
   pointer-events: none;
   animation-name: arranging;
-  animation-duration: 1ms;
-  animation-delay: 300ms;
+  /* Só aparece se o arranjo demorar: espera um passo lento da lib e troca a visibilidade de uma vez. */
+  animation-duration: var(--shy-duration-instant);
+  animation-delay: var(--shy-duration-slow);
   animation-fill-mode: backwards;
 }
 

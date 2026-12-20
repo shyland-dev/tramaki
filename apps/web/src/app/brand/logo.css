@@ -36,7 +36,7 @@
 }
 
 :host(.tone-light) .word {
-  color: #fff;
+  color: var(--shy-color-on-primary);
 }
 
 :host(.tone-light) .tra {

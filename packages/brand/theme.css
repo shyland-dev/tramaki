@@ -82,6 +82,13 @@
   --tramaki-pattern: url('/brand/pattern.svg');
   --tramaki-pattern-width: calc(var(--shy-responsive-unit) * 144);
   --tramaki-pattern-height: calc(var(--shy-responsive-unit) * 72);
+  /* Vidro escuro sobre o gradiente da marca (selos do login e do espaço): primary-950 a 45%. */
+  --tramaki-glass: rgb(3 39 31 / 45%);
+  --tramaki-glass-border: rgb(255 255 255 / 30%);
+  /* Sombra do logo sobre o gradiente da marca. */
+  --tramaki-logo-shadow-color: rgb(0 0 0 / 35%);
+  /* Texto sobre a cor de uma pessoa (cursor e avatar da edição ao vivo). */
+  --tramaki-on-person: #fff;
 }
 
 :root[data-theme='light'] {

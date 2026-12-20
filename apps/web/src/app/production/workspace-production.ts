@@ -302,10 +302,12 @@ function normalize(text: string): string {
       text-decoration-line: none;
     }
 
-    .item:hover {
-      border-block-start-color: var(--shy-color-primary);
-      border-block-end-color: var(--shy-color-primary);
-      border-inline-end-color: var(--shy-color-primary);
+    @media (hover: hover) {
+      .item:hover {
+        border-block-start-color: var(--shy-color-primary);
+        border-block-end-color: var(--shy-color-primary);
+        border-inline-end-color: var(--shy-color-primary);
+      }
     }
 
     .item:focus-visible {

@@ -222,10 +222,16 @@
   cursor: pointer;
 }
 
-.tramaki-document .tramaki-code-language :is(select, button):hover,
 .tramaki-document .tramaki-code-language :is(select, button):focus-visible {
   border-color: var(--shy-color-primary);
   color: var(--shy-color-text);
+}
+
+@media (hover: hover) {
+  .tramaki-document .tramaki-code-language :is(select, button):hover {
+    border-color: var(--shy-color-primary);
+    color: var(--shy-color-text);
+  }
 }
 
 .tramaki-document .tramaki-code-language :is(select, button):focus-visible {
@@ -471,8 +477,10 @@
   cursor: pointer;
 }
 
-.tramaki-document .tramaki-page-link:hover {
-  text-decoration-thickness: calc(var(--shy-responsive-unit) * 1);
+@media (hover: hover) {
+  .tramaki-document .tramaki-page-link:hover {
+    text-decoration-thickness: calc(var(--shy-responsive-unit) * 1);
+  }
 }
 
 .tramaki-document .tramaki-page-link.ProseMirror-selectednode {
@@ -617,11 +625,13 @@
   text-decoration-line: none;
 }
 
-.tramaki-document .tramaki-integration-card:hover {
-  border-top-color: var(--shy-color-border-strong);
-  border-right-color: var(--shy-color-border-strong);
-  border-bottom-color: var(--shy-color-border-strong);
-  border-left-color: var(--shy-color-border-strong);
+@media (hover: hover) {
+  .tramaki-document .tramaki-integration-card:hover {
+    border-top-color: var(--shy-color-border-strong);
+    border-right-color: var(--shy-color-border-strong);
+    border-bottom-color: var(--shy-color-border-strong);
+    border-left-color: var(--shy-color-border-strong);
+  }
 }
 
 .tramaki-document .ProseMirror-selectednode > .tramaki-integration-card {
@@ -733,7 +743,7 @@
   padding-block-end: calc(var(--shy-responsive-unit) * 0.5);
   padding-inline-start: var(--shy-space-1);
   padding-inline-end: var(--shy-space-1);
-  color: #fff;
+  color: var(--tramaki-on-person);
   font-size: var(--shy-text-xs, var(--shy-text-sm));
   font-weight: var(--shy-weight-bold);
   line-height: normal;
