@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
+import type { RouterStateSnapshot } from '@angular/router';
 import {
   DEFAULT_BRANDING,
   withBrandName as sharedWithBrandName,
   type Branding,
 } from '@tramaki/shared';
 import { I18n } from '../i18n/i18n';
+import { BrandTitleStrategy, routeTitle } from './brand-title';
 import {
   BRANDING_KEY,
   BrandingService,
@@ -65,6 +67,25 @@ describe('marca da instalação (ADR 0044)', () => {
     expect(TestBed.inject(Title).getTitle()).toBe('Tramaki: plano · Busca · Wiki ACME');
     expect(icon.getAttribute('href')).toBe('/api/branding/icon?v=v1');
     icon.remove();
+  });
+
+  it('título da rota segue o idioma e a marca', () => {
+    const i18n = TestBed.inject(I18n);
+    i18n.set('pt-BR');
+    const strategy = TestBed.inject(BrandTitleStrategy);
+    vi.spyOn(strategy, 'buildTitle').mockReturnValue(routeTitle('search'));
+    strategy.updateTitle({} as RouterStateSnapshot);
+    TestBed.tick();
+    const title = TestBed.inject(Title);
+    expect(title.getTitle()).toBe('Busca · Tramaki');
+    // Trocar o idioma troca o título na hora, sem navegar.
+    i18n.set('en');
+    TestBed.tick();
+    expect(title.getTitle()).toBe('Search · Tramaki');
+    TestBed.inject(BrandingService).apply(ACME);
+    TestBed.tick();
+    expect(title.getTitle()).toBe('Search · Wiki ACME');
+    i18n.set('pt-BR');
   });
 
   it('paleta: a salva e a prévia vão para o <style>', () => {
