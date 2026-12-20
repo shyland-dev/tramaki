@@ -7,16 +7,17 @@
     <div class="toolbar">
       <p class="totals shy-small">
         <span
-          ><strong>{{ data.totals.spaces }}</strong> {{ t.spaces }}</span
+          ><strong>{{ data.totals.spaces }}</strong> {{ t.spaces(data.totals.spaces) }}</span
         >
         <span
-          ><strong>{{ data.totals.pages }}</strong> {{ t.pages }}</span
+          ><strong>{{ data.totals.pages }}</strong> {{ t.pages(data.totals.pages) }}</span
         >
         <span
-          ><strong>{{ data.totals.links }}</strong> {{ t.links }}</span
+          ><strong>{{ data.totals.links }}</strong> {{ t.links(data.totals.links) }}</span
         >
         <span
-          ><strong>{{ data.totals.published }}</strong> {{ t.published }}</span
+          ><strong>{{ data.totals.published }}</strong>
+          {{ t.published(data.totals.published) }}</span
         >
       </p>
       <div class="actions">
