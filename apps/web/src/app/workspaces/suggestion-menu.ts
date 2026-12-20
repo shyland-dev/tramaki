@@ -109,10 +109,16 @@ export interface SuggestionItem {
       padding-inline-end: var(--shy-space-3);
       cursor: pointer;
     }
-    li.active,
-    li:hover {
+    li.active {
       background-color: var(--shy-color-primary-soft);
       color: var(--shy-color-on-primary-soft);
+    }
+
+    @media (hover: hover) {
+      li:hover {
+        background-color: var(--shy-color-primary-soft);
+        color: var(--shy-color-on-primary-soft);
+      }
     }
     .title {
       flex-grow: 1;

@@ -101,8 +101,10 @@ const VIEWS: {
       }
     }
 
-    a:hover {
-      color: var(--shy-color-text);
+    @media (hover: hover) {
+      a:hover {
+        color: var(--shy-color-text);
+      }
     }
 
     a.active {

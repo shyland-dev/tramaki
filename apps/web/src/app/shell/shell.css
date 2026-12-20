@@ -65,10 +65,16 @@
   cursor: pointer;
 }
 
-.account:hover,
 .account[aria-expanded='true'] {
   border-color: var(--shy-color-border-strong);
   background-color: var(--shy-color-neutral-soft);
+}
+
+@media (hover: hover) {
+  .account:hover {
+    border-color: var(--shy-color-border-strong);
+    background-color: var(--shy-color-neutral-soft);
+  }
 }
 
 .account:focus-visible {

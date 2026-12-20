@@ -71,7 +71,7 @@ import { WikiService } from '../workspaces/wiki.service';
 
     .arrow {
       transition-property: transform;
-      transition-duration: 150ms;
+      transition-duration: var(--shy-duration-fast);
     }
 
     details[open] .arrow {
@@ -80,7 +80,7 @@ import { WikiService } from '../workspaces/wiki.service';
 
     @media (prefers-reduced-motion: reduce) {
       .arrow {
-        transition-duration: 0ms;
+        transition-duration: var(--shy-duration-instant);
       }
     }
 
@@ -108,8 +108,10 @@ import { WikiService } from '../workspaces/wiki.service';
       text-decoration-line: none;
     }
 
-    a:hover {
-      background-color: var(--shy-color-surface-raised);
+    @media (hover: hover) {
+      a:hover {
+        background-color: var(--shy-color-surface-raised);
+      }
     }
 
     a:focus-visible,

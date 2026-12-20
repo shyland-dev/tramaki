@@ -88,8 +88,10 @@
     text-decoration-line: none;
     white-space: nowrap;
 
-    &:hover {
-      color: var(--shy-color-text);
+    @media (hover: hover) {
+      &:hover {
+        color: var(--shy-color-text);
+      }
     }
   }
 
@@ -130,8 +132,10 @@
     color: var(--shy-color-text);
     text-decoration-line: none;
 
-    &:hover {
-      background-color: var(--shy-color-surface-raised);
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--shy-color-surface-raised);
+      }
     }
   }
 }

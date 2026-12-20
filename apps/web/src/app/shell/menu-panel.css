@@ -55,8 +55,10 @@ nav {
   text-decoration-line: none;
 }
 
-.link:hover {
-  background-color: var(--shy-color-surface-raised);
+@media (hover: hover) {
+  .link:hover {
+    background-color: var(--shy-color-surface-raised);
+  }
 }
 
 .link:focus-visible {
@@ -68,7 +70,8 @@ nav {
 
 .monogram {
   display: grid;
-  place-items: center;
+  align-items: center;
+  justify-items: center;
   inline-size: calc(var(--shy-responsive-unit) * 9);
   block-size: calc(var(--shy-responsive-unit) * 9);
   border-start-start-radius: var(--shy-radius-md);
@@ -76,7 +79,7 @@ nav {
   border-end-start-radius: var(--shy-radius-md);
   border-end-end-radius: var(--shy-radius-md);
   background-image: var(--tramaki-gradient-hero);
-  color: #fff;
+  color: var(--shy-color-on-primary);
   font-size: var(--shy-text-sm);
   font-weight: var(--shy-weight-bold);
 }
