@@ -133,9 +133,14 @@
   border-end-end-radius: var(--shy-radius-md);
 }
 
-.space-row:hover,
 .space-row.active {
   background-color: var(--shy-color-surface-raised);
+}
+
+@media (hover: hover) {
+  .space-row:hover {
+    background-color: var(--shy-color-surface-raised);
+  }
 }
 
 .space {
@@ -229,9 +234,11 @@
   text-decoration-line: none;
 }
 
-.title:hover {
-  color: var(--shy-color-primary-text);
-  text-decoration-line: underline;
+@media (hover: hover) {
+  .title:hover {
+    color: var(--shy-color-primary-text);
+    text-decoration-line: underline;
+  }
 }
 
 .title:focus-visible {

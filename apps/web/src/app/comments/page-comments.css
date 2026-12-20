@@ -150,9 +150,11 @@
   cursor: pointer;
 }
 
-.quote--link:hover {
-  color: var(--shy-color-text);
-  text-decoration-line: underline;
+@media (hover: hover) {
+  .quote--link:hover {
+    color: var(--shy-color-text);
+    text-decoration-line: underline;
+  }
 }
 
 .quote--link:focus-visible {

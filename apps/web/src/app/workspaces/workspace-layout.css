@@ -63,12 +63,12 @@
   block-size: calc(var(--shy-responsive-unit) * 20);
   border-width: var(--shy-border-width);
   border-style: solid;
-  border-color: rgb(255 255 255 / 30%);
+  border-color: var(--tramaki-glass-border);
   border-start-start-radius: var(--shy-radius-xl);
   border-start-end-radius: var(--shy-radius-xl);
   border-end-start-radius: var(--shy-radius-xl);
   border-end-end-radius: var(--shy-radius-xl);
-  background-color: rgb(3 39 31 / 45%);
+  background-color: var(--tramaki-glass);
   color: var(--tramaki-accent-300);
   font-size: calc(var(--shy-responsive-unit) * 10);
   font-weight: var(--shy-weight-bold);
