@@ -51,6 +51,8 @@ Outros comandos: `update` (vai direto à atualização; com `--no-backup`, sem b
 Limitações deste modo:
 
 - **O endereço muda** sempre que o tunnel reinicia (ex.: depois de reiniciar o computador). Rode o script de novo, que ele acerta o `PUBLIC_URL`. O `status` avisa quando estão diferentes.
+- **O endereço pode parar de responder** com o container ainda rodando (ex.: o computador dormiu ou ficou sem rede). O script testa o endereço e abre outro se for preciso. O login só funciona pelo endereço público: em `localhost`, o server recusa com `Invalid origin`.
+- **O app instalado (PWA) é do endereço em que foi instalado.** Quando o endereço muda, o antigo mostra "sem conexão" e a versão velha: instale de novo pelo endereço novo. Os rascunhos feitos offline ficam só no navegador, no endereço antigo.
 - **O cadastro é aberto:** quem tiver o endereço consegue criar uma conta. Sem convite, a pessoa não vê os seus workspaces. Em [Administração](#administração) dá para aceitar só convidados.
 - **Sem email:** não há confirmação de cadastro nem "esqueci a senha". Para convidar alguém, copie o link em Membros.
 - O _quick tunnel_ é gratuito, sem garantia de disponibilidade: serve para testes e uso pessoal. Para uma equipe, siga o guia abaixo com um domínio. Na Cloudflare isso pode ser um _named tunnel_, apontando para `http://127.0.0.1:<WEB_PORT>`.

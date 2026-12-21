@@ -50,6 +50,8 @@ Other commands: `update` (straight to the update; with `--no-backup`, no databas
 Limitations of this mode:
 
 - **The address changes** every time the tunnel restarts (e.g. after a reboot). Run the script again and it fixes `PUBLIC_URL`. `status` warns you when they differ.
+- **The address may stop responding** while the container is still running (e.g. the computer slept or lost its network). The script tests the address and opens another one if needed. Sign-in only works through the public address: on `localhost`, the server refuses it with `Invalid origin`.
+- **The installed app (PWA) belongs to the address it was installed from.** When the address changes, the old one shows "no connection" and the old version: install it again from the new address. Drafts written offline stay only in the browser, under the old address.
 - **Sign-up is open:** anyone with the address can create an account. Without an invitation, they cannot see your workspaces. [Administration](#administration) lets you accept invited people only.
 - **No email:** no sign-up confirmation and no "forgot password". To invite someone, copy the link under Members.
 - The _quick tunnel_ is free, with no uptime guarantee: it is meant for testing and personal use. For a team, follow the guide below with a domain. On Cloudflare, that can be a _named tunnel_ pointing to `http://127.0.0.1:<WEB_PORT>`.
