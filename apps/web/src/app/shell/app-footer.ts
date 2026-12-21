@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { IconComponent, SnackbarService, TooltipDirective } from '@shyland-dev/ui';
 import type { UpdateInfo } from '@tramaki/shared';
 import { BrandingService } from '../brand/branding';
@@ -61,8 +70,38 @@ export class AppFooter {
       : web;
   });
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly destroyRef = inject(DestroyRef);
+
   constructor() {
     void this.load();
+    afterNextRender(() => this.publishHeight());
+  }
+
+  /**
+   * Altura real do rodapé fixo em --tramaki-footer-height, para o que gruda acima dele: com o aviso de
+   * versão nova num celular estreito ele quebra em duas linhas (#361), e com o teclado aberto some. Vai
+   * como fração da tela; até medir, vale a estimativa de uma linha do styles.css.
+   */
+  private publishHeight(): void {
+    const footer = this.host.closest('footer');
+    if (!footer || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const measure = () => {
+      const ratio = Math.ceil(footer.getBoundingClientRect().height) / window.innerHeight;
+      root.style.setProperty(
+        '--tramaki-footer-height',
+        `calc(var(--shy-dynamic-height) * ${ratio.toFixed(5)})`,
+      );
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(footer, { box: 'border-box' });
+    window.addEventListener('resize', measure);
+    this.destroyRef.onDestroy(() => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+      root.style.removeProperty('--tramaki-footer-height');
+    });
   }
 
   private async load(): Promise<void> {
