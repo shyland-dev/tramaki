@@ -88,10 +88,10 @@ shy-form-field {
   row-gap: var(--shy-space-2);
 }
 
-/* Salvar fica à vista enquanto a lista de cores rola. */
+/* Salvar fica à vista enquanto a lista de cores rola, logo acima do rodapé fixo. */
 .sticky {
   position: sticky;
-  inset-block-end: 0;
+  inset-block-end: var(--tramaki-footer-height);
   z-index: 1;
   padding-block-start: var(--shy-space-3);
   padding-block-end: var(--shy-space-3);
