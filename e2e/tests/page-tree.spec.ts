@@ -44,8 +44,28 @@ for (const [device, viewport] of [
     await page.getByRole('button', { name: 'Recolher tudo' }).click();
     await expect(frontendLink).toBeHidden();
     await expect(page.getByRole('link', { name: 'Solta', exact: true })).toBeVisible();
+    // O mesmo botão troca de função: nunca aparecem os dois.
+    await expect(page.getByRole('button', { name: 'Recolher tudo' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Expandir tudo' }).click();
     await expect(angular).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Expandir tudo' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Expandir tudo' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Recolher tudo' })).toBeVisible();
+
+    // A dica do ⋯ abre ao lado, sem cobrir o botão (só com mouse).
+    if (device === 'desktop')
+      for (const name of ['Ações da página Angular', 'Ações do space Mapa']) {
+        const button = page.getByRole('button', { name });
+        await button.hover();
+        const tip = page.getByRole('tooltip');
+        await expect(tip).toBeVisible();
+        await page.waitForTimeout(400);
+        const a = (await button.boundingBox())!;
+        const b = (await tip.boundingBox())!;
+        expect(b.x + b.width <= a.x || b.x >= a.x + a.width).toBe(true);
+        if (process.env['SHOTS'])
+          await page.screenshot({ path: `${process.env['SHOTS']}/tip-${name.length}.png` });
+        await page.mouse.move(0, 0);
+        await expect(tip).toBeHidden();
+      }
     await page.context().close();
   });

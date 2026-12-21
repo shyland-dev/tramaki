@@ -43,7 +43,17 @@ test.describe('grafo do mapa', () => {
       ana.api<{ id: string }>(`${W}/spaces/${space.id}/pages`, 'POST', { title, parentId });
     const root = await create('Mapa do Conhecimento');
     // Página solta ao lado da raiz: não pode juntar todo o resto numa cor só.
-    await create('Rascunhos');
+    const drafts = await create('Rascunhos');
+    // Com um título no texto, o card da lista mostra o assunto.
+    await ana.api(`${W}/pages/${drafts.id}/revisions`, 'POST', {
+      baseRevisionId: null,
+      content: {
+        type: 'doc',
+        content: [
+          { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Ideias' }] },
+        ],
+      },
+    });
     const link = (pageId: string) => ({ type: 'pageLink', attrs: { pageId, label: 'x' } });
     const save = (pageId: string, targets: string[]) =>
       ana.api(`${W}/pages/${pageId}/revisions`, 'POST', {
@@ -128,6 +138,16 @@ test.describe('grafo do mapa', () => {
     });
     const page = await context.newPage();
     await page.goto(`/w/${slug}/map`);
+    await expect(page.locator('.search')).toBeVisible();
+    if (process.env['SHOTS']) {
+      await page.setViewportSize({ width: 1953, height: 900 });
+      await page
+        .locator('details')
+        .first()
+        .evaluate((d: HTMLDetailsElement) => (d.open = false));
+      await page.screenshot({ path: `${process.env['SHOTS']}/map-list.png` });
+    }
+    expect(await violations(page, 'app-workspace-map')).toEqual([]);
     const card = page.locator('.card').filter({ hasText: 'Mapa do Conhecimento' }).first();
     await expect(card.locator('.link-line').first()).toBeVisible();
     if (process.env['SHOTS'])
@@ -135,7 +155,7 @@ test.describe('grafo do mapa', () => {
     const layout = await card.evaluate((element) => {
       const box = (selector: string) => element.querySelector(selector)!.getBoundingClientRect();
       const line = element.querySelector('.link-line')!;
-      const icon = line.querySelector('shy-icon')!.getBoundingClientRect();
+      const icon = line.querySelector('shy-icon svg')!.getBoundingClientRect();
       const first = line.querySelector('a')!.getClientRects()[0]!;
       return {
         gap: box('.meta').top - box('.summary').bottom,
@@ -148,9 +168,33 @@ test.describe('grafo do mapa', () => {
     });
     expect(layout.gap).toBeGreaterThan(8);
     expect(Math.abs(layout.iconCenter - layout.lineCenter)).toBeLessThan(3);
-    // --shy-text-xs, o menor da lib (antes, shy-small).
-    expect(layout.linkFont).toBeLessThan(layout.summaryFont);
-    expect(layout.iconSize).toBeLessThanOrEqual(layout.linkFont * 1.6);
+    // Com mouse, as citações têm uns dois terços do resumo.
+    expect(layout.linkFont).toBeLessThan(layout.summaryFont * 0.8);
+    // O desenho do ícone, e não só a caixa dele, tem o tamanho do texto.
+    expect(layout.iconSize).toBeCloseTo(layout.linkFont, 0);
+    const topic = page.locator('.topics li').filter({ hasText: 'Ideias' });
+    await expect(topic).toBeVisible();
+    expect(await topic.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(
+      layout.linkFont,
+      1,
+    );
+    // No toque, os textos e o alternador ficam no tamanho da lib.
+    const touch = await browser.newContext({
+      viewport: { width: 412, height: 815 },
+      hasTouch: true,
+      isMobile: true,
+      storageState: await ana.page.context().storageState(),
+    });
+    const small = await touch.newPage();
+    await small.goto(`/w/${slug}/map`);
+    await expect(small.locator('.link-line').first()).toBeVisible();
+    if (process.env['SHOTS'])
+      await small.screenshot({ path: `${process.env['SHOTS']}/map-list-phone.png` });
+    expect(await violations(small, 'app-workspace-map')).toEqual([]);
+    expect(
+      await small.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+    await touch.close();
     await context.close();
   });
 

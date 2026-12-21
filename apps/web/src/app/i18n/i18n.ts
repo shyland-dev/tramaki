@@ -1,5 +1,6 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import { appName, withBrandName } from '../brand/branding';
+import { CurrentLocale } from './current-locale';
 import { en } from './en';
 import { saveLocale, storedLocale, type Locale } from './locale';
 import { ptBr, type Messages } from './pt-br';
@@ -63,7 +64,7 @@ function rename(value: unknown, name: string): unknown {
  */
 @Injectable({ providedIn: 'root' })
 export class I18n {
-  readonly locale = signal<Locale>(storedLocale());
+  readonly locale = inject(CurrentLocale).locale;
   readonly t = computed(() => branded(DICTIONARIES[this.locale()], appName()));
 
   set(locale: Locale): void {
