@@ -129,6 +129,15 @@ http_get() {
   fi
 }
 
+# Só o código HTTP; vazio ou 000 quando não há resposta (DNS, rede, tempo esgotado).
+http_status() {
+  if command -v curl >/dev/null 2>&1; then
+    curl -sS -o /dev/null --max-time 5 -w '%{http_code}' "$1" 2>/dev/null || true
+  else
+    wget -q -S -O /dev/null -T 5 -t 1 "$1" 2>&1 | awk '/HTTP\//{ code = $2 } END { print code }' || true
+  fi
+}
+
 port_in_use() {
   local port=$1
   if command -v ss >/dev/null 2>&1; then
@@ -147,7 +156,21 @@ tunnel_url() {
   compose logs --no-color tunnel 2>/dev/null | grep -Eo "$URL_PATTERN" | tail -n 1 || true
 }
 
+# O container pode seguir rodando com um endereço que a Cloudflare já descartou (ex.: o PC dormiu ou
+# ficou sem rede). Qualquer resposta serve, até o 502 com o app parado, menos o 530, que é o da
+# Cloudflare para um tunnel que não existe mais. Uso: tunnel_alive <url> [tentativas]
+tunnel_alive() {
+  local url=$1 attempts=${2:-1} code i
+  for ((i = 1; i <= attempts; i++)); do
+    code=$(http_status "$url/api/health")
+    [[ $code =~ ^[1-5][0-9][0-9]$ && $code != 530 ]] && return 0
+    ((i < attempts)) && sleep 3
+  done
+  return 1
+}
+
 CHECKED=false
+PUBLIC_OK=true
 
 check_requirements() {
   # O menu chama outros comandos (update, stop, status): confere uma vez só.
@@ -310,7 +333,12 @@ start_tunnel() {
   local url='' waited=0
   if running tunnel; then
     url=$(tunnel_url)
-    [[ -n $url ]] && info "Tunnel já aberto: reaproveitando o endereço."
+    if [[ -n $url ]] && tunnel_alive "$url" 3; then
+      info "Tunnel já aberto: reaproveitando o endereço."
+    elif [[ -n $url ]]; then
+      warn "O endereço $url não responde mais: abrindo outro."
+      url=''
+    fi
   fi
   if [[ -z $url ]]; then
     compose up -d --force-recreate tunnel >/dev/null
@@ -346,6 +374,7 @@ start_app() {
 wait_healthy() {
   step "Conferindo se está no ar"
   local port waited=0 local_ok=false
+  PUBLIC_OK=true
   port=$(get_env WEB_PORT)
   while ((waited < 180)); do
     if http_ok "http://127.0.0.1:$port/api/health"; then
@@ -357,23 +386,32 @@ wait_healthy() {
     waited=$((waited + 5))
   done
   if $local_ok; then
-    warn "O app está no ar nesta máquina, mas o endereço público ainda não respondeu."
-    warn "Aguarde um minuto e abra $TUNNEL_URL. Se não abrir: docker compose logs tunnel"
+    PUBLIC_OK=false
   else
     die "O app não respondeu em 3 minutos. Veja: docker compose ps e docker compose logs server"
   fi
 }
 
 summary() {
+  local dir
+  # No Git Bash, o caminho do Windows (C:/Users/...), que também vale no CMD e no PowerShell.
+  dir=$(pwd -W 2>/dev/null || pwd)
+  if $PUBLIC_OK; then
+    printf '\n%sPronto!%s Abra: %s\n' "$green$bold" "$reset" "$bold$TUNNEL_URL$reset"
+  else
+    printf '\n'
+    warn "O app está no ar nesta máquina, mas o endereço público ainda não respondeu:"
+    warn "  $TUNNEL_URL"
+    warn "Espere um minuto e tente abrir. Se não abrir, rode este script de novo: ele cria outro endereço."
+    warn "Se continuar, a rede pode estar bloqueando o tunnel. Veja: docker compose logs tunnel"
+  fi
   cat <<EOF
-
-${green}${bold}Pronto!${reset} Abra: ${bold}$TUNNEL_URL${reset}
 
   1. Crie sua conta (a primeira pessoa cria o workspace e vira dona dele).
   2. Para chamar alguém: Membros > Convidar > copie o link e mande por fora.
   3. Agentes de IA (MCP): aba Agentes, com o endereço $TUNNEL_URL/mcp.
 
-  Comandos úteis (na raiz do repo):
+  Comandos úteis (antes, entre na pasta: cd "$dir"):
     bash scripts/self-host-tunnel.sh status   # containers e endereço atual
     bash scripts/self-host-tunnel.sh stop     # para tudo; os dados ficam guardados
     bash scripts/self-host-tunnel.sh          # sobe de novo (o endereço pode mudar)
@@ -500,6 +538,8 @@ running_menu() {
   info "Endereço: ${bold}${url:-tunnel fechado}${reset}"
   if [[ -n $url && $url != "$(get_env PUBLIC_URL)" ]]; then
     warn "O endereço do tunnel mudou e o app ainda usa o antigo: escolha a opção 2."
+  elif [[ -n $url ]] && ! tunnel_alive "$url"; then
+    warn "Esse endereço não está respondendo: a opção 2 confere e abre outro, se for preciso."
   fi
   printf '\n'
   info "1) Atualizar para outra versão (com ou sem backup do banco)"
@@ -554,6 +594,9 @@ cmd_status() {
   elif [[ $url != "$(get_env PUBLIC_URL)" ]]; then
     warn "O tunnel mudou de endereço ($url), mas o PUBLIC_URL está diferente."
     warn "Rode bash scripts/self-host-tunnel.sh para acertar."
+  elif ! tunnel_alive "$url"; then
+    warn "$url não está respondendo."
+    warn "Rode bash scripts/self-host-tunnel.sh para conferir e abrir outro, se for preciso."
   else
     info "$url"
   fi
