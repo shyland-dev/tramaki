@@ -52,6 +52,7 @@
                   class="tramaki-compact"
                   [label]="t.spaceActions(space.name)"
                   [shyTooltip]="t.spaceActionsHint"
+                  shyTooltipPlacement="end"
                   [disabled]="busy()"
                   [shyMenu]="spaceMenu"
                   shyMenuPlacement="bottom-end"
@@ -116,31 +117,18 @@
           <div class="pages-title">
             <h3 #pagesHeading class="shy-h6 label" tabindex="-1">{{ t.pages }}</h3>
             @if (parents().length) {
+              <!-- Um botão só: recolhe tudo e, com tudo recolhido, expande. -->
               <button
                 shyIconButton
                 type="button"
                 size="sm"
                 variant="ghost"
                 intent="neutral"
-                [label]="t.expandAll"
-                [shyTooltip]="t.expandAll"
-                [disabled]="collapsed().size === 0"
-                (click)="expandAll()"
+                [label]="allCollapsed() ? t.expandAll : t.collapseAll"
+                [shyTooltip]="allCollapsed() ? t.expandAll : t.collapseAll"
+                (click)="allCollapsed() ? expandAll() : collapseAll()"
               >
-                <shy-icon name="chevron-expand" />
-              </button>
-              <button
-                shyIconButton
-                type="button"
-                size="sm"
-                variant="ghost"
-                intent="neutral"
-                [label]="t.collapseAll"
-                [shyTooltip]="t.collapseAll"
-                [disabled]="allCollapsed()"
-                (click)="collapseAll()"
-              >
-                <shy-icon name="chevron-contract" />
+                <shy-icon [name]="allCollapsed() ? 'chevron-expand' : 'chevron-contract'" />
               </button>
             }
           </div>
@@ -287,6 +275,7 @@
               class="tramaki-compact"
               [label]="t.pageActions(page.title)"
               [shyTooltip]="t.moreActions"
+              shyTooltipPlacement="start"
               [shyMenu]="rowMenu"
               shyMenuPlacement="bottom-end"
             >
