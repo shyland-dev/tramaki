@@ -23,7 +23,10 @@
    */
   --shy-container-max: none;
   --tramaki-tabs-height: calc(var(--shy-responsive-unit) * 0);
-  /* Altura do rodapé fixo (versão e build): a coluna de spaces termina acima dele. */
+  /*
+   * Altura do rodapé fixo (versão e build): a coluna de spaces e o Salvar da Aparência param acima dele.
+   * É a estimativa de uma linha; o AppFooter troca pela altura medida.
+   */
   --tramaki-footer-height: calc(
     var(--shy-space-2) * 2 + var(--shy-text-sm) * var(--shy-leading-normal) +
       var(--shy-border-width) + var(--shy-safe-area-bottom)

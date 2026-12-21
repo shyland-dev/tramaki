@@ -55,6 +55,49 @@ test('marca da instalacao', async ({ browser }, info) => {
       /github\.com\/shyland-dev\/tramaki/,
     );
 
+    // Com a lista de cores rolando, o Salvar fica acima do rodapé, que aqui tem o crédito (#361).
+    const save = page.getByRole('button', { name: 'Salvar' });
+    for (const [device, viewport] of [
+      ['desktop', { width: 1366, height: 768 }],
+      ['phone', { width: 360, height: 780 }],
+    ] as const) {
+      await page.setViewportSize(viewport);
+      for (const at of [0.5, 1]) {
+        await page.evaluate(
+          (ratio) => window.scrollTo(0, document.documentElement.scrollHeight * ratio),
+          at,
+        );
+        await page.waitForTimeout(300);
+        await shot(page, `save-${device}-${at}`);
+        const button = (await save.boundingBox())!;
+        const footer = (await page.locator('shy-app-shell > footer').boundingBox())!;
+        expect(button.y + button.height, `${device} ${at}`).toBeLessThanOrEqual(footer.y);
+        expect(button.y).toBeGreaterThan(0);
+      }
+    }
+    // Com o aviso de versão nova, o rodapé quebra em duas linhas no celular: o botão sobe junto.
+    const oneLine = (await page.locator('shy-app-shell > footer').boundingBox())!.height;
+    await page.route('**/api/updates', (route) =>
+      route.fulfill({
+        json: {
+          current: '0.1.0-rc.16',
+          latest: { version: '0.1.0-rc.99', url: 'https://example.com', publishedAt: null },
+        },
+      }),
+    );
+    await page.reload();
+    await expect(page.locator('app-footer .update')).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2));
+    await page.waitForTimeout(300);
+    await shot(page, 'save-phone-two-lines');
+    const tall = (await page.locator('shy-app-shell > footer').boundingBox())!;
+    expect(tall.height).toBeGreaterThan(oneLine * 1.4);
+    const raised = (await save.boundingBox())!;
+    expect(raised.y + raised.height).toBeLessThanOrEqual(tall.y);
+    await page.unroute('**/api/updates');
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+
     // Outra pessoa, na tela de entrada, já vê a marca; os textos do app trocam o nome.
     const guest = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const login = await guest.newPage();
