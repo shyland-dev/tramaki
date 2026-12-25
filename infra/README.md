@@ -5,7 +5,7 @@ Tudo o que muda no Pi para o staging (issues #42 e #69) está aqui: a landing p�
 | Arquivo                                   | Para quê                                                                                                      |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `bootstrap.sh`                            | Preparação única do Pi (root): conta de deploy, `.env`, banco, Caddy, DNS local, runner                       |
-| `deploy.sh`                               | Deploy pelo runner (sem sudo): pull das imagens do GHCR, troca dos containers, checagem e volta sozinha       |
+| `deploy.sh`                               | Deploy antigo, a partir do checkout. O workflow não usa mais: o script em uso é do root, no Pi                |
 | `compose.staging.yaml`                    | `server`, `collab`, `web` (`127.0.0.1:8104`) e `landing` (`127.0.0.1:8105`)                                   |
 | `env.staging.example`                     | Modelo do `/opt/tramaki-staging/.env`                                                                         |
 | `caddy/tramaki-staging.caddy`             | Bloco do Caddy (vai para `/etc/caddy/conf.d/`)                                                                |
@@ -56,10 +56,12 @@ sudo bash infra/bootstrap.sh rollback caddy   # desfaz uma etapa
 PR `dev` → `staging` com merge → **CI** no push da `staging` → com todos os jobs verdes, o job **Deploy staging** chama `deploy-staging.yml` (workflow reutilizável; não usa `workflow_run`, que só dispara com o arquivo na branch padrão `prod`):
 
 1. **Imagens** (runners do GitHub): build `linux/arm64` de `server`, `collab`, `web` e `landing` (com `SITE_URL=https://staging.tramaki.com`) e push para o GHCR (`ghcr.io/shyland-dev/tramaki-*`), só com a tag do SHA.
-2. **Deploy no Pi** (runner `pi-tramaki-staging`, conta `tramaki-deploy` sem sudo): login no GHCR com o token do próprio job (sai no fim; nada fixo no Pi) e `infra/deploy.sh` (pull, `up --wait`, checagem do app, de `/api/health`, de `/api/auth-config` e das duas páginas da landing). Se a versão nova não ficar saudável, volta sozinho para a última (`/opt/tramaki-staging/deployed-tag`).
+2. **Deploy no Pi** (runner `pi-tramaki-staging`, conta `tramaki-deploy`, com sudo só para este script): `/usr/local/sbin/tramaki-staging-deploy`, do root, faz login no GHCR com o token do próprio job (sai no fim; nada fixo no Pi) e o deploy (pull, `up --wait`, checagem do app, de `/api/health`, de `/api/auth-config` e das duas páginas da landing). Se a versão nova não ficar saudável, volta sozinho para a última (`/opt/tramaki-staging/deployed-tag`).
 3. **Smoke HTTPS** (runners do GitHub): de fora da LAN/VPN e com certificado válido, `staging.tramaki.com` (e `/en/`) responde 200 e `app.staging.tramaki.com` responde 403.
 
-**Email:** o token `tramaki-smtp` (ADR 0010) fica no segredo `SMTP_PASSWORD` do Environment `staging` do GitHub. O job de deploy passa o valor ao compose, e ele vale mais que o `.env` do Pi. Se o segredo não existir, o `deploy.sh` usa o valor do `.env`, se houver. Sem nenhum dos dois, o staging sobe, mas não envia email.
+**Compose e script do Pi:** o deploy usa `/etc/tramaki-staging/compose.yaml`, cópia do `compose.staging.yaml` que pertence ao root. Mudar o arquivo no repo **não** muda o Pi: a cópia precisa ser atualizada pela sessão do Pi, com autorização do Eduardo, antes do deploy que depende dela. O mesmo vale para o script. O job não faz checkout, então o runner não executa código do repo.
+
+**Email:** o token `tramaki-smtp` (ADR 0010) fica no segredo `SMTP_PASSWORD` do Environment `staging` do GitHub. O job de deploy passa o valor ao compose, e ele vale mais que o `.env` do Pi. Se o segredo não existir, o script usa o valor do `.env`, se houver. Sem nenhum dos dois, o staging sobe, mas não envia email.
 
 **Rollback manual:** Actions → Deploy staging → Run workflow (na `staging`) com `image_tag` = SHA completo de uma versão anterior. Sem build: só o deploy da imagem já publicada. Migrations só andam para frente. O botão só aparece quando o workflow estiver na branch padrão (`prod`); até lá, o rollback é um PR na `staging` que reverte a mudança.
 
