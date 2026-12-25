@@ -36,8 +36,19 @@ pnpm dev        # web :4200, server :3000, collab :1234
 | Protect branches               | organização | Mudança só por PR, com 1 aprovação                                                                                                                     |
 | Protect branches from deletion | organização | Sem apagar a branch e sem force push                                                                                                                   |
 | Tramaki CI checks              | repositório | Os 6 checks do CI passam antes do merge: `Lint, test e build`, `E2E (Playwright)`, `Lighthouse (landing)` e `Imagem server/collab/web (amd64 + arm64)` |
+| Tramaki review protections     | repositório | Commit novo descarta as aprovações; arquivos do [CODEOWNERS](.github/CODEOWNERS) exigem a aprovação de code owner                                      |
 
-Admins da organização podem passar por cima dos dois primeiros e do terceiro (bypass). Se mudar o nome de um job do CI, atualize o ruleset "Tramaki CI checks" no mesmo PR.
+Admins da organização podem passar por cima de todos (bypass), menos do que impede apagar a branch e fazer force push. Se mudar o nome de um job do CI, atualize o ruleset "Tramaki CI checks" no mesmo PR.
+
+### PRs de forks
+
+O deploy da staging usa um runner self-hosted, e um PR de fork pode trazer um workflow alterado que peça esse runner. Por isso:
+
+- Workflows de PR de fork só rodam depois da aprovação de alguém com acesso de escrita. **Aprovar a execução já é o ponto de risco**, mesmo sem merge.
+- Antes de aprovar, leia o diff inteiro, com atenção a `.github/`, `infra/`, Dockerfiles, `package.json` e lockfile. Repita a leitura a cada commit novo.
+- Na dúvida, não aprove a execução.
+- O runner self-hosted só roda em `push` e `workflow_dispatch`, nunca em `pull_request`.
+- Nunca use `pull_request_target` com checkout do código do PR.
 
 ## Antes de abrir o PR
 

@@ -1,0 +1,8 @@
+# Arquivos que decidem o que roda no CI, no runner self-hosted e nas imagens.
+# O ruleset "Tramaki review protections" exige a aprovação de quem está aqui (ver CONTRIBUTING.md).
+/.github/            @dudushy
+/infra/              @dudushy
+*.Dockerfile         @dudushy
+package.json         @dudushy
+/pnpm-lock.yaml      @dudushy
+/pnpm-workspace.yaml @dudushy
