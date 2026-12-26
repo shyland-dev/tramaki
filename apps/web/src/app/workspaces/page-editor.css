@@ -229,6 +229,43 @@ app-page-editor .tiptap p.is-editor-empty:first-child::before {
  * Toque (#120): botões da toolbar com o alvo mínimo de toque e mais espaço entre eles. Para a
  * toolbar fixa não virar três linhas no celular, ela fica numa linha só que rola para o lado.
  */
+/*
+ * Celular deitado (#376): mesma ordem do celular em pé, com o título na linha de baixo e a largura toda.
+ * São duas condições porque o iPhone informa a tela sempre em pé, e o Android gira junto.
+ */
+@media (pointer: coarse) and (max-device-aspect-ratio: 3/5),
+  (pointer: coarse) and (min-device-aspect-ratio: 5/3) {
+  app-page-editor .back {
+    flex-basis: auto;
+    margin-inline-end: auto;
+  }
+
+  /* "Voltar" só com o ícone, para os botões caberem na mesma linha. O nome continua para o leitor de tela. */
+  app-page-editor .back a {
+    --shy-button-pad-x: var(--shy-space-3);
+    --shy-button-gap: 0;
+  }
+
+  app-page-editor .back .tramaki-wide-label {
+    position: absolute;
+    inline-size: calc(var(--shy-responsive-unit) * 0.5);
+    block-size: calc(var(--shy-responsive-unit) * 0.5);
+    overflow-x: hidden;
+    overflow-y: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  app-page-editor .heading {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  app-page-editor .views {
+    order: 2;
+  }
+}
+
 @media (pointer: coarse) {
   app-page-editor .toolbar {
     flex-wrap: nowrap;
