@@ -28,10 +28,14 @@ export function storedFontScale(): FontScale {
   }
 }
 
-/** Aplica no <html>: o valor fluido da lib vezes o fator da opção. */
+/**
+ * Aplica no <html>: o valor fluido da lib vezes o fator da opção. O atributo `data-font-scale` deixa o
+ * styles.css manter os campos acima de 16 px no celular (#369).
+ */
 export function applyFontScale(scale: FontScale): void {
   const factor = FONT_SCALES.find((item) => item.value === scale)?.factor ?? 0.9;
   document.documentElement.style.fontSize = `calc(var(--shy-text-md) * ${factor})`;
+  document.documentElement.dataset['fontScale'] = scale;
 }
 
 export function setFontScale(scale: FontScale): void {

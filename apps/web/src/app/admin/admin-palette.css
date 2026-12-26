@@ -183,7 +183,8 @@ p {
   background-color: var(--shy-color-surface-sunken);
   color: var(--shy-color-text);
   font-family: var(--shy-font-family-mono);
-  font-size: var(--shy-text-sm);
+  /* No celular, a fonte que evita o zoom do iPhone (styles.css). */
+  font-size: var(--shy-input-font-size, var(--shy-text-sm));
 }
 
 .hex:focus-visible {
@@ -191,11 +192,4 @@ p {
   outline-style: solid;
   outline-color: var(--shy-color-focus);
   outline-offset: var(--shy-border-width);
-}
-
-/* Mesmo motivo do --shy-input-font-size em styles.css: sem zoom no iPhone. */
-@media (pointer: coarse) {
-  .hex {
-    font-size: var(--shy-input-font-size);
-  }
 }
