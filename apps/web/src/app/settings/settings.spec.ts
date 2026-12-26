@@ -13,6 +13,7 @@ describe('tamanho da fonte (#160)', () => {
     setFontScale('lg');
     expect(storedFontScale()).toBe('lg');
     expect(document.documentElement.style.fontSize).toBe('calc(var(--shy-text-md) * 1.1)');
+    expect(document.documentElement.dataset['fontScale']).toBe('lg');
     setFontScale('md');
     expect(storedFontScale()).toBe('md');
     expect(localStorage.getItem('tramaki.font-scale')).toBeNull();

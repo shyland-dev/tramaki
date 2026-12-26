@@ -222,6 +222,11 @@
   cursor: pointer;
 }
 
+/* No celular, a fonte que evita o zoom do iPhone (styles.css). */
+.tramaki-document .tramaki-code-language select {
+  font-size: var(--shy-input-font-size, inherit);
+}
+
 .tramaki-document .tramaki-code-language :is(select, button):focus-visible {
   border-color: var(--shy-color-primary);
   color: var(--shy-color-text);

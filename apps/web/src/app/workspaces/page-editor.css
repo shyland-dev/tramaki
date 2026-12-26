@@ -121,6 +121,8 @@ app-page-editor .document--hidden {
 
 app-page-editor .tiptap {
   min-block-size: calc(var(--shy-responsive-unit) * 120);
+  /* O editor também é um campo: no celular, a fonte que evita o zoom do iPhone (styles.css). */
+  font-size: var(--shy-input-font-size, var(--shy-text-md));
   padding-block-start: var(--shy-space-6);
   padding-block-end: var(--shy-space-8);
   padding-inline-start: var(--shy-space-6);
