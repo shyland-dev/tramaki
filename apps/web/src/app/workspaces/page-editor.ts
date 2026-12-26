@@ -47,7 +47,6 @@ import {
   type PageNode,
   type PromotionRequest,
   type RevisionSummary,
-  type SessionMessage,
   type Space,
   type SpacePerson,
   type StagingDraft,
@@ -673,9 +672,15 @@ export class PageEditor {
   /**
    * Carrega a página. Quem pode editar entra direto na sessão ao vivo (criada na hora se não houver,
    * ADR 0008); quem só lê acompanha a sessão aberta, ou vê a revisão mais recente.
-   * `joinLive=false`: não conecta (o collab acabou de recusar; a checagem periódica tenta de novo).
+   * `joinLive=false`: não conecta (o collab recusou duas vezes; a checagem periódica tenta de novo).
+   * `retrying`: já é a segunda tentativa, depois de uma recusa.
    */
-  private async load(workspaceId: string, pageId: string, joinLive = true): Promise<void> {
+  private async load(
+    workspaceId: string,
+    pageId: string,
+    joinLive = true,
+    retrying = false,
+  ): Promise<void> {
     const writer = this.canWrite();
     const [result, pages, spaces, backlinks, session] = await Promise.all([
       this.wiki.staging(workspaceId, pageId),
@@ -731,8 +736,8 @@ export class PageEditor {
             me,
             !writer,
             {
-              onClosed: (message) => void this.onSessionClosed(message),
-              onRejected: () => void this.onSessionClosed(null),
+              onClosed: () => void this.onSessionClosed(),
+              onRejected: () => void this.onSessionRejected(retrying),
               persist: (state) =>
                 void this.drafts.save(workspaceId, { page, ...state, editedAt: Date.now() }),
               onConflict: (state) => this.saveOfflineCopy(workspaceId, page, state),
@@ -915,19 +920,30 @@ export class PageEditor {
   }
 
   /**
-   * A sessão fechou com a página aberta aqui (todos tinham saído e esta aba voltou bem na hora),
-   * ou o collab recusou a conexão. Recarrega: quem edita entra numa sessão nova.
+   * O collab recusou a conexão. Na primeira vez, entra logo numa sessão nova, sem avisar: a que o server
+   * devolveu pode ter fechado antes de esta aba conectar (#378). Na segunda, avisa e fica só na leitura.
    */
-  private async onSessionClosed(message: SessionMessage | null): Promise<void> {
+  private async onSessionRejected(retrying: boolean): Promise<void> {
     const workspaceId = this.workspaceId();
     if (!workspaceId || !this.live()) return;
     this.live()?.destroy();
     this.live.set(null);
-    if (!message) {
-      this.snackbar.show(this.i18n.t().editor.joinFailed, { intent: 'danger' });
-      await this.load(workspaceId, this.pageId(), false);
-      return;
-    }
+    if (retrying)
+      this.snackbar.show(this.i18n.t().editor.joinFailed, {
+        intent: 'danger',
+      });
+    await this.load(workspaceId, this.pageId(), !retrying, true);
+  }
+
+  /**
+   * A sessão fechou com a página aberta aqui (todos tinham saído e esta aba voltou bem na hora).
+   * Recarrega: quem edita entra numa sessão nova.
+   */
+  private async onSessionClosed(): Promise<void> {
+    const workspaceId = this.workspaceId();
+    if (!workspaceId || !this.live()) return;
+    this.live()?.destroy();
+    this.live.set(null);
     this.snackbar.show(this.i18n.t().editor.sessionReplaced, { intent: 'info' });
     await this.load(workspaceId, this.pageId());
   }
