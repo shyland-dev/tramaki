@@ -191,9 +191,13 @@
 /*
  * Tablet em pé e janela estreita no desktop (#244): as 8 abas numa linha passavam da largura e "Membros"
  * ficava escondida. O ícone vai para cima do nome e as abas dividem a linha por igual.
+ * Celular deitado também (#374): sem isso, as abas alargavam a página. São duas condições porque o iPhone
+ * informa a tela sempre em pé, e o Android gira junto.
  */
 @media (max-aspect-ratio: 11/10),
-  (pointer: coarse) and (max-device-aspect-ratio: 4/5) and (max-aspect-ratio: 3/2) {
+  (pointer: coarse) and (max-device-aspect-ratio: 4/5) and (max-aspect-ratio: 3/2),
+  (pointer: coarse) and (max-device-aspect-ratio: 3/5),
+  (pointer: coarse) and (min-device-aspect-ratio: 5/3) {
   .tabs {
     display: grid;
     grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -207,6 +211,14 @@
     font-size: calc(var(--shy-responsive-unit) * 5.5);
     line-height: var(--shy-leading-tight);
     white-space: nowrap;
+  }
+}
+
+/* Celular deitado (#374): cada coluna acompanha o nome, senão a fonte Extra grande sobrepõe os rótulos. */
+@media (pointer: coarse) and (max-device-aspect-ratio: 3/5),
+  (pointer: coarse) and (min-device-aspect-ratio: 5/3) {
+  .tabs {
+    grid-template-columns: repeat(8, auto);
   }
 }
 
