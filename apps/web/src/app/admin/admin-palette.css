@@ -192,3 +192,10 @@ p {
   outline-color: var(--shy-color-focus);
   outline-offset: var(--shy-border-width);
 }
+
+/* Mesmo motivo do --shy-input-font-size em styles.css: sem zoom no iPhone. */
+@media (pointer: coarse) {
+  .hex {
+    font-size: var(--shy-input-font-size);
+  }
+}
