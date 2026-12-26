@@ -9,6 +9,8 @@ const DEVICES = [
   { width: 390, height: 844, scale: 'md' },
   { width: 390, height: 844, scale: 'sm' },
   { width: 568, height: 320, scale: 'md' },
+  // Deitado, o iPhone continua informando a tela em pé.
+  { width: 667, height: 375, scale: 'md', screen: { width: 375, height: 667 } },
   { width: 768, height: 1024, scale: 'md', tablet: true },
 ];
 const FIELDS = [
@@ -62,10 +64,10 @@ test('campos no celular nao dao zoom no iPhone', async ({ browser }, info) => {
     ['/admin/appearance', '#hex-bg'],
   ];
 
-  for (const { scale, tablet, ...viewport } of DEVICES) {
+  for (const { scale, tablet, screen, ...viewport } of DEVICES) {
     const context = await browser.newContext({
       viewport,
-      screen: viewport,
+      screen: screen ?? viewport,
       hasTouch: true,
       isMobile: true,
       storageState,
@@ -94,14 +96,12 @@ test('campos no celular nao dao zoom no iPhone', async ({ browser }, info) => {
             getComputedStyle(document.documentElement).getPropertyValue('--shy-input-font-size'),
           ),
         ).toBe('');
-      // Deitado, a barra do editor já passava da tela antes da #369: aqui só vale em pé.
-      if (viewport.height > viewport.width)
-        expect(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          ),
-          `rolagem lateral: ${where}`,
-        ).toBeLessThanOrEqual(0);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+        `rolagem lateral: ${where}`,
+      ).toBeLessThanOrEqual(0);
       if (process.env['SHOTS'])
         await page.screenshot({
           path: `${process.env['SHOTS']}/zoom-${viewport.width}-${scale}-${screens.findIndex(([p]) => p === path)}.png`,
