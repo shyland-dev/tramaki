@@ -1,6 +1,6 @@
 # Deploy do staging no Raspberry Pi (issue #42):
 #   1. imagens linux/arm64 construídas aqui (runners do GitHub) e publicadas no GHCR só com a tag do SHA;
-#   2. o runner self-hosted do Pi (label pi-tramaki-staging, conta sem sudo) só faz pull e up (infra/deploy.sh);
+#   2. o runner self-hosted do Pi (label pi-tramaki-staging, sudo só para um script do root) faz pull e up;
 #   3. smoke pelos domínios, de fora da LAN/VPN e com HTTPS válido: a landing (staging.tramaki.com) responde 200
 #      e o app (app.staging.tramaki.com) responde 403.
 # Chamado pelo CI (job "Deploy staging") em push na branch staging, depois de todos os jobs verdes. Nunca em
@@ -9,7 +9,7 @@
 # anterior; sem build, só o deploy da imagem já publicada (a imagem da landing só existe a partir da #69).
 # O botão só aparece quando este arquivo estiver na branch padrão (prod); antes disso, o rollback é um novo PR
 # na staging.
-# Segredo do Environment "staging": SMTP_PASSWORD (token tramaki-smtp, ADR 0010). Sem ele, o deploy.sh usa o
+# Segredo do Environment "staging": SMTP_PASSWORD (token tramaki-smtp, ADR 0010). Sem ele, o script usa o
 # valor do .env do Pi, se houver.
 name: Deploy staging
 
@@ -122,27 +122,21 @@ jobs:
     runs-on: [self-hosted, linux, ARM64, pi-tramaki-staging]
     timeout-minutes: 20
     permissions:
-      contents: read
       packages: read
     environment:
       name: staging
       url: https://app.staging.tramaki.com
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ env.SHA }}
-      # Login só durante o job, com o token do próprio job (o post-step faz o logout): nada fixo no Pi.
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+      # Sem checkout: o script e o compose são do root no Pi, então o runner não executa código do repo.
+      # O sudo libera só este script. Ele faz o login no GHCR com o token do job e o apaga ao sair.
       - name: Pull e up
-        run: bash infra/deploy.sh
+        run: sudo -n /usr/local/sbin/tramaki-staging-deploy "$IMAGE_TAG"
         env:
           IMAGE_TAG: ${{ env.SHA }}
           # Variável do shell tem prioridade sobre o .env do Pi no compose.
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
 
   smoke:
     name: Smoke HTTPS
