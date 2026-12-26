@@ -54,6 +54,10 @@ test('campos no celular nao dao zoom no iPhone', async ({ browser }, info) => {
     },
   });
   const storageState = await ana.page.context().storageState();
+  // Uma aba fica na página: sem ninguém nela, a sessão ao vivo fecha em 2 s, e o próximo aparelho que
+  // entrasse bem nessa hora cairia no modo leitura.
+  await ana.page.goto(`/w/${slug}/p/${doc.id}`);
+  await expect(ana.page.locator('.tiptap[contenteditable="true"]')).toBeVisible();
 
   /** Rota e um campo que prova que a tela terminou de carregar. */
   const screens: [string, string][] = [

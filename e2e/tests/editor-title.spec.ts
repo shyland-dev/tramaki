@@ -26,6 +26,10 @@ test('titulo da pagina ocupa a largura toda no celular', async ({ browser }) => 
     title: 'Comandos',
   });
   const storageState = await ana.page.context().storageState();
+  // Uma aba fica na página: sem ninguém nela, a sessão ao vivo fecha em 2 s, e o próximo aparelho que
+  // entrasse bem nessa hora cairia no modo leitura.
+  await ana.page.goto(`/w/${slug}/p/${doc.id}`);
+  await expect(ana.page.locator('.tiptap[contenteditable="true"]')).toBeVisible();
 
   for (const { name, viewport, screen } of DEVICES)
     for (const scale of ['md', 'xl']) {
