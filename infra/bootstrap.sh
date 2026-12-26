@@ -83,19 +83,19 @@ check_account() {
     ok "conta $DEPLOY_USER existe (grupos: $(id -nG "$DEPLOY_USER"))"
     local groups
     groups=$(id -nG "$DEPLOY_USER")
-    grep -qw docker <<<"$groups" || warn "$DEPLOY_USER fora do grupo docker"
-    if grep -qwE 'sudo|wheel' <<<"$groups"; then warn "$DEPLOY_USER tem sudo (não deveria)"; fi
+    # O grupo docker equivale a root: o deploy passa pelo script do root, liberado por sudo.
+    if grep -qw docker <<<"$groups"; then warn "$DEPLOY_USER no grupo docker (não deveria)"; fi
+    if grep -qwE 'sudo|wheel' <<<"$groups"; then warn "$DEPLOY_USER com sudo irrestrito (não deveria)"; fi
   else
     todo "conta $DEPLOY_USER não existe"
   fi
 }
 
 apply_account() {
-  if id "$DEPLOY_USER" >/dev/null 2>&1; then
-    usermod -aG docker "$DEPLOY_USER"
-  else
-    # Mesmo padrão das outras contas de deploy: home própria, senha bloqueada, sem sudo, sem SSH.
-    useradd -m -s /bin/bash -G docker "$DEPLOY_USER"
+  if ! id "$DEPLOY_USER" >/dev/null 2>&1; then
+    # Home própria, senha bloqueada, sem SSH e fora do grupo docker (equivale a root). O sudo só para o
+    # script de deploy é instalado à parte (infra/README.md).
+    useradd -m -s /bin/bash "$DEPLOY_USER"
     passwd -l "$DEPLOY_USER" >/dev/null
   fi
   ok "conta $DEPLOY_USER pronta"
@@ -124,8 +124,8 @@ check_env() {
 }
 
 apply_env() {
-  id "$DEPLOY_USER" >/dev/null 2>&1 || die "rode a etapa account antes."
-  install -d -m 750 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$APP_DIR"
+  # Do root: a conta do runner não lê os segredos nem altera o que o script de deploy usa.
+  install -d -m 750 -o root -g root "$APP_DIR"
   if [[ ! -f $ENV_FILE ]]; then
     # Cada __GERADO__ vira um segredo próprio (hex). Nada é exibido.
     # umask só no subshell: não vaza para as etapas seguintes (runner, unit do systemd).
@@ -140,7 +140,7 @@ apply_env() {
   else
     ok ".env já existe (mantido)"
   fi
-  chown "$DEPLOY_USER:$DEPLOY_USER" "$ENV_FILE"
+  chown root:root "$ENV_FILE"
   chmod 600 "$ENV_FILE"
 }
 

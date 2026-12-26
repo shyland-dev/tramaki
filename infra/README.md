@@ -5,7 +5,6 @@ Tudo o que muda no Pi para o staging (issues #42 e #69) está aqui: a landing p�
 | Arquivo                                   | Para quê                                                                                                      |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `bootstrap.sh`                            | Preparação única do Pi (root): conta de deploy, `.env`, banco, Caddy, DNS local, runner                       |
-| `deploy.sh`                               | Deploy antigo, a partir do checkout. O workflow não usa mais: o script em uso é do root, no Pi                |
 | `pi/tramaki-staging-deploy.sh`            | Cópia de referência do script do root em uso no Pi. Nenhum deploy instala este arquivo                        |
 | `compose.staging.yaml`                    | `server`, `collab`, `web` (`127.0.0.1:8104`) e `landing` (`127.0.0.1:8105`)                                   |
 | `env.staging.example`                     | Modelo do `/opt/tramaki-staging/.env`                                                                         |
@@ -42,6 +41,8 @@ sudo bash infra/bootstrap.sh rollback caddy   # desfaz uma etapa
 ```
 
 - Cada etapa é idempotente e roda na ordem fixa `account env db caddy dns runner`; dá para pedir só algumas (`apply caddy dns`).
+- O bootstrap **não** instala o script de deploy, o compose do root nem a regra do sudo: num Pi novo, isso é feito à mão, como root, a partir de uma cópia revisada (`pi/tramaki-staging-deploy.sh` e `compose.staging.yaml`), antes do primeiro deploy.
+- A conta `tramaki-deploy` fica fora do grupo `docker` (equivale a root), e `/opt/tramaki-staging` é do root.
 - O `.env` nasce com a senha do banco, o `BETTER_AUTH_SECRET` e o `COLLAB_SECRET` gerados (nunca exibidos).
 - Backups do que já existia (bloco do Caddy, `dns.hosts`) ficam em `/opt/tramaki-staging/backup/` e o `rollback` restaura o último. `account`, `env`, `db` e `runner` são destrutivos de desfazer: o `rollback` só mostra os comandos.
 - O Caddy só é recarregado se o `caddy validate` passar; senão o arquivo anterior volta.

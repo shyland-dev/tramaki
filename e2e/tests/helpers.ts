@@ -13,7 +13,7 @@ export interface Person {
 
 /** Email que o server trata como admin da instalação (playwright.config.ts). */
 export const adminEmail = (
-  who: 'admin' | 'a11y' | 'rules' | 'config' | 'brand' | 'palette',
+  who: 'admin' | 'a11y' | 'rules' | 'config' | 'brand' | 'palette' | 'zoom',
   retry: number,
 ) => `${who}-${process.env.E2E_RUN}-${retry}@example.com`;
 

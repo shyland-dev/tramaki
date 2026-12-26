@@ -206,3 +206,21 @@ shy-app-shell:has(.tramaki-full-height) > main {
   padding-block-start: 0;
   padding-block-end: 0;
 }
+
+/*
+ * O Safari do iPhone dá zoom, e não desfaz, ao focar um campo com fonte menor que 16 px (#369).
+ * Com 10.1 unidades o campo passa de 16 px até no menor iPhone (320 de largura); com a fonte Pequena das
+ * Configurações, que encolhe a unidade, são 11. Só no celular, em pé ou
+ * deitado: o iPad não dá esse zoom, e a fonte ficaria grande demais no tablet.
+ * Campo que não é da lib usa a mesma variável, com a própria fonte como alternativa.
+ */
+@media (pointer: coarse) and (max-device-aspect-ratio: 3/5),
+  (pointer: coarse) and (min-device-aspect-ratio: 5/3) {
+  :root {
+    --shy-input-font-size: calc(var(--shy-responsive-unit) * 10.1);
+  }
+
+  :root[data-font-scale='sm'] {
+    --shy-input-font-size: calc(var(--shy-responsive-unit) * 11);
+  }
+}
