@@ -66,7 +66,7 @@ Scripts da raiz:
 | Script                   | O que faz                                                                                                        |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | `pnpm dev`               | Carrega o `.env` e sobe os apps em modo watch                                                                    |
-| `pnpm build`             | Build de todos os pacotes                                                                                        |
+| `pnpm build`             | Build de todos os pacotes, um por vez (cabe em 2 GB)                                                             |
 | `pnpm test`              | Testes (Vitest). Os de integração rodam com `DATABASE_URL` definida (ex.: `set -a; . ./.env; set +a; pnpm test`) |
 | `pnpm test:e2e`          | E2E (Playwright) dos fluxos principais e acessibilidade (axe). Precisa de `pnpm build` antes; ver abaixo         |
 | `pnpm lint`              | ESLint                                                                                                           |
