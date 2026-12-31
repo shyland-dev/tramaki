@@ -54,6 +54,8 @@ export interface LandingContent {
     highlight: string;
     text: string;
     cta: string;
+    /** Guia de instalação no idioma da página. `HEAD` segue a branch padrão do repositório. */
+    ctaUrl: string;
     ctaHint: string;
     secondary: string;
   };

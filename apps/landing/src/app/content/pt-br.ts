@@ -27,8 +27,9 @@ export const PT_BR: LandingContent = {
     title: 'A wiki do seu time,',
     highlight: 'revisada antes de virar oficial.',
     text: 'Escreva junto em tempo real, revise o rascunho e publique só o que foi aprovado. Agentes de IA ajudam a escrever, mas nunca publicam sozinhos.',
-    cta: 'Em breve',
-    ctaHint: 'O Tramaki está em desenvolvimento. A primeira versão sai em breve.',
+    cta: 'Instalar no seu servidor',
+    ctaUrl: 'https://github.com/shyland-dev/tramaki/blob/HEAD/docs/self-host.md',
+    ctaHint: 'Grátis, com Docker. A versão cloud chega em breve.',
     secondary: 'Ver como funciona',
   },
   how: {
@@ -142,9 +143,9 @@ export const PT_BR: LandingContent = {
           'Sim. O self-host é grátis e roda com Docker Compose (web, server, collab e PostgreSQL), sem depender de serviços externos.',
       },
       {
-        question: 'Quando o Tramaki fica disponível?',
+        question: 'O Tramaki já está disponível?',
         answer:
-          'O projeto está em desenvolvimento. A versão self-host e a cloud serão anunciadas nesta página.',
+          'Sim, na versão self-host: siga o guia de instalação e rode no seu servidor. A cloud, hospedada pela SHYLAND DEV, ainda está em desenvolvimento e será anunciada nesta página.',
       },
     ],
   },
