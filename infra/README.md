@@ -55,7 +55,7 @@ sudo bash infra/bootstrap.sh rollback caddy   # desfaz uma etapa
 
 ## Deploy (CI/CD, sem depender do PC)
 
-PR `dev` → `staging` com merge → **CI** no push da `staging` → com todos os jobs verdes, o job **Deploy staging** chama `deploy-staging.yml` (workflow reutilizável; não usa `workflow_run`, que só dispara com o arquivo na branch padrão `prod`):
+PR `dev` → `staging` com merge → **CI** no push da `staging` → com todos os jobs verdes, o job **Deploy staging** chama `deploy-staging.yml` (workflow reutilizável, chamado no mesmo run do CI; não usa `workflow_run`, que depende do arquivo na branch padrão):
 
 1. **Imagens** (runners do GitHub): build `linux/arm64` de `server`, `collab`, `web` e `landing` (com `SITE_URL=https://staging.tramaki.com`) e push para o GHCR (`ghcr.io/shyland-dev/tramaki-*`), só com a tag do SHA.
 2. **Deploy no Pi** (runner `pi-tramaki-staging`, conta `tramaki-deploy`, com sudo só para este script): `/usr/local/sbin/tramaki-staging-deploy`, do root, faz login no GHCR com o token do próprio job (sai no fim; nada fixo no Pi) e o deploy (pull, `up --wait`, checagem do app, de `/api/health`, de `/api/auth-config` e das duas páginas da landing). Se a versão nova não ficar saudável, volta sozinho para a última (`/opt/tramaki-staging/deployed-tag`).
@@ -65,7 +65,7 @@ PR `dev` → `staging` com merge → **CI** no push da `staging` → com todos o
 
 **Email:** o token `tramaki-smtp` (ADR 0010) fica no segredo `SMTP_PASSWORD` do Environment `staging` do GitHub. O job de deploy passa o valor ao compose, e ele vale mais que o `.env` do Pi. Se o segredo não existir, o script usa o valor do `.env`, se houver. Sem nenhum dos dois, o staging sobe, mas não envia email.
 
-**Rollback manual:** Actions → Deploy staging → Run workflow (na `staging`) com `image_tag` = SHA completo de uma versão anterior. Sem build: só o deploy da imagem já publicada. Migrations só andam para frente. O botão só aparece quando o workflow estiver na branch padrão (`prod`); até lá, o rollback é um PR na `staging` que reverte a mudança.
+**Rollback manual:** Actions → Deploy staging → Run workflow (na `staging`) com `image_tag` = SHA completo de uma versão anterior. Sem build: só o deploy da imagem já publicada. Migrations só andam para frente. O botão aparece porque o workflow está na branch padrão do repo, a `staging`. Se a branch padrão mudar para uma sem este arquivo (a `prod` ainda não tem), o botão some, e o rollback passa a ser um PR na `staging` que reverte a mudança.
 
 ## Mudança para landing + app (issue #69)
 

@@ -176,8 +176,8 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
-  # Deploy do staging (issue #42). Reutilizável e chamado daqui, e não por workflow_run: o workflow_run
-  # só dispara com o arquivo na branch padrão (prod), e assim o deploy espera os jobs acima ficarem verdes.
+  # Deploy do staging (issue #42). Reutilizável e chamado daqui, e não por workflow_run, que depende do
+  # arquivo na branch padrão. Assim o deploy espera os jobs acima ficarem verdes.
   deploy-staging:
     name: Deploy staging
     needs: [quality, e2e, lighthouse, docker]

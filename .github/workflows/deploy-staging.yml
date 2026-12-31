@@ -7,8 +7,8 @@
 # pull_request: o runner é da casa.
 # Rollback: Actions → Deploy staging → Run workflow (na staging) com image_tag = SHA completo de uma versão
 # anterior; sem build, só o deploy da imagem já publicada (a imagem da landing só existe a partir da #69).
-# O botão só aparece quando este arquivo estiver na branch padrão (prod); antes disso, o rollback é um novo PR
-# na staging.
+# O botão aparece porque este arquivo está na branch padrão do repo (staging). Se ela mudar para uma branch sem
+# este arquivo, o botão some e o rollback passa a ser um novo PR na staging.
 # Segredo do Environment "staging": SMTP_PASSWORD (token tramaki-smtp, ADR 0010). Sem ele, o script usa o
 # valor do .env do Pi, se houver.
 name: Deploy staging
