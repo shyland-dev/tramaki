@@ -69,7 +69,7 @@ Requisitos: Node 26 (`.nvmrc`), pnpm 12 e Docker com Compose. Primeira vez: `pnp
 | `pnpm db:up` / `pnpm db:down`           | Sobe ou derruba o Postgres de dev (`127.0.0.1:5433`)                        |
 | `pnpm dev`                              | Web 4200, server 3000, collab 1234 e landing 4300, em modo watch            |
 | `pnpm lint` e `pnpm format:check`       | ESLint e Prettier                                                           |
-| `pnpm build`                            | Build de todos os pacotes                                                   |
+| `pnpm build`                            | Build de todos os pacotes, um por vez (cabe em 2 GB)                        |
 | `pnpm test`                             | Vitest. **Sem `DATABASE_URL` no ambiente, os de integração são pulados**    |
 | `pnpm test:e2e`                         | Playwright. Exige os pacotes, o server e o collab já buildados (ver README) |
 | `pnpm --filter @tramaki/db db:generate` | Gera a migration depois de mudar o schema                                   |

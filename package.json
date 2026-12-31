@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "set -a && { [ ! -f .env ] || . ./.env; } && set +a && pnpm build:packages && pnpm -r --parallel --filter \"./apps/*\" dev",
-    "build": "pnpm -r build",
+    "build": "pnpm -r --workspace-concurrency=1 build",
     "build:packages": "pnpm -r --filter \"./packages/*\" build",
     "test": "pnpm build:packages && pnpm -r test",
     "lint": "eslint .",
