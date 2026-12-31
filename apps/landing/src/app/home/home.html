@@ -72,7 +72,9 @@
       </h1>
       <p class="shy-body-lg hero-text">{{ c.hero.text }}</p>
       <div class="shy-cluster hero-actions">
-        <button shyButton size="lg" disabled aria-describedby="cta-hint">{{ c.hero.cta }}</button>
+        <a shyButton size="lg" [attr.href]="c.hero.ctaUrl" aria-describedby="cta-hint">{{
+          c.hero.cta
+        }}</a>
         <a shyButton size="lg" variant="outline" intent="neutral" href="#how-it-works">{{
           c.hero.secondary
         }}</a>

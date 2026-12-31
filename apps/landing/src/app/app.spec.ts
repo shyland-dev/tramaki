@@ -15,14 +15,42 @@ async function render(content: typeof PT_BR) {
 }
 
 describe('Landing', () => {
-  it('renderiza o conteúdo em pt-BR com o CTA "em breve" desabilitado', async () => {
-    const el = (await render(PT_BR)).nativeElement as HTMLElement;
-    expect(el.querySelector('h1')?.textContent).toContain(PT_BR.hero.title);
-    const cta = el.querySelector<HTMLButtonElement>('.hero-actions button');
-    expect(cta?.textContent?.trim()).toBe('Em breve');
-    expect(cta?.disabled).toBe(true);
-    expect(el.querySelectorAll('shy-accordion-item').length).toBe(PT_BR.faq.items.length);
-  });
+  it.each([
+    {
+      content: PT_BR,
+      cta: 'Instalar no seu servidor',
+      guide: 'self-host.md',
+      hint: 'Grátis, com Docker. A versão cloud chega em breve.',
+      answer: 'Sim, na versão self-host',
+      soon: 'Em breve',
+    },
+    {
+      content: EN,
+      cta: 'Install on your server',
+      guide: 'self-host.en.md',
+      hint: 'Free, with Docker. The cloud version is coming soon.',
+      answer: 'Yes, you can self-host it today',
+      soon: 'Coming soon',
+    },
+  ])(
+    'em $content.lang, o CTA leva ao guia de instalação e só a cloud fica para depois',
+    async ({ content, cta, guide, hint, answer, soon }) => {
+      const el = (await render(content)).nativeElement as HTMLElement;
+      expect(el.querySelector('h1')?.textContent).toContain(content.hero.title);
+      const link = el.querySelector<HTMLAnchorElement>('.hero-actions a');
+      expect(link?.textContent?.trim()).toBe(cta);
+      expect(link?.getAttribute('href')).toBe(
+        `https://github.com/shyland-dev/tramaki/blob/HEAD/docs/${guide}`,
+      );
+      const hintId = link?.getAttribute('aria-describedby');
+      expect(el.querySelector(`#${hintId}`)?.textContent).toBe(hint);
+      expect(content.faq.items.at(-1)?.answer).toContain(answer);
+      const badges = [...el.querySelectorAll('.plan shy-badge')].map((b) => b.textContent?.trim());
+      expect(badges).toEqual([content.plans.items[0]?.badge, soon]);
+      expect(badges[0]).not.toBe(soon);
+      expect(el.querySelectorAll('shy-accordion-item').length).toBe(content.faq.items.length);
+    },
+  );
 
   it('aplica title, description, canonical, hreflang e JSON-LD do idioma', async () => {
     await render(EN);
