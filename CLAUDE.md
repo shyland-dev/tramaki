@@ -76,7 +76,7 @@ Requisitos: Node 26 (`.nvmrc`), pnpm 12 e Docker com Compose. Primeira vez: `pnp
 
 - O `pnpm dev` e o Docker Compose leem o `.env`. Para testes e Drizzle, carregue antes: `set -a; . ./.env; set +a`. O `db:generate` falha sem `DATABASE_URL`.
 - **Banco dos testes:** os de integração e os e2e aplicam as migrations e gravam no banco de `DATABASE_URL` (os de integração também apagam as chaves da tabela `jwks`). Sem a variável, o e2e usa o banco de dev padrão.
-- **Tarefa com migration:** crie um banco só dela no Postgres de dev e aponte a `DATABASE_URL` para ele, também no e2e. O server aplica a migration ao subir, e ela não é desfeita.
+- **Tarefa com migration:** crie um banco só dela no Postgres de dev e aponte a `DATABASE_URL` do `.env` para ele (o `pnpm dev` ignora a exportada no shell). No e2e, exporte a mesma. O server aplica a migration ao subir, e ela não é desfeita.
 - **Dois checkouts ao mesmo tempo:** no `.env` de cada um, mude as portas dos apps (`WEB_PORT`, `SERVER_PORT`, `COLLAB_PORT`, `LANDING_PORT` e `E2E_*`) e ajuste a `PUBLIC_URL` à porta do web. O Postgres de dev é um só: não mude a `POSTGRES_PORT` nem rode `pnpm db:down` enquanto o outro estiver em uso.
 
 ## Convenções de código
