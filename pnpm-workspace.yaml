@@ -16,3 +16,13 @@ allowBuilds:
 # O pnpm segura versões recém-publicadas (proteção da cadeia de suprimentos). Exceção só para a nossa lib.
 minimumReleaseAgeExclude:
   - '@shyland-dev/ui@1.6.0'
+
+# Correções de segurança que as dependências diretas ainda não trazem. Cada regra vale só para o pacote
+# indicado e sai quando a condição do comentário for atendida (conferir com `pnpm audit`).
+overrides:
+  # GHSA-67mh-4wv8-2f99: o drizzle-kit usa o @esbuild-kit, descontinuado e preso ao esbuild 0.18.
+  # Remover quando a versão estável do drizzle-kit não depender mais do @esbuild-kit.
+  '@esbuild-kit/core-utils>esbuild': ^0.25.4
+  # GHSA-p9q2-3w37-w9wr e outros: o Nest CLI fixa uma versão exata e vulnerável do minimatch.
+  # Remover quando o @nestjs/cli pedir minimatch 11.0.25 ou mais novo (a regra já deixa de valer sozinha).
+  '@nestjs/cli>minimatch@<11.0.25': ^11.0.25
