@@ -4,7 +4,8 @@
 # O web (app, app.staging.tramaki.com) fica em 127.0.0.1:8104; o nginx dele encaminha /api ao server e
 # /collab ao collab. A landing (staging.tramaki.com, pública) fica em 127.0.0.1:8105, sem acesso à API.
 #
-# No Pi (pelo infra/deploy.sh): IMAGE_TAG=<sha> docker compose -f compose.yaml --project-directory /opt/tramaki-staging up
+# No Pi, quem usa este arquivo é o /usr/local/sbin/tramaki-staging-deploy (referência em infra/pi/), pela cópia do
+# root em /etc/tramaki-staging/compose.yaml. Não rodar à mão: o server subiria sem a senha de SMTP.
 name: tramaki-staging
 
 x-hardening: &hardening

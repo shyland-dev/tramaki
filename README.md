@@ -2,14 +2,14 @@
 
 Wiki colaborativa open source da SHYLAND DEV: edição em tempo real, Staging e Produção e integração com agentes de IA via MCP.
 
-> **Status:** em desenvolvimento (Fase 0: fundação). Ainda não há versão utilizável.
+> **Status:** pré-lançamento. As versões `0.1.0-rc.N` já podem ser instaladas e testadas no [self-host](#self-host); a primeira versão estável será a `v0.1.0`. Veja as [releases](https://github.com/shyland-dev/tramaki/releases) e o [roadmap](docs/ROADMAP.md).
 
 ## O que é
 
 - **Sessões colaborativas:** várias pessoas editam a mesma página ao vivo.
 - **Duas camadas:** Staging (rascunho) e Produção (revisada e oficial). A Produção só muda por promoção aprovada.
 - **Agentes de IA:** servidor MCP para Claude Code, ChatGPT, Cursor, Kiro e outros. Agentes leem tudo, mas só escrevem em Staging.
-- **Self-host grátis** (AGPL-3.0) e **cloud paga** hospedada pela SHYLAND DEV.
+- **Self-host grátis** (AGPL-3.0) e, no futuro, **cloud paga** hospedada pela SHYLAND DEV.
 
 ## Stack
 
@@ -32,7 +32,11 @@ apps/
 packages/
   shared/     tipos, schemas Zod, constantes
   db/         schema Drizzle, migrations
-docker/       Dockerfiles e config do nginx
+  brand/      identidade visual: temas, logo e ícones
+e2e/          testes E2E (Playwright) e de acessibilidade (axe)
+docker/       Dockerfiles, nginx, Caddy e backup do self-host
+infra/        staging no Raspberry Pi (não é usado pelo self-host)
+scripts/      instalação do self-host
 docs/         arquitetura, roadmap e ADRs
 ```
 
@@ -108,7 +112,7 @@ docker compose up -d                                          # atrás do seu pr
 docker compose -f compose.yaml -f compose.caddy.yaml up -d    # ou com HTTPS automático (TRAMAKI_DOMAIN no .env)
 ```
 
-As imagens (`linux/amd64` e `linux/arm64`) vêm do GHCR, publicadas a cada release (ADR 0011). Para compilar do código: `docker compose -f compose.yaml -f compose.build.yaml up -d --build`.
+As imagens (`linux/amd64` e `linux/arm64`) vêm do GHCR, publicadas a cada release (ADR 0011). Até a `v0.1.0` sair, a tag `latest` não existe: use em `TRAMAKI_VERSION` a versão de uma pré-release, sem o `v` (ex.: `0.1.0-rc.19`). Para compilar do código: `docker compose -f compose.yaml -f compose.build.yaml up -d --build`.
 
 ## Documentação
 

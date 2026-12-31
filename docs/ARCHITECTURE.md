@@ -20,7 +20,7 @@ Data de referência: 11/12/2026. Versões citadas foram verificadas nessa data e
                     └───────────┘
 ```
 
-- **server:** fonte da verdade das regras (permissões, promoção, revisões, busca, MCP, billing).
+- **server:** fonte da verdade das regras (permissões, promoção, revisões, busca e MCP; billing na Fase 3).
 - **collab:** só sincroniza documentos Yjs das sessões ativas. Valida o token de sessão chamando o server (ou verificando o JWT pelo JWKS do Better Auth) em `onAuthenticate`. Persiste o estado Yjs (binário) no Postgres em `onStoreDocument`, com debounce.
 - Os dois processos são separados para escalar e reiniciar de forma independente. O Hocuspocus v4 também roda em Bun, Deno e Cloudflare Workers, o que facilita uma migração futura.
 
@@ -28,7 +28,7 @@ Data de referência: 11/12/2026. Versões citadas foram verificadas nessa data e
 
 ```
 Workspace ─┬─ Member (user, role)
-           ├─ Space (agrupa páginas; permissões por space numa fase futura)
+           ├─ Space (agrupa páginas; aberto ou restrito a uma lista de pessoas, ADR 0025)
            │    └─ Page (slug, título, árvore via parent_id)
            │         ├─ StagingHead → Revision (último rascunho)
            │         ├─ ProductionHead → Revision (versão oficial)
@@ -97,9 +97,9 @@ Ver o ADR 0009.
 - **Pedir:** `POST /api/workspaces/:id/pages/:pageId/promotions` (`promotion:request`, mensagem opcional). O rascunho mais novo que a última revisão vira revisão (`origin=session`). Um pedido aberto por página; um pedido novo substitui o anterior.
 - **Ler:** `GET .../promotions?status=open|approved|rejected|cancelled|all&pageId=` e `GET .../promotions/:id`, com o diff contra a Produção atual (pedido aberto) ou contra a base (pedido decidido). `GET .../pages/:pageId/staging` traz `production` e o `promotion` aberto.
 - **Decidir:** `POST .../promotions/:id/approve | reject` (`promotion:approve`, só pessoas, comentário opcional) e `cancel` (quem pediu ou um revisor). Aprovar grava `production_head` na mesma transação do pedido e da auditoria; revisão igual ou mais velha que a publicada dá `409 promotion_outdated`.
-- **Web:** botão "Enviar para produção" na página, aba "Publicações" (fila e detalhe com o diff) e a linha "Na Produção: revisão #N".
+- **Web:** botão "Enviar para aprovação" na página, aba "Aprovações" (fila e detalhe com o diff) e a linha "Publicada: revisão #N".
 - **Leitura da Produção:** `GET .../pages/:pageId/production` (`production:read`) devolve a revisão publicada, quem aprovou e quando, com `ETag` (hash da revisão publicada, título e slug) e `Cache-Control: private, no-cache`; `If-None-Match` igual responde 304. `GET .../production` lista as páginas publicadas (selo na árvore).
-- **Web:** cada página tem três visões (`app-page-views`): Staging (editor, `/p/:id`), Produção (só leitura, `/p/:id/prod`) e Histórico (`/p/:id/history`: revisões com origem, autor, selo "Na Produção", diff com a anterior e o texto de qualquer versão). O texto só para leitura usa `app-document-view` (mesmo schema e tipografia do editor, classe global `.tramaki-sheet`).
+- **Web:** cada página tem três visões (`app-page-views`): Staging (editor, `/p/:id`), Produção (só leitura, `/p/:id/prod`) e Histórico (`/p/:id/history`: revisões com origem, autor, selo "Publicada", diff com a anterior e o texto de qualquer versão). O texto só para leitura usa `app-document-view` (mesmo schema e tipografia do editor, classe global `.tramaki-sheet`).
 
 ### Índice global (mapa)
 
@@ -135,7 +135,7 @@ Ver o ADR 0009.
 ## 3. Fluxos principais
 
 1. **Sessão → Staging:** quem pode editar abre a página e a sessão ao vivo abre sozinha (ou a pessoa entra na que já está aberta). O collab grava o rascunho (Yjs, JSON e Markdown) enquanto as pessoas editam. Quando a última sai, a sessão fecha sozinha e o rascunho fica no Staging, sem revisão.
-2. **Staging → Produção:** um editor clica em "Enviar para produção", o que congela o rascunho numa Revision imutável e abre a PromotionRequest (como um pull request). Um reviewer vê o diff na aba "Publicações" e aprova ou recusa. Na aprovação, o ProductionHead aponta para a revisão aprovada, numa transação única.
+2. **Staging → Produção:** um editor clica em "Enviar para aprovação", o que congela o rascunho numa Revision imutável e abre a PromotionRequest (como um pull request). Um reviewer vê o diff na aba "Aprovações" e aprova ou recusa. Na aprovação, o ProductionHead aponta para a revisão aprovada, numa transação única.
 3. **Leitura da Produção:** é servida pela API com cache (ETag) e pode ficar offline na PWA (IndexedDB). A sincronização da wiki continua por pull e cache, sem WebSocket.
 4. **Agente:** o agente autentica via OAuth (MCP), lê páginas, cria ou atualiza rascunhos em Staging (gera Revision com `origin=mcp`) e pode abrir uma PromotionRequest.
 5. **Telas ao vivo (ADR 0018):** com um workspace aberto, o web escuta `GET /api/workspaces/:id/events` (Server-Sent Events, só membros). Cada evento de auditoria vira um aviso `change` com a categoria (`pages`, `members`, `promotions`, `revisions`, `workspace`), sem conteúdo; a tela recarrega pela API o que mostra. Os avisos ficam na memória do processo do server.
@@ -178,14 +178,14 @@ Ver o ADR 0009.
 - Bundle inicial mínimo (ADR 0016): o código eager (`main.ts`, `app.ts`, `app.config.ts`, `app.routes.ts`) não importa a lib de UI; todas as telas, os ícones e a auth vêm de uma rota-pai lazy (`app.lazy-routes.ts`). Budget com aviso em 400 kB.
 - Versão nova: aviso "Atualizar" (recarrega na hora que a pessoa escolher). Queda de rede: aviso fixo até a conexão voltar.
 - Sem rede ao abrir, o `authGuard` manda para a tela "Sem conexão" (`/offline`) em vez do login: falha de rede ou 5xx não é "deslogado".
-- Produção disponível offline (IndexedDB) nos spaces marcados.
-- Sessões exigem conexão no MVP. Edição offline de Staging com `y-indexeddb` fica para fase futura.
+- **Produção offline (ADR 0021):** o publicado de cada workspace aberto online fica no IndexedDB, até cerca de 25 MB de texto por workspace, e vale por 30 dias depois da última vez que o server confirmou a sessão.
+- **Rascunho offline (ADR 0024):** as páginas de Staging já abertas online no aparelho podem ser editadas sem rede, no mesmo prazo de 30 dias. O documento Yjs fica no mesmo IndexedDB da Produção offline, sem `y-indexeddb`. Na volta, as edições entram na sessão ao vivo; se a página ganhou uma revisão nova nesse meio-tempo, a versão offline vira uma página irmã. Criar página e pedir publicação exigem conexão.
 
 ## 8. Self-host vs Cloud
 
-- O código é o mesmo. `DEPLOY_MODE=selfhost|cloud` controla billing, limites e onboarding.
-- Self-host: `compose.yaml` com `web` (nginx servindo o build), `server`, `collab` e `postgres`, usando as imagens versionadas do GHCR (ADR 0011). Só o web publica porta; HTTPS pelo proxy do cliente ou pelo `compose.caddy.yaml`. Guia em `docs/self-host.md`. Precisa rodar sem internet, exceto pelos OAuth providers opcionais (e o pull das imagens).
-- Cloud: multi-tenant (um workspace por cliente, isolado por `workspace_id`), billing numa fase posterior (gateway a definir via ADR).
+- O código é o mesmo. Na Fase 3, `DEPLOY_MODE=selfhost|cloud` vai controlar billing, limites e onboarding (ainda não implementado).
+- Self-host: `compose.yaml` com `web` (nginx servindo o build), `server`, `collab`, `postgres` e `backup` (ADR 0035), usando as imagens versionadas do GHCR (ADR 0011). Só o web publica porta; HTTPS pelo proxy do cliente ou pelo `compose.caddy.yaml`. Guia em `docs/self-host.md`. Precisa rodar sem internet, exceto pelos OAuth providers opcionais (e o pull das imagens).
+- Cloud: multi-tenant (um workspace por cliente, isolado por `workspace_id`), billing com Stripe, já decidido e ainda não implementado (ADR 0023).
 - Imagens multi-arch (`linux/amd64` e `linux/arm64`), porque a cloud começa num Raspberry Pi 5.
 
 ## 9. Licença
